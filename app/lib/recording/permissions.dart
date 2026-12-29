@@ -12,15 +12,22 @@ import '../app_api.dart';
 class RecordingPermissions {
   const RecordingPermissions();
 
+  /// The rough location alone counts too. [Permission.locationWhenInUse] is only granted
+  /// with the precise one.
+  Future<bool> _location() async => switch (await Geolocator.checkPermission()) {
+    LocationPermission.whileInUse || LocationPermission.always => true,
+    _ => false,
+  };
+
   /// The reason recording cannot start at all, if any.
   Future<RecordingIssue?> blocker() async {
-    if (!await Permission.locationWhenInUse.isGranted) return RecordingIssue.locationPermission;
+    if (!await _location()) return RecordingIssue.locationPermission;
     if (!await Geolocator.isLocationServiceEnabled()) return RecordingIssue.locationServiceOff;
     return null;
   }
 
   Future<List<RecordingIssue>> check() async {
-    final location = await Permission.locationWhenInUse.isGranted;
+    final location = await _location();
     return [
       if (!location) RecordingIssue.locationPermission,
       if (location && await Geolocator.getLocationAccuracy() == LocationAccuracyStatus.reduced)
@@ -38,15 +45,9 @@ class RecordingPermissions {
 
   Future<void> fix(RecordingIssue issue) async {
     switch (issue) {
-      case RecordingIssue.locationPermission:
+      // With only the rough location granted, Android's dialog offers the precise one.
+      case RecordingIssue.locationPermission || RecordingIssue.preciseLocation:
         await _request(Permission.locationWhenInUse);
-      case RecordingIssue.preciseLocation:
-        // With only the rough location granted, this shows the dialog that
-        // offers the precise one.
-        final answered = await _byPerson(Geolocator.requestPermission);
-        if (!answered && await Geolocator.getLocationAccuracy() == LocationAccuracyStatus.reduced) {
-          await _inSettings(openAppSettings);
-        }
       case RecordingIssue.locationServiceOff:
         await _inSettings(Geolocator.openLocationSettings);
       case RecordingIssue.notificationPermission:
@@ -69,15 +70,15 @@ class RecordingPermissions {
     Permission permission, {
     Future<bool> Function() settings = openAppSettings,
   }) async {
-    final answered = await _byPerson(permission.request);
-    if (!answered && !await permission.isGranted) await _inSettings(settings);
-  }
-
-  /// Whether there was a dialog that somebody answered.
-  Future<bool> _byPerson(Future<Object?> Function() request) async {
-    final before = DateTime.now();
-    await request();
-    return DateTime.now().difference(before) > const Duration(milliseconds: 500);
+    final refusedOnce = await permission.shouldShowRequestRationale;
+    final asked = Stopwatch()..start();
+    await permission.request();
+    asked.stop();
+    if (await permission.isGranted) return;
+    // After one refusal there is another dialog, and after a first one there will be.
+    if (refusedOnce || await permission.shouldShowRequestRationale) return;
+    // Nobody reads and answers a dialog that fast; a slow phone needs a while to show none.
+    if (asked.elapsed < const Duration(seconds: 2)) await _inSettings(settings);
   }
 
   /// Opens a page of the phone's settings and waits until somebody comes back,

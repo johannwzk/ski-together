@@ -19,6 +19,8 @@ P = "android.permission."
 phone = Phone(OUT)
 
 SEVERAL = "Not everything is allowed yet"
+# Android adds "Tab 1 of 3" on a line of its own.
+TOGETHER, MY_DAY = "(?m)^Together$", "(?m)^My day$"
 
 
 def forget(permission):
@@ -123,7 +125,7 @@ def one_by_one(when):
     for name, take_away, warning, place in ISSUES:
         what = f"{when}, {name}"
         print("---", what, flush=True)
-        phone.tap("^Together$")
+        phone.tap(TOGETHER)
         take_away()
         come_back()
         if not phone.expect(warning, f"{what}: no warning on Together", 15):
@@ -132,7 +134,7 @@ def one_by_one(when):
             come_back()
             continue
         phone.shoot(f"{when}-{name}-together")
-        phone.tap("^My day$")
+        phone.tap(MY_DAY)
         phone.expect(warning, f"{what}: no warning on My day", 8)
         phone.shoot(f"{when}-{name}-my-day")
         phone.tap("^Fix$")
