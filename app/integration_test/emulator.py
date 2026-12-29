@@ -18,8 +18,8 @@ BOTTOM, TOP = (47.0824, 10.46383, 1037), (47.07336, 10.47671, 1795)
 failed = []
 
 
-def adb(*args, check=False):
-    done = subprocess.run(["adb", *args], capture_output=True, timeout=90)
+def adb(*args, check=False, timeout=90):
+    done = subprocess.run(["adb", *args], capture_output=True, timeout=timeout)
     if check and done.returncode:
         raise RuntimeError(done.stderr.decode())
     return done.stdout.decode(errors="replace")

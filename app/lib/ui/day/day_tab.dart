@@ -1,11 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app_api.dart';
-import '../clock.dart';
 import '../common/header_title.dart';
 import '../common/section.dart';
 import '../history/day_track.dart';
-import '../history/session_page.dart';
 import '../recording/issues.dart';
 import '../recording/record_controls.dart';
 import '../recording/recording_notes.dart';
@@ -14,6 +12,7 @@ import '../settings/settings_page.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
 import 'dashboard.dart';
+import 'idle_day.dart';
 import 'segment_list.dart';
 import 'segment_page.dart';
 import 'timeline_bar.dart';
@@ -48,7 +47,7 @@ class DayTab extends StatelessWidget {
               RecordingNotes(issues: issues, live: live),
               Expanded(
                 child: idle
-                    ? const _Idle()
+                    ? const IdleDay()
                     : ListView(
                         children: [
                           Dashboard(live: live),
@@ -101,57 +100,6 @@ class _Timeline extends StatelessWidget {
                 SegmentList(segments: segments, onTap: open, here: live.last?.geo),
               ],
             ),
-    );
-  }
-}
-
-/// Before the first lift, or after the day was ended.
-class _Idle extends StatelessWidget {
-  const _Idle();
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return ValueListenableBuilder(
-      valueListenable: context.services.sessions.sessions,
-      builder: (context, sessions, _) {
-        final now = uiNow().toLocal();
-        final today = sessions.where((s) {
-          final d = s.start.toLocal();
-          return d.year == now.year && d.month == now.month && d.day == now.day;
-        }).firstOrNull;
-        if (today != null) {
-          return ListView(
-            children: [
-              Dashboard(
-                live: LiveSnapshot(status: RecorderStatus.idle, stats: today.stats),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(20),
-                child: OutlinedButton(
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(builder: (_) => SessionPage(id: today.id)),
-                  ),
-                  child: Text(S.showDay),
-                ),
-              ),
-            ],
-          );
-        }
-        return Padding(
-          padding: const EdgeInsets.all(28),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(S.dayIdleTitle, style: text.headlineMedium),
-              const SizedBox(height: 10),
-              Text(S.dayIdleText, style: text.bodyLarge),
-            ],
-          ),
-        );
-      },
     );
   }
 }

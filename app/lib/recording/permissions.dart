@@ -26,6 +26,13 @@ class RecordingPermissions {
     return null;
   }
 
+  /// The reason a running recording gets no usable positions, if it is one of these.
+  Future<RecordingIssue?> noPositions() async =>
+      await blocker() ??
+      (await Geolocator.getLocationAccuracy() == LocationAccuracyStatus.reduced
+          ? RecordingIssue.preciseLocation
+          : null);
+
   Future<List<RecordingIssue>> check() async {
     final location = await _location();
     return [

@@ -43,6 +43,8 @@ void main() {
       'daysAgo',
       'noticeNumbers',
       'count',
+      'skiDays',
+      'withUnit',
     };
 
     for (final l in Language.values.where((l) => l != Language.en)) {
@@ -102,6 +104,32 @@ void main() {
       await tester.tapText(S.howTitle);
       expect(tester.cutTexts, isEmpty);
     });
+
+    testWidgets('a warning fits on a small phone with large text: ${l.ownName}', (tester) async {
+      await tester.openApp(
+        speaks: l,
+        textScale: 1.3,
+        size: smallPhone,
+        recording: false,
+        prepare: (w) => w.recorder.issues = [RecordingIssue.preciseLocation],
+      );
+      await tester.tapText(S.tabDay);
+      expect(tester.cutTexts, isEmpty);
+      await tester.tapText(S.start);
+      expect(tester.cutTexts, isEmpty);
+    });
+
+    testWidgets('a run fits on a small phone with large text: ${l.ownName}', (tester) async {
+      await tester.openApp(speaks: l, textScale: 1.3, size: smallPhone);
+      await tester.tapText(S.tabHistory);
+      await tester.tapText('See');
+      expect(tester.cutTexts, isEmpty);
+      final run = S.pisteNumbers(['24', '32', '30']);
+      await tester.scrollTo(run);
+      await tester.tapText(run);
+      await tester.scrollTo(S.runParts);
+      expect(tester.cutTexts, isEmpty);
+    });
   }
 
   testWidgets('starts in the language of the phone', (tester) async {
@@ -144,6 +172,8 @@ extension on WidgetTester {
     void look(RenderObject object) {
       if (object is RenderParagraph &&
           (object.didExceedMaxLines ||
+              // A break inside a word.
+              object.getMinIntrinsicWidth(double.infinity) > object.size.width + 0.5 ||
               !object.softWrap &&
                   object.getMaxIntrinsicWidth(double.infinity) > object.size.width + 0.5)) {
         cut.add(object.text.toPlainText());

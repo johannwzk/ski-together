@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
 import '../common/measure_text.dart';
+import '../common/one_line.dart';
 import '../common/section.dart';
 import '../format.dart';
 import '../history/day_track.dart';
@@ -245,13 +246,17 @@ class _PartTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 10),
-              Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(S.upTo('${fmt.speed(p.maxSpeed)}'), style: text.titleMedium),
-                  Text(S.onAverage('${fmt.speed(p.avgSpeed)}'), style: text.bodySmall),
-                ],
+              // Leaves room for whole words on the left, also with large text.
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 112),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    OneLine(S.upTo('${fmt.speed(p.maxSpeed)}'), style: text.titleMedium),
+                    OneLine(S.onAverage('${fmt.speed(p.avgSpeed)}'), style: text.bodySmall),
+                  ],
+                ),
               ),
             ],
           ),
