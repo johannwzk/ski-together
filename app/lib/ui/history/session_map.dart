@@ -3,86 +3,203 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
 import '../../app_api.dart';
-import '../common/step_legend.dart';
+import '../common/scale_legend.dart';
+import '../day/timeline_bar.dart';
 import '../map/map_scene.dart';
 import '../map/ski_map_view.dart';
 import '../services.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
 import '../theme/map_colors.dart';
+import 'day_track.dart';
 import 'track_lines.dart';
 
-/// The track of a day, its runs coloured by speed or steepness.
+/// The track of a day or of one run, coloured by speed or steepness, with a dot
+/// at the chosen moment.
 class SessionMap extends StatefulWidget {
-  const SessionMap({super.key, required this.day, required this.marked});
+  const SessionMap({
+    super.key,
+    required this.day,
+    required this.cursor,
+    required this.large,
+    this.shown,
+  });
 
-  final SessionDetail day;
-  final ValueListenable<GeoPoint?> marked;
+  final DayTrack day;
+  final ValueListenable<double> cursor;
+
+  /// Whether the map fills the page.
+  final ValueNotifier<bool> large;
+
+  /// The run, lift or break to show; null for the whole day.
+  final int? shown;
 
   @override
   State<SessionMap> createState() => _SessionMapState();
 }
 
 class _SessionMapState extends State<SessionMap> {
-  ColorSteps _steps = speedSteps;
-  List<TrackLine>? _track;
-  bool? _dark;
+  static const _padding = EdgeInsets.fromLTRB(32, 76, 32, 66);
+
+  final _map = SkiMapController();
+  bool _bySpeed = true;
+  List<TrackLine> _track = const [];
+  late List<GeoPoint> _places = _findPlaces();
+  ({bool dark, SteepnessColors steepness})? _look;
+
+  ColorScale get _scale => _bySpeed ? speedScale : steepnessScale(context.settings.steepness);
+
+  @override
+  void initState() {
+    super.initState();
+    widget.cursor.addListener(_follow);
+    widget.large.addListener(_refit);
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     context.services.mapData.ensureAround(widget.day.points.first.geo);
-    if (_dark != context.isDark) _color(_steps);
+    final look = (dark: context.isDark, steepness: context.settings.steepness);
+    if (_look == look) return;
+    _look = look;
+    _color();
   }
 
-  void _color(ColorSteps steps) {
-    _dark = context.isDark;
-    _steps = steps;
-    _track = dayTrack(widget.day.points, widget.day.segments, steps, dark: _dark!);
+  @override
+  void didUpdateWidget(SessionMap old) {
+    super.didUpdateWidget(old);
+    if (old.shown == widget.shown) return;
+    _places = _findPlaces();
+    _color();
+    _refit();
+  }
+
+  @override
+  void dispose() {
+    widget.cursor.removeListener(_follow);
+    widget.large.removeListener(_refit);
+    super.dispose();
+  }
+
+  void _follow() => _map.keepInView(widget.day.profile.at(widget.cursor.value).geo);
+
+  /// Once the map has its new size.
+  void _refit() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted) _map.fit(_places, padding: _padding);
+  });
+
+  List<GeoPoint> _findPlaces() {
+    final points = widget.day.points;
+    final shown = widget.shown == null ? null : widget.day.segments[widget.shown!];
+    final last = points.length - 1;
+    final from = shown?.startIndex.clamp(0, last) ?? 0, to = shown?.endIndex.clamp(0, last) ?? last;
+    return [for (var i = from; i < to; i += shown == null ? 10 : 1) points[i].geo, points[to].geo];
+  }
+
+  void _color() {
+    final shown = widget.shown;
+    if (shown == null || widget.day.segments[shown].kind == SegmentKind.run) {
+      _track = dayTrack(widget.day, _scale, dark: context.isDark, only: shown);
+    } else {
+      final color = segmentColor(context, widget.day.segments[shown].kind);
+      _track = [TrackLine(_places, color, casing: context.colors.ink)];
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final points = widget.day.points;
-    return Column(
+    final shown = widget.shown;
+    final hasRuns = shown == null || widget.day.segments[shown].kind == SegmentKind.run;
+    final small = Theme.of(context).textTheme.labelMedium!;
+    return Stack(
       children: [
-        Expanded(
+        Positioned.fill(
           child: ListenableBuilder(
-            listenable: Listenable.merge([widget.marked, context.services.mapData.view]),
+            listenable: Listenable.merge([widget.cursor, context.services.mapData.view]),
             builder: (context, _) => SkiMapView(
-              initialFit: [for (var i = 0; i < points.length; i += 10) points[i].geo],
-              padding: const EdgeInsets.all(28),
+              controller: _map,
+              initialFit: _places,
+              padding: _padding,
               faded: true,
               scene: MapScene(
                 skiMap: context.services.mapData.view.value.map,
-                track: _track!,
-                me: widget.marked.value,
+                track: _track,
+                me: widget.day.profile.at(widget.cursor.value).geo,
                 meColor: context.settings.color,
               ),
             ),
           ),
         ),
-        Container(
-          color: c.surface,
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
-          child: Row(
-            children: [
-              SegmentedButton<ColorSteps>(
+        if (hasRuns)
+          Positioned(
+            left: 12,
+            top: 12,
+            child: Material(
+              color: c.surface,
+              borderRadius: BorderRadius.circular(12),
+              child: SegmentedButton<bool>(
                 showSelectedIcon: false,
                 segments: [
-                  ButtonSegment(value: speedSteps, label: Text(S.colorBySpeed)),
-                  ButtonSegment(value: steepnessSteps, label: Text(S.colorBySteepness)),
+                  ButtonSegment(value: true, label: Text(S.colorBySpeed)),
+                  ButtonSegment(value: false, label: Text(S.colorBySteepness)),
                 ],
-                selected: {_steps},
-                onSelectionChanged: (s) => setState(() => _color(s.first)),
+                selected: {_bySpeed},
+                onSelectionChanged: (s) => setState(() {
+                  _bySpeed = s.first;
+                  _color();
+                }),
               ),
-              const SizedBox(width: 14),
-              Expanded(child: StepLegend(_steps)),
-            ],
+            ),
+          ),
+        Positioned(
+          right: 12,
+          top: 12,
+          child: ValueListenableBuilder(
+            valueListenable: widget.large,
+            builder: (context, large, _) => IconButton(
+              style: IconButton.styleFrom(
+                backgroundColor: c.surface,
+                foregroundColor: c.ink,
+                fixedSize: const Size.square(48),
+              ),
+              tooltip: large ? S.smallerMap : S.largerMap,
+              onPressed: () => widget.large.value = !large,
+              icon: Icon(large ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded),
+            ),
           ),
         ),
-        Divider(height: 1, color: c.line),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: IgnorePointer(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                if (hasRuns)
+                  Container(
+                    width: 208,
+                    color: c.surface,
+                    padding: const EdgeInsets.fromLTRB(20, 8, 10, 2),
+                    child: ScaleLegend(_scale),
+                  ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 0, 6, 3),
+                    child: Text(
+                      S.attribution,
+                      textAlign: TextAlign.end,
+                      style: small.copyWith(fontSize: 10),
+                      maxLines: 2,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ],
     );
   }

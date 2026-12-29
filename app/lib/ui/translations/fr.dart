@@ -126,7 +126,6 @@ class TextsFr extends Texts {
   String get maxSpeed => 'Vitesse max';
   String get avgSpeed => 'Moyenne';
   String get now => 'Actuelle';
-  String get degrees => 'degrés';
   String get steepness => 'Pente';
   String get steepest => 'Pente max';
   String get average => 'Moyenne';
@@ -206,8 +205,6 @@ class TextsFr extends Texts {
   String get avgSlope => 'Pente moyenne à ski';
   String get deleteKeep => 'Garder';
   String over(String length) => 'Sur $length';
-  String get chartHint => 'Touche le graphique pour les détails.';
-  String chartAt(String time, String distance) => '$time, après $distance';
   String get rename => 'Renommer';
   String get renameTitle => 'Nom de cette journée';
   String get share => 'Partager en GPX';
@@ -237,8 +234,15 @@ class TextsFr extends Texts {
   String get colorPistes => 'Colorer les pistes selon';
   String get byDifficulty => 'Difficulté';
   String get bySteepness => 'Pente';
-  String get steepnessNote =>
-      'La pente de la piste elle-même, d’après le relief. Elle ne dit rien du risque d’avalanche.';
+  String get steepnessNote => 'Pente de la piste, pas le risque d’avalanche.';
+  String get steepnessColorsTitle => 'Couleurs de la pente';
+  Map<SteepnessColors, String> get steepnessColors => const {
+    SteepnessColors.greenToRed: 'Du vert au rouge',
+    SteepnessColors.blueToRed: 'Du bleu au rouge, aussi pour les daltoniens',
+    SteepnessColors.yellowToViolet: 'Du jaune au violet',
+    SteepnessColors.blues: 'Nuances de bleu',
+    SteepnessColors.grayToRed: 'Seul ce qui est raide en rouge',
+  };
   String get noPosition => 'Ta position n’est pas encore connue. Va dehors ou attends un instant.';
   String get mapOffline => 'Pas de connexion. Remontées et pistes datent de la dernière fois.';
   String get mapLoading => 'Chargement des remontées et des pistes';
@@ -595,7 +599,7 @@ class TextsFr extends Texts {
   String get allow => 'Autoriser';
 
   // how it works
-  String get howTitle => 'Comment ça marche';
+  String get howTitle => 'Fonctionnement';
   List<(String, String)> get how => const [
     (
       'Ce qui est enregistré',
@@ -630,7 +634,7 @@ class TextsFr extends Texts {
   String get offlineFailedText => 'Réessaie avec une meilleure connexion.';
   String get offlineTitle => 'Carte hors connexion';
   String offlineKept(int mb, String date) => '$mb Mo, enregistrée le $date';
-  String offlineKeepArea(String area, int mb) => 'Enregistrer la carte : $area, environ $mb Mo';
+  String offlineKeepArea(String area, int mb) => 'Enregistrer la carte : $area, $mb Mo';
   String get offlineNowhere => 'Ouvre l’appli dans un domaine skiable pour enregistrer sa carte.';
   String get offlineContents =>
       'Routes, lieux, forêts et eau. Les ombres du relief demandent une connexion.';
@@ -690,7 +694,7 @@ class RouteTextsFr extends RouteTexts {
   String get full => 'Cet itinéraire est assez long.';
   String down(String lift) => '$lift en descente';
   String via(List<String> names) => 'par ${names.join(', ')}';
-  String about(String duration, String until) => 'environ $duration, jusqu’à $until';
+  String about(String duration, String until) => 'environ $duration, jusqu’à\u00A0$until';
   String hard(String distance, Difficulty hardest) =>
       '$distance sur piste ${S.difficultyColors[hardest]!.toLowerCase()}';
 
@@ -715,7 +719,7 @@ class RouteTextsFr extends RouteTexts {
   String next(String name) => 'Ensuite : $name';
   String last(String name) => 'Dernier : $name';
   String first(String name) => 'Départ : $name';
-  String until(String name, String time) => '$name, jusqu’à $time';
+  String until(String name, String time) => '$name, jusqu’à\u00A0$time';
   String get done => 'Itinéraire terminé';
   String get theEnd => 'Fin';
   String get loading => 'Recherche du chemin';

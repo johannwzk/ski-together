@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../format.dart';
 import '../theme/colors.dart';
 import '../theme/theme.dart';
+import 'one_line.dart';
 
 /// A large number with its unit set small behind it, shrinking before it clips.
 class MeasureText extends StatelessWidget {
@@ -64,11 +65,10 @@ class Stat extends StatelessWidget {
       children: [
         MeasureText(measure, size: size),
         const SizedBox(height: 4),
-        Text(
+        OneLine(
           label,
           style: Theme.of(context).textTheme.labelMedium,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+          alignment: Alignment.centerLeft,
         ),
       ],
     ),

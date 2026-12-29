@@ -7,6 +7,13 @@ Future<T?> showSkiSheet<T>(BuildContext context, WidgetBuilder builder, {bool di
       context: context,
       barrierColor: dimmed ? null : Colors.transparent,
       elevation: dimmed ? null : 12,
+      // Without the dimming, a dark sheet on the dark panel needs an edge.
+      shape: dimmed
+          ? null
+          : RoundedRectangleBorder(
+              side: BorderSide(color: Theme.of(context).colorScheme.outline, width: 1.5),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+            ),
       isScrollControlled: true,
       useSafeArea: true,
       builder: (context) => Padding(

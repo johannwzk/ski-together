@@ -689,7 +689,13 @@ class DemoRoutes implements RouteStore {
 class DemoSessions implements SessionStore {
   DemoSessions(DateTime now) {
     const short = [..._morning, DemoLeg.rest(38), ..._afternoon];
-    const long = [..._morning, DemoLeg.rest(45), ..._afternoon, ..._afternoon];
+    const long = [
+      ..._morning,
+      DemoLeg.rest(45),
+      ..._afternoon,
+      DemoLeg.rest(3),
+      ..._afternoon,
+    ];
     const valley = [
       DemoLeg.lift(_medrigjoch),
       DemoLeg.run(_valleyRun),
