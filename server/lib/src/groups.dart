@@ -190,6 +190,7 @@ class GroupRegistry {
       accuracy: p.accuracy,
       battery: p.battery,
       activity: p.activity,
+      pace: p.pace,
     );
     m.lastSeen = now;
     onChanged(c._group.id);

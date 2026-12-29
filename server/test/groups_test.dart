@@ -39,6 +39,23 @@ void main() {
     expect(groups.state(caller).members.single.position, isNull);
   });
 
+  test('passes on everything a position says', () {
+    final caller = groups.authenticate(create().token)!;
+    final sent = LivePosition(
+      lat: 1,
+      lon: 2,
+      time: now,
+      ele: 2000,
+      speed: 5,
+      accuracy: 4,
+      battery: 80,
+      activity: const Activity(kind: ActivityKind.lift, featureId: 'l1'),
+      pace: 1.3,
+    );
+    groups.setPosition(caller, sent);
+    expect(groups.state(caller).members.single.position!.toJson(), sent.toJson());
+  });
+
   test('a phone clock running ahead is corrected', () {
     final a = create();
     final caller = groups.authenticate(a.token)!;

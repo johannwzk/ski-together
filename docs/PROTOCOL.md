@@ -33,6 +33,8 @@ nothing; both sides use WebSocket pings to notice a dead connection.
 
 ## Rules the server keeps
 
+- `LivePosition.pace` is optional: how fast this person skis compared with a relaxed skier, 0.5 to
+  2, learned on their own phone. Other phones use it for arrival times and take 1 without it.
 - Only the newest position of a member is held, in memory only; it is never written to disk.
 - Setting `paused` deletes the member's position at once. Positions sent while paused are dropped.
 - Positions older than six hours are deleted. When a group expires, the group, its members
