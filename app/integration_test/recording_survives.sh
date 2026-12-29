@@ -82,9 +82,12 @@ adb shell dumpsys battery reset
 step "Swipe the app away"
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard; sleep 2
-adb shell input keyevent KEYCODE_APP_SWITCH; sleep 3
-size=$(adb shell wm size | tail -1 | grep -o '[0-9]*x[0-9]*'); w=${size%x*}; h=${size#*x}
-adb shell input swipe $((w / 2)) $((h / 2)) $((w / 2)) $((h / 20)) 150; sleep 3
+adb shell input keyevent KEYCODE_HOME; sleep 2
+# What the launcher calls when a card is swiped away; the gesture itself is not
+# reliable on an emulator.
+task=$(adb shell am stack list | tr -d '\r' | sed -n "s/.*taskId=\([0-9]*\): $app.*/\1/p" | head -1)
+echo "      task ${task:-none}"
+adb shell am stack remove "$task"; sleep 3
 no_task() { ! adb shell dumpsys activity recents | grep -q "Recent #.*$app"; }
 check "the app is gone from the recent apps" no_task
 records_for 30 "records after swiping away"

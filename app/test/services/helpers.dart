@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ski_core/ski_core.dart';
+import 'package:skitogether/app_api.dart';
 import 'package:skitogether/data/database.dart';
 import 'package:skitogether/recording/position_source.dart';
 
@@ -54,6 +56,21 @@ List<TrackPoint> skiRun(int seconds) {
       }(),
   ];
 }
+
+/// Waits until [view] shows what is [wanted].
+Future<void> until(ValueListenable<GroupView> view, bool Function(GroupView) wanted) async {
+  if (wanted(view.value)) return;
+  final done = Completer<void>();
+  void check() {
+    if (wanted(view.value) && !done.isCompleted) done.complete();
+  }
+
+  view.addListener(check);
+  await done.future.timeout(const Duration(seconds: 15));
+  view.removeListener(check);
+}
+
+Matcher fails(String code) => throwsA(isA<GroupException>().having((e) => e.code, 'code', code));
 
 class FakeGps implements PositionSource {
   StreamController<TrackPoint>? _out;

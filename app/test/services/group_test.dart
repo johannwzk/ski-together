@@ -1,7 +1,5 @@
-import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:ski_core/ski_core.dart';
@@ -42,20 +40,6 @@ void main() {
     addTearDown(group.dispose);
     return (group, db, settings);
   }
-
-  Future<void> until(ValueListenable<GroupView> view, bool Function(GroupView) wanted) async {
-    if (wanted(view.value)) return;
-    final done = Completer<void>();
-    void check() {
-      if (wanted(view.value) && !done.isCompleted) done.complete();
-    }
-
-    view.addListener(check);
-    await done.future.timeout(const Duration(seconds: 10));
-    view.removeListener(check);
-  }
-
-  Matcher fails(String code) => throwsA(isA<GroupException>().having((e) => e.code, 'code', code));
 
   Future<void> create(GroupClient c) => c.create(
     server: address(),
