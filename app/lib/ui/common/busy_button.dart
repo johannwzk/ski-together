@@ -2,10 +2,13 @@ import 'package:material_ui/material_ui.dart';
 
 /// A main button that waits for its action and cannot be pressed twice.
 class BusyButton extends StatefulWidget {
-  const BusyButton({super.key, required this.label, required this.onPressed});
+  const BusyButton({super.key, required this.label, required this.onPressed, this.quiet = false});
 
   final String label;
   final Future<void> Function()? onPressed;
+
+  /// Only outlined, for one of several choices.
+  final bool quiet;
 
   @override
   State<BusyButton> createState() => _BusyButtonState();
@@ -24,12 +27,15 @@ class _BusyButtonState extends State<BusyButton> {
   }
 
   @override
-  Widget build(BuildContext context) => FilledButton(
-    onPressed: _busy || widget.onPressed == null ? null : _press,
-    child: _busy
+  Widget build(BuildContext context) {
+    final onPressed = _busy || widget.onPressed == null ? null : _press;
+    final child = _busy
         ? const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 3))
-        : Text(widget.label),
-  );
+        : Text(widget.label);
+    return widget.quiet
+        ? OutlinedButton(onPressed: onPressed, child: child)
+        : FilledButton(onPressed: onPressed, child: child);
+  }
 }
 
 /// The reason why something did not work, right above the button to press again.

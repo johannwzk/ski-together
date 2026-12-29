@@ -21,7 +21,7 @@ class FriendTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final p = member.position;
-    final faded = p == null || isOld(p);
+    final faded = p == null || isOld(p) || member.away;
     final battery = p?.battery;
     return InkWell(
       onTap: p == null ? null : onTap,

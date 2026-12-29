@@ -88,6 +88,28 @@ void main() {
       await tester.shoot('group-$suffix');
     });
 
+    testWidgets('sitting out, $suffix', (tester) async {
+      final world = await open(tester);
+      await world.group.setMemberAway('jonas', true);
+      await tester.settle();
+      await tester.tap(find.byTooltip(S.more));
+      await tester.settle();
+      await tester.tapText(S.sitOut);
+      expect(world.group.view.value.me!.away, isTrue);
+      await tester.closeSheet();
+      await tester.shoot('sitting-out-rest-$suffix');
+      await tester.pullUpPanel();
+      await tester.shoot('sitting-out-$suffix');
+      await tester.scrollTo(S.whereToMeet);
+      await tester.tapText(S.whereToMeet);
+      await tester.tapText(S.you);
+      await tester.shoot('who-comes-$suffix');
+      await tester.closeSheet();
+      await tester.scrollTo(S.joinInAgain);
+      await tester.tapText(S.joinInAgain);
+      expect(world.group.view.value.me!.away, isFalse);
+    });
+
     testWidgets('map sheets, $suffix', (tester) async {
       await open(tester);
       final view = tester.widget<SkiMapView>(find.byType(SkiMapView));

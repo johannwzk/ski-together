@@ -18,8 +18,8 @@ class Meeting {
   static bool inBackground = true;
 
   /// People with an old or hidden position are left out: any time for them
-  /// would be made up.
-  factory Meeting.of(AppServices services, GeoPoint? me) {
+  /// would be made up. So is who sits out, unless [withAway] asks for them.
+  factory Meeting.of(AppServices services, GeoPoint? me, {bool withAway = false}) {
     final mapData = services.mapData;
     final map = mapData.view.value.map;
     final view = services.group.view.value;
@@ -30,7 +30,7 @@ class Meeting {
       map,
       {for (final l in map.lifts) l.id: mapData.liftEstimate(l).seconds},
       [
-        if (me != null)
+        if (me != null && (withAway || !(view.me?.away ?? false)))
           MeetMember(
             id: view.myId ?? '',
             position: me,
@@ -41,7 +41,7 @@ class Meeting {
             onLiftId: liftOf(live.activity),
           ),
         for (final m in view.others)
-          if (m.position case final p? when !m.paused && !isOld(p))
+          if (m.position case final p? when !m.paused && !isOld(p) && (withAway || !m.away))
             MeetMember(
               id: m.id,
               position: p.geo,
@@ -53,6 +53,12 @@ class Meeting {
   }
 
   bool includes(String id) => _members.any((m) => m.id == id);
+
+  /// The same search with some of the people.
+  Meeting only(Set<String> ids) => Meeting._(_map, _rides, [
+    for (final m in _members)
+      if (ids.contains(m.id)) m,
+  ]);
 
   Future<List<MeetSuggestion>> suggestions() => _run(_suggest, this);
 

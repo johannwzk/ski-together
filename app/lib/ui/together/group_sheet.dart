@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../app_api.dart';
 import '../common/sheets.dart';
 import '../services.dart';
 import '../strings.dart';
+import 'tell_errors.dart';
 
-/// Hide from the group for a while, or leave it.
+/// Sit out, hide from the group, or leave it.
 class GroupSheet extends StatelessWidget {
   const GroupSheet({super.key});
 
@@ -40,8 +40,16 @@ class GroupSheet extends StatelessWidget {
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
+            value: view.me?.away ?? false,
+            onChanged: (away) => tellErrors(context, () => context.services.group.setAway(away)),
+            title: const Text(S.sitOut),
+            subtitle: const Text(S.sitOutText),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
             value: view.me?.paused ?? false,
-            onChanged: (hide) => _setHidden(context, hide),
+            onChanged: (hide) =>
+                tellErrors(context, () => context.services.group.setSharingPaused(hide)),
             title: const Text(S.hideMe),
             subtitle: const Text(S.hideMeText),
           ),
@@ -55,12 +63,4 @@ class GroupSheet extends StatelessWidget {
       );
     },
   );
-
-  Future<void> _setHidden(BuildContext context, bool hide) async {
-    try {
-      await context.services.group.setSharingPaused(hide);
-    } on GroupException catch (e) {
-      if (context.mounted) showMessage(context, S.groupError(e.code));
-    }
-  }
 }

@@ -204,7 +204,8 @@ abstract final class S {
   static const mapLoading = 'Loading lifts and pistes';
 
   // friends
-  static const pausedSharing = 'Sharing paused';
+  static const pausedSharing = 'Position hidden';
+  static String sittingOut(String since) => 'Sitting out since $since';
   static const noPositionYet = 'No position yet';
   static String onLift(String name) => 'On $name';
   static String onLiftTop(String name, String time) => 'On $name, top in $time';
@@ -224,7 +225,9 @@ abstract final class S {
   static const youNotSharingPaused = 'Paused. Friends see where you stopped.';
   static const showMe = 'Show me';
   static String headCount(int n) => n == 1 ? 'Only you' : '$n people';
-  static const youPaused = 'You are hidden from the group.';
+  static const youPaused = 'Nobody sees where you are.';
+  static const youSitOut = 'You are sitting out. The others plan without you.';
+  static const joinInAgain = 'Join in';
   static const alone = 'Nobody else is here yet. Invite your friends.';
   static const offline = 'No connection. Showing the last known positions.';
   static const connecting = 'Connecting';
@@ -241,6 +244,12 @@ abstract final class S {
   static const meetHereTitle = 'Meet at this place?';
   static String meetWithout(List<String> names) =>
       'Without ${names.join(' and ')}: no current position.';
+  static const meetWho = 'Who is coming?';
+  static const meetTooFew = 'Choose at least two people.';
+  static String meetHardPiste(String name, String distance, String color) =>
+      '$name has to ski $distance of $color piste.';
+  static String meetHardPisteYou(String distance, String color) =>
+      'You have to ski $distance of $color piste.';
   static const meetTimes = 'How long it takes';
   static const meetSet = 'Set for everybody';
   static const meetMoved = 'Meeting point set for everybody.';
@@ -303,8 +312,10 @@ abstract final class S {
   static const leaveTitle = 'Leave this group?';
   static const leaveText = 'Your position is deleted from the server. Your recording goes on.';
   static const leave = 'Leave';
+  static const sitOut = 'Sit out for a while';
+  static const sitOutText = 'Meeting points are planned without you. You stay on the map.';
   static const hideMe = 'Hide my position';
-  static const hideMeText = 'Recording goes on. The others see that you paused sharing.';
+  static const hideMeText = 'Nobody sees where you are. Recording goes on.';
   static String groupEnds(String night) => 'Until $night';
   static String groupError(String code) => switch (code) {
     'offline' => 'No connection. Check your reception and try again.',

@@ -10,6 +10,7 @@ import '../theme/colors.dart';
 import 'friend_status.dart';
 import 'friend_tile.dart';
 import 'group_sheet.dart';
+import 'tell_errors.dart';
 import 'invite_sheet.dart';
 import 'suggestions_sheet.dart';
 
@@ -32,10 +33,14 @@ class GroupPanel extends StatelessWidget {
   /// Height of what should be seen without pulling the panel up.
   final ValueChanged<double> onFirstHeight;
 
-  /// People whose position is fresh come first, then by name.
+  /// People whose position is fresh come first, who sits out last.
   List<Member> get _friends => view.others.toList()
     ..sort((a, b) {
-      int rank(Member m) => m.position == null ? 2 : (isOld(m.position!) ? 1 : 0);
+      int rank(Member m) => switch (m.position) {
+        _ when m.away => 3,
+        null => 2,
+        final p => isOld(p) ? 1 : 0,
+      };
       final byRank = rank(a) - rank(b);
       return byRank != 0 ? byRank : a.name.toLowerCase().compareTo(b.name.toLowerCase());
     });
@@ -61,12 +66,20 @@ class GroupPanel extends StatelessWidget {
               _GroupHeader(view: view, status: hidden ? null : status),
               if (view.link == GroupLink.offline)
                 const _Note(S.offline, icon: Icons.cloud_off_rounded),
+              if (view.me?.away ?? false)
+                _Note(
+                  S.youSitOut,
+                  icon: Icons.free_breakfast_outlined,
+                  action: S.joinInAgain,
+                  onAction: () => tellErrors(context, () => context.services.group.setAway(false)),
+                ),
               if (hidden)
                 _Note(
                   S.youPaused,
                   icon: Icons.visibility_off_outlined,
                   action: S.showMe,
-                  onAction: () => context.services.group.setSharingPaused(false),
+                  onAction: () =>
+                      tellErrors(context, () => context.services.group.setSharingPaused(false)),
                 ),
               if (meet != null) _MeetTile(meet: meet, view: view, from: me, onTap: onMeet),
               ...tiles.take(2),

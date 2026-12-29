@@ -16,6 +16,7 @@ bool isOld(LivePosition p) => uiNow().difference(p.time) > oldAfter;
 /// "On Versingbahn, top in 3 min": what a friend is doing, in one line.
 String friendStatus(Member member, MapDataController mapData, Fmt fmt) {
   final p = member.position;
+  if (member.awaySince case final since?) return S.sittingOut(fmt.time(since));
   if (member.paused) return S.pausedSharing;
   if (p == null) return S.noPositionYet;
   if (isOld(p)) {
