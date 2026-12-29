@@ -27,13 +27,17 @@ class MeetSuggestion {
     required this.place,
     required this.arrivalSeconds,
     required this.waitSeconds,
+    this.hut,
     this.leftOut = const {},
     this.aboveLimitM = const {},
   });
 
-  /// For example "Bottom of Versingbahn".
+  /// For example "Bottom of Versingbahn", or the name of the [hut].
   final String label;
   final GeoPoint place;
+
+  /// Set when the place is a hut, restaurant, café or bar.
+  final SkiPlace? hut;
 
   /// Seconds from now until each member arrives, by member id. Without those
   /// who are [leftOut].
@@ -60,6 +64,25 @@ List<MeetSuggestion> suggestMeetings(
   SkiMap map,
   List<MeetMember> members, {
   int max = 3,
+}) =>
+    _suggest(router, members, _places(router, map).followedBy(_huts(map)), max: max, apartM: 300);
+
+/// The huts, restaurants, cafés and bars that are best for these people, by the
+/// same rules as [suggestMeetings]. Works for one person too.
+List<MeetSuggestion> nearestHuts(
+  SkiRouter router,
+  SkiMap map,
+  List<MeetMember> members, {
+  int max = 5,
+}) =>
+    _suggest(router, members, _huts(map), max: max, apartM: 0);
+
+List<MeetSuggestion> _suggest(
+  SkiRouter router,
+  List<MeetMember> members,
+  Iterable<_Place> places, {
+  required int max,
+  required double apartM,
 }) {
   if (members.isEmpty) return const [];
   final people = [
@@ -68,7 +91,7 @@ List<MeetSuggestion> suggestMeetings(
 
   var most = math.min(2, members.length);
   final scored = <({double score, _Place place, List<RouteArrival?> arrivals})>[];
-  for (final place in _places(router, map)) {
+  for (final place in places) {
     final arrivals = router.arrivals(people, place.place);
     final there = arrivals.nonNulls;
     if (there.length < most) continue;
@@ -88,7 +111,7 @@ List<MeetSuggestion> suggestMeetings(
   }
   scored.sort((a, b) => a.score.compareTo(b.score));
 
-  const apartM = 300.0, muchWorse = 20 * 60;
+  const muchWorse = 20 * 60;
   final chosen = <MeetSuggestion>[];
   for (final (:score, :place, :arrivals) in scored) {
     if (chosen.length >= max || score > scored.first.score + muchWorse) break;
@@ -118,6 +141,7 @@ MeetSuggestion _suggestion(List<MeetMember> members, List<RouteReach> people, _P
   return MeetSuggestion(
     label: place.label,
     place: place.place,
+    hut: place.hut,
     arrivalSeconds: seconds,
     waitSeconds: seconds.values.reduce(math.max) - seconds.values.reduce(math.min),
     leftOut: leftOut,
@@ -125,7 +149,7 @@ MeetSuggestion _suggestion(List<MeetMember> members, List<RouteReach> people, _P
   );
 }
 
-typedef _Place = ({String label, GeoPoint place, double handicap});
+typedef _Place = ({String label, GeoPoint place, double handicap, SkiPlace? hut});
 
 /// Places with a name. The handicap, in seconds, favours those that are easy to
 /// find and good to stand at.
@@ -137,8 +161,8 @@ Iterable<_Place> _places(SkiRouter router, SkiMap map) sync* {
       LiftType.magicCarpet || LiftType.ropeTow => 90.0,
       _ => 0.0,
     };
-    yield (label: 'Bottom of $name', place: lift.bottom, handicap: small);
-    yield (label: 'Top of $name', place: lift.top, handicap: small);
+    yield (label: 'Bottom of $name', place: lift.bottom, handicap: small, hut: null);
+    yield (label: 'Top of $name', place: lift.top, handicap: small, hut: null);
   }
   String nameOf(Piste p) {
     final name = p.name ?? p.ref!;
@@ -146,6 +170,21 @@ Iterable<_Place> _places(SkiRouter router, SkiMap map) sync* {
   }
 
   for (final j in router.junctions) {
-    yield (label: 'Where ${nameOf(j.a)} meets ${nameOf(j.b)}', place: j.place, handicap: 60);
+    yield (
+      label: 'Where ${nameOf(j.a)} meets ${nameOf(j.b)}',
+      place: j.place,
+      handicap: 60,
+      hut: null,
+    );
+  }
+}
+
+/// Waiting is nicer inside, so a hut may take a little longer than the lift
+/// station beside it.
+Iterable<_Place> _huts(SkiMap map) sync* {
+  for (final hut in map.places) {
+    final name = hut.name;
+    if (name == null || hut.kind == PlaceKind.toilets) continue;
+    yield (label: name, place: hut.point, handicap: -90, hut: hut);
   }
 }

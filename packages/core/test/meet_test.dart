@@ -90,4 +90,47 @@ void main() {
         ]),
         isEmpty);
   });
+
+  group('huts', () {
+    SkiPlace hut(String? name, GeoPoint point, [PlaceKind kind = PlaceKind.restaurant]) =>
+        SkiPlace(id: name ?? 'n1', kind: kind, point: point, name: name);
+    SkiMap withPlaces(List<SkiPlace> places) =>
+        mapOf(lifts: map.lifts, pistes: map.pistes, places: places);
+    final both = [
+      MeetMember(id: 'a', position: at(0, 1200)),
+      MeetMember(id: 'b', position: at(1000, 1200)),
+    ];
+
+    test('are preferred to nameless spots and lift stations beside them', () {
+      final alm = hut('Alm', at(1110, 600)), stube = hut('Stube', at(1040, 20));
+      final before = suggestMeetings(router, map, both).map((s) => s.label);
+      expect(before, containsAllInOrder(['Where East run meets Traverse', 'Bottom of Ostbahn']));
+      final found = suggestMeetings(router, withPlaces([alm, stube]), both);
+      expect(found.first.hut, alm);
+      expect(found.map((s) => s.label), containsAllInOrder(['Alm', 'Stube']));
+      expect(found.map((s) => s.label), isNot(contains('Bottom of Ostbahn')));
+    });
+
+    test('that are off the way do not push out better places', () {
+      final before = suggestMeetings(router, map, both);
+      final far = withPlaces([hut('Westalm', at(10, 30))]);
+      expect(suggestMeetings(router, far, both).map((s) => s.label), before.map((s) => s.label));
+    });
+
+    test('nearest first, without toilets and those nobody knows by name', () {
+      final all = withPlaces([
+        hut('Talstation', at(1040, 20)),
+        hut('Bergstation', at(1030, 1180)),
+        hut('Nebenan', at(1040, 1180), PlaceKind.bar),
+        hut('WC', at(1020, 1190), PlaceKind.toilets),
+        hut(null, at(1020, 1190)),
+      ]);
+      final found = nearestHuts(router, all, [both.last]);
+      expect(found.map((s) => s.label).take(2), unorderedEquals(['Bergstation', 'Nebenan']));
+      expect(found.last.label, 'Talstation');
+      expect(found, hasLength(3));
+      expect(nearestHuts(router, all, both).first.label, 'Talstation');
+      expect(nearestHuts(router, map, both), isEmpty);
+    });
+  });
 }
