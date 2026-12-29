@@ -66,18 +66,24 @@ def flight_mode(on):
 
 
 def stored(query):
-    """One value from the phone's database. Copying is not atomic, so it tries again."""
+    """One value from the app's database."""
+    row = rows("ski.db", query)
+    return row[0][0] if row else None
+
+
+def rows(file, query):
+    """Copying a database is not atomic, so it tries again."""
     for _ in range(5):
         with tempfile.TemporaryDirectory() as d:
-            for f in ("ski.db", "ski.db-wal"):
+            for f in (file, f"{file}-wal"):
                 data = subprocess.run(["adb", "exec-out", "cat", f"/data/data/{APP}/files/{f}"], capture_output=True).stdout
                 with open(f"{d}/{f}", "wb") as out:
                     out.write(data)
             try:
-                row = sqlite3.connect(f"{d}/ski.db").execute(query).fetchone()
-                return row and row[0]
+                return sqlite3.connect(f"{d}/{file}").execute(query).fetchall()
             except sqlite3.Error:
                 time.sleep(1)
+    return []
 
 
 def points():
@@ -111,16 +117,17 @@ def comes_back(after, begin):
     time.sleep(max(0, begin + 60 - time.time()))
     calm(f"in the minute {after}", begin, 25)
     # In words of the screen, not only of the network.
-    check(f"no notice about the connection {after}", not find("No connection", 0))
+    seen = " ".join(map(words, nodes()))
+    check(f"the screen says so {after}", "Lena" in seen and "No connection" not in seen)
 
 
-def keep_map():
+def keep_map(name):
     """Takes the offer to keep the background map, and waits for the download."""
-    check("offers to keep the map", bool(find("Save map of", 90)))
-    shoot("10-offer")
+    check(f"offers to keep the map of {name}", bool(find(f"Save map of {name}", 90)))
+    shoot(f"10-offer-{name}")
     print([words(n) for n in nodes() if "Works offline" in words(n)])
     tap("^Save$")
-    shoot("11-saving")
+    shoot(f"11-saving-{name}")
     begin = time.time()
     while time.time() < begin + 300:
         state = json.loads(stored("SELECT v FROM kv WHERE k = 'offlineMap'") or "{}")
@@ -128,7 +135,13 @@ def keep_map():
             break
         time.sleep(3)
     kept = state.get("kept")
-    check("keeps the map", bool(kept), f"{kept and kept['area']} after {time.time() - begin:.0f} s")
+    check(f"keeps the map of {name}", bool(kept) and name in kept["area"]["name"],
+          f"{kept and kept['area']} after {time.time() - begin:.0f} s")
+    for what, query in (
+        ("tiles", "SELECT z, count(*), sum(length(data)) FROM tiles t JOIN region_tiles r ON r.tile_id = t.id GROUP BY z"),
+        ("the rest", "SELECT kind, count(*), sum(length(data)) FROM resources s JOIN region_resources r ON r.resource_id = s.id GROUP BY kind"),
+    ):
+        print(f"{what} (which, how many, bytes):", rows("mbgl-offline.db", query), flush=True)
 
 
 def calm(when, begin, most):
@@ -162,7 +175,7 @@ try:
     join(PROXY, code)
     start_recording()
     records("with good reception", 20)
-    keep_map()
+    keep_map("See")
     shoot("20-online")
 
     print("\n== no reception", flush=True)
@@ -182,7 +195,6 @@ try:
     tap("Lena", needed=False)
     time.sleep(3)
     shoot("23-offline-friend")
-    adb("shell", "input", "keyevent", "KEYCODE_BACK")
     flight_mode(False)
     comes_back("after no reception", wait_for_network())
     shoot("24-back")
@@ -214,6 +226,11 @@ try:
     network.mode = "good"
     comes_back("after a slow network", time.time())
     shoot("27-end")
+
+    print("\n== another ski area", flush=True)
+    # One of the largest there are, so what a download may weigh is checked too.
+    Skier.bottom, Skier.top = (45.3967, 6.5656, 1450), (45.4148, 6.6010, 2400)
+    keep_map("Les Trois Vall")
 
     check("no crash", f"Process: {APP}" not in adb("logcat", "-d", "-b", "crash"))
 finally:

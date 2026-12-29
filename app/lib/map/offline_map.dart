@@ -4,7 +4,6 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:path/path.dart' as p;
 import 'package:ski_core/ski_core.dart';
 
 import '../app_api.dart';
@@ -26,7 +25,6 @@ class KeptMapController implements OfflineMapController {
     required this.recorder,
     required this.group,
     required this.client,
-    required this.dir,
     Future<bool> Function()? online,
     this.now = DateTime.now,
     this.stallLimit = const Duration(seconds: 60),
@@ -49,8 +47,6 @@ class KeptMapController implements OfflineMapController {
   final GroupController group;
   final http.Client client;
 
-  /// For the small style file that tells MapLibre what to download.
-  final String dir;
   final Future<bool> Function() online;
   final DateTime Function() now;
 
@@ -203,7 +199,7 @@ class KeptMapController implements OfflineMapController {
   /// Null when cancelled.
   Future<_Kept?> _download(OfflineArea area, Future<bool> stop) async {
     final tiles = await _tileAddress();
-    final file = await _writeStyle(tiles);
+    final (server, style) = await _serveStyle(tiles);
     int? id;
     final done = Completer<bool>();
     void end(Object error) => done.isCompleted ? null : done.completeError(error);
@@ -223,7 +219,7 @@ class KeptMapController implements OfflineMapController {
 
     progressed(0);
     final events = regions
-        .download(area, file.path, (v) => id = v)
+        .download(area, style, (v) => id = v)
         .listen(
           (event) {
             final (share, bytes) = event;
@@ -242,12 +238,12 @@ class KeptMapController implements OfflineMapController {
         area: area.withBytes(await regions.sizeOf(region)),
         region: region,
         tiles: tiles,
-        style: file.path,
         at: now(),
       );
     } finally {
       stall?.cancel();
       await events.cancel();
+      await server.close(force: true);
     }
   }
 
@@ -260,10 +256,19 @@ class KeptMapController implements OfflineMapController {
     return (info['tiles'] as List).first as String;
   }
 
-  Future<File> _writeStyle(String tiles) async {
-    final file = File(p.join(dir, 'offline-${now().millisecondsSinceEpoch}.json'));
-    await file.parent.create(recursive: true);
-    return file.writeAsString(jsonEncode(offlineStyle(tiles)), flush: true);
+  /// Tells MapLibre what to download. For that it asks for a style over HTTP
+  /// only: a file it never opens, and never says so.
+  Future<(HttpServer, String)> _serveStyle(String tiles) async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    server.listen((request) {
+      request.response
+        ..headers.contentType = ContentType.json
+        ..write(jsonEncode(offlineStyle(tiles)));
+      unawaited(request.response.close());
+    });
+    // MapLibre remembers styles by address, so each download has its own.
+    final name = now().millisecondsSinceEpoch;
+    return (server, 'http://${server.address.address}:${server.port}/$name.json');
   }
 
   @override
@@ -286,11 +291,6 @@ class KeptMapController implements OfflineMapController {
   Future<void> _tidyUp() async {
     try {
       await regions.deleteAllBut(_kept?.region);
-      final folder = Directory(dir);
-      if (!folder.existsSync()) return;
-      for (final file in folder.listSync()) {
-        if (file.path != _kept?.style) file.deleteSync();
-      }
     } catch (e) {
       debugPrint('Old maps stay until the next download: $e');
     }
@@ -330,25 +330,17 @@ Map<String, Object?> offlineStyle(String tiles) => {
 };
 
 class _Kept {
-  const _Kept({
-    required this.area,
-    required this.region,
-    required this.tiles,
-    required this.style,
-    required this.at,
-  });
+  const _Kept({required this.area, required this.region, required this.tiles, required this.at});
 
   final OfflineArea area;
   final int region;
   final String tiles;
-  final String style;
   final DateTime at;
 
   Map<String, Object?> toJson() => {
     'area': area.toJson(),
     'region': region,
     'tiles': tiles,
-    'style': style,
     'at': at.millisecondsSinceEpoch,
   };
 
@@ -356,7 +348,6 @@ class _Kept {
     area: offlineAreaFromJson((j['area']! as Map).cast()),
     region: j['region']! as int,
     tiles: j['tiles']! as String,
-    style: j['style']! as String,
     at: DateTime.fromMillisecondsSinceEpoch(j['at']! as int),
   );
 }

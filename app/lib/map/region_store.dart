@@ -8,9 +8,9 @@ import 'offline_area.dart';
 
 /// MapLibre's own offline storage; tests use another.
 abstract class RegionStore {
-  /// Downloads everything [styleFile] needs for [area]. The stream gives the
-  /// share that is there and the bytes so far, and ends once all of it is.
-  Stream<(double, int)> download(OfflineArea area, String styleFile, void Function(int id) onId);
+  /// Downloads everything the style at [styleUrl] needs for [area]. The stream gives
+  /// the share that is there and the bytes so far, and ends once all of it is.
+  Stream<(double, int)> download(OfflineArea area, String styleUrl, void Function(int id) onId);
 
   Future<int> sizeOf(int id);
 
@@ -23,7 +23,7 @@ class MapLibreRegions implements RegionStore {
   static const _maxTiles = 3000;
 
   @override
-  Stream<(double, int)> download(OfflineArea area, String styleFile, void Function(int id) onId) {
+  Stream<(double, int)> download(OfflineArea area, String styleUrl, void Function(int id) onId) {
     late final StreamController<(double, int)> out;
     Future<void> start() async {
       try {
@@ -35,7 +35,7 @@ class MapLibreRegions implements RegionStore {
               southwest: LatLng(area.southWest.lat, area.southWest.lon),
               northeast: LatLng(area.northEast.lat, area.northEast.lon),
             ),
-            mapStyleUrl: Uri.file(styleFile).toString(),
+            mapStyleUrl: styleUrl,
             minZoom: offlineMinZoom.toDouble(),
             maxZoom: mapTilesMaxZoom.toDouble(),
           ),

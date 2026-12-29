@@ -103,6 +103,7 @@ class Skier(threading.Thread):
     """Moves the emulator: up the gondola, a short wait, down again, and so on."""
 
     daemon = True
+    bottom, top = BOTTOM, TOP
 
     def run(self):
         up, wait, down = 170, 15, 90
@@ -110,11 +111,11 @@ class Skier(threading.Thread):
             t = i % (up + wait + down)
             # The app trusts the speed the GPS reports, here in knots.
             if t < up:
-                p, knots = between(BOTTOM, TOP, t / up), 16
+                p, knots = between(self.bottom, self.top, t / up), 16
             elif t < up + wait:
-                p, knots = TOP, 0
+                p, knots = self.top, 0
             else:
-                p, knots = between(TOP, BOTTOM, (t - up - wait) / down), 30
+                p, knots = between(self.top, self.bottom, (t - up - wait) / down), 30
             subprocess.run(["adb", "emu", "geo", "fix", f"{p[1]:.6f}", f"{p[0]:.6f}", f"{p[2]:.0f}", "10", str(knots)],
                            capture_output=True)
             # Phones with a pressure sensor take height changes from it.
@@ -179,9 +180,14 @@ def join(address, code):
         .replace("&", "\\&"))
     find("Join .Ski day", 30)
     shoot("02-join")
-    if tap("Your name"):
+    for _ in range(4):  # a slow emulator loses what is typed before the keyboard is up
+        if not tap("Your name", needed=False):
+            break
+        time.sleep(2)
         adb("shell", "input", "text", "Alex")
-        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        if find("Alex", 5):
+            adb("shell", "input", "keyevent", "KEYCODE_BACK")
+            break
     tap("^Join$")
     find("Get ready")
 
