@@ -169,6 +169,9 @@ class GpxImport {
   final Future<void> Function() undo;
 }
 
+/// Takes back the last change of a day.
+typedef Undo = Future<void> Function();
+
 abstract class SessionStore {
   /// All saved sessions, newest first. Changes after import, stop, delete.
   ValueListenable<List<SessionSummary>> get sessions;
@@ -179,8 +182,21 @@ abstract class SessionStore {
   Future<SessionDetail?> load(String id);
   Future<void> rename(String id, String name);
 
-  /// Deletes for good. The UI asks first.
-  Future<void> delete(String id);
+  /// These change a day by hand, and return what undoes that, or null when it was not possible.
+  /// The numbers are computed anew before they end.
+  Future<Undo?> delete(String id);
+
+  /// Shows only the part [from]..[to] of all that was recorded. The rest stays on the phone.
+  Future<Undo?> cut(String id, DateTime from, DateTime to);
+
+  /// Makes two days of one, the second from [at] on.
+  Future<Undo?> split(String id, DateTime at);
+
+  /// Makes one day of two.
+  Future<Undo?> join(String id, String other);
+
+  /// All that was recorded, also what was cut off.
+  Future<List<TrackPoint>> wholeTrack(String id);
 
   /// Lets the person choose GPX files (also zip archives of them) and starts to import them.
   /// Null when cancelled.

@@ -5,6 +5,28 @@ import '../strings.dart';
 class TextsNl extends Texts {
   const TextsNl();
 
+  // changing a day
+  String get cutTitle => 'Begin of einde afknippen';
+  String get cutText =>
+      'Wat je afknipt, blijft op deze telefoon. Je kunt het hier altijd terughalen.';
+  String get cutStart => 'Begin';
+  String get cutEnd => 'Einde';
+  String get cutWhole => 'Hele opname';
+  String get minuteEarlier => 'een minuut eerder';
+  String get minuteLater => 'een minuut later';
+  String get splitTitle => 'In tweeën delen';
+  String get splitText => 'Zo krijg je twee dagen met elk hun eigen cijfers.';
+  String get splitAt => 'Tweede deel begint om';
+  String get splitSave => 'Hier delen';
+  String get joinTitle => 'Samenvoegen';
+  String get joinText => 'Welke opname van deze dag hoort erbij?';
+  String get undo => 'Ongedaan maken';
+  String get dayCut => 'Opgeslagen';
+  String get daySplit => 'Dit zijn nu twee dagen';
+  String get dayJoined => 'Dit is nu één dag';
+  String get dayDeleted => 'Dag verwijderd';
+  String get editFailed => 'Dat lukte niet. Er is niets veranderd.';
+
   // backup
   String get backupTitle => 'Back-up';
   String get backupNever => 'Nog geen back-up';

@@ -8,6 +8,9 @@ import 'package:ski_core/ski_core.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import 'json_codec.dart';
+import 'same_recording.dart';
+
+part 'database_edits.dart';
 
 /// [replaced] sessions were deleted or gave way to others, and only wait for the undo of that.
 enum SessionState { recording, paused, finished, replaced }
@@ -296,26 +299,44 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
     }
   });
 
-  void setAnalysis(
+  /// Stores what was computed. With the [points] it was computed from, only if the session still
+  /// has just those: it may have been cut meanwhile. Returns whether it was stored.
+  bool setAnalysis(
     int key, {
+    List<TrackPoint>? points,
     required int detection,
     required TrackStats stats,
     required List<Segment> segments,
     String? areaName,
     List<RunPace> paces = const [],
-  }) => _db.execute(
-    'UPDATE sessions SET detection = ?, stats = ?, segments = ?, area = ?, paces = ? WHERE key = ?',
-    [
-      detection,
-      jsonEncode(statsToJson(stats)),
-      jsonEncode([for (final s in segments) segmentToJson(s)]),
-      areaName,
-      jsonEncode([
-        for (final p in paces) [p.seconds, p.relaxedSeconds],
-      ]),
-      key,
-    ],
-  );
+  }) => transaction(() {
+    if (points != null) {
+      final now = _db.select(
+        'SELECT count(*) n, min(t) a, max(t) b FROM points WHERE session = ? AND hidden = 0',
+        [key],
+      ).first;
+      if (now['n'] != points.length ||
+          now['a'] != points.firstOrNull?.time.millisecondsSinceEpoch ||
+          now['b'] != points.lastOrNull?.time.millisecondsSinceEpoch) {
+        return false;
+      }
+    }
+    _db.execute(
+      'UPDATE sessions SET detection = ?, stats = ?, segments = ?, area = ?, paces = ? '
+      'WHERE key = ?',
+      [
+        detection,
+        jsonEncode(statsToJson(stats)),
+        jsonEncode([for (final s in segments) segmentToJson(s)]),
+        areaName,
+        jsonEncode([
+          for (final p in paces) [p.seconds, p.relaxedSeconds],
+        ]),
+        key,
+      ],
+    );
+    return true;
+  });
 
   List<Segment> segments(int key) {
     final json = _db.select('SELECT segments FROM sessions WHERE key = ?', [key]).firstOrNull;
@@ -370,18 +391,17 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
     return expected;
   });
 
-  static const _pointColumns = 'session, i, t, lat, lon, ele, speed, acc, hpa';
+  static const _pointColumns = 'session, i, t, lat, lon, ele, speed, acc, hpa, hidden';
 
-  void _insertPoints(int session, int firstIndex, List<TrackPoint> points) {
+  void _insertPoints(int session, int firstIndex, List<TrackPoint> points, {List<int>? hidden}) {
     final insert = _db.prepare(
-      'INSERT INTO points($_pointColumns) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO points($_pointColumns) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     );
     try {
-      var i = firstIndex;
-      for (final p in points) {
+      for (final (i, p) in points.indexed) {
         insert.execute([
           session,
-          i++,
+          firstIndex + i,
           p.time.millisecondsSinceEpoch,
           p.lat,
           p.lon,
@@ -389,6 +409,7 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
           p.speed,
           p.accuracy,
           p.pressure,
+          hidden?[i] ?? 0,
         ]);
       }
     } finally {
@@ -408,28 +429,33 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
       'WHERE session = ? AND $where ORDER BY i',
       [session],
     ))
-      TrackPoint(
-        time: utc(r['t']),
-        lat: r['lat'] as double,
-        lon: r['lon'] as double,
-        ele: r['ele'] as double?,
-        speed: r['speed'] as double?,
-        accuracy: r['acc'] as double?,
-        pressure: r['hpa'] as double?,
-      ),
+      _point(r),
   ];
 
-  /// Like [points], for whole days: keeps the calling isolate free.
-  Future<List<TrackPoint>> pointsOffThread(int session) => _readPoints(path, session);
+  static TrackPoint _point(Row r) => TrackPoint(
+    time: utc(r['t']),
+    lat: r['lat'] as double,
+    lon: r['lon'] as double,
+    ele: r['ele'] as double?,
+    speed: r['speed'] as double?,
+    accuracy: r['acc'] as double?,
+    pressure: r['hpa'] as double?,
+  );
 
-  static Future<List<TrackPoint>> _readPoints(String path, int session) => Isolate.run(() {
+  /// Does something that takes a moment without holding up the calling isolate.
+  Future<T> offThread<T>(T Function(AppDb db) body) => _offThread(path, body);
+
+  static Future<T> _offThread<T>(String path, T Function(AppDb db) body) => Isolate.run(() {
     final db = AppDb.open(path);
     try {
-      return db.points(session);
+      return body(db);
     } finally {
       db.close();
     }
   });
+
+  /// Like [points], for whole days.
+  Future<List<TrackPoint>> pointsOffThread(int session) => offThread((db) => db.points(session));
 
   /// Time of the newest stored point, null when there is none.
   DateTime? lastPointTime(int session) {
@@ -467,7 +493,10 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
   /// Own ride seconds per lift.
   Map<String, List<int>> ownLiftSeconds() {
     final result = <String, List<int>>{};
-    for (final r in _db.select('SELECT lift, seconds FROM lift_rides ORDER BY start')) {
+    for (final r in _db.select(
+      'SELECT l.lift, l.seconds FROM lift_rides l JOIN sessions s ON s.key = l.session '
+      "WHERE s.state != 'replaced' ORDER BY l.start",
+    )) {
       (result[r['lift'] as String] ??= []).add(r['seconds'] as int);
     }
     return result;
@@ -477,7 +506,8 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
   List<LiftRide> unsentLiftRides(DateTime since) => [
     for (final r in _db.select(
       'SELECT l.* FROM lift_rides l JOIN sessions s ON s.key = l.session '
-      'WHERE l.sent = 0 AND s.imported = 0 AND l.start >= ? ORDER BY l.start LIMIT 50',
+      "WHERE l.sent = 0 AND s.imported = 0 AND s.state != 'replaced' AND l.start >= ? "
+      'ORDER BY l.start LIMIT 50',
       [since.millisecondsSinceEpoch],
     ))
       LiftRide(liftId: r['lift'] as String, start: utc(r['start']), seconds: r['seconds'] as int),

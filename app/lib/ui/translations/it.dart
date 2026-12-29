@@ -5,6 +5,28 @@ import '../strings.dart';
 class TextsIt extends Texts {
   const TextsIt();
 
+  // changing a day
+  String get cutTitle => 'Taglia inizio o fine';
+  String get cutText =>
+      'Quello che tagli resta sul telefono. Puoi recuperarlo qui in ogni momento.';
+  String get cutStart => 'Inizio';
+  String get cutEnd => 'Fine';
+  String get cutWhole => 'Tutta la registrazione';
+  String get minuteEarlier => 'un minuto prima';
+  String get minuteLater => 'un minuto dopo';
+  String get splitTitle => 'Dividi in due';
+  String get splitText => 'Ne escono due giornate, ognuna con i suoi numeri.';
+  String get splitAt => 'Inizio della seconda parte';
+  String get splitSave => 'Dividi qui';
+  String get joinTitle => "Unisci a un'altra";
+  String get joinText => 'Quale registrazione di questa giornata ne fa parte?';
+  String get undo => 'Annulla';
+  String get dayCut => 'Salvato';
+  String get daySplit => 'Ora sono due giornate';
+  String get dayJoined => 'Ora è una sola giornata';
+  String get dayDeleted => 'Giornata eliminata';
+  String get editFailed => 'Non ha funzionato. Non è cambiato nulla.';
+
   // backup
   String get backupTitle => 'Backup';
   String get backupNever => 'Ancora nessun backup';

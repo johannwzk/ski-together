@@ -96,10 +96,75 @@ class DbSessionStore implements SessionStore {
   }
 
   @override
-  Future<void> delete(String id) async {
-    db.deleteSession(id);
+  Future<Undo?> delete(String id) async {
+    db.hideSession(id);
     _reload();
     onLiftRides?.call();
+    return () => _undo(replaced: [id]);
+  }
+
+  @override
+  Future<Undo?> cut(String id, DateTime from, DateTime to) async {
+    final before = db.session(id);
+    if (before == null || !await _cut(id, from, to)) return null;
+    return () => _cut(id, before.start, before.end);
+  }
+
+  Future<bool> _cut(String id, DateTime from, DateTime to) async {
+    final done = await _cutOffThread(db, id, from, to);
+    if (done) await _showChanged([id]);
+    return done;
+  }
+
+  @override
+  Future<Undo?> split(String id, DateTime at) async {
+    final parts = await _splitOffThread(db, id, at);
+    if (parts == null) return null;
+    await _showChanged(parts);
+    return () => _undo(added: parts, replaced: [id]);
+  }
+
+  @override
+  Future<Undo?> join(String id, String other) async {
+    final joined = await _joinOffThread(db, id, other);
+    if (joined == null) return null;
+    await _showChanged([joined]);
+    return () => _undo(added: [joined], replaced: [id, other]);
+  }
+
+  // On their own, so that nothing but the arguments travels to the other isolate.
+  static Future<bool> _cutOffThread(AppDb db, String id, DateTime from, DateTime to) =>
+      db.offThread((db) => db.cut(id, from, to));
+  static Future<List<String>?> _splitOffThread(AppDb db, String id, DateTime at) =>
+      db.offThread((db) => db.split(id, at));
+  static Future<String?> _joinOffThread(AppDb db, String id, String other) =>
+      db.offThread((db) => db.join(id, other));
+  static Future<List<TrackPoint>> _wholeOffThread(AppDb db, int key) =>
+      db.offThread((db) => db.wholeTrack(key));
+
+  Future<void> _undo({List<String> added = const [], required List<String> replaced}) async {
+    db.undoChange(added: added, replaced: replaced);
+    unawaited(refresh());
+    onLiftRides?.call();
+  }
+
+  /// Computes the numbers of these days at once. What needs the network follows by itself.
+  Future<void> _showChanged(List<String> ids) async {
+    for (final id in ids) {
+      try {
+        await analyzer.updateNow(db.session(id)!);
+      } catch (e, s) {
+        debugPrint('Analysis failed: $e\n$s');
+      }
+    }
+    unawaited(refresh());
+    onLiftRides?.call();
+  }
+
+  @override
+  Future<List<TrackPoint>> wholeTrack(String id) async {
+    final row = db.session(id);
+    return row == null ? const [] : _wholeOffThread(db, row.key);
   }
 
   Future<void> _lastImport = Future.value();

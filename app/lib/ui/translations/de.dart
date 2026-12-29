@@ -180,7 +180,6 @@ class TextsDe extends Texts {
   String get lowestPoint => 'Tiefster Punkt';
   String get steepestPart => 'Steilste Stelle';
   String get avgSlope => 'Steilheit im Schnitt beim Fahren';
-  String get deleteKeep => 'Behalten';
   String over(String length) => 'Über $length';
   String get chartHint => 'Tippe ins Diagramm für einen Moment, auch auf der Karte.';
   String chartAt(String time, String distance) => '$time, nach $distance';
@@ -189,8 +188,6 @@ class TextsDe extends Texts {
   String get share => 'Als GPX teilen';
   String get shareFailed => 'Das Teilen hat nicht geklappt. Versuch es nochmal.';
   String get delete => 'Löschen';
-  String get deleteTitle => 'Diesen Tag löschen?';
-  String get deleteText => 'Die Spur und alle Zahlen dazu sind dann endgültig weg.';
   String get sessionMissing => 'Dieser Tag konnte nicht geöffnet werden.';
   String get more => 'Mehr';
   String get colorBySpeed => 'Tempo';
@@ -619,6 +616,28 @@ class TextsDe extends Texts {
   String get noticeSaved => 'Dein Tag ist gespeichert';
   String get noticeSavedText => 'Die Aufzeichnung wurde von selbst beendet.';
   String get noticeSavedChannel => 'Tag gespeichert';
+
+  // changing a day
+  String get cutTitle => 'Anfang oder Ende abschneiden';
+  String get cutText =>
+      'Was du abschneidest, bleibt auf dem Handy. Hier kannst du es jederzeit zurückholen.';
+  String get cutStart => 'Anfang';
+  String get cutEnd => 'Ende';
+  String get cutWhole => 'Ganze Aufnahme';
+  String get minuteEarlier => 'eine Minute früher';
+  String get minuteLater => 'eine Minute später';
+  String get splitTitle => 'In zwei teilen';
+  String get splitText => 'Daraus werden zwei Tage mit eigenen Zahlen.';
+  String get splitAt => 'Zweiter Teil ab';
+  String get splitSave => 'Hier teilen';
+  String get joinTitle => 'Mit anderer verbinden';
+  String get joinText => 'Welche Aufnahme dieses Tages gehört dazu?';
+  String get undo => 'Rückgängig';
+  String get dayCut => 'Gespeichert';
+  String get daySplit => 'Das sind jetzt zwei Tage';
+  String get dayJoined => 'Das ist jetzt ein Tag';
+  String get dayDeleted => 'Tag gelöscht';
+  String get editFailed => 'Das hat nicht geklappt. Es wurde nichts geändert.';
 
   // backup
   String get backupTitle => 'Backup';

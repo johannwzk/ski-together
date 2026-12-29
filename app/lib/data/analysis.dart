@@ -37,6 +37,13 @@ class SessionAnalyzer {
     return true;
   }
 
+  /// Like [update], but at once, with the map data the phone has.
+  Future<void> updateNow(SessionRow session) async {
+    final cells = await _cellsOf(db.path, session.key);
+    final detection = maps.hasAll(cells) ? _complete : _withoutMap;
+    await _compute(db.path, maps, session.key, cells, detection);
+  }
+
   static Future<List<String>> _cellsOf(String path, int key) => Isolate.run(() {
     final db = AppDb.open(path);
     try {
@@ -60,15 +67,16 @@ class SessionAnalyzer {
         final map = MapRepository.read(paths);
         final points = db.points(key);
         final segments = segmentTrack(points, map: map);
-        db.setAnalysis(
+        final stored = db.setAnalysis(
           key,
+          points: points,
           detection: detection,
           stats: computeStats(points, segments),
           segments: segments,
           areaName: areaOf(points, map)?.name,
           paces: measureRuns(segments, points, map),
         );
-        if (!map.isEmpty) db.setLiftRides(key, completeLiftRides(segments, points, map));
+        if (stored && !map.isEmpty) db.setLiftRides(key, completeLiftRides(segments, points, map));
       } finally {
         db.close();
       }

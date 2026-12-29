@@ -711,9 +711,86 @@ class DemoSessions implements SessionStore {
   }
 
   @override
-  Future<void> delete(String id) async {
-    _details.remove(id);
+  Future<Undo?> delete(String id) => _change([id], const []);
+
+  @override
+  Future<Undo?> cut(String id, DateTime from, DateTime to) async {
+    final day = _details[id]!;
+    final all = await wholeTrack(id);
+    final undo = await _change(
+      [id],
+      [
+        _part(day, [
+          for (final p in all)
+            if (!p.time.isBefore(from) && !p.time.isAfter(to)) p,
+        ], id: id),
+      ],
+    );
+    _whole[id] = all;
+    return undo;
+  }
+
+  @override
+  Future<Undo?> split(String id, DateTime at) {
+    final day = _details[id]!;
+    final i = day.points.indexWhere((p) => !p.time.isBefore(at));
+    return _change(
+      [id],
+      [
+        _part(day, day.points.sublist(0, i), id: '$id-a'),
+        _part(day, day.points.sublist(i), id: '$id-b'),
+      ],
+    );
+  }
+
+  @override
+  Future<Undo?> join(String id, String other) {
+    final days = [_details[id]!, _details[other]!]
+      ..sort((a, b) => a.summary.start.compareTo(b.summary.start));
+    return _change(
+      [id, other],
+      [
+        _part(days.first, [for (final d in days) ...d.points], id: '$id-$other'),
+      ],
+    );
+  }
+
+  @override
+  Future<List<TrackPoint>> wholeTrack(String id) =>
+      SynchronousFuture(_whole[id] ?? _details[id]!.points);
+
+  final Map<String, List<TrackPoint>> _whole = {};
+
+  Future<Undo?> _change(List<String> away, List<SessionDetail> instead) async {
+    final before = {..._details};
+    away.forEach(_details.remove);
+    for (final d in instead) {
+      _details[d.summary.id] = d;
+    }
     _publish();
+    return () async {
+      _details
+        ..clear()
+        ..addAll(before);
+      _publish();
+    };
+  }
+
+  static SessionDetail _part(SessionDetail day, List<TrackPoint> points, {required String id}) {
+    final segments = segmentTrack(points, map: demoSkiMap);
+    return SessionDetail(
+      points: points,
+      segments: segments,
+      summary: SessionSummary(
+        id: id,
+        name: day.summary.name,
+        areaName: day.summary.areaName,
+        start: points.first.time,
+        end: points.last.time,
+        stats: computeStats(points, segments),
+        imported: day.summary.imported,
+      ),
+    );
   }
 
   void clear() {

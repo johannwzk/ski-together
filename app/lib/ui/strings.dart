@@ -190,7 +190,6 @@ class Texts {
   String get lowestPoint => 'Lowest point';
   String get steepestPart => 'Steepest part';
   String get avgSlope => 'Average steepness skiing';
-  String get deleteKeep => 'Keep it';
   String over(String length) => 'Over $length';
   String get chartHint => 'Touch the chart to see one moment, also on the map.';
   String chartAt(String time, String distance) => '$time, after $distance';
@@ -199,8 +198,6 @@ class Texts {
   String get share => 'Share as GPX';
   String get shareFailed => 'Sharing did not work. Try again.';
   String get delete => 'Delete';
-  String get deleteTitle => 'Delete this day?';
-  String get deleteText => 'The track and all its numbers are removed for good.';
   String get sessionMissing => 'This day could not be opened.';
   String get more => 'More';
   String get colorBySpeed => 'Speed';
@@ -619,6 +616,28 @@ class Texts {
   String get noticeSaved => 'Your day was saved';
   String get noticeSavedText => 'Recording ended by itself.';
   String get noticeSavedChannel => 'Day saved';
+
+  // changing a day
+  String get cutTitle => 'Cut start or end';
+  String get cutText =>
+      'What you cut off stays on this phone. You can bring it back here at any time.';
+  String get cutStart => 'Start';
+  String get cutEnd => 'End';
+  String get cutWhole => 'Whole recording';
+  String get minuteEarlier => 'one minute earlier';
+  String get minuteLater => 'one minute later';
+  String get splitTitle => 'Split in two';
+  String get splitText => 'Two days with their own numbers come out of it.';
+  String get splitAt => 'Second part starts at';
+  String get splitSave => 'Split here';
+  String get joinTitle => 'Join with another';
+  String get joinText => 'Which recording of this day belongs to it?';
+  String get undo => 'Undo';
+  String get dayCut => 'Saved';
+  String get daySplit => 'These are two days now';
+  String get dayJoined => 'This is one day now';
+  String get dayDeleted => 'Day deleted';
+  String get editFailed => 'That did not work. Nothing was changed.';
 
   // backup
   String get backupTitle => 'Backup';
