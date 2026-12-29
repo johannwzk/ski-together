@@ -1,0 +1,193 @@
+"""What tour.py and bad_reception.py share: an emulator used by tapping on it,
+moving like a skier, and a group with two friends on a local server.
+
+Both are called with: <apk> <server binary> <folder for pictures>
+"""
+import json, os, re, subprocess, sys, tempfile, threading, time, urllib.request
+import xml.etree.ElementTree as ET
+
+APK, SERVER, OUT = sys.argv[1:4]
+APP = "io.github.johannwzk.skitogether"
+HERE = "http://127.0.0.1:8770"
+PHONE = "http://10.0.2.2:8770"  # the same server, seen from the emulator
+os.makedirs(OUT, exist_ok=True)
+
+# A gondola and the piste below it in See, Austria. © OpenStreetMap contributors (ODbL)
+BOTTOM, TOP = (47.0824, 10.46383, 1037), (47.07336, 10.47671, 1795)
+failed = []
+
+
+def adb(*args, check=False):
+    done = subprocess.run(["adb", *args], capture_output=True, timeout=90)
+    if check and done.returncode:
+        raise RuntimeError(done.stderr.decode())
+    return done.stdout.decode(errors="replace")
+
+
+def api(method, path, body=None, token=None):
+    request = urllib.request.Request(HERE + path, method=method)
+    request.add_header("Content-Type", "application/json")
+    if token:
+        request.add_header("Authorization", "Bearer " + token)
+    data = None if body is None else json.dumps(body).encode()
+    with urllib.request.urlopen(request, data, timeout=10) as answer:
+        return json.load(answer)
+
+
+def shoot(name):
+    time.sleep(1)
+    with open(f"{OUT}/{name}.png", "wb") as f:
+        f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True).stdout)
+    print("picture", name, flush=True)
+
+
+def nodes():
+    adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
+    try:
+        return list(ET.fromstring(adb("exec-out", "cat", "/sdcard/ui.xml")).iter("node"))
+    except ET.ParseError:
+        return []
+
+
+def words(node):
+    return " ".join(filter(None, (node.get("text"), node.get("content-desc"), node.get("hint"))))
+
+
+def find(pattern, seconds=25):
+    end = time.time() + seconds
+    while True:
+        seen = nodes()
+        hits = [n for n in seen if re.search(pattern, words(n))]
+        if hits:
+            # The innermost match: buttons lie inside panels that repeat their text.
+            x1, y1, x2, y2 = min((box(n) for n in hits), key=lambda b: (b[2] - b[0]) * (b[3] - b[1]))
+            return (x1 + x2) // 2, (y1 + y2) // 2
+        if time.time() > end:
+            print("on screen:", [words(n) for n in seen if words(n)], flush=True)
+            return None
+
+
+def box(node):
+    return tuple(map(int, re.findall(r"\d+", node.get("bounds"))))
+
+
+def tap(pattern, seconds=25, needed=True):
+    at = find(pattern, seconds)
+    if at:
+        adb("shell", "input", "tap", str(at[0]), str(at[1]))
+        time.sleep(1.5)
+    elif needed:
+        failed.append(f"nothing to tap: {pattern}")
+        shoot(f"missing-{len(failed)}")
+    return bool(at)
+
+
+def between(a, b, part):
+    return [x + (y - x) * part for x, y in zip(a, b)]
+
+
+class Skier(threading.Thread):
+    """Moves the emulator: up the gondola, a short wait, down again, and so on."""
+
+    daemon = True
+
+    def run(self):
+        up, wait, down = 170, 15, 90
+        for i in range(10**6):
+            t = i % (up + wait + down)
+            # The app trusts the speed the GPS reports, here in knots.
+            if t < up:
+                p, knots = between(BOTTOM, TOP, t / up), 16
+            elif t < up + wait:
+                p, knots = TOP, 0
+            else:
+                p, knots = between(TOP, BOTTOM, (t - up - wait) / down), 30
+            subprocess.run(["adb", "emu", "geo", "fix", f"{p[1]:.6f}", f"{p[0]:.6f}", f"{p[2]:.0f}", "10", str(knots)],
+                           capture_output=True)
+            # Phones with a pressure sensor take height changes from it.
+            pressure = 1013.25 * (1 - p[2] / 44330) ** 5.2559
+            subprocess.run(["adb", "emu", "sensor", "set", "pressure", f"{pressure:.2f}"], capture_output=True)
+            time.sleep(1)
+
+
+class Friend(threading.Thread):
+    daemon = True
+
+    def __init__(self, token, activity, a, b, seconds):
+        super().__init__()
+        self.token, self.activity, self.a, self.b, self.seconds = token, activity, a, b, seconds
+
+    def run(self):
+        begin = time.time()
+        while True:
+            part = (time.time() - begin) % self.seconds / self.seconds
+            lat, lon, ele = between(self.a, self.b, part)
+            now = int(time.time() * 1000)
+            try:
+                api("POST", "/api/position", {
+                    "lat": lat, "lon": lon, "ele": ele, "time": now, "speed": 5, "accuracy": 5,
+                    "battery": 60, "activity": {**self.activity, "since": now - int(part * self.seconds * 1000)},
+                }, self.token)
+            except OSError as e:
+                print("friend:", e)
+            time.sleep(5)
+
+
+def open_group(address):
+    """Starts the server and a group with friends. The phone reaches it at [address]."""
+    server = subprocess.Popen([SERVER], env={
+        **os.environ, "SKI_PUBLIC_URL": address, "SKI_NAME": "Test", "SKI_BIND": "0.0.0.0",
+        "SKI_PORT": "8770", "SKI_DATA_DIR": tempfile.mkdtemp(),
+    })
+    time.sleep(2)
+    group = api("POST", "/api/groups", {
+        "groupName": "Ski day in See", "memberName": "Jonas", "color": 0xF57C00,
+        "expiresAt": int(time.time() + 86400) * 1000})
+    code = group["group"]["inviteCode"]
+    lena = api("POST", "/api/join", {"code": code, "memberName": "Lena", "color": 0xD81B9A})
+    Friend(group["token"], {"kind": "skiing", "featureName": "11"}, TOP, BOTTOM, 200).start()
+    Friend(lena["token"], {"kind": "lift", "featureId": "w51842448", "featureName": "Medrigjochbahn"},
+           BOTTOM, TOP, 300).start()
+    return server, group["token"], code
+
+
+def install():
+    adb("install", "-r", APK, check=True)
+    adb("shell", "cmd", "location", "set-location-enabled", "true")
+    # The emulator's own home screen sometimes hangs and covers the app.
+    adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
+    adb("logcat", "-c")
+
+
+def open_app():
+    adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
+
+
+def join(address, code):
+    adb("shell", f"am start -W -a android.intent.action.VIEW -d 'skitogether://join?server={address}&code={code}' {APP}"
+        .replace("&", "\\&"))
+    find("Join .Ski day", 30)
+    shoot("02-join")
+    if tap("Your name"):
+        adb("shell", "input", "text", "Alex")
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    tap("^Join$")
+    find("Get ready")
+
+
+def start_recording():
+    # The app asks for everything on one page; Android's own pages follow and
+    # differ between versions.
+    for i in range(14):
+        seen = " | ".join(words(n) for n in nodes())
+        if re.search("Pause", seen):
+            break
+        if re.search("Location permission", seen):
+            tap("(?i)allow all the time", 2, needed=False)
+            adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        elif not (tap("(?i)^while using the app$", 0, needed=False) or tap("(?i)^allow$", 0, needed=False)
+                  or tap("^Start$", 0, needed=False)):
+            time.sleep(3)
+        shoot(f"05-getting-ready-{i:02}")
+    if not find("Pause", 20):
+        failed.append("not recording")
