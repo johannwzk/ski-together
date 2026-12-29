@@ -9,6 +9,7 @@ import 'helpers.dart';
 
 class FakeHost implements RecorderHost {
   bool on = true;
+  bool? startedPaused;
   int stops = 0;
   final sent = <String>[];
   late void Function(Object) _onMessage;
@@ -16,7 +17,11 @@ class FakeHost implements RecorderHost {
   @override
   Future<bool> get running async => on;
   @override
-  Future<bool> start({required bool paused}) async => on = true;
+  Future<bool> start({required bool paused}) async {
+    startedPaused = paused;
+    return on = true;
+  }
+
   @override
   Future<void> restart() async {}
   @override
@@ -95,5 +100,21 @@ void main() {
     expect(client.live.value.status, RecorderStatus.idle);
     expect(db.finishedSessions().single.end, fix(19).time);
     client.dispose();
+  });
+
+  test('started in the background, the app goes on with an open recording', () async {
+    host.on = false;
+    db.setState(session.key, SessionState.paused);
+    await goOnRecording(db, host, t0.add(const Duration(hours: 1)));
+    expect(host.startedPaused, isTrue);
+  });
+
+  test('but not with one that was left open long ago, or when nothing records', () async {
+    host.on = false;
+    await goOnRecording(db, host, t0.add(const Duration(hours: 9)));
+    expect(host.on, isFalse);
+    expect(db.finishedSessions().single.end, fix(19).time);
+    await goOnRecording(db, host, t0);
+    expect(host.on, isFalse);
   });
 }

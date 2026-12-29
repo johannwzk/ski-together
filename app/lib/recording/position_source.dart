@@ -1,24 +1,18 @@
-import 'dart:io';
-
 import 'package:flutter/services.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:ski_core/ski_core.dart';
 
 /// Where fixes come from. Listening turns the GPS on, cancelling turns it off.
 abstract class PositionSource {
   Stream<TrackPoint> fixes();
-
-  static PositionSource forPlatform() =>
-      Platform.isAndroid ? AndroidGps() : GeolocatorSource();
 }
 
 /// The GPS chip itself, once a second, through our own small channel
-/// (`GpsChannel.kt`).
+/// (`GpsChannel.kt`, `GpsChannel.swift`).
 ///
 /// geolocator always picks Google's fused provider on Android 12 and newer. That
 /// one smooths and mixes in wifi positions, which hides short stops and invents
 /// jumps, so it is no basis for speed and lift detection.
-class AndroidGps implements PositionSource {
+class PhoneGps implements PositionSource {
   static const _channel = EventChannel('skitogether/gps');
 
   @override
@@ -34,25 +28,4 @@ class AndroidGps implements PositionSource {
       accuracy: d('acc'),
     );
   });
-}
-
-class GeolocatorSource implements PositionSource {
-  @override
-  Stream<TrackPoint> fixes() => Geolocator.getPositionStream(
-    locationSettings: AppleSettings(
-      accuracy: LocationAccuracy.best,
-      activityType: ActivityType.fitness,
-      allowBackgroundLocationUpdates: true,
-      showBackgroundLocationIndicator: true,
-    ),
-  ).map(
-    (p) => TrackPoint(
-      time: p.timestamp.toUtc(),
-      lat: p.latitude,
-      lon: p.longitude,
-      ele: p.altitudeAccuracy > 0 ? p.altitude : null,
-      speed: p.speed >= 0 && p.speedAccuracy >= 0 ? p.speed : null,
-      accuracy: p.accuracy,
-    ),
-  );
 }

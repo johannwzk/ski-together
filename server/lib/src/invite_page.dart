@@ -88,6 +88,9 @@ $body
 
 const androidPackage = 'io.github.johannwzk.skitogether';
 
+/// The same on the iPhone.
+const iosBundle = androidPackage;
+
 /// Opens the app, or the page that explains how to get it. Understood by Chrome, Samsung
 /// Internet, Firefox and the other usual browsers on Android.
 String _joinLink(Invite invite) {

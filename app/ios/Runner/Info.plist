@@ -47,9 +47,9 @@
 		<true/>
 	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>To scan the QR code of a group invitation.</string>
+	<string>To scan the QR code of an invitation.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>To keep recording your ski day while the phone is in your pocket.</string>
+	<string>To keep recording your ski day while the phone is in your pocket, and to go on by itself if the app was closed.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>To record your ski day and show you on the map.</string>
 	<key>NSMotionUsageDescription</key>
