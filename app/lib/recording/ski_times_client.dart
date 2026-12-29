@@ -31,10 +31,10 @@ class SkiTimesClient implements SkiTimesController {
   final DateTime Function() now;
 
   @override
-  final times = ValueNotifier<SkiTimes?>(null);
+  final ValueNotifier<SkiTimes?> times = ValueNotifier(null);
 
   @override
-  final showDay = ValueNotifier(false);
+  final ValueNotifier<bool> showDay = ValueNotifier(false);
 
   @override
   SkiTimes get suggestion {

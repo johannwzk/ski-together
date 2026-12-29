@@ -21,23 +21,29 @@ class ForegroundServiceHost implements RecorderHost {
   ForegroundServiceHost() {
     FlutterForegroundTask.initCommunicationPort();
     FlutterForegroundTask.init(
-      androidNotificationOptions: AndroidNotificationOptions(
-        channelId: 'recording',
-        channelName: S.noticeChannel,
-        channelDescription: S.noticeChannelText,
-        onlyAlertOnce: true,
-      ),
-      iosNotificationOptions: const IOSNotificationOptions(showNotification: false),
-      foregroundTaskOptions: ForegroundTaskOptions(
-        eventAction: ForegroundTaskEventAction.nothing(),
-        autoRunOnBoot: true,
-        autoRunOnMyPackageReplaced: true,
-        allowAutoRestart: true,
-        allowWakeLock: true,
-        stopWithTask: false,
-      ),
+      androidNotificationOptions: _androidNotice,
+      iosNotificationOptions: _iosNotice,
+      foregroundTaskOptions: _task,
     );
   }
+
+  AndroidNotificationOptions get _androidNotice => AndroidNotificationOptions(
+    channelId: 'recording',
+    channelName: S.noticeChannel,
+    channelDescription: S.noticeChannelText,
+    onlyAlertOnce: true,
+  );
+
+  static const _iosNotice = IOSNotificationOptions(showNotification: false);
+
+  static final _task = ForegroundTaskOptions(
+    eventAction: ForegroundTaskEventAction.nothing(),
+    autoRunOnBoot: true,
+    autoRunOnMyPackageReplaced: true,
+    allowAutoRestart: true,
+    allowWakeLock: true,
+    stopWithTask: false,
+  );
 
   @override
   Future<bool> get running => FlutterForegroundTask.isRunningService;
@@ -58,14 +64,14 @@ class ForegroundServiceHost implements RecorderHost {
   }
 
   /// With which Android can start the recorder while the app is closed.
-  Map<String, Object?> startArguments() => _options(paused: false).toJson(const LocalPlatform());
+  Map<String, Object?> startArguments() => _options(paused: false).toJson(Platform.current);
 
   ServiceStartOptions _options({required bool paused}) => ServiceStartOptions(
     serviceId: 7350,
     serviceTypes: [ForegroundServiceTypes.location],
-    androidNotificationOptions: FlutterForegroundTask.androidNotificationOptions!,
-    iosNotificationOptions: FlutterForegroundTask.iosNotificationOptions!,
-    foregroundTaskOptions: FlutterForegroundTask.foregroundTaskOptions!,
+    androidNotificationOptions: _androidNotice,
+    iosNotificationOptions: _iosNotice,
+    foregroundTaskOptions: _task,
     notificationContentTitle: paused ? S.noticePaused : S.noticeNoGps,
     notificationContentText: S.noticeStart,
     notificationIcon: const NotificationIcon(

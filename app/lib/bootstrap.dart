@@ -63,7 +63,7 @@ Future<AppServices> createServices() async {
       ? SkiTimesClient(
           db: db,
           alarm: SkiTimesAlarm(host.startArguments),
-          groupEnd: () => group.group?.expiresAt,
+          groupEnd: () => group.view.value.group?.expiresAt,
           onChanged: recorder.notifySkiTimes,
         )
       : null;
