@@ -23,7 +23,11 @@ import java.util.Locale
 object SkiTimesAlarm {
     private const val FROM = "from"
     private const val TO = "to"
+    /** The digits of the chosen weekdays, 1 is Monday. */
+    private const val DAYS = "days"
     private const val LAST_DAY = "lastDay"
+    /** The day that was skipped or stopped by hand. */
+    private const val SKIPPED = "skipped"
     /** How to start the service, as JSON: while no Dart runs, nobody else knows. */
     private const val START = "start"
     /** The day on which the recorder was woken, or did not need to be. */
@@ -37,7 +41,7 @@ object SkiTimesAlarm {
             if (times != null) {
                 putInt(FROM, times[FROM] as Int)
                 putInt(TO, times[TO] as Int)
-                putString(LAST_DAY, times[LAST_DAY] as String)
+                for (key in listOf(DAYS, LAST_DAY, SKIPPED)) putString(key, times[key] as String)
                 putString(START, times[START] as String)
             }
         }.commit()
@@ -52,8 +56,17 @@ object SkiTimesAlarm {
 
     private fun isNow(context: Context): Boolean {
         val now = System.currentTimeMillis()
-        return dayName(now) <= kept(context).getString(LAST_DAY, "")!! &&
+        return isDay(context, now) &&
             now >= today(kept(context).getInt(FROM, 0)) && now < today(kept(context).getInt(TO, 0))
+    }
+
+    /** Whether recording starts by itself on the day of [time]. */
+    private fun isDay(context: Context, time: Long): Boolean {
+        val day = dayName(time)
+        val sundayFirst = Calendar.getInstance().apply { timeInMillis = time }.get(Calendar.DAY_OF_WEEK)
+        val weekday = (sundayFirst + 5) % 7 + 1
+        return weekday.toString() in kept(context).getString(DAYS, "")!! &&
+            day <= kept(context).getString(LAST_DAY, "")!! && day != kept(context).getString(SKIPPED, "")
     }
 
     private fun setWoken(context: Context) =
@@ -65,10 +78,9 @@ object SkiTimesAlarm {
             context, 1, Intent(context, Receiver::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         alarms.cancel(alarm)
-        val lastDay = kept(context).getString(LAST_DAY, null) ?: return
         val from = kept(context).getInt(FROM, 0)
-        val next = today(from).takeIf { it > System.currentTimeMillis() } ?: today(from, daysLater = 1)
-        if (dayName(next) > lastDay) return
+        val next = (0..7).map { today(from, daysLater = it) }
+            .firstOrNull { it > System.currentTimeMillis() && isDay(context, it) } ?: return
         try {
             // Allowed without a permission of its own to an app that is exempt from the
             // battery optimization, and without that the recorder may not start either.

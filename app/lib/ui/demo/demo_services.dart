@@ -675,6 +675,10 @@ class DemoSkiTimes implements SkiTimesController {
   @override
   Future<void> save(SkiTimes? times) async => this.times.value = times;
   @override
+  final ValueNotifier<DateTime?> skipped = ValueNotifier(null);
+  @override
+  Future<void> skipToday(bool skip) async => skipped.value = skip ? uiNow() : null;
+  @override
   Future<List<RecordingIssue>> missing() async => issues;
 }
 
@@ -689,13 +693,7 @@ class DemoRoutes implements RouteStore {
 class DemoSessions implements SessionStore {
   DemoSessions(DateTime now) {
     const short = [..._morning, DemoLeg.rest(38), ..._afternoon];
-    const long = [
-      ..._morning,
-      DemoLeg.rest(45),
-      ..._afternoon,
-      DemoLeg.rest(3),
-      ..._afternoon,
-    ];
+    const long = [..._morning, DemoLeg.rest(45), ..._afternoon, DemoLeg.rest(3), ..._afternoon];
     const valley = [
       DemoLeg.lift(_medrigjoch),
       DemoLeg.run(_valleyRun),

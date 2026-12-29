@@ -14,15 +14,21 @@ Future<void> main() async {
   final services = await createServices();
   final order = File('${File(await AppDb.defaultPath()).parent.path}/order.json');
   if (order.existsSync()) {
-    final {'from': from as int, 'to': to as int} =
+    final {'from': from as int, 'to': to as int, 'days': days as List, 'skip': skip as bool} =
         jsonDecode(order.readAsStringSync()) as Map<String, Object?>;
     order.deleteSync();
     // The notices come from a recorder that Android started, or from no Dart at all.
     await services.settings.update(services.settings.settings.value.copyWith(language: 'de'));
     language = Language.de;
     await services.skiTimes!.save(
-      SkiTimes(from: from, to: to, lastDay: DateTime.now().add(const Duration(days: 6))),
+      SkiTimes(
+        from: from,
+        to: to,
+        days: days.cast<int>().toSet(),
+        lastDay: DateTime.now().add(const Duration(days: 6)),
+      ),
     );
+    await services.skiTimes!.skipToday(skip);
   }
   final live = services.recorder.live;
   runApp(

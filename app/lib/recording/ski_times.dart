@@ -14,11 +14,7 @@ const _sessionKey = 'skiTimes.session';
 /// it was woken and the screens while they are open.
 extension SkiTimesDb on AppDb {
   SkiTimes? get skiTimes => switch (getJson(_key)) {
-    {'from': final int from, 'to': final int to, 'lastDay': final String day} => SkiTimes(
-      from: from,
-      to: to,
-      lastDay: DateTime.parse(day),
-    ),
+    {'lastDay': final String day} => skiTimesLike(DateTime.parse(day)),
     _ => null,
   };
 
@@ -27,15 +23,29 @@ extension SkiTimesDb on AppDb {
     putJson(_key, {
       'from': kept.from,
       'to': kept.to,
+      'days': kept.days.toList()..sort(),
       if (times != null) 'lastDay': dayName(times.lastDay),
     });
   }
 
-  /// With the hours used last, also while switched off.
+  /// With the hours and weekdays used last, also while switched off.
   SkiTimes skiTimesLike(DateTime lastDay) => switch (getJson(_key)) {
-    {'from': final int from, 'to': final int to} => SkiTimes(from: from, to: to, lastDay: lastDay),
+    {'from': final int from, 'to': final int to} && final Map<Object?, Object?> kept => SkiTimes(
+      from: from,
+      to: to,
+      days: (kept['days'] as List?)?.cast<int>().toSet() ?? SkiTimes.everyDay,
+      lastDay: lastDay,
+    ),
     _ => SkiTimes(lastDay: lastDay),
   };
+
+  /// The day on which recording does not start by itself (any more).
+  DateTime? get skippedDay => switch (getJson(_doneKey)) {
+    final String day => DateTime.parse(day),
+    _ => null,
+  };
+
+  set skippedDay(DateTime? day) => putJson(_doneKey, day == null ? null : dayName(day));
 
   /// Whether recording should start by itself at [now].
   bool skiTimeAt(DateTime now) {
@@ -48,7 +58,7 @@ extension SkiTimesDb on AppDb {
     final times = skiTimes;
     final local = now.toLocal();
     if (times != null && local.isBefore(_at(local, times.from))) return;
-    putJson(_doneKey, dayName(now));
+    skippedDay = now;
   }
 
   /// Opens the session that a ski time begins with. The phone and an open screen
@@ -96,6 +106,9 @@ extension SkiTimesDays on SkiTimes {
 
   bool contains(DateTime now) {
     final local = now.toLocal();
-    return !isOver(now) && !local.isBefore(_at(local, from)) && local.isBefore(_at(local, to));
+    return days.contains(local.weekday) &&
+        !isOver(now) &&
+        !local.isBefore(_at(local, from)) &&
+        local.isBefore(_at(local, to));
   }
 }

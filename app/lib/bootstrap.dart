@@ -35,6 +35,7 @@ Future<AppServices> createServices() async {
 
   late final CachedMapDataController mapData;
   late final RecorderClient recorder;
+  late final SkiTimesClient? skiTimes;
   final sessions = DbSessionStore(
     db: db,
     analyzer: SessionAnalyzer(db: db, maps: maps),
@@ -44,7 +45,10 @@ Future<AppServices> createServices() async {
   recorder = RecorderClient(
     db: db,
     host: host,
-    onSessionEnded: () => unawaited(sessions.refresh()),
+    onSessionEnded: () {
+      unawaited(sessions.refresh());
+      skiTimes?.refresh();
+    },
   );
   final group = GroupClient(
     db: db,
@@ -59,7 +63,7 @@ Future<AppServices> createServices() async {
     fetchLiftTimes: group.liftTimes,
   );
   settings.settings.addListener(recorder.notifySync);
-  final skiTimes = Platform.isAndroid
+  skiTimes = Platform.isAndroid
       ? SkiTimesClient(
           db: db,
           alarm: SkiTimesAlarm(host.startArguments),

@@ -39,7 +39,7 @@ jobs:
       fail-fast: false
       matrix:
         api: [34, 36]
-        part: [day, nothing, restart, missing]
+        part: [day, nothing, days, restart, missing]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

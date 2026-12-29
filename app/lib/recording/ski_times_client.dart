@@ -34,6 +34,9 @@ class SkiTimesClient implements SkiTimesController {
   final ValueNotifier<SkiTimes?> times = ValueNotifier(null);
 
   @override
+  final ValueNotifier<DateTime?> skipped = ValueNotifier(null);
+
+  @override
   final ValueNotifier<bool> showDay = ValueNotifier(false);
 
   @override
@@ -51,13 +54,22 @@ class SkiTimesClient implements SkiTimesController {
     await onChanged();
   }
 
-  /// Tells the phone when to wake the recorder. Also at every start of the app:
-  /// the texts may be in another language, and the last day may be over.
+  @override
+  Future<void> skipToday(bool skip) async {
+    db.skippedDay = skip ? now() : null;
+    refresh();
+    await onChanged();
+  }
+
+  /// Tells the phone when to wake the recorder. Also at every start of the app and
+  /// the end of a recording: the texts may be in another language, the last day may
+  /// be over, and there may be nothing more to start today.
   void refresh() {
     final stored = db.skiTimes;
     final on = stored != null && !stored.isOver(now()) ? stored : null;
     times.value = on;
-    unawaited(alarm.set(on));
+    skipped.value = db.skippedDay;
+    unawaited(alarm.set(on, skipped: skipped.value));
   }
 
   @override
@@ -73,7 +85,7 @@ class SkiTimesAlarm {
 
   static const _channel = MethodChannel('skitogether/skiTimes');
 
-  Future<void> set(SkiTimes? times) async {
+  Future<void> set(SkiTimes? times, {DateTime? skipped}) async {
     await _channel.invokeMethod<void>(
       'set',
       times == null
@@ -81,7 +93,9 @@ class SkiTimesAlarm {
           : {
               'from': times.from,
               'to': times.to,
+              'days': times.days.join(),
               'lastDay': dayName(times.lastDay),
+              'skipped': skipped == null ? '' : dayName(skipped),
               'start': jsonEncode(startArguments()),
               'texts': noticeTexts(),
             },
