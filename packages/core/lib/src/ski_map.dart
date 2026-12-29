@@ -106,6 +106,12 @@ class Piste {
   /// Elevations every [profileStepM] metres along the line, when known.
   final List<double> profile;
   final double profileStepM;
+
+  /// The numbers of a stretch that several pistes share, like "30, 32".
+  List<String> get refs => [
+    for (final r in ref?.split(RegExp('[,;/]')) ?? const <String>[])
+      if (r.trim().isNotEmpty) r.trim(),
+  ];
 }
 
 /// Kinds of [SkiPlace], best place for a longer break first.
