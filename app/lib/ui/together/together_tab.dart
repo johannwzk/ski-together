@@ -472,7 +472,7 @@ class _TogetherTabState extends State<TogetherTab> {
                 if (live.status != RecorderStatus.idle)
                   QuickStats(live: live)
                 else
-                  _StatusBarStrip(solid: widget.issues.shown != null),
+                  _StatusBarStrip(issues: widget.issues),
                 RecordingNotes(issues: widget.issues, live: live),
               ],
             ),
@@ -557,17 +557,21 @@ class _TogetherTabState extends State<TogetherTab> {
 
 /// Keeps the clock and battery of the phone readable over the map.
 class _StatusBarStrip extends StatelessWidget {
-  const _StatusBarStrip({required this.solid});
+  const _StatusBarStrip({required this.issues});
 
-  final bool solid;
+  /// Their banner starts right below.
+  final RecordingIssues issues;
 
   @override
-  Widget build(BuildContext context) {
-    final height = SizedBox(height: MediaQuery.paddingOf(context).top, width: double.infinity);
-    return solid
-        ? ColoredBox(color: context.colors.warnFill, child: height)
-        : HeaderBlock(child: height);
-  }
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: issues,
+    builder: (context, _) {
+      final height = SizedBox(height: MediaQuery.paddingOf(context).top, width: double.infinity);
+      return issues.urgent.isNotEmpty
+          ? ColoredBox(color: context.colors.warnFill, child: height)
+          : HeaderBlock(child: height);
+    },
+  );
 }
 
 /// Map credits, required by the licences, and whether the ski map is current.

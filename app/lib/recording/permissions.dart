@@ -1,5 +1,8 @@
+import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -9,15 +12,22 @@ import '../app_api.dart';
 class RecordingPermissions {
   const RecordingPermissions();
 
+  /// The rough location alone counts too. [Permission.locationWhenInUse] is only granted
+  /// with the precise one.
+  Future<bool> _location() async => switch (await Geolocator.checkPermission()) {
+    LocationPermission.whileInUse || LocationPermission.always => true,
+    _ => false,
+  };
+
   /// The reason recording cannot start at all, if any.
   Future<RecordingIssue?> blocker() async {
-    if (!await Permission.locationWhenInUse.isGranted) return RecordingIssue.locationPermission;
+    if (!await _location()) return RecordingIssue.locationPermission;
     if (!await Geolocator.isLocationServiceEnabled()) return RecordingIssue.locationServiceOff;
     return null;
   }
 
   Future<List<RecordingIssue>> check() async {
-    final location = await Permission.locationWhenInUse.isGranted;
+    final location = await _location();
     return [
       if (!location) RecordingIssue.locationPermission,
       if (location && await Geolocator.getLocationAccuracy() == LocationAccuracyStatus.reduced)
@@ -29,26 +39,19 @@ class RecordingPermissions {
           RecordingIssue.batteryOptimization,
       ],
       // Only makes sense, and can only be asked for, after the first one.
-      if (location && !await Permission.locationAlways.isGranted)
-        RecordingIssue.backgroundLocation,
+      if (location && !await Permission.locationAlways.isGranted) RecordingIssue.backgroundLocation,
     ];
   }
 
   Future<void> fix(RecordingIssue issue) async {
     switch (issue) {
-      case RecordingIssue.locationPermission:
+      // With only the rough location granted, Android's dialog offers the precise one.
+      case RecordingIssue.locationPermission || RecordingIssue.preciseLocation:
         await _request(Permission.locationWhenInUse);
-      case RecordingIssue.preciseLocation:
-        // With only the rough location granted, this shows the dialog that
-        // offers the precise one.
-        await Geolocator.requestPermission();
-        if (await Geolocator.getLocationAccuracy() == LocationAccuracyStatus.reduced) {
-          await openAppSettings();
-        }
       case RecordingIssue.locationServiceOff:
-        await Geolocator.openLocationSettings();
+        await _inSettings(Geolocator.openLocationSettings);
       case RecordingIssue.notificationPermission:
-        await _request(Permission.notification);
+        await _request(Permission.notification, settings: _notificationSettings);
       case RecordingIssue.batteryOptimization:
         await Permission.ignoreBatteryOptimizations.request();
       case RecordingIssue.backgroundLocation:
@@ -56,11 +59,45 @@ class RecordingPermissions {
     }
   }
 
-  /// The system stops showing its dialog after two refusals.
-  Future<void> _request(Permission permission) async {
-    final before = DateTime.now();
-    final status = await permission.request();
-    final answeredByPerson = DateTime.now().difference(before) > const Duration(milliseconds: 500);
-    if (status.isPermanentlyDenied && !answeredByPerson) await openAppSettings();
+  static const _channel = MethodChannel('skitogether/settings');
+
+  Future<bool> _notificationSettings() async =>
+      await _channel.invokeMethod<bool>('notifications') == true || await openAppSettings();
+
+  /// The system stops showing its dialog after two refusals, and before Android 13
+  /// it has none for notifications. Then only its settings are left.
+  Future<void> _request(
+    Permission permission, {
+    Future<bool> Function() settings = openAppSettings,
+  }) async {
+    final refusedOnce = await permission.shouldShowRequestRationale;
+    final asked = Stopwatch()..start();
+    await permission.request();
+    asked.stop();
+    if (await permission.isGranted) return;
+    // After one refusal there is another dialog, and after a first one there will be.
+    if (refusedOnce || await permission.shouldShowRequestRationale) return;
+    // Nobody reads and answers a dialog that fast; a slow phone needs a while to show none.
+    if (asked.elapsed < const Duration(seconds: 2)) await _inSettings(settings);
+  }
+
+  /// Opens a page of the phone's settings and waits until somebody comes back,
+  /// so that the next question does not cover it.
+  Future<void> _inSettings(Future<bool> Function() open) async {
+    final left = Completer<void>();
+    final back = Completer<void>();
+    final lifecycle = AppLifecycleListener(
+      onInactive: () => left.isCompleted ? null : left.complete(),
+      onResume: () => left.isCompleted && !back.isCompleted ? back.complete() : null,
+    );
+    try {
+      if (!await open()) return;
+      await left.future.timeout(const Duration(seconds: 3));
+      await back.future;
+    } on TimeoutException {
+      // Nothing covered the app.
+    } finally {
+      lifecycle.dispose();
+    }
   }
 }

@@ -50,6 +50,10 @@ class Recorder {
   static const _skiTimeRest = Duration(minutes: 10);
   static const _flushEveryTicks = 3;
 
+  /// With only the rough location allowed, Android moves every fix by a kilometre or more
+  /// and says so. That is no place to draw, count or show to friends.
+  static const _maxErrorM = 500;
+
   /// While paused, a short look every few minutes whether the person has moved on.
   /// By GPS, because positions from the mobile network are off by a kilometre or
   /// more in the mountains.
@@ -273,6 +277,7 @@ class Recorder {
     if (_status != RecorderStatus.recording) return;
     _silentTicks = 0;
     _restarts = 0;
+    if ((raw.accuracy ?? 0) > _maxErrorM) return;
     if ((raw.accuracy ?? 0) <= 50) _lastGoodFixTick = _ticks;
 
     var time = raw.time.add(_clockShift);

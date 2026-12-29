@@ -94,7 +94,6 @@ class TextsFr extends Texts {
   String get saveFailed => 'Impossible d’enregistrer ta journée';
   String get saveFailedText =>
       'La mémoire du téléphone est sans doute pleine. Supprime quelque chose, l’appli continue d’essayer.';
-  String get mayStop => 'Ton téléphone risque d’arrêter l’enregistrement';
   String get noGps => 'En attente du GPS';
   String recordingSince(String time) => 'Enregistrement depuis $time';
 

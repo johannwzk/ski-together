@@ -40,6 +40,13 @@ class Group:
         members = api("GET", "/api/group", token=self.token)["members"]
         return next((m for m in members if m["name"] == "Alex"), None)
 
+    def host_stands_near(self):
+        """The one who invited is 100 m up the piste, and their phone tells so."""
+        while True:
+            api("POST", "/api/position", {"lat": 47.0820, "lon": 10.4650, "ele": 1055, "accuracy": 8, "speed": 0,
+                                          "battery": 80, "time": int(time.time() * 1000)}, self.token)
+            time.sleep(10)
+
 
 class Download(http.server.BaseHTTPRequestHandler):
     """Sends the app the way GitHub does."""
@@ -174,11 +181,24 @@ def without_app(group):
     time.sleep(1)
     phone.shoot("name")
     phone.tap("^Join$")
-    phone.find("Get ready")
+    phone.expect("What do you like to ski", "not asked for the hardest piste")
     phone.shoot("joined")
     print("TAPS from the link to the group:", len(phone.taps), phone.taps, flush=True)
     if not group.alex():
         phone.failed.append("not in the group")
+    phone.tap("^Up to red$")
+    phone.expect("Get ready", "the phone is not made ready")
+
+
+def on_the_map(group):
+    """Both see each other."""
+    phone.expect("km/h", "no position of my own", 60)
+    time.sleep(12)
+    phone.shoot("group-on-map")
+    phone.expect("Jonas", "the friend is missing")
+    phone.expect_not("No position yet", "the friend's position is missing")
+    if not (group.alex() or {}).get("position"):
+        phone.failed.append("the friend does not see my position")
 
 
 def with_app(first):
@@ -276,9 +296,11 @@ try:
     adb("logcat", "-c")
     threading.Thread(target=stand_still, daemon=True).start()
     group = Group("Ski day", "Jonas")
+    threading.Thread(target=group.host_stands_near, daemon=True).start()
     without_app(group)
     get_ready()
     phone.shoot("ready")
+    on_the_map(group)
     with_app(group)
     import_days()
     if f"Process: {APP}" in adb("logcat", "-d", "-b", "crash"):
