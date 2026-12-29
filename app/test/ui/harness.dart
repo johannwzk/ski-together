@@ -12,6 +12,7 @@ import 'package:skitogether/ui/clock.dart';
 import 'package:skitogether/ui/demo/demo_services.dart';
 import 'package:skitogether/ui/map/ski_map_view.dart';
 import 'package:skitogether/ui/recording/record_controls.dart';
+import 'package:skitogether/ui/strings.dart';
 import 'package:skitogether/ui/together/meeting.dart';
 
 import 'painted_map.dart';
@@ -55,12 +56,14 @@ void setUpUi() {
 }
 
 extension UiTester on WidgetTester {
-  /// Shows the app on a phone and returns the world behind it.
+  /// Shows the app on a phone and returns the world behind it. It opens on
+  /// "My day"; most tests are about the map and go on there, see [onMap].
   Future<DemoWorld> openApp({
     bool dark = false,
     bool inGroup = true,
     bool recording = true,
     double textScale = 1,
+    bool onMap = true,
     DateTime? now,
     void Function(DemoWorld world)? prepare,
   }) async {
@@ -93,6 +96,7 @@ extension UiTester on WidgetTester {
     );
     addTearDown(() async => pumpWidget(const SizedBox()));
     await settle();
+    if (onMap && find.text(S.tabTogether).evaluate().isNotEmpty) await tapText(S.tabTogether);
     return world;
   }
 

@@ -73,6 +73,7 @@ class _RootState extends State<_Root> {
   final _navigator = GlobalKey<NavigatorState>();
   late final _issues = RecordingIssues(_services);
   late final AppLifecycleListener _lifecycle;
+  late final bool _firstTime;
   bool _awake = false;
   bool _asking = false;
 
@@ -81,6 +82,7 @@ class _RootState extends State<_Root> {
   @override
   void initState() {
     super.initState();
+    _firstTime = !_services.settings.settings.value.onboardingDone;
     unawaited(_issues.check());
     _lifecycle = AppLifecycleListener(onResume: _issues.check);
     _services.recorder.live.addListener(_keepAwake);
@@ -143,9 +145,13 @@ class _RootState extends State<_Root> {
           ThemeChoice.light => ThemeMode.light,
           ThemeChoice.dark => ThemeMode.dark,
         },
-        builder: (context, child) => widget.demo ? _DemoBadge(child: child!) : child!,
+        // Headers have light signs in the status bar, everything else follows the theme.
+        builder: (context, child) => AnnotatedRegion(
+          value: statusBar(Theme.of(context).brightness),
+          child: widget.demo ? _DemoBadge(child: child!) : child!,
+        ),
         home: settings.onboardingDone || widget.demo
-            ? Shell(issues: _issues)
+            ? Shell(issues: _issues, withFriends: _firstTime && _services.group.view.value.inGroup)
             : WelcomePage(issues: _issues),
       ),
     ),

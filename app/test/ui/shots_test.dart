@@ -32,20 +32,23 @@ void main() {
       WidgetTester tester, {
       bool inGroup = true,
       bool recording = true,
+      bool onMap = true,
       void Function(DemoWorld world)? prepare,
     }) => tester.openApp(
       dark: dark,
       textScale: scale,
       inGroup: inGroup,
       recording: recording,
+      onMap: onMap,
       prepare: prepare,
     );
 
     testWidgets('three tabs, $suffix', (tester) async {
-      await open(tester);
+      await open(tester, onMap: false);
+      await tester.shoot('day-$suffix');
+      await tester.tapText(S.tabTogether);
       await tester.shoot('together-$suffix');
       await tester.tapText(S.tabDay);
-      await tester.shoot('day-$suffix');
       await tester.drag(find.text(S.maxSpeed).hitTestable(), const Offset(0, -700));
       await tester.settle();
       await tester.shoot('day-list-$suffix');

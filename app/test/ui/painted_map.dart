@@ -57,6 +57,8 @@ class PaintedMapState extends State<PaintedMap> implements MapMover {
       final view = widget.view;
       final camera = _camera ??= MapCamera.fit(view.initialFit, _size, padding: view.padding);
       return GestureDetector(
+        // Like the native map, which then takes every drag for itself.
+        onHorizontalDragUpdate: view.keepsDrags ? (_) {} : null,
         onTapUp: (d) {
           final at = camera.unproject(d.localPosition, _size);
           final reachM = camera.metersPerPixel * fingerPx;
