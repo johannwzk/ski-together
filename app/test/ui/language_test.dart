@@ -43,6 +43,7 @@ void main() {
       'daysAgo',
       'noticeNumbers',
       'count',
+      'skiDays',
       'withUnit',
     };
 

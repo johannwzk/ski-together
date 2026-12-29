@@ -67,8 +67,8 @@ class TextsNl extends Texts {
       : '${names.sublist(0, names.length - 1).join(', ')} en ${names.last}';
   String get tonight => 'vannacht';
   String get tomorrowNight => 'morgennacht';
-  String weekdayNight(int weekday) =>
-      '${const ['maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag', 'zondag'][weekday - 1]}nacht';
+  String weekdayNight(int weekday) => '${weekdayNames[weekday - 1]}nacht';
+  List<String> get weekdayNames => const ['maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag', 'zondag'];
   List<String> get weekdays => const ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'];
 
   // recording
@@ -638,6 +638,7 @@ class TextsNl extends Texts {
   String get noticeChannelText => 'Te zien terwijl een skidag wordt opgenomen';
   String get noticePaused => 'Opname gepauzeerd';
   String get noticeNoGps => 'Opname loopt, wachten op gps';
+  String get noticeNotRecording => 'Er wordt niets opgenomen';
   String get noticeSaveFailed => 'Opslaan lukt niet: maak opslag vrij';
   String get noticeStart => 'Je skidag wordt doorlopend opgeslagen';
   String get noticeInterrupted => 'De opname is onderbroken';
@@ -661,6 +662,47 @@ class TextsNl extends Texts {
   String get noticeMeetTap => 'Tik hier om het op de kaart te zien';
   String get noticeMeetChannel => 'Afspreekpunt';
   String get noticeMeetCancelled => 'Afspreekpunt geannuleerd';
+  String get noticeSkiTimeStarted => 'Opname gestart';
+  String noticeSkiTimeStartedText(String from, String to) =>
+      'Ingesteld van $from tot $to. Tik hier om je dag te zien.';
+  String get noticeSkiTimeStartedChannel => 'Opname vanzelf gestart';
+  String get noticeSkiTimeTap => 'Tik om op te nemen';
+  String get noticeSkiTimeTapText => 'Je telefoon laat de app niet vanzelf starten.';
+  String get noticeSkiTimeTapChannel => 'Herinnering om op te nemen';
+
+  // recording by itself
+  String get skiTimes => 'Vanzelf opnemen';
+  String get skiTimesOff => 'Uit';
+  String get everyDay => 'Elke dag';
+  String skiTimesFromTo(Set<int> days, String from, String to) =>
+      '${skiDays(days)} van $from tot $to';
+  String skiTimesText(Set<int> days, String from, String to) =>
+      '${skiTimesFromTo(days, from, to)}, ook als de app gesloten is.';
+  String get skiTimesDays => 'Dagen';
+  String get skiTimesFrom => 'Van';
+  String get skiTimesTo => 'Tot';
+  String get skiTimesLastDay => 'Laatste dag';
+  String get skiTimesMissing => 'De telefoon kan niet vanzelf starten';
+  String skiTimesMissingText(String from) =>
+      'Tot je dit toestaat, krijg je om $from een melding om op te tikken.';
+  String get skiTimesMissingNoNotice => 'Tot je dit toestaat, druk je zelf op Start.';
+  String get goodToKnow => 'Goed om te weten';
+  List<String> skiTimesNotes(String to) => [
+    'Na $to stopt de opname zodra je 10 minuten niet hebt geskied en geen lift hebt genomen.',
+    'Pauze en Stop werken zoals altijd. Na Stop start de opname die dag niet nog eens.',
+    'Dagen zonder lift of afdaling worden niet bewaard.',
+    'Tijdens de opname ziet je groep waar je bent.',
+  ];
+  String get skiTimesOffer => 'Morgen vanzelf starten?';
+  String skiTimesToday(String from) => 'Start vanzelf om $from';
+  String get skiTimesTodayText => 'Druk op Start als je eerder wilt beginnen.';
+  String get skipToday => 'Vandaag niet';
+  String get skiTimesSkipped => 'Start vandaag niet vanzelf';
+  String get skiTimesSkippedText => 'Je kunt nog steeds op Start drukken.';
+  String startAfterAll(String from) => 'Toch om $from starten';
+  String skiTimesTomorrow(String from) => 'Start morgen vanzelf om $from';
+  String skiTimesNext(int weekday, String from) =>
+      'Start ${weekdayNames[weekday - 1]} vanzelf om $from';
 }
 
 class RouteTextsNl extends RouteTexts {

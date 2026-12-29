@@ -10,17 +10,23 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "skitogether/settings")
-            .setMethodCallHandler { call, result ->
-                if (call.method == "notifications") result.success(openNotificationSettings())
-                else result.notImplemented()
-            }
+        val messenger = flutterEngine.dartExecutor.binaryMessenger
+        MethodChannel(messenger, "skitogether/settings").setMethodCallHandler { call, result ->
+            if (call.method == "notifications") result.success(openNotificationSettings())
+            else result.notImplemented()
+        }
+        MethodChannel(messenger, "skitogether/skiTimes").setMethodCallHandler { call, result ->
+            if (call.method != "set") return@setMethodCallHandler result.notImplemented()
+            SkiTimesAlarm.set(applicationContext, call.arguments<Map<String, Any>>())
+            result.success(null)
+        }
     }
 
     override fun onResume() {
         super.onResume()
-        // Being open is enough: the recorder continues by itself.
+        // Being open is enough: the recorder continues, or starts, by itself.
         Notice.INTERRUPTED.clear(this)
+        Notice.SKI_TIME_TAP.clear(this)
     }
 
     private fun openNotificationSettings() = try {
