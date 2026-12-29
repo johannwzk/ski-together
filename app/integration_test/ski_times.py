@@ -3,7 +3,7 @@
 times: with the app gone, in deep sleep, after a restart, and that the phone
 says so when it is not allowed to.
 
-Usage: ski_times.py <apk built from ski_times_probe.dart> - <folder for logs> <day|nothing|restart|missing>
+Usage: ski_times.py <apk built from ski_times_probe.dart> - <folder for logs> <day|nothing|days|restart|missing>
 """
 import json, re, subprocess, sys, tempfile, time
 
@@ -47,7 +47,7 @@ def phone_time():
     return int(s), int(h) * 60 + int(m)
 
 
-def set_up(minutes, length, background=True):
+def set_up(minutes, length, background=True, days=range(1, 8), skip=False):
     """The app freshly installed, with ski times that begin in some minutes."""
     adb("shell", "pm", "clear", APP)
     for p in ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "POST_NOTIFICATIONS"] + ["ACCESS_BACKGROUND_LOCATION"] * background:
@@ -58,7 +58,7 @@ def set_up(minutes, length, background=True):
     _, minute = phone_time()
     begin = minute + minutes
     with tempfile.NamedTemporaryFile("w") as f:
-        json.dump({"from": begin, "to": begin + length}, f)
+        json.dump({"from": begin, "to": begin + length, "days": list(days), "skip": skip}, f)
         f.flush()
         adb("push", f.name, f"/data/data/{APP}/files/order.json", check=True)
     adb("shell", "am", "force-stop", APP)
@@ -230,6 +230,37 @@ def nothing():
     check("nor when the app is opened", not runs() and sessions() == [])
 
 
+def days():
+    """Days that were not chosen, and today skipped before it began."""
+    def quiet(what):
+        check(what, not sessions() and not runs() and not notice(TAP) and not notice(STARTED))
+
+    def date(days):
+        return adb("shell", "date", "-d", f"@{phone_time()[0] + days * 86400}", "+%F").strip()
+
+    print("== not one of the chosen days", flush=True)
+    in_three_days = (int(adb("shell", "date", "+%u")) + 2) % 7 + 1
+    set_up(-1, 30, days=[in_three_days])
+    check("the next alarm is on the chosen day", [a[0][:10] for a in alarm()] == [date(3)], alarm())
+    quiet("nothing starts within the hours")
+
+    print("\n== skipped before it begins", flush=True)
+    begin, _ = set_up(2, 30, skip=True)
+    check("the next alarm is tomorrow", [a[0][:10] for a in alarm()] == [date(1)], alarm())
+    swipe_away()
+    kill()
+    sleep_until(begin + 10)
+    quiet("nothing starts at the time")
+    adb("shell", "settings", "put", "global", "auto_time", "0")
+    adb("shell", "cmd", "alarm", "set-time", str((begin + 60) * 1000))
+    time.sleep(15)
+    check("a changed clock woke the app", bool(adb("shell", "pidof", APP).strip()))
+    quiet("and it starts nothing either")
+    open_app()
+    time.sleep(12)
+    quiet("nor does opening the app")
+
+
 def after_restart():
     print("== begins after the restart", flush=True)
     begin, _ = set_up(4, 30)
@@ -290,7 +321,7 @@ install()
 mover = Mover()
 mover.start()
 try:
-    {"day": day, "nothing": nothing, "restart": after_restart, "missing": missing}[PART]()
+    {"day": day, "nothing": nothing, "days": days, "restart": after_restart, "missing": missing}[PART]()
     crashes = adb("logcat", "-d", "-b", "crash")
     check("no crash", f"Process: {APP}" not in crashes, crashes[:3000] if APP in crashes else "")
 finally:

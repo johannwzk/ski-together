@@ -82,6 +82,22 @@ void main() {
       expect((again.from, again.to, again.lastDay), (510, 990, at(0, 0, 20)));
     });
 
+    test('only on the chosen weekdays, remembered while switched off too', () {
+      // The 10th is a Saturday.
+      db.skiTimes = SkiTimes(days: const {6, 7}, lastDay: at(0, 0, 20));
+      expect(db.skiTimeAt(at(10)), isTrue);
+      expect(db.skiTimeAt(at(10, 0, 11)), isTrue);
+      expect(db.skiTimeAt(at(10, 0, 12)), isFalse);
+      expect(db.skiTimeAt(at(10, 0, 17)), isTrue);
+      db.skiTimes = null;
+      expect(db.skiTimesLike(at(0)).days, {6, 7});
+    });
+
+    test('times kept without weekdays mean every day', () {
+      db.putJson('skiTimes', {'from': 510, 'to': 990, 'lastDay': '2026-01-12'});
+      expect((db.skiTimes!.from, db.skiTimes!.days), (510, SkiTimes.everyDay));
+    });
+
     test('phone and screen starting at the same moment make one session', () {
       db.startSkiTime(at(9));
       final first = db.openSession()!;
@@ -304,10 +320,44 @@ void main() {
       expect(client().suggestion.lastDay, at(0, 0, 16));
     });
 
+    test('skips today, before it begins too, whatever becomes of the times', () async {
+      var checks = 0;
+      final c = SkiTimesClient(
+        db: db,
+        alarm: SkiTimesAlarm(() => {}),
+        groupEnd: () => null,
+        onChanged: () async => checks++,
+        now: () => at(8),
+      );
+      expect(c.skipped.value, isNull);
+      await c.skipToday(true);
+      expect(c.skipped.value, at(0));
+      expect(calls.last.arguments, containsPair('skipped', '2026-01-10'));
+      await c.save(SkiTimes(from: 600, lastDay: at(0, 0, 12)));
+      expect(c.skipped.value, at(0));
+      expect(db.skiTimeAt(at(10)), isFalse);
+      expect(db.skiTimeAt(at(10, 0, 11)), isTrue);
+
+      checks = 0;
+      await c.skipToday(false);
+      expect(c.skipped.value, isNull);
+      expect(calls.last.arguments, containsPair('skipped', ''));
+      expect(db.skiTimeAt(at(10)), isTrue);
+      expect(checks, 1, reason: 'recording may have to start now');
+    });
+
+    test('a day stopped by hand counts as skipped', () {
+      final c = client();
+      db.skiTimeDone(at(11));
+      c.refresh();
+      expect(c.skipped.value, at(0));
+    });
+
     test('tells the phone', () async {
       final c = client();
-      await c.save(SkiTimes(from: 510, to: 960, lastDay: at(0, 0, 14)));
+      await c.save(SkiTimes(from: 510, to: 960, days: const {1, 3}, lastDay: at(0, 0, 14)));
       expect(calls.last.arguments, containsPair('from', 510));
+      expect(calls.last.arguments, containsPair('days', '13'));
       expect(calls.last.arguments, containsPair('lastDay', '2026-01-14'));
       expect(calls.last.arguments, containsPair('start', '{"serviceId":1}'));
       await c.save(null);
