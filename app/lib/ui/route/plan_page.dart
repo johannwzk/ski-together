@@ -277,10 +277,9 @@ class _PlanPageState extends State<PlanPage> {
 
   Future<void> _startHere() async {
     final live = _services.recorder.live.value;
-    final riding = live.activity.kind == ActivityKind.lift
-        ? _tools!.map.liftById[live.activity.featureId]
-        : null;
-    if (riding != null) return _begin(RouteStart(riding.top, lift: riding, atTop: true));
+    if (RouteTools.ridingNow(live, _services.mapData) case (:final lift, :final down)) {
+      return _begin(RouteStart(down ? lift.bottom : lift.top, lift: lift, atTop: !down));
+    }
     final at = live.last?.geo ?? await _map.myLocation();
     if (!mounted) return;
     if (at == null) return showMessage(context, S.noPosition);

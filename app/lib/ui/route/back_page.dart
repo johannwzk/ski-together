@@ -62,11 +62,12 @@ class _BackPageState extends State<BackPage> {
     if (track == null || at == null) return setState(() => _searched = true);
     final tools = await RouteTools.of(services);
     if (!mounted) return;
-    final activity = live.activity;
+    final riding = RouteTools.ridingNow(live, services.mapData);
     final reach = tools.router.reachFrom(
       at,
       RouteTools.skierOf(services),
-      onLiftId: activity.kind == ActivityKind.lift ? activity.featureId : null,
+      onLiftId: riding?.lift.id,
+      down: riding?.down ?? false,
     );
     final found = catchUp(
       track,

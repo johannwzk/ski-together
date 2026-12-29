@@ -46,8 +46,37 @@ SkiMap _parse(Map<String, Object?> json) {
           profile: [for (final e in (p['p'] ?? const []) as List) (e as num).toDouble()],
         ),
     ],
+    places: _seePlaces,
   );
 }
+
+const _seePlaces = [
+  SkiPlace(
+    id: 'w137423171',
+    kind: PlaceKind.restaurant,
+    point: GeoPoint(47.07375, 10.47709, 1796),
+    name: 'Panoramarestaurant Medrigalm',
+  ),
+  SkiPlace(
+    id: 'n9377111629',
+    kind: PlaceKind.hut,
+    point: GeoPoint(47.07904, 10.49532, 1940),
+    name: 'Versingalpe',
+  ),
+  SkiPlace(
+    id: 'w51844516',
+    kind: PlaceKind.restaurant,
+    point: GeoPoint(47.06972, 10.4924, 2300),
+    name: 'Gratli',
+  ),
+  SkiPlace(
+    id: 'w155094206',
+    kind: PlaceKind.hut,
+    point: GeoPoint(47.06573, 10.50482, 2256),
+    name: 'Ascher Hütte',
+  ),
+  SkiPlace(id: 'n2797700205', kind: PlaceKind.toilets, point: GeoPoint(47.06971, 10.49235, 2300)),
+];
 
 /// Seconds a ride takes in the demo.
 int demoRideSeconds(Lift lift) {

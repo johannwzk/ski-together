@@ -216,10 +216,11 @@ Forecast? _onLift(_News news, SkiMap map, LiftRideEstimate Function(Lift) rideOf
   if (lift == null || place == null || place.lengthM <= 0 || place.distanceM > 80) return null;
 
   final estimate = rideOf(lift);
-  final since = activity.since == null ? null : _seconds(position.time.difference(activity.since!));
-  final down = lift.twoWay && _ridesDown(place.fraction, since, estimate.seconds);
+  final since = activity.since == null ? null : position.time.difference(activity.since!);
+  final down = ridesDown(lift, position.geo, since, rideSeconds: estimate.seconds);
   final start = down ? 1 - place.fraction : place.fraction;
-  final ride = _rideSeconds(estimate, start, since, position.speed, place.lengthM);
+  final sinceS = since == null ? null : _seconds(since);
+  final ride = _rideSeconds(estimate, start, sinceS, position.speed, place.lengthM);
 
   final wait = news.isStanding ? stopS : 0.0;
   final left = (1 - start) * ride;
@@ -236,10 +237,6 @@ Forecast? _onLift(_News news, SkiMap map, LiftRideEstimate Function(Lift) rideOf
     lift: lift,
   );
 }
-
-/// The time since boarding tells the direction, except around the middle.
-bool _ridesDown(double fraction, double? since, int ride) =>
-    since != null && (since - (1 - fraction) * ride).abs() < 45 && since - fraction * ride > 90;
 
 /// The usual ride time, corrected by what can be seen of this ride.
 double _rideSeconds(

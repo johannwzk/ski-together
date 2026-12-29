@@ -8,6 +8,7 @@ import '../format.dart';
 import '../theme/colors.dart';
 import '../theme/map_colors.dart';
 import 'map_tag.dart';
+import 'place_sign.dart';
 
 enum PisteColoring { difficulty, steepness }
 
@@ -125,6 +126,14 @@ class MapScene {
     'stations': () => _collection([
       for (final l in skiMap.lifts) ...[_point(l.bottom), _point(l.top)],
     ]),
+    'huts': () => _collection([
+      for (final p in skiMap.places)
+        _point(p.point, {
+          'icon': placeImage(p.kind),
+          'name': p.name ?? '',
+          'toilets': p.kind == PlaceKind.toilets,
+        }),
+    ]),
     'track': () => _tracks(track),
     'people': () => _collection([
       for (final (i, p) in people.indexed)
@@ -147,6 +156,7 @@ class MapScene {
     'steepness': (skiMap, coloring),
     'lifts': skiMap,
     'stations': skiMap,
+    'huts': skiMap,
     'track': track,
     'people': _ListKey(people),
     'me': (me, meColor),

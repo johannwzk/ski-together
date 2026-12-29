@@ -27,6 +27,7 @@ import 'meet_here_sheet.dart';
 import 'meet_point_sheet.dart';
 import 'panel.dart';
 import 'piste_sheet.dart';
+import 'place_sheet.dart';
 import 'quick_stats.dart';
 
 /// The start tab: the map with everybody on it, and the panel below.
@@ -282,6 +283,13 @@ class _TogetherTabState extends State<TogetherTab> {
     if (hit == null) return;
     if (hit.person case final person?) return _follow(person.id);
     if (hit.meet) return _openMeet();
+    if (hit.place case final place?) {
+      return showSkiSheet<void>(
+        context,
+        (_) => PlaceSheet(place: place, me: _ownPosition),
+        dimmed: false,
+      );
+    }
     final line = hit.lift?.line ?? hit.piste!.line;
     setState(() => _highlight = line);
     await showSkiSheet<void>(

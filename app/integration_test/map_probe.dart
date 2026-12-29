@@ -9,9 +9,12 @@ import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 import 'package:skitogether/ui/demo/demo_map.dart';
+import 'package:skitogether/ui/demo/demo_services.dart';
 import 'package:skitogether/ui/map/map_scene.dart';
 import 'package:skitogether/ui/map/map_style.dart';
+import 'package:skitogether/ui/map/map_tag.dart';
 import 'package:skitogether/ui/map/ski_map_view.dart';
+import 'package:skitogether/ui/services.dart';
 
 const _at = LatLng(47.0824, 10.4638);
 
@@ -59,7 +62,19 @@ final _simple = jsonEncode({
 });
 
 void main() => runApp(
-  MaterialApp(
+  Services(
+    services: DemoWorld(running: false).services,
+    demo: true,
+    toggleDemo: () {},
+    child: const _Maps(),
+  ),
+);
+
+class _Maps extends StatelessWidget {
+  const _Maps();
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
     home: Scaffold(
       body: SafeArea(
         child: GridView.count(
@@ -77,8 +92,8 @@ void main() => runApp(
         ),
       ),
     ),
-  ),
-);
+  );
+}
 
 Widget _named(String name, Widget map) => Column(
   children: [
@@ -103,6 +118,15 @@ Widget _ours(bool located) => SkiMapView(
     me: located ? null : const GeoPoint(47.0805, 10.4665),
     meet: const GeoPoint(47.0745, 10.475),
     meetLabel: '12:40',
+    tags: const [
+      MapTag(at: GeoPoint(47.086, 10.464), title: '31', note: '10:42', color: Color(0xFFC62828)),
+      MapTag(
+        at: GeoPoint(47.088, 10.468),
+        title: 'Medrigbahn',
+        note: '10:51',
+        color: Color(0xFF1B2A3A),
+      ),
+    ],
   ),
   initialFit: const [GeoPoint(47.0824, 10.4638), GeoPoint(47.0734, 10.4767)],
   nativeLocation: located,

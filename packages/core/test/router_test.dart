@@ -123,6 +123,18 @@ void main() {
     expect(route.legs.first.seconds, closeTo(75, 3), reason: 'a quarter of the ride is left');
   });
 
+  test('or to the bottom when they ride down', () {
+    final gondola = lift('gondola', [at(0, 0), at(0, 600), at(0, 1200)], twoWay: true);
+    final map = mapOf(lifts: [gondola, _east], pistes: [_westRun, _eastRun, _traverse]);
+    final router = SkiRouter(map, rideSeconds: (_) => 400);
+    final from = at(5, 300);
+    final out = router.route(from, at(0, 0), _anyone, onLiftId: 'gondola', down: true)!;
+    expect(_names(out), ['gondola']);
+    expect(out.seconds, closeTo(100, 5));
+    expect(distanceM(out.legs.single.line.last, gondola.bottom), lessThan(1));
+    expect(router.route(from, at(0, 0), _anyone, onLiftId: 'gondola')!.seconds, greaterThan(400));
+  });
+
   test('starts off the piste, with the wrong height from the phone', () {
     final route = router.route(at(300, 1160, 1735), at(1000, 0), _anyone);
     expect(_names(route), containsAllInOrder(['traverse', 'east-run']));
@@ -149,6 +161,22 @@ void main() {
     expect(_names(village).skip(1), ['west', 'traverse', 'east-run']);
     final hut = router.route(at(0, 0), at(1100, 1900, 1950), _anyone)!;
     expect(_names(hut).last, isNull);
+  });
+
+  test('walks through the village rather than over the mountain', () {
+    // Down in the valley, 600 m beside the lift the run leads back to.
+    final village = piste('village-run', [at(20, 1190), at(-300, 600), at(-600, 10)]);
+    final router = SkiRouter(_map(more: [village]), rideSeconds: (_) => 900);
+    final walk = router.route(at(0, 0), at(-600, 0), _anyone)!;
+    expect(_names(walk), [null]);
+    expect(walk.seconds, inInclusiveRange(8 * 60, 12 * 60));
+    // Most would rather ski than save a few minutes on foot.
+    final quick = SkiRouter(_map(more: [village]), rideSeconds: (_) => 60);
+    expect(_names(quick.route(at(0, 0), at(-600, 0), _anyone)), ['west', 'village-run']);
+    // Higher up there may be a gorge between the two.
+    final alm = lift('alm', [at(20, 600), at(20, 1190)]);
+    final high = SkiRouter(_map(more: [village], lifts: [alm]), rideSeconds: (_) => 900);
+    expect(_names(high.route(at(20, 600), at(-300, 600), _anyone)), ['alm', 'village-run']);
   });
 
   test('gets out of deep snow below the pistes', () {

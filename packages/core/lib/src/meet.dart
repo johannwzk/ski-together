@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'geo.dart';
+import 'lift_times.dart';
 import 'router.dart';
 import 'ski_map.dart';
 
@@ -11,6 +12,7 @@ class MeetMember {
     required this.position,
     this.profile = const SkierProfile(),
     this.onLiftId,
+    this.down = false,
   });
 
   final String id;
@@ -19,6 +21,9 @@ class MeetMember {
 
   /// The lift this person is riding, if any.
   final String? onLiftId;
+
+  /// Whether they ride it down, see [ridesDown].
+  final bool down;
 }
 
 class MeetSuggestion {
@@ -30,6 +35,7 @@ class MeetSuggestion {
     this.hut,
     this.leftOut = const {},
     this.aboveLimitM = const {},
+    this.needsLift = const {},
   });
 
   /// For example "Bottom of Versingbahn", or the name of the [hut].
@@ -51,6 +57,10 @@ class MeetSuggestion {
 
   /// Members whose way goes beyond their limit, see [SkiRoute.aboveLimitM].
   final Map<String, Map<Difficulty, double>> aboveLimitM;
+
+  /// Members who still have to get on a lift, which may close before that late
+  /// in the day.
+  final Set<String> needsLift;
 }
 
 /// Places everyone can reach soon and at about the same time, best first and
@@ -86,7 +96,8 @@ List<MeetSuggestion> _suggest(
 }) {
   if (members.isEmpty) return const [];
   final people = [
-    for (final m in members) router.reachFrom(m.position, m.profile, onLiftId: m.onLiftId),
+    for (final m in members)
+      router.reachFrom(m.position, m.profile, onLiftId: m.onLiftId, down: m.down),
   ];
 
   var most = math.min(2, members.length);
@@ -104,7 +115,9 @@ List<MeetSuggestion> _suggest(
     // a place that takes five minutes longer.
     final hardship = there.fold(0.0, (sum, a) => sum + a.hardship);
     scored.add((
-      score: last + wait + 0.2 * mean + place.handicap + hardship,
+      // Some waiting is fine. Counted in full, it would send the first ones on
+      // a detour that nobody gains from.
+      score: last + 0.5 * wait + 0.5 * mean + place.handicap + hardship,
       place: place,
       arrivals: arrivals,
     ));
@@ -127,6 +140,7 @@ MeetSuggestion _suggestion(List<MeetMember> members, List<RouteReach> people, _P
   final seconds = <String, double>{};
   final leftOut = <String, OutOfReach>{};
   final aboveLimitM = <String, Map<Difficulty, double>>{};
+  final needsLift = <String>{};
   for (final (i, member) in members.indexed) {
     final arrival = arrivals[i];
     if (arrival == null) {
@@ -134,9 +148,10 @@ MeetSuggestion _suggestion(List<MeetMember> members, List<RouteReach> people, _P
       continue;
     }
     seconds[member.id] = arrival.seconds;
-    if (arrival.hardship == 0) continue;
-    final above = people[i].routeTo(place.place)!.aboveLimitM;
-    if (above.isNotEmpty) aboveLimitM[member.id] = above;
+    final way = people[i].routeTo(place.place)!;
+    if (way.aboveLimitM.isNotEmpty) aboveLimitM[member.id] = way.aboveLimitM;
+    final riding = member.onLiftId != null && way.legs.first.lift?.id == member.onLiftId;
+    if (way.legs.skip(riding ? 1 : 0).any((leg) => leg.lift != null)) needsLift.add(member.id);
   }
   return MeetSuggestion(
     label: place.label,
@@ -146,19 +161,27 @@ MeetSuggestion _suggestion(List<MeetMember> members, List<RouteReach> people, _P
     waitSeconds: seconds.values.reduce(math.max) - seconds.values.reduce(math.min),
     leftOut: leftOut,
     aboveLimitM: aboveLimitM,
+    needsLift: needsLift,
   );
 }
 
 typedef _Place = ({String label, GeoPoint place, double handicap, SkiPlace? hut});
 
 /// Places with a name. The handicap, in seconds, favours those that are easy to
-/// find and good to stand at.
+/// find and good to stand at. Nobody would arrange to meet halfway down a piste
+/// or at a practice lift unless it saves the others minutes.
 Iterable<_Place> _places(SkiRouter router, SkiMap map) sync* {
   for (final lift in map.lifts) {
     final name = lift.name ?? lift.ref;
     if (name == null) continue;
     final small = switch (lift.type) {
-      LiftType.magicCarpet || LiftType.ropeTow => 90.0,
+      LiftType.magicCarpet ||
+      LiftType.ropeTow ||
+      LiftType.platter ||
+      LiftType.tBar ||
+      LiftType.jBar ||
+      LiftType.dragLift =>
+        120.0,
       _ => 0.0,
     };
     yield (label: 'Bottom of $name', place: lift.bottom, handicap: small, hut: null);
@@ -173,7 +196,7 @@ Iterable<_Place> _places(SkiRouter router, SkiMap map) sync* {
     yield (
       label: 'Where ${nameOf(j.a)} meets ${nameOf(j.b)}',
       place: j.place,
-      handicap: 60,
+      handicap: 300,
       hut: null,
     );
   }

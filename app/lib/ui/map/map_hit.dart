@@ -1,20 +1,23 @@
 import 'package:ski_core/ski_core.dart';
 
 import 'map_scene.dart';
+import 'place_sign.dart';
 
 /// What was under the finger. At most one of them is set.
 class MapHit {
-  const MapHit({this.person, this.lift, this.piste, this.meet = false});
+  const MapHit({this.person, this.place, this.lift, this.piste, this.meet = false});
 
   final MapPerson? person;
+  final SkiPlace? place;
   final Lift? lift;
   final Piste? piste;
   final bool meet;
 }
 
-/// Finds what a tap at [at] meant. People win over lifts, lifts over pistes,
-/// because they are smaller. [reachM] is the size of a fingertip on the ground.
-MapHit? hitTest(MapScene scene, GeoPoint at, double reachM) {
+/// Finds what a tap at [at] meant. People win over huts, huts over lifts, lifts
+/// over pistes, because they are smaller. [reachM] is the size of a fingertip
+/// on the ground. What the map does not show at this [zoom] is not touched.
+MapHit? hitTest(MapScene scene, GeoPoint at, double reachM, {required double zoom}) {
   MapPerson? person;
   var best = reachM * 1.2;
   for (final p in scene.people) {
@@ -26,6 +29,15 @@ MapHit? hitTest(MapScene scene, GeoPoint at, double reachM) {
   if (scene.meet != null && distanceM(scene.meet!, at) < reachM * 1.8) {
     return const MapHit(meet: true);
   }
+
+  SkiPlace? place;
+  var placeM = reachM * 0.8;
+  for (final p in scene.skiMap.places) {
+    if (zoom < (p.kind == PlaceKind.toilets ? toiletsMinZoom : placesMinZoom)) continue;
+    final d = distanceM(p.point, at);
+    if (d < placeM) (place, placeM) = (p, d);
+  }
+  if (place != null) return MapHit(place: place);
 
   Lift? lift;
   var liftM = reachM;

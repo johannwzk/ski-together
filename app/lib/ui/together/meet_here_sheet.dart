@@ -1,13 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
-import '../../app_api.dart';
-import '../common/busy_button.dart';
 import '../common/sheets.dart';
 import '../format.dart';
 import '../services.dart';
 import '../strings.dart';
 import 'arrivals.dart';
+import 'meet_button.dart';
 import 'meeting.dart';
 
 /// After a long press on the map: name the place and set it for everybody.
@@ -24,7 +23,6 @@ class MeetHereSheet extends StatefulWidget {
 class _MeetHereSheetState extends State<MeetHereSheet> {
   final _name = TextEditingController();
   Future<Map<String, double?>>? _arrivals;
-  String? _error;
 
   @override
   void didChangeDependencies() {
@@ -49,19 +47,6 @@ class _MeetHereSheetState extends State<MeetHereSheet> {
     super.dispose();
   }
 
-  Future<void> _set() async {
-    final typed = _name.text.trim();
-    try {
-      await context.services.group.setMeet(widget.at, typed.isEmpty ? S.meetOwnDefault : typed);
-    } on GroupException catch (e) {
-      if (mounted) setState(() => _error = S.groupError(e.code));
-      return;
-    }
-    if (!mounted) return;
-    Navigator.pop(context);
-    showMessage(context, S.meetMoved);
-  }
-
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -81,8 +66,10 @@ class _MeetHereSheetState extends State<MeetHereSheet> {
             : const SizedBox(height: 40),
       ),
       const SizedBox(height: 20),
-      ErrorNote(_error),
-      BusyButton(label: S.meetHere, onPressed: _set),
+      MeetButton(
+        at: widget.at,
+        label: () => _name.text.trim().isEmpty ? S.meetOwnDefault : _name.text.trim(),
+      ),
     ],
   );
 }

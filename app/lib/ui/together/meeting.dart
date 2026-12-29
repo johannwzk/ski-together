@@ -98,7 +98,7 @@ Map<GeoPoint, double?> _reach((Meeting, List<GeoPoint>) input) {
   return {for (final p in places) p: reach.secondsTo(p)};
 }
 
-/// A name people understand: a station, else a piste, else null.
+/// A name people understand: a hut, a station, else a piste, else null.
 String? placeName(
   SkiMap map,
   GeoPoint at,
@@ -106,6 +106,9 @@ String? placeName(
   required String Function(String) top,
   required String Function(String) bottom,
 }) {
+  for (final p in map.places) {
+    if (p.name != null && distanceM(at, p.point) < 40) return p.name;
+  }
   String? name;
   var best = 130.0;
   for (final l in map.lifts) {

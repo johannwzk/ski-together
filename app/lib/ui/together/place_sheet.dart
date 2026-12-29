@@ -1,0 +1,68 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:ski_core/ski_core.dart';
+
+import '../common/sheets.dart';
+import '../format.dart';
+import '../services.dart';
+import '../strings.dart';
+import 'arrivals.dart';
+import 'meet_button.dart';
+import 'meeting.dart';
+
+/// A hut that was tapped: how long it takes to get there, and "Meet here".
+class PlaceSheet extends StatefulWidget {
+  const PlaceSheet({super.key, required this.place, required this.me});
+
+  final SkiPlace place;
+  final GeoPoint? me;
+
+  @override
+  State<PlaceSheet> createState() => _PlaceSheetState();
+}
+
+class _PlaceSheetState extends State<PlaceSheet> {
+  Future<Map<String, double?>>? _arrivals;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _arrivals ??= Meeting.of(context.services, widget.me).arrivals(widget.place.point);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final place = widget.place;
+    final group = context.services.group.view.value;
+    final kind = S.placeKinds[place.kind]!;
+    final ele = place.point.ele;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SheetHeader(
+          placeTitle(place),
+          text: [
+            if (place.name != null) kind,
+            if (ele != null) context.fmt.ele(ele).toString(),
+          ].join(', '),
+        ),
+        FutureBuilder(
+          future: _arrivals,
+          builder: (context, times) => switch (times.data) {
+            null => const SizedBox(height: 40),
+            final times when group.inGroup => Arrivals(view: group, seconds: times),
+            final times when times.isEmpty => const SizedBox.shrink(),
+            final times => Text(switch (times.values.single) {
+              null => S.placeNoWay,
+              < 45 => S.placeHere,
+              final s => S.placeAway(context.fmt.minutes(Duration(seconds: s.round()))),
+            }, style: Theme.of(context).textTheme.titleMedium),
+          },
+        ),
+        if (group.inGroup) ...[
+          const SizedBox(height: 20),
+          MeetButton(at: place.point, label: () => placeTitle(place)),
+        ],
+      ],
+    );
+  }
+}

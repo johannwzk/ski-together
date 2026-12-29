@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../../map/map_server.dart';
 import '../theme/colors.dart';
 import '../theme/map_colors.dart';
+import 'place_sign.dart';
 
 /// Names of images the map view draws and adds once the style is loaded.
 const arrowImage = 'arrow';
@@ -97,6 +98,7 @@ String buildMapStyle({required bool dark, String? tiles}) => jsonEncode({
       'steepness',
       'lifts',
       'stations',
+      'huts',
       'track',
       'people',
       'me',
@@ -426,7 +428,7 @@ List<Map<String, Object?>> _labels(_Land c, bool dark) => [
     'paint': _halo(c, c.text),
   },
   {
-    'id': 'huts',
+    'id': 'restaurants',
     'type': 'symbol',
     'source': 'land',
     'source-layer': 'poi',
@@ -438,7 +440,12 @@ List<Map<String, Object?>> _labels(_Land c, bool dark) => [
       true,
       false,
     ],
-    'layout': {'text-field': _name, 'text-font': mapFontRegular, 'text-size': 12, 'text-max-width': 8},
+    'layout': {
+      'text-field': _name,
+      'text-font': mapFontRegular,
+      'text-size': 12,
+      'text-max-width': 8,
+    },
     'paint': _halo(c, dark ? '#e2b98a' : '#7a4a12'),
   },
   {
@@ -508,6 +515,37 @@ List<Map<String, Object?>> _labels(_Land c, bool dark) => [
     'layout': _alongLine(['get', 'name'], 14, 320),
     'paint': _halo(c, c.liftText, 2.2),
   },
+  for (final toilets in [true, false])
+    {
+      'id': toilets ? 'toilets' : 'huts',
+      'type': 'symbol',
+      'source': 'huts',
+      'minzoom': toilets ? toiletsMinZoom : placesMinZoom,
+      'filter': [
+        '==',
+        ['get', 'toilets'],
+        toilets,
+      ],
+      'layout': {
+        'icon-image': ['get', 'icon'],
+        'icon-size': _byZoom([13, 0.75, 15, 1]),
+        'icon-padding': 1,
+        'text-field': [
+          'step',
+          ['zoom'],
+          '',
+          14,
+          ['get', 'name'],
+        ],
+        'text-font': mapFontBold,
+        'text-size': 13,
+        'text-max-width': 8,
+        'text-anchor': 'top',
+        'text-offset': [0, 1.1],
+        'text-optional': true,
+      },
+      'paint': _halo(c, dark ? '#e2b98a' : hex(placeColor), 2),
+    },
 ];
 
 Map<String, Object> _alongLine(Object text, num size, num spacing) => {

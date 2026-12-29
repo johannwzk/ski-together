@@ -49,6 +49,23 @@ class RouteTools {
     return riding == null ? RouteStart(at) : RouteStart(riding.top, lift: riding, atTop: true);
   }
 
+  /// The lift [live] is on. People also ride gondolas down.
+  static ({Lift lift, bool down})? ridingNow(LiveSnapshot live, MapDataController mapData) {
+    final Activity(:kind, :featureId, :since) = live.activity;
+    final lift = kind == ActivityKind.lift ? mapData.view.value.map.liftById[featureId] : null;
+    if (lift == null) return null;
+    final last = live.last;
+    final down =
+        last != null &&
+        ridesDown(
+          lift,
+          last.geo,
+          since == null ? null : last.time.difference(since),
+          rideSeconds: mapData.liftEstimate(lift).seconds,
+        );
+    return (lift: lift, down: down);
+  }
+
   static SkierProfile skierOf(AppServices services) => SkierProfile(
     maxDifficulty: services.settings.settings.value.maxDifficulty,
     speedFactor: services.sessions.pace,
