@@ -48,6 +48,11 @@ List<String> mapCellsAround(GeoPoint p, {double radiusM = 12000});
 Map<String, Object?> encodeSkiMap(SkiMap map);  SkiMap decodeSkiMap(Map<String, Object?> json);
 SkiMap mergeSkiMaps(Iterable<SkiMap> maps);               // removes duplicates by id
 
+// ski_map.dart
+enum PlaceKind { hut, restaurant, cafe, bar, toilets }
+class SkiPlace { final String id; final PlaceKind kind; final GeoPoint point; final String? name; }
+// SkiMap.places: List<SkiPlace>, empty in old cells and outside the Alps and Andorra
+
 // lift_times.dart
 class LiftRideEstimate { final int seconds; final bool fromMapData; final bool fromSamples; final int samples; }
 LiftRideEstimate estimateLiftRide(Lift lift, {List<int> ownSeconds = const [], LiftTime? group});
@@ -91,17 +96,65 @@ double liftWaitSeconds(Lift lift);              // queue and gathering
 class MeetMember { final String id; final GeoPoint position; final SkierProfile profile; final String? onLiftId; }
 class MeetSuggestion {
   final String label; final GeoPoint place;
+  final SkiPlace? hut;                                         // set: label is its name
   final Map<String, double> arrivalSeconds; final double waitSeconds;
   final Map<String, OutOfReach> leftOut;                       // by member id
   final Map<String, Map<Difficulty, double>> aboveLimitM;      // by member id, only who needs it
 }
 List<MeetSuggestion> suggestMeetings(SkiRouter router, SkiMap map, List<MeetMember> members, {int max = 3});
+List<MeetSuggestion> nearestHuts(SkiRouter router, SkiMap map, List<MeetMember> members, {int max = 5});
+
+// planner.dart
+class RoutePlanner {
+  RoutePlanner(SkiRouter router, SkierProfile skier);
+  RouteStart? startNear(GeoPoint tap, {double maxM = 150});  // station or piste; any place will do
+  RoutePlan begin(RouteStart start);
+  List<RouteOption> options(RoutePlan plan);                 // what one can take next, nearest first
+  RoutePlan? add(RoutePlan plan, String featureId, {GeoPoint? near});  // any lift or piste
+  RoutePlan? fromStops(List<RouteStop> stops);
+}
+class RouteOption { final Lift? lift; final Piste? piste; final bool down; List<GeoPoint> get line; bool get leadsOn; }
+class RoutePlan {                                            // never changes
+  final RouteStart start; final List<RouteStep> steps; final RoutePlan? undo;
+  int get liftCount; int get runCount; double secondsAt(double pace);
+  Map<Difficulty, double> aboveLimitM(Difficulty limit); List<RouteStop> toStops({String startLabel});
+}
+class RouteStep {
+  final Lift? lift; final Piste? piste; final bool down; String get label; GeoPoint get end;
+  final List<RoutePart> way, ride; List<RoutePart> get filledIn; bool get leadsOn; double secondsAt(double pace);
+}
+
+// route_progress.dart
+class RouteTrack {
+  RouteTrack(RoutePlan plan);                                // measured from the start, in metres
+  double get metres; double stepStartM(int step); double stepEndM(int step); int stepAt(double metres);
+  GeoPoint placeAt(double metres); List<GeoPoint> lineFrom(double metres);
+  RouteProgress locate(LivePosition position, {RouteProgress? last, DateTime? startAt});
+}
+class RouteForecast {
+  RouteForecast(RouteTrack track, {required double pace, required DateTime now, RouteProgress? progress, DateTime? startAt});
+  int get step; bool get isDone; DateTime startOf(int step); DateTime endOf(int step); DateTime get end;
+}
+GroupOnRoute? groupOnRoute(RouteTrack track, Iterable<RouteMember> members, DateTime now, {String? leaderId});
+CatchUp? catchUp(RouteTrack track, RouteReach me, DateTime now, {RouteForecast? group, double fromM = 0});
 
 // pace.dart
 typedef RunPace = ({double seconds, double relaxedSeconds});
 List<RunPace> measureRuns(List<Segment> segments, List<TrackPoint> points, SkiMap map);
 double learnPace(Iterable<RunPace> runs);       // minPace 0.5 to maxPace 2, 1 with few runs
 ```
+
+## Huts
+
+`SkiMap.places` has the huts, restaurants, cafés, bars and toilets beside the pistes; names may be
+missing. `suggestMeetings` prefers a named one to a lift station or crossing nearby, so the screens
+work unchanged and may show an icon when `hut` is set. `nearestHuts` answers "where can we take a
+break?", for one person or a group, nearest first and with the arrival times. Opening hours are not
+known, so do not promise that a place is open.
+
+On the map, draw `places` from zoom 13 with an icon per kind, and keep the base map's `poi` layer
+(`huts` in `map_style.dart`) only where `places` is empty: it shows whole villages, starts at zoom 14
+and lacks toilets, but works outside the Alps and Andorra.
 
 ## Routes beyond the limit
 
@@ -158,3 +211,26 @@ The app learns the speed factor from its own recordings:
    run decides; with fewer than three runs it is 1, and with little skiing it stays close to 1.
 3. The same number goes out as `LivePosition.pace`, because every phone works out the arrival of
    all members. For others use `position.pace ?? 1`.
+
+## Planned routes
+
+A plan is a list of steps: lifts and pistes somebody has chosen, in order.
+
+- **Pistes.** Choosing one means skiing it to its natural end, over all its pieces with the same
+  name. Choosing something that branches off on the way shortens it. No tap is needed for junctions.
+- **Gaps.** Short links and walks are filled in silently. `add` takes any lift or piste of the map
+  and fills in the fastest way within the limit, or above it when there is no other. Whatever nobody
+  asked for (lifts, more than 350 m of piste) is in `filledIn`, and `undo` removes it with its step.
+- **Dead ends.** `leadsOn` is false when no lift can be reached from the end.
+- **Saving and sharing.** `toStops` keeps where the route begins, then for each step its lift or piste
+  and where it is left. `fromStops` finds the ways between them again, on every phone for its owner.
+
+`RouteTrack.locate` follows a person. Give it each new position together with its own last answer.
+Breaks and small detours change nothing, a skipped step is noticed when they are back on the route
+further on, and laps of the same lift are told apart. Off the route `metres` stays and `offRouteM`
+grows. `RouteForecast` turns that into clock times, which move on while somebody stands still.
+
+`groupOnRoute` decides where "the group" is: most of those within 10 minutes of each other on the
+route. Its position is that of the last of them, its pace that of the slowest. Who is away, 300 m
+off the route or silent for 15 minutes does not count. `catchUp` finds the start or end of a coming
+step where a stray member meets the group soonest without letting it wait for more than some minutes.

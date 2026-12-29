@@ -420,6 +420,12 @@ class SkiNetwork {
   }
 
   void _addSkiing() {
+    // The ends count as junctions even if nothing joins there: one can ski to them.
+    for (var p = 0; p < map.pistes.length; p++) {
+      if (_first[p] > _last(p) || map.pistes[p].isArea) continue;
+      _nodeAt(_first[p]);
+      _nodeAt(_last(p));
+    }
     _junctions = List.generate(map.pistes.length, (_) => []);
     for (final sample in _nodeOfSample.keys.toList()..sort()) {
       _junctions[_piste[sample]].add(sample);
@@ -600,7 +606,85 @@ class SkiNetwork {
   double? directWalkSeconds(GeoPoint from, GeoPoint to) =>
       distanceM(from, to) > _stationM ? null : _walk(_grounded(from), to);
 
+  // Planning along pistes. A sample is a place on a piste, numbered downhill.
+
+  late final _pisteById = {for (var p = 0; p < map.pistes.length; p++) map.pistes[p].id: p};
+  late final _liftById = {for (var i = 0; i < map.lifts.length; i++) map.lifts[i].id: i};
+
+  int? pisteIndex(String id) => _pisteById[id];
+  int? liftIndex(String id) => _liftById[id];
+
+  /// Whether a piste is level, so that people go both ways.
+  bool isFlat(int piste) => _flat[piste];
+
+  GeoPoint placeOf(int node) => _nodePlace[node];
+
+  /// The piste of [node], null for a lift station.
+  int? pisteOf(int node) => _nodeSample[node] < 0 ? null : _piste[_nodeSample[node]];
+  int sampleOf(int node) => _nodeSample[node];
+  int nodeOf(int sample) => _nodeOfSample[sample]!;
+
+  /// Samples of [piste] where one can get on or off, including both ends.
+  List<int> junctionsOf(int piste) => _junctions[piste];
+
+  /// The place on [piste] closest to [p].
+  ({int sample, double metres})? closestOn(int piste, GeoPoint p) {
+    ({int sample, double metres})? best;
+    for (var i = _first[piste]; i <= _last(piste); i++) {
+      final metres = distanceM(p, _place[i]);
+      if (metres < (best?.metres ?? double.infinity)) best = (sample: i, metres: metres);
+    }
+    return best;
+  }
+
+  /// Seconds a relaxed skier takes between two samples of the same piste.
+  double skiSecondsBetween(int from, int to) =>
+      (_seconds[to] - _seconds[from]).abs() * (to < from ? 1.5 : 1);
+
+  /// Nodes from which people get into or out of [area].
+  Iterable<int> nodesOfArea(int area) => _areaNodes[area] ?? const [];
+
+  late final Map<int, List<int>> _areasOfNode = () {
+    final areas = <int, List<int>>{};
+    _areaNodes.forEach((area, nodes) {
+      for (final node in nodes) {
+        (areas[node] ??= []).add(area);
+      }
+    });
+    return areas;
+  }();
+
+  Iterable<int> areasAt(int node) => _areasOfNode[node] ?? const [];
+
+  /// Seconds to ski across [area] between two of its nodes, null when it goes up.
+  double? crossSeconds(int area, int from, int to) =>
+      _cross(area, _nodePlace[from], _nodePlace[to]);
+
+  /// Whether a lift can be reached from a node without riding one first.
+  late final List<bool> leadsToLift = () {
+    final back = List.generate(nodeCount, (_) => <int>[]);
+    for (var from = 0; from < nodeCount; from++) {
+      for (final edge in edges[from]) {
+        if (edge.kind != NetEdgeKind.lift) back[edge.to].add(from);
+      }
+    }
+    final leads = List.filled(nodeCount, false);
+    final open = [for (var i = 0; i < map.lifts.length; i++) bottomOf(i)];
+    while (open.isNotEmpty) {
+      final node = open.removeLast();
+      if (leads[node]) continue;
+      leads[node] = true;
+      open.addAll(back[node]);
+    }
+    return leads;
+  }();
+
   // Drawing.
+
+  /// The line of a piste between two of its samples.
+  List<GeoPoint> lineBetween(int from, int to) => from <= to
+      ? _place.sublist(from, to + 1)
+      : _place.sublist(to, from + 1).reversed.toList();
 
   List<GeoPoint> directLine(NetAccess start, NetAccess goal) =>
       _pisteLine(start.piste, start.place, start.sample, goal.place, goal.sample);
@@ -624,10 +708,7 @@ class SkiNetwork {
       };
 
   List<GeoPoint> _pisteLine(int piste, GeoPoint a, int from, GeoPoint b, int to) {
-    if (map.pistes[piste].isArea) return [a, b];
-    return from <= to
-        ? _place.sublist(from, to + 1)
-        : _place.sublist(to, from + 1).reversed.toList();
+    return map.pistes[piste].isArea ? [a, b] : lineBetween(from, to);
   }
 
   /// The named piste that runs through [area] along [line]. Areas often have no

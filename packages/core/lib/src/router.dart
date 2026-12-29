@@ -4,6 +4,7 @@ import 'geo.dart';
 import 'lift_times.dart';
 import 'network.dart';
 import 'pace.dart';
+import 'queue.dart';
 import 'ski_map.dart';
 
 /// What someone skis and how fast.
@@ -82,6 +83,12 @@ class SkiRouter {
 
   final SkiNetwork _net;
   final int Function(Lift) _rideSeconds;
+
+  /// For the planner, which works on the same network.
+  SkiNetwork get network => _net;
+
+  /// Seconds from getting on to getting off.
+  int rideSeconds(Lift lift) => _rideSeconds(lift);
 
   /// Seconds lost at a lift besides the ride.
   final double Function(Lift) waitSeconds;
@@ -169,8 +176,11 @@ class RouteReach {
         : (seconds: best.seconds + (_firstLeg?.seconds ?? 0), hardship: best.hardship);
   }
 
+  /// Null when [to] is out of reach.
+  RouteArrival? arrivalAt(GeoPoint to) => _arrival(_net.accessTo(to));
+
   /// Seconds until [to], null when out of reach.
-  double? secondsTo(GeoPoint to) => _arrival(_net.accessTo(to))?.seconds;
+  double? secondsTo(GeoPoint to) => arrivalAt(to)?.seconds;
 
   /// Why there is no way to [to], null when there is one.
   OutOfReach? outOfReach(GeoPoint to) {
@@ -270,7 +280,7 @@ class _Search {
   }
 
   void _run(Iterable<NetAccess> starts) {
-    final queue = _Queue();
+    final queue = CostQueue();
     void arrive(int node, double seconds, double hardship,
         ({int node, NetEdge? edge, NetAccess? start}) step) {
       final cost = _costOf(seconds, hardship);
@@ -472,40 +482,4 @@ class _Legs {
 
   static bool _same(Piste a, Piste b) => a.id == b.id || (a.label != null && a.label == b.label);
   static bool _isShort(RouteLeg leg) => lineLengthM(leg.line) < (leg.piste == null ? 40 : 100);
-}
-
-/// Binary heap of (cost, node).
-class _Queue {
-  final _heap = <(double, int)>[];
-
-  bool get isNotEmpty => _heap.isNotEmpty;
-
-  void add(double cost, int node) {
-    var i = _heap.length;
-    _heap.add((cost, node));
-    while (i > 0) {
-      final parent = (i - 1) >> 1;
-      if (_heap[parent].$1 <= cost) break;
-      _heap[i] = _heap[parent];
-      i = parent;
-    }
-    _heap[i] = (cost, node);
-  }
-
-  (double, int) removeFirst() {
-    final first = _heap.first;
-    final last = _heap.removeLast();
-    if (_heap.isEmpty) return first;
-    var i = 0;
-    while (true) {
-      var child = 2 * i + 1;
-      if (child >= _heap.length) break;
-      if (child + 1 < _heap.length && _heap[child + 1].$1 < _heap[child].$1) child++;
-      if (_heap[child].$1 >= last.$1) break;
-      _heap[i] = _heap[child];
-      i = child;
-    }
-    _heap[i] = last;
-    return first;
-  }
 }
