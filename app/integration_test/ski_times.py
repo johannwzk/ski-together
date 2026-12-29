@@ -199,12 +199,17 @@ def day():
     mover.moving = True
     wake_up()
     adb("shell", "settings", "put", "global", "auto_time", "0")
-    adb("shell", "cmd", "alarm", "set-time", str((begin + 86400 - 40) * 1000))
+    adb("shell", "cmd", "alarm", "set-time", str((begin + 86400 - 70) * 1000))
+    time.sleep(15)  # a changed clock wakes the app, which sets its alarm again
     print("clock", adb("shell", "date").strip(), "alarm", alarm(), flush=True)
     kill()
     deep_sleep()
-    wait("starts again", lambda: len(sessions()) == 2, begin + 86400 + 30)
+    wait("starts again", lambda: len(sessions()) == 2, begin + 86400 + 20)
+    time.sleep(5)
     check("the service runs", runs())
+    before = points()
+    time.sleep(20)
+    check("positions are recorded", points() - before > 7, f"{points() - before} in 20 s")
 
 
 def nothing():
