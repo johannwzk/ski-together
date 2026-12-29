@@ -86,12 +86,11 @@ abstract final class S {
     RecordingIssue.notificationPermission:
         'The notification shows that recording runs while the screen is off.',
     RecordingIssue.batteryOptimization: 'Allow the app to run in the background without limits.',
-    RecordingIssue.backgroundLocation: 'Set location to “Allow all the time”. If Android ever closes the app, only then may recording continue by itself.',
+    RecordingIssue.backgroundLocation: 'Allow location all the time. If Android ever closes the app, only then may recording continue by itself.',
   };
 
   // live numbers
   static const speed = 'Speed';
-  static const fastest = 'Fastest';
   static const maxSpeed = 'Max speed';
   static const avgSpeed = 'Average';
   static const now = 'Now';
@@ -114,7 +113,8 @@ abstract final class S {
   static const time = 'Time';
   static const skiing = 'Skiing';
   static const lifts = 'Lifts';
-  static const rest = 'Rest';
+  static const rest = 'Break';
+  static const skiDay = 'Ski day';
   static const runs = 'Runs';
   static const topIn = 'Top in';
 
@@ -242,11 +242,11 @@ abstract final class S {
       'Probably at the ${place.replaceFirst(RegExp('^[TB]'), place[0].toLowerCase())}';
   static String standingOnLift(String name) => 'On $name, not moving';
   static String stoppedOn(String piste) => 'Stopped on ${_piste(piste)}';
-  static String estimatedSince(String time) => 'No signal for $time, estimated';
-  static String noSignal(String time) => 'No signal for $time';
-  static String noSignalOn(String time, String on) => 'No signal for $time, was on ${_piste(on)}';
-  static String noSignalBattery(String time, int percent) =>
-      'No signal for $time, battery was $percent %';
+  static String estimatedSince(String ago) => 'Last seen $ago, estimated';
+  static String lastSeen(String ago) => 'Last seen $ago';
+  static String lastSeenOn(String ago, String on) => 'Last seen $ago on ${_piste(on)}';
+  static String lastSeenBattery(String ago, int percent) =>
+      'Last seen $ago, battery was $percent %';
   static String away(String distance) => '$distance away';
   static String lowBattery(int percent) => 'Battery $percent %';
   static const youNotSharing = 'Press Start so your friends see you';
@@ -257,7 +257,7 @@ abstract final class S {
   static const youSitOut = 'You are sitting out. The others plan without you.';
   static const joinInAgain = 'Join in';
   static const alone = 'Nobody else is here yet. Invite your friends.';
-  static const offline = 'No connection. Showing the last known positions.';
+  static String offline(String ago) => 'No connection. Last update $ago.';
   static const connecting = 'Connecting';
 
   // meeting
@@ -283,8 +283,14 @@ abstract final class S {
   static const meetNeedsLiftYou = 'You need a lift, which may already be closed.';
   static const meetNeedLift = 'Some need a lift, which may already be closed.';
   static const meetTimes = 'How long it takes';
-  static const meetSet = 'Set for everybody';
-  static const meetMoved = 'Meeting point set for everybody.';
+  static const meetMoved = 'Meeting point set.';
+  static String meetReplaceTitle(String old) => 'Replace “$old”?';
+  static String meetReplaceText(String place) => 'The meeting point would then be “$place”.';
+  static const meetReplace = 'Replace';
+  static const meetKeep = 'Keep it';
+  static String youSki(Difficulty hardest) =>
+      'You ski up to ${difficultyColors[hardest]!.toLowerCase()}';
+  static const change = 'Change';
   static const meetNone =
       'No place found that everybody can reach. Long-press the map to choose one yourself.';
   static const meetPoint = 'Meeting point';
@@ -310,6 +316,8 @@ abstract final class S {
   static const noGroupTitle = 'Ski with friends';
   static const noGroupText = 'See each other on the map.';
   static String lostGroupTitle(String name) => 'You are no longer in “$name”';
+  static String groupOverTitle(String name) => '“$name” has ended';
+  static const groupOverText = 'Nobody sees you any more.';
   static const lostGroupText =
       'The group has ended, or an admin removed you. Nobody there sees you any more.';
   static const createGroup = 'Create group';
@@ -526,7 +534,7 @@ abstract final class S {
     RecordingIssue.notificationPermission: 'A notification, so you see that it records',
     RecordingIssue.batteryOptimization: 'No battery limits, to go on with the screen off',
     RecordingIssue.backgroundLocation:
-        'Location “all the time”, to go on if Android closes the app',
+        'Location all the time, to go on if Android closes the app',
   };
   static const allow = 'Allow';
 
@@ -572,5 +580,5 @@ abstract final class S {
   static const refresh = 'Refresh';
   static const samsungTitle = 'On Samsung phones';
   static const samsungText =
-      'If a day still ends early: open Settings, Battery, Background usage limits, Never sleeping apps, and add Ski Together.';
+      'If a day still ends early: open the battery settings of your phone and add Ski Together to the apps that never sleep.';
 }

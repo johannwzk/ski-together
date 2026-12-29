@@ -1,13 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
-import '../../app_api.dart';
 import '../common/busy_button.dart';
-import '../common/sheets.dart';
-import '../services.dart';
 import '../strings.dart';
+import 'set_meet.dart';
 
-/// Makes a place the meeting point for all and closes its sheet.
+/// "Meet here" for a place that is shown in a sheet.
 class MeetButton extends StatefulWidget {
   const MeetButton({super.key, required this.at, required this.label});
 
@@ -22,15 +20,8 @@ class _MeetButtonState extends State<MeetButton> {
   String? _error;
 
   Future<void> _set() async {
-    try {
-      await context.services.group.setMeet(widget.at, widget.label());
-    } on GroupException catch (e) {
-      if (mounted) setState(() => _error = S.groupError(e.code));
-      return;
-    }
-    if (!mounted) return;
-    Navigator.pop(context);
-    showMessage(context, S.meetMoved);
+    final error = await setMeet(context, widget.at, widget.label());
+    if (mounted) setState(() => _error = error);
   }
 
   @override

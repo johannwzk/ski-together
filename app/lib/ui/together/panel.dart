@@ -152,6 +152,7 @@ class _TogetherPanelState extends State<TogetherPanel> {
                       : NoGroupPanel(
                           issues: widget.issues,
                           lostGroup: view.lostGroup,
+                          lostGroupOver: view.lostGroupOver,
                           onFirstHeight: _firstMeasured,
                         ),
                 ),

@@ -5,8 +5,11 @@ import '../../app_api.dart';
 import '../common/busy_button.dart';
 import '../common/sheets.dart';
 import '../services.dart';
+import '../settings/hardest_piste.dart';
 import '../strings.dart';
+import 'layers_sheet.dart';
 import 'meeting.dart';
+import 'set_meet.dart';
 import 'suggested_place.dart';
 
 /// Two or three good places with everybody's arrival time. One tap sets the pin.
@@ -58,15 +61,19 @@ class _SuggestionsSheetState extends State<SuggestionsSheet> {
   });
 
   Future<void> _set(MeetSuggestion s) async {
-    try {
-      await context.services.group.setMeet(s.place, s.label);
-    } on GroupException catch (e) {
-      if (mounted) setState(() => _error = S.groupError(e.code));
-      return;
-    }
-    if (!mounted) return;
-    Navigator.pop(context);
-    showMessage(context, S.meetMoved);
+    final error = await setMeet(context, s.place, s.label);
+    if (mounted) setState(() => _error = error);
+  }
+
+  Future<void> _changeHardest() async {
+    final services = context.services;
+    final before = services.settings.settings.value.maxDifficulty;
+    await showSkiSheet<void>(context, (_) => const HardestPisteSheet());
+    if (!mounted || services.settings.settings.value.maxDifficulty == before) return;
+    setState(() {
+      _everybody = Meeting.of(services, widget.me, withAway: true);
+      _found = _everybody.only(_coming).suggestions();
+    });
   }
 
   @override
@@ -94,7 +101,9 @@ class _SuggestionsSheetState extends State<SuggestionsSheet> {
           padding: const EdgeInsets.only(top: 4),
           child: Text(S.meetWithout(_missing), style: Theme.of(context).textTheme.bodySmall),
         ),
-      const SizedBox(height: 12),
+      // Above the places, where it is seen: it decides which ones are found.
+      if (_coming.contains(_view.myId)) _YouSki(onTap: _changeHardest),
+      const SizedBox(height: 4),
       if (_coming.length < 2)
         Text(S.meetTooFew, style: Theme.of(context).textTheme.bodyLarge)
       else
@@ -123,6 +132,34 @@ class _SuggestionsSheetState extends State<SuggestionsSheet> {
         ErrorNote(_error),
         Text(S.meetNote, style: text.bodySmall),
       ],
+    );
+  }
+}
+
+/// Which pistes the search allows for me, since nobody was asked about it.
+class _YouSki extends StatelessWidget {
+  const _YouSki({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final hardest = context.settings.maxDifficulty;
+    return InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: Row(
+          children: [
+            DifficultyMark(hardest),
+            const SizedBox(width: 12),
+            Expanded(child: Text(S.youSki(hardest), style: text.bodyLarge)),
+            const SizedBox(width: 12),
+            Text(S.change, style: text.labelLarge),
+          ],
+        ),
+      ),
     );
   }
 }

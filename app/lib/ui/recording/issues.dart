@@ -1,13 +1,20 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../../app_api.dart';
 
 /// Problems that endanger the recording, checked again whenever the app comes
-/// back to the front, because they are fixed in the phone's settings.
+/// back to the front, because they are fixed in the phone's settings, and when the
+/// GPS comes or goes.
 class RecordingIssues extends ChangeNotifier {
-  RecordingIssues(this._services);
+  RecordingIssues(this._services) {
+    _live.addListener(_onLive);
+  }
 
   final AppServices _services;
+  late final _live = _services.recorder.live;
+  bool _gpsOk = true;
   List<RecordingIssue> _all = const [];
   bool _checked = false;
   bool _postponed = false;
@@ -45,6 +52,20 @@ class RecordingIssues extends ChangeNotifier {
   }
 
   bool get locationAllowed => _checked && !_all.contains(RecordingIssue.locationPermission);
+
+  /// Somebody may have switched location off while recording.
+  void _onLive() {
+    final live = _live.value;
+    if (live.status != RecorderStatus.recording || live.gpsOk == _gpsOk) return;
+    _gpsOk = live.gpsOk;
+    unawaited(check());
+  }
+
+  @override
+  void dispose() {
+    _live.removeListener(_onLive);
+    super.dispose();
+  }
 
   Future<void> check() async {
     final found = await _services.recorder.checkIssues();

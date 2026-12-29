@@ -120,6 +120,15 @@ class _FriendPanelState extends State<FriendPanel> {
                   me: widget.me,
                 ),
               ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+                child: OutlinedButton.icon(
+                  onPressed: () =>
+                      showSkiSheet<void>(context, (_) => MeetHereSheet(at: target, me: widget.me)),
+                  icon: const Icon(Icons.flag_outlined),
+                  label: const Text(S.meetThere),
+                ),
+              ),
             ],
           ),
         ),
@@ -136,15 +145,6 @@ class _FriendPanelState extends State<FriendPanel> {
               mine: _mine(lift.bottom),
             ),
         ],
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
-          child: OutlinedButton.icon(
-            onPressed: () =>
-                showSkiSheet<void>(context, (_) => MeetHereSheet(at: target, me: widget.me)),
-            icon: const Icon(Icons.flag_outlined),
-            label: const Text(S.meetThere),
-          ),
-        ),
       ],
     );
   }
@@ -177,8 +177,13 @@ class _Header extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(member.name, style: text.titleLarge, maxLines: 1),
-                Text(now.status, style: text.bodyMedium!.copyWith(color: context.colors.soft)),
+                Text(
+                  member.name,
+                  style: text.titleLarge,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                FriendStatus(now),
                 if (!now.isLost) FriendHint(now),
               ],
             ),
@@ -244,8 +249,8 @@ class _Target extends StatelessWidget {
           if (theirs != null)
             Stat(
               now.isDue
-                  ? S.since(now.member.name, fmt.time(f.arrival!))
-                  : S.at(now.member.name, fmt.time(f.arrival!)),
+                  ? S.since(shortName(now.member.name), fmt.time(f.arrival!))
+                  : S.at(shortName(now.member.name), fmt.time(f.arrival!)),
               theirs!,
               size: 40,
             ),
