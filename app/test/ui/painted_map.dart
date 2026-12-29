@@ -4,6 +4,7 @@ import 'package:skitogether/ui/common/avatar.dart';
 import 'package:skitogether/ui/map/map_camera.dart';
 import 'package:skitogether/ui/map/map_hit.dart';
 import 'package:skitogether/ui/map/map_scene.dart';
+import 'package:skitogether/ui/map/place_sign.dart';
 import 'package:skitogether/ui/map/ski_map_view.dart';
 import 'package:skitogether/ui/theme/colors.dart';
 import 'package:skitogether/ui/theme/map_colors.dart';
@@ -59,7 +60,7 @@ class PaintedMapState extends State<PaintedMap> implements MapMover {
         onTapUp: (d) {
           final at = camera.unproject(d.localPosition, _size);
           final reachM = camera.metersPerPixel * fingerPx;
-          view.onTap?.call(hitTest(view.scene, at, reachM));
+          view.onTap?.call(hitTest(view.scene, at, reachM, zoom: camera.zoom));
           view.onTapAt?.call(at, reachM);
         },
         onLongPressStart: (d) => view.onLongPress?.call(camera.unproject(d.localPosition, _size)),
@@ -108,6 +109,15 @@ class _MapPainter extends CustomPainter {
     }
     for (final t in scene.track) {
       line(t.points, t.color, 3.5 * t.width);
+    }
+    for (final p in scene.skiMap.places) {
+      if (camera.zoom < placesMinZoom || p.kind == PlaceKind.toilets) continue;
+      final corner = camera.project(p.point, size) - placeSignSize.center(Offset.zero);
+      canvas
+        ..save()
+        ..translate(corner.dx, corner.dy);
+      paintPlaceSign(canvas, p.kind, dark: dark);
+      canvas.restore();
     }
     void dot(GeoPoint at, Color color, String text, {bool hollow = false}) {
       final o = camera.project(at, size);

@@ -289,6 +289,16 @@ abstract final class S {
   static const meetOwnName = 'Name of the place';
   static const meetOwnDefault = 'Meeting point';
   static String meetWait(String time) => 'Longest wait $time';
+  static const placeKinds = {
+    PlaceKind.hut: 'Hut',
+    PlaceKind.restaurant: 'Restaurant',
+    PlaceKind.cafe: 'Café',
+    PlaceKind.bar: 'Bar',
+    PlaceKind.toilets: 'Toilets',
+  };
+  static String placeAway(String time) => '$time from here';
+  static const placeHere = 'You are here';
+  static const placeNoWay = 'No way there found on your pistes';
   static const alreadyThere = 'there';
   static const noRoute = 'no way found';
 

@@ -12,6 +12,7 @@ import 'map_hit.dart';
 import 'map_icons.dart';
 import 'map_scene.dart';
 import 'map_style.dart';
+import 'place_sign.dart';
 
 /// Moves a [SkiMapView] from outside.
 class SkiMapController {
@@ -162,6 +163,10 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
     _hasTags = false;
     await map.addImage(arrowImage, await arrowIcon(), false, mapIconScale);
     await map.addImage(meetImage, await meetIcon(), false, mapIconScale);
+    for (final kind in PlaceKind.values) {
+      final sign = await placeSign(kind, dark: widget.dark);
+      await map.addImage(placeImage(kind), sign, false, mapIconScale);
+    }
     await map.addBackgroundLayer(
       _redrawLayer,
       const BackgroundLayerProperties(backgroundOpacity: 0),
@@ -274,7 +279,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
     final camera = _map?.cameraPosition ?? _position(_initial);
     final here = MapCamera(GeoPoint(at.latitude, at.longitude), camera.zoom);
     final reachM = here.metersPerPixel * fingerPx;
-    widget.view.onTap?.call(hitTest(widget.view.scene, here.center, reachM));
+    widget.view.onTap?.call(hitTest(widget.view.scene, here.center, reachM, zoom: here.zoom));
     widget.view.onTapAt?.call(here.center, reachM);
   }
 

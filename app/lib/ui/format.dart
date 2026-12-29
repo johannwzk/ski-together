@@ -155,6 +155,8 @@ extension FeatureNames on SkiMap {
 
 String liftTitle(Lift lift) => lift.name ?? lift.ref ?? S.liftTypes[lift.type]!;
 
+String placeTitle(SkiPlace place) => place.name ?? S.placeKinds[place.kind]!;
+
 /// "Piste 31" when it has a number, else its name.
 String pisteTitle(Piste piste) =>
     piste.ref != null ? S.pisteNumber(piste.ref!) : piste.name ?? S.unnamedPiste;
