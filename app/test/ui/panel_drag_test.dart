@@ -16,11 +16,12 @@ void main() {
       )
       .dy;
 
-  /// A finger going up through the middle of the panel, [onTheWay] halfway.
-  Future<void> swipeUp(WidgetTester tester, {VoidCallback? onTheWay}) async {
-    final finger = await tester.startGesture(const Offset(192, 604));
+  /// A finger going up through the middle of the panel, or down again if [back],
+  /// [onTheWay] halfway.
+  Future<void> swipe(WidgetTester tester, {bool back = false, VoidCallback? onTheWay}) async {
+    final finger = await tester.startGesture(Offset(192, back ? top(tester) + 80 : 604));
     for (var i = 0; i < 20; i++) {
-      await finger.moveBy(const Offset(0, -21));
+      await finger.moveBy(Offset(0, back ? 21 : -21));
       await tester.pump(const Duration(milliseconds: 15));
       if (i == 9) onTheWay?.call();
     }
@@ -30,7 +31,7 @@ void main() {
 
   Future<DemoWorld> watchLenaAndComeBack(WidgetTester tester) async {
     final world = await tester.openApp();
-    await swipeUp(tester);
+    await swipe(tester);
     await tester.tapText('Lena');
     await tester.tapText(S.tabDay);
     await tester.tapText(S.tabTogether);
@@ -42,7 +43,7 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.settle();
     final rest = top(tester);
-    await swipeUp(tester);
+    await swipe(tester);
     expect(top(tester), lessThan(rest - 100));
     expect(find.text('Plan a route').hitTestable(), findsOneWidget);
   });
@@ -51,24 +52,19 @@ void main() {
     await watchLenaAndComeBack(tester);
     final before = top(tester);
     await tester.binding.handlePopRoute();
-    await swipeUp(tester);
+    await swipe(tester);
     expect(top(tester), lessThan(before - 100));
     expect(find.text('Plan a route').hitTestable(), findsOneWidget);
   });
 
-  testWidgets('the panel follows the finger while new positions come in', (tester) async {
+  testWidgets('new positions on the way do not take the panel from the finger', (tester) async {
     final world = await tester.openApp();
     final rest = top(tester);
-    late double halfway;
-    await swipeUp(
-      tester,
-      onTheWay: () {
-        halfway = top(tester);
-        world.tick();
-      },
-    );
-    expect(halfway, lessThan(rest - 100));
-    expect(top(tester), lessThan(halfway));
-    expect(find.text('Plan a route').hitTestable(), findsOneWidget);
+    await swipe(tester);
+    final up = top(tester);
+    await swipe(tester, back: true);
+    expect(top(tester), rest);
+    await swipe(tester, onTheWay: world.tick);
+    expect(top(tester), up);
   });
 }
