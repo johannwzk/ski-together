@@ -97,6 +97,42 @@ void main() {
     expect(StoredMembership.read(annaDb)!.group.members.length, 1);
   });
 
+  test('admins manage the group and its route', () async {
+    final (anna, _, _) = await phone('Anna');
+    await create(anna);
+    final (ben, _, _) = await phone('Ben');
+    await ben.join(anna.invite!);
+    await until(ben.view, (v) => v.link == GroupLink.online);
+    final benId = ben.view.value.myId!;
+    await expectLater(ben.updateGroup(name: 'Mine'), fails('not_admin'));
+
+    await anna.setAdmin(benId, true);
+    await until(ben.view, (v) => v.me!.admin);
+    await ben.updateGroup(name: 'Ours');
+    await ben.setRoute('Tour', const [
+      RouteStop(lat: 47, lon: 10, label: 'Hut'),
+      RouteStop(lat: 47.01, lon: 10, label: 'Lift', featureId: 'w1'),
+    ]);
+    await until(anna.view, (v) => v.group!.name == 'Ours' && v.group!.route?.stops.length == 2);
+    expect(anna.view.value.group!.route!.stops.last.featureId, 'w1');
+    await anna.clearRoute();
+    await until(ben.view, (v) => v.group!.route == null);
+
+    final before = anna.invite!;
+    await anna.removeMember(benId);
+    await until(ben.view, (v) => v.link == GroupLink.none);
+    expect(ben.view.value.lostGroup, 'Ours');
+    expect(anna.invite!.code, isNot(before.code));
+    await expectLater(ben.join(before), fails('not_found'));
+    await ben.join(anna.invite!);
+    expect(ben.view.value.lostGroup, isNull);
+
+    await until(ben.view, (v) => v.link == GroupLink.online);
+    await anna.endGroup();
+    expect(anna.view.value.lostGroup, isNull, reason: 'Anna ended it herself');
+    await until(ben.view, (v) => v.lostGroup == 'Ours');
+  });
+
   test('shows the last state without reception and comes back by itself', () async {
     final (anna, db, settings) = await phone('Anna');
     await create(anna);

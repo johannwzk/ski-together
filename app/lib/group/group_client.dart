@@ -49,6 +49,8 @@ class GroupClient implements GroupController {
   /// Counts connection attempts, so that a late answer of an old one is ignored.
   int _attempt = 0;
   bool _profileChecked = false;
+  bool _ending = false;
+  String? _lostGroup;
 
   @override
   ValueListenable<GroupView> get view => _view;
@@ -133,7 +135,7 @@ class GroupClient implements GroupController {
       );
     } on GroupException catch (e) {
       if (attempt != _attempt) return;
-      e.code == 'unauthorized' ? _forget() : _lost();
+      e.code == 'unauthorized' ? _forget(lost: true) : _lost();
     } catch (_) {
       if (attempt == _attempt) _lost();
     }
@@ -161,7 +163,7 @@ class GroupClient implements GroupController {
         _failures = 0;
         _onState(GroupState.fromJson((message['group']! as Map).cast()), GroupLink.online);
       case 'ended':
-        _forget();
+        _forget(lost: !_ending);
     }
   }
 
@@ -193,7 +195,7 @@ class GroupClient implements GroupController {
   void _show(GroupLink link) {
     final m = _membership;
     _view.value = m == null
-        ? const GroupView()
+        ? GroupView(lostGroup: _lostGroup)
         : GroupView(
             link: link,
             group: m.group,
@@ -210,7 +212,9 @@ class GroupClient implements GroupController {
     return true;
   }
 
-  void _forget() {
+  /// [lost] when somebody else decided it. Recording goes on either way.
+  void _forget({bool lost = false}) {
+    if (lost) _lostGroup = _membership?.group.name;
     StoredMembership.clear(db);
     _membership = null;
     _disconnect();
@@ -262,6 +266,7 @@ class GroupClient implements GroupController {
     final joined = Membership.fromJson(json);
     // One group at a time; the old one is left only once the new one is safe.
     if (_membership != null) await leave();
+    _lostGroup = null;
     _membership = StoredMembership(
       server: server,
       memberId: joined.memberId,
@@ -353,16 +358,59 @@ class GroupClient implements GroupController {
   @override
   Future<void> clearMeet() => _change('DELETE', '/api/meet');
 
+  @override
+  Future<void> updateGroup({String? name, DateTime? expiresAt}) => _change('PATCH', '/api/group', {
+    'name': ?name,
+    'expiresAt': ?expiresAt?.millisecondsSinceEpoch,
+  });
+
+  @override
+  Future<void> endGroup() async {
+    final m = _membership;
+    if (m == null) return;
+    _ending = true;
+    try {
+      await _request(m, 'DELETE', '/api/group');
+      if (_membership?.token == m.token) _forget();
+    } finally {
+      _ending = false;
+    }
+  }
+
+  @override
+  Future<void> setAdmin(String memberId, bool admin) =>
+      _change('PATCH', '/api/members/${_segment(memberId)}', {'admin': admin});
+
+  @override
+  Future<void> removeMember(String memberId) =>
+      _change('DELETE', '/api/members/${_segment(memberId)}');
+
+  @override
+  Future<void> setRoute(String name, List<RouteStop> stops) => _change('PUT', '/api/route', {
+    'name': name,
+    'stops': [for (final s in stops) s.toJson()],
+  });
+
+  @override
+  Future<void> clearRoute() => _change('DELETE', '/api/route');
+
   Future<void> _change(String method, String path, [Map<String, Object?>? body]) async {
     final m = _membership;
     if (m == null) return;
+    final json = await _request(m, method, path, body);
+    if (_membership?.token == m.token) _onState(GroupState.fromJson(json), _view.value.link);
+  }
+
+  Future<Map<String, Object?>> _request(
+    StoredMembership m,
+    String method,
+    String path, [
+    Map<String, Object?>? body,
+  ]) async {
     try {
-      final json = await _api(m.server, m.token).send(method, path, body: body);
-      if (_membership?.token == m.token) {
-        _onState(GroupState.fromJson(json), _view.value.link);
-      }
+      return await _api(m.server, m.token).send(method, path, body: body);
     } on GroupException catch (e) {
-      if (e.code == 'unauthorized' && _membership?.token == m.token) _forget();
+      if (e.code == 'unauthorized' && _membership?.token == m.token) _forget(lost: true);
       rethrow;
     }
   }

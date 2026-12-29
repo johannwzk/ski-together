@@ -493,6 +493,25 @@ class DemoGroup implements GroupController {
     _publish();
   }
 
+  // Managing the group does nothing in the demo yet.
+  @override
+  Future<void> updateGroup({String? name, DateTime? expiresAt}) async {}
+
+  @override
+  Future<void> endGroup() async => _setInGroup(false);
+
+  @override
+  Future<void> setAdmin(String memberId, bool admin) async {}
+
+  @override
+  Future<void> removeMember(String memberId) async {}
+
+  @override
+  Future<void> setRoute(String name, List<RouteStop> stops) async {}
+
+  @override
+  Future<void> clearRoute() async {}
+
   @override
   Invite? get invite =>
       _inGroup ? Invite(server: Uri.parse('https://ski.example.org'), code: 'K7MQ2XHD') : null;

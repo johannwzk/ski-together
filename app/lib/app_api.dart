@@ -162,6 +162,7 @@ class GroupView {
     this.myId,
     this.server,
     this.updatedAt,
+    this.lostGroup,
   });
 
   /// [GroupLink.none] means: not in a group.
@@ -172,6 +173,10 @@ class GroupView {
 
   /// When the last state arrived; older data is still shown while offline.
   final DateTime? updatedAt;
+
+  /// Name of the group this person was in until an admin removed them or ended it:
+  /// "You are no longer in this group". Null again after joining or creating one.
+  final String? lostGroup;
 
   bool get inGroup => group != null;
 
@@ -228,6 +233,22 @@ abstract class GroupController {
   Future<void> setSharingPaused(bool paused);
   Future<void> setMeet(GeoPoint where, String label, {DateTime? at});
   Future<void> clearMeet();
+
+  // For admins only; others get a [GroupException] `not_admin`.
+  Future<void> updateGroup({String? name, DateTime? expiresAt});
+
+  /// Ends the group for everyone.
+  Future<void> endGroup();
+  Future<void> setAdmin(String memberId, bool admin);
+
+  /// Also makes a new invite code, so that the old invite does not let them back in.
+  Future<void> removeMember(String memberId);
+
+  /// Shares a route of 1 to 40 stops, in place of the one before.
+  Future<void> setRoute(String name, List<RouteStop> stops);
+  Future<void> clearRoute();
+
+  /// The invite as of now. It changes when somebody is removed, so do not keep it.
   Invite? get invite;
 }
 
