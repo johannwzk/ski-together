@@ -77,7 +77,7 @@ class _MapData extends CachedMapDataController {
 
 class _Recorder extends Fake implements RecorderController {
   @override
-  final live = ValueNotifier(const LiveSnapshot());
+  final live = ValueNotifier(const LiveSnapshot(status: RecorderStatus.idle));
 }
 
 class _Group extends Fake implements GroupController {
