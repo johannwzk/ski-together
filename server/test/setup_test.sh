@@ -31,7 +31,8 @@ check "a code was made" test ${#code} = 10
 check "reachable through Caddy" wait_for ski.localhost /healthz
 check "the other site still works" test "$(site other.localhost /)" = "other site"
 check "create code required" grep -q '"createCodeRequired":true' <(site ski.localhost /api/info)
-check "runs as its own user" test "$(ps -o user= -C server | tr -d ' ' | cut -c1-6)" = ski-to
+pid=$(systemctl show -p MainPID --value ski-together)
+check "runs as its own user" test "$(stat -c %U "/proc/$pid")" = ski-together
 check "settings are private" test "$(sudo stat -c %a /etc/ski-together.env)" = 600
 
 expires=$((($(date +%s) + 3600) * 1000))
