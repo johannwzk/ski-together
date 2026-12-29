@@ -67,13 +67,15 @@ Future<AppServices> createServices() async {
           onChanged: recorder.notifySkiTimes,
         )
       : null;
-  // Android shows their notices in the language of the app.
-  settings.settings.addListener(() => skiTimes?.refresh());
+  // Android shows their notices in the language of the app, which the screens
+  // change on hearing of the same event.
+  void refreshSkiTimes() => scheduleMicrotask(() => skiTimes?.refresh());
+  settings.settings.addListener(refreshSkiTimes);
   WidgetsBinding.instance.addObserver(
     _PhoneLanguage(() {
       rememberPhoneLanguage(db);
       recorder.notifySync();
-      skiTimes?.refresh();
+      refreshSkiTimes();
     }),
   );
 

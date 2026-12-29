@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:skitogether/app_api.dart';
 import 'package:skitogether/bootstrap.dart';
 import 'package:skitogether/data/database.dart';
+import 'package:skitogether/ui/language.dart';
 
 /// The app without its screens, for ski_times.py, which leaves the ski times to
 /// set in a file next to the database.
@@ -16,6 +17,9 @@ Future<void> main() async {
     final {'from': from as int, 'to': to as int} =
         jsonDecode(order.readAsStringSync()) as Map<String, Object?>;
     order.deleteSync();
+    // The notices come from a recorder that Android started, or from no Dart at all.
+    await services.settings.update(services.settings.settings.value.copyWith(language: 'de'));
+    language = Language.de;
     await services.skiTimes!.save(
       SkiTimes(from: from, to: to, lastDay: DateTime.now().add(const Duration(days: 6))),
     );
