@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -51,10 +50,10 @@ class _Regions implements RegionStore {
   int size = 21400000;
 
   @override
-  Stream<(double, int)> download(OfflineArea area, String styleFile, void Function(int) onId) {
-    styles.add(File(styleFile).readAsStringSync());
+  Stream<(double, int)> download(OfflineArea area, String styleUrl, void Function(int) onId) {
     regions.add(_next);
     onId(_next++);
+    http.read(Uri.parse(styleUrl)).then(styles.add);
     return (running = StreamController()).stream;
   }
 
@@ -109,7 +108,6 @@ void main() {
       recorder: _Recorder(),
       group: _Group(),
       client: client,
-      dir: '$dir/offline',
       online: () async => online,
       now: () => clock,
       stallLimit: stallLimit,
@@ -220,6 +218,7 @@ void main() {
     tiles = 'https://tiles.example/2/{z}/{x}/{y}.pbf';
 
     final (done: failing) = await begin(c);
+    expect(regions.styles.last, jsonEncode(offlineStyle(tiles)));
     expect(regions.regions, {1, 2});
     regions.running!.addError('no');
     await failing;
@@ -231,7 +230,6 @@ void main() {
     expect(c.view.value.failed, isNull);
     expect(c.view.value.tiles, tiles);
     expect(regions.regions, {3});
-    expect(Directory('$dir/offline').listSync(), hasLength(1));
   });
 
   test('says so when nothing arrives any more, or the server is not there', () async {

@@ -17,7 +17,8 @@
     <application
         android:label="Ski Together"
         android:name=".SkiApplication"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:networkSecurityConfig="@xml/network">
         <activity
             android:name=".MainActivity"
             android:exported="true"

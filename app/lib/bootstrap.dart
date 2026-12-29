@@ -2,8 +2,6 @@ import 'dart:async';
 
 import 'package:app_links/app_links.dart';
 import 'package:flutter/widgets.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
 import 'app_api.dart';
 import 'data/analysis.dart';
@@ -85,7 +83,6 @@ Future<AppServices> createServices() async {
       recorder: recorder,
       group: group,
       client: client,
-      dir: p.join((await getApplicationSupportDirectory()).path, 'offline-map'),
     ),
   );
 }
