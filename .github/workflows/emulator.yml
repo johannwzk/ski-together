@@ -7,7 +7,8 @@ on:
     paths:
       - app/lib/recording/**
       - app/android/**
-      - app/integration_test/**
+      - app/integration_test/recorder_probe.dart
+      - app/integration_test/recording_survives.sh
       - .github/workflows/emulator.yml
 concurrency: { group: "emulator-${{ github.ref }}", cancel-in-progress: false }
 permissions: { contents: read }
