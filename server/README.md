@@ -29,7 +29,8 @@ In `/etc/ski-together.env`; run `systemctl restart ski-together` after a change.
 | `SKI_PORT`, `SKI_BIND` | 8770, 127.0.0.1 | Where it listens |
 | `SKI_DATA_DIR` | `data` | Groups and learned lift times |
 | `SKI_MAX_GROUPS`, `SKI_MAX_MEMBERS` | 500, 40 | Limits |
-| `SKI_APP_URL` | latest GitHub release | Download link on the invite page |
+| `SKI_APP_URL` | APK of the latest release | Download link on the invite page |
+| `SKI_APP_CERTIFICATE` | that of the official app | SHA-256 of your signing certificate, if you publish your own build of the app |
 
 ## Behind another web server
 

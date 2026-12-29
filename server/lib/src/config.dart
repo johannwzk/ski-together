@@ -9,7 +9,9 @@ class ServerConfig {
     this.dataDir = 'data',
     this.createCode = '',
     this.publicUrl,
-    this.appUrl = 'https://github.com/johannwzk/ski-together/releases/latest',
+    this.appUrl =
+        'https://github.com/johannwzk/ski-together/releases/latest/download/ski-together.apk',
+    this.appCertificate = '84:75:2F:2C:AF:92:DD:8E:89:87:DF:A0:B1:4E:56:27:F2:59:F7:DA:3D:05:98:32:60:11:10:E9:C2:7C:B9:A1',
     this.maxGroups = 500,
     this.maxMembers = 40,
   });
@@ -27,6 +29,10 @@ class ServerConfig {
 
   /// Where the invite page sends people who do not have the app.
   final String appUrl;
+
+  /// SHA-256 of the certificate the app is signed with. Android asks for it before it
+  /// lets invite links open the app directly. Public, not a secret.
+  final String appCertificate;
   final int maxGroups;
   final int maxMembers;
 
@@ -52,6 +58,7 @@ class ServerConfig {
       createCode: text('SKI_CREATE_CODE', ''),
       publicUrl: public.isEmpty ? null : Uri.parse(public),
       appUrl: text('SKI_APP_URL', defaults.appUrl),
+      appCertificate: text('SKI_APP_CERTIFICATE', defaults.appCertificate),
       maxGroups: number('SKI_MAX_GROUPS', defaults.maxGroups),
       maxMembers: number('SKI_MAX_MEMBERS', defaults.maxMembers),
     );

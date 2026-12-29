@@ -46,6 +46,15 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="skitogether" android:host="join" />
             </intent-filter>
+            <!-- Invite links of the app's default server open without a detour through
+                 the browser. Android fixes these hosts when the app is built, so links of
+                 other servers go through their invite page. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="ski.wieczorek.ai" android:pathPrefix="/j/" />
+            </intent-filter>
         </activity>
         <!-- app_links handles links instead of Flutter's own deep linking. -->
         <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />

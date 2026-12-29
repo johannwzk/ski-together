@@ -9,6 +9,7 @@ import 'data/analysis.dart';
 import 'data/database.dart';
 import 'data/session_store.dart';
 import 'data/settings_store.dart';
+import 'group/copied_invite.dart';
 import 'group/group_client.dart';
 import 'map/map_data_controller.dart';
 import 'map/map_repository.dart';
@@ -55,6 +56,11 @@ Future<AppServices> createServices() async {
   );
   group.setForeground(true);
   AppLinks().uriLinkStream.listen(group.openLink, onError: (_) {});
+  unawaited(
+    copiedInviteOnFirstStart(db).then((invite) {
+      if (invite != null && group.pendingInvite.value == null) group.openLink(invite.link);
+    }, onError: (_) {}),
+  );
 
   await recorder.init();
   // Also computes sessions again that lacked map data or ended with a kill.

@@ -18,9 +18,9 @@ typedef _Json = Map<String, Object?>;
 
 class SkiServer {
   SkiServer(this.config)
-      : groups = GroupRegistry(maxGroups: config.maxGroups, maxMembers: config.maxMembers),
-        _groupFile = JsonFile('${config.dataDir}/groups.json'),
-        _liftFile = JsonFile('${config.dataDir}/lift-times.json', delay: const Duration(minutes: 1));
+    : groups = GroupRegistry(maxGroups: config.maxGroups, maxMembers: config.maxMembers),
+      _groupFile = JsonFile('${config.dataDir}/groups.json'),
+      _liftFile = JsonFile('${config.dataDir}/lift-times.json', delay: const Duration(minutes: 1));
 
   static const _maxBody = 64 * 1024;
 
@@ -105,6 +105,17 @@ class SkiServer {
         return _send(r, 200, {'ok': true});
       case ('GET', ['j', final code]):
         return _invitePage(r, code);
+      case ('GET', ['.well-known', 'assetlinks.json']):
+        return _send(r, 200, [
+          {
+            'relation': ['delegate_permission/common.handle_all_urls'],
+            'target': {
+              'namespace': 'android_app',
+              'package_name': androidPackage,
+              'sha256_cert_fingerprints': [config.appCertificate],
+            },
+          },
+        ]);
       case ('GET', ['api', 'info']):
         return _send(r, 200, {
           'name': config.name,
@@ -191,7 +202,10 @@ class SkiServer {
     final body = await _body(r);
     if (config.createCode.isNotEmpty && !_sameText(body['createCode'], config.createCode)) {
       throw const ApiError(
-          403, 'wrong_create_code', 'Creating groups here needs the code of the server owner.');
+        403,
+        'wrong_create_code',
+        'Creating groups here needs the code of the server owner.',
+      );
     }
     final expiresAt = body['expiresAt'];
     if (expiresAt is! int) throw _bad('expiresAt is missing.');
@@ -375,14 +389,24 @@ class SkiServer {
     return diff == 0;
   }
 
-  static Future<void> _send(HttpRequest r, int status, _Json body) => _write(
-      r, status, ContentType.json, jsonEncode(body), const {'x-content-type-options': 'nosniff'});
+  static Future<void> _send(HttpRequest r, int status, Object body) => _write(
+    r,
+    status,
+    ContentType.json,
+    jsonEncode(body),
+    const {'x-content-type-options': 'nosniff'},
+  );
 
   static Future<void> _html(HttpRequest r, int status, String page) =>
       _write(r, status, ContentType.html, page, pageHeaders);
 
-  static Future<void> _write(HttpRequest r, int status, ContentType type, String text,
-      Map<String, String> headers) async {
+  static Future<void> _write(
+    HttpRequest r,
+    int status,
+    ContentType type,
+    String text,
+    Map<String, String> headers,
+  ) async {
     final response = r.response;
     try {
       response.statusCode = status;

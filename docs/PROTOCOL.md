@@ -23,7 +23,8 @@ fitting HTTP status. Codes: `bad_request`, `unauthorized`, `wrong_create_code`,
 | `POST /api/leave` | ✓ | – | `{}` |
 | `POST /api/lift-times` | ✓ | `{rides: [{liftId, seconds}]}` | `{}` |
 | `POST /api/lift-times/query` | – | `{liftIds: [..]}` (max 1000) | `{times: [LiftTime]}` |
-| `GET /j/{code}` | – | – | web page: opens the app or explains how to get it |
+| `GET /j/{code}` | – | – | web page: opens the app, or downloads it when missing |
+| `GET /.well-known/assetlinks.json` | – | – | lets Android open invite links in the app directly |
 
 `GET /api/ws` upgrades to a WebSocket (same bearer header). The server sends
 `{"type": "group", "group": GroupState}` at once and again whenever anything changes,
