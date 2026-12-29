@@ -144,8 +144,8 @@ void main() {
       testWidgets('offers it, until the times are set', (tester) async {
         final world = await tester.openApp(onMap: false);
         await skiOneDay(tester);
-        await tester.scrollTo(S.skiTimesOffer);
-        await tester.tapText(S.skiTimesOffer);
+        await tester.scrollTo(S.skiTimesChoose);
+        await tester.tapText(S.skiTimesChoose);
         await tester.tap(find.byType(Switch));
         await tester.settle();
         expect(world.skiTimes.times.value, isNotNull);
@@ -161,8 +161,8 @@ void main() {
         final world = await tester.openApp(onMap: false);
         await skiOneDay(tester);
         // Only looked at: that is no answer.
-        await tester.scrollTo(S.skiTimesOffer);
-        await tester.tapText(S.skiTimesOffer);
+        await tester.scrollTo(S.skiTimesChoose);
+        await tester.tapText(S.skiTimesChoose);
         await tester.closeSheet();
         await tester.tap(find.byTooltip(S.notNow).hitTestable());
         await tester.settle();
@@ -274,7 +274,7 @@ void main() {
       await tester.tapText(S.stop);
       await tester.tapText(S.stopConfirm);
       await tester.settle();
-      await tester.scrollTo(S.skiTimesOffer);
+      await tester.scrollTo(S.skiTimesChoose);
       await tester.shoot('ski-times-offer-$suffix');
     });
   }

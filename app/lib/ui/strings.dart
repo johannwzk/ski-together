@@ -714,6 +714,7 @@ class Texts {
     'While it records, your group sees where you are.',
   ];
   String get skiTimesOffer => 'Start tomorrow without a tap?';
+  String get skiTimesChoose => 'Choose times';
   String skiTimesToday(String from) => 'Starts by itself at $from';
   String get skiTimesTodayText => 'Press Start if you want to begin earlier.';
   String get skipToday => 'Not today';
