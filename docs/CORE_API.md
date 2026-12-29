@@ -101,6 +101,7 @@ class MeetSuggestion {
   final Map<String, double> arrivalSeconds; final double waitSeconds;
   final Map<String, OutOfReach> leftOut;                       // by member id
   final Map<String, Map<Difficulty, double>> aboveLimitM;      // by member id, only who needs it
+  final Set<String> needsLift;                                 // member ids; lifts may close late in the day
 }
 List<MeetSuggestion> suggestMeetings(SkiRouter router, SkiMap map, List<MeetMember> members, {int max = 3});
 List<MeetSuggestion> nearestHuts(SkiRouter router, SkiMap map, List<MeetMember> members, {int max = 5});

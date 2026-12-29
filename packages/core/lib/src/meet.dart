@@ -35,6 +35,7 @@ class MeetSuggestion {
     this.hut,
     this.leftOut = const {},
     this.aboveLimitM = const {},
+    this.needsLift = const {},
   });
 
   /// For example "Bottom of Versingbahn", or the name of the [hut].
@@ -56,6 +57,10 @@ class MeetSuggestion {
 
   /// Members whose way goes beyond their limit, see [SkiRoute.aboveLimitM].
   final Map<String, Map<Difficulty, double>> aboveLimitM;
+
+  /// Members who still have to get on a lift, which may close before that late
+  /// in the day.
+  final Set<String> needsLift;
 }
 
 /// Places everyone can reach soon and at about the same time, best first and
@@ -135,6 +140,7 @@ MeetSuggestion _suggestion(List<MeetMember> members, List<RouteReach> people, _P
   final seconds = <String, double>{};
   final leftOut = <String, OutOfReach>{};
   final aboveLimitM = <String, Map<Difficulty, double>>{};
+  final needsLift = <String>{};
   for (final (i, member) in members.indexed) {
     final arrival = arrivals[i];
     if (arrival == null) {
@@ -142,9 +148,10 @@ MeetSuggestion _suggestion(List<MeetMember> members, List<RouteReach> people, _P
       continue;
     }
     seconds[member.id] = arrival.seconds;
-    if (arrival.hardship == 0) continue;
-    final above = people[i].routeTo(place.place)!.aboveLimitM;
-    if (above.isNotEmpty) aboveLimitM[member.id] = above;
+    final way = people[i].routeTo(place.place)!;
+    if (way.aboveLimitM.isNotEmpty) aboveLimitM[member.id] = way.aboveLimitM;
+    final riding = member.onLiftId != null && way.legs.first.lift?.id == member.onLiftId;
+    if (way.legs.skip(riding ? 1 : 0).any((leg) => leg.lift != null)) needsLift.add(member.id);
   }
   return MeetSuggestion(
     label: place.label,
@@ -154,6 +161,7 @@ MeetSuggestion _suggestion(List<MeetMember> members, List<RouteReach> people, _P
     waitSeconds: seconds.values.reduce(math.max) - seconds.values.reduce(math.min),
     leftOut: leftOut,
     aboveLimitM: aboveLimitM,
+    needsLift: needsLift,
   );
 }
 

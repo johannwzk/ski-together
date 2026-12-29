@@ -60,6 +60,15 @@ void main() {
     expect(found.first.arrivalSeconds['a'], closeTo(25, 3));
   });
 
+  test('says who still has to get on a lift', () {
+    final top = suggestMeetings(router, map, [
+      MeetMember(id: 'riding', position: at(0, 600), onLiftId: 'Westbahn'),
+      MeetMember(id: 'there', position: at(0, 1200)),
+      MeetMember(id: 'below', position: at(0, 0)),
+    ]).firstWhere((s) => s.label == 'Top of Westbahn');
+    expect(top.needsLift, {'below'});
+  });
+
   test('nobody rides a practice lift only to make the others wait less', () {
     final small = mapOf(lifts: [
       lift('Hauptbahn', [at(0, 0), at(0, 1200)]),
