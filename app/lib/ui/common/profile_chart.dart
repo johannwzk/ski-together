@@ -21,10 +21,11 @@ class ProfileChart extends StatelessWidget {
 
   factory ProfileChart.ofLine(List<GeoPoint> line) {
     final length = lineLengthM(line);
-    final step = math.max(10.0, length / 60);
+    final steps = (length / 10).ceil().clamp(1, 60);
     final heights = <double>[];
     var along = 0.0, i = 0;
-    for (var d = 0.0; d <= length; d += step) {
+    for (var s = 0; s <= steps; s++) {
+      final d = length * s / steps;
       while (i + 2 < line.length && along + distanceM(line[i], line[i + 1]) < d) {
         along += distanceM(line[i], line[i + 1]);
         i++;

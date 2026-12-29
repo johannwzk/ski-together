@@ -14,6 +14,7 @@ void main() {
   setUpUi();
 
   final hut = demoSkiMap.places.firstWhere((p) => p.name == 'Versingalpe');
+  final restaurant = demoSkiMap.places.firstWhere((p) => p.name == 'Gratli');
   final toilets = demoSkiMap.places.firstWhere((p) => p.kind == PlaceKind.toilets);
 
   Future<void> tapPlace(WidgetTester tester, SkiPlace place) async {
@@ -52,7 +53,7 @@ void main() {
   ]) {
     testWidgets('pictures, $suffix', (tester) async {
       await tester.openApp(dark: dark, textScale: scale);
-      await tapPlace(tester, hut);
+      await tapPlace(tester, restaurant);
       await tester.shoot('place-$suffix');
       await tester.closeSheet();
       await tapPlace(tester, toilets);
@@ -61,7 +62,7 @@ void main() {
 
     testWidgets('alone, $suffix', (tester) async {
       await tester.openApp(dark: dark, textScale: scale, inGroup: false);
-      await tapPlace(tester, hut);
+      await tapPlace(tester, restaurant);
       expect(find.text(S.meetHere), findsNothing);
       await tester.shoot('place-alone-$suffix');
     });
