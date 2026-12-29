@@ -1,0 +1,44 @@
+import 'package:flutter/widgets.dart';
+
+import '../app_api.dart';
+import 'format.dart';
+
+/// Hands the services down to every screen.
+class Services extends InheritedWidget {
+  const Services({
+    super.key,
+    required this.services,
+    required this.demo,
+    required this.toggleDemo,
+    required super.child,
+  });
+
+  final AppServices services;
+
+  /// True while the invented demo day is shown instead of real data.
+  final bool demo;
+  final VoidCallback toggleDemo;
+
+  static Services of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<Services>()!;
+
+  @override
+  bool updateShouldNotify(Services old) => old.services != services || old.demo != demo;
+}
+
+/// The settings of the moment, so that units rebuild where they are used.
+class SettingsScope extends InheritedWidget {
+  const SettingsScope({super.key, required this.settings, required super.child});
+
+  final AppSettings settings;
+
+  @override
+  bool updateShouldNotify(SettingsScope old) => old.settings != settings;
+}
+
+extension ServicesContext on BuildContext {
+  AppServices get services => Services.of(this).services;
+  AppSettings get settings =>
+      dependOnInheritedWidgetOfExactType<SettingsScope>()?.settings ?? const AppSettings();
+  Fmt get fmt => Fmt(settings.units, use24h: MediaQuery.maybeAlwaysUse24HourFormatOf(this) ?? true);
+}

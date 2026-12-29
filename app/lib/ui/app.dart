@@ -1,0 +1,163 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
+
+import '../app_api.dart';
+import 'common/sheets.dart';
+import 'demo/demo_services.dart';
+import 'onboarding/welcome_page.dart';
+import 'recording/issues.dart';
+import 'services.dart';
+import 'shell.dart';
+import 'strings.dart';
+import 'theme/theme.dart';
+import 'together/join_invite.dart';
+
+/// The app around the screens: theme, demo day, invites and the screen lock.
+class SkiApp extends StatefulWidget {
+  const SkiApp({super.key, required this.services, this.demo});
+
+  final AppServices services;
+
+  /// Starts with this invented day instead of the real data.
+  final DemoWorld? demo;
+
+  @override
+  State<SkiApp> createState() => _SkiAppState();
+}
+
+class _SkiAppState extends State<SkiApp> {
+  late DemoWorld? _demo = widget.demo;
+
+  @override
+  void dispose() {
+    _demo?.close();
+    super.dispose();
+  }
+
+  void _toggleDemo() => setState(() {
+    if (_demo case final running?) {
+      running.close();
+      _demo = null;
+    } else {
+      _demo = DemoWorld()..open();
+    }
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final services = _demo?.services ?? widget.services;
+    return Services(
+      services: services,
+      demo: _demo != null,
+      toggleDemo: _toggleDemo,
+      // A new key throws away every screen that still holds the other services.
+      child: _Root(key: ObjectKey(services), services: services, demo: _demo != null),
+    );
+  }
+}
+
+class _Root extends StatefulWidget {
+  const _Root({super.key, required this.services, required this.demo});
+
+  final AppServices services;
+  final bool demo;
+
+  @override
+  State<_Root> createState() => _RootState();
+}
+
+class _RootState extends State<_Root> {
+  final _navigator = GlobalKey<NavigatorState>();
+  late final _issues = RecordingIssues(_services);
+  late final AppLifecycleListener _lifecycle;
+  bool _awake = false;
+  bool _asking = false;
+
+  AppServices get _services => widget.services;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_issues.check());
+    _lifecycle = AppLifecycleListener(onResume: _issues.check);
+    _services.recorder.live.addListener(_keepAwake);
+    _services.settings.settings.addListener(_keepAwake);
+    _services.group.pendingInvite.addListener(_askInvite);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _askInvite());
+    _keepAwake();
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    _services.recorder.live.removeListener(_keepAwake);
+    _services.settings.settings.removeListener(_keepAwake);
+    _services.group.pendingInvite.removeListener(_askInvite);
+    _issues.dispose();
+    super.dispose();
+  }
+
+  void _keepAwake() {
+    final awake =
+        _services.settings.settings.value.keepScreenOn &&
+        _services.recorder.live.value.status == RecorderStatus.recording;
+    if (awake == _awake) return;
+    _awake = awake;
+    unawaited(WakelockPlus.toggle(enable: awake).onError((_, _) {}));
+  }
+
+  /// The first screen asks by itself; see [WelcomePage].
+  Future<void> _askInvite() async {
+    final pending = _services.group.pendingInvite;
+    final invite = pending.value;
+    final context = _navigator.currentContext;
+    if (invite == null || _asking || context == null) return;
+    if (!_services.settings.settings.value.onboardingDone) return;
+    _asking = true;
+    await showSkiSheet<void>(
+      context,
+      (context) => JoinInvite(invite: invite, onDone: (_) => Navigator.pop(context)),
+    );
+    _asking = false;
+    if (pending.value == invite) {
+      pending.value = null;
+    } else {
+      await _askInvite();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: _services.settings.settings,
+    builder: (context, settings, _) => SettingsScope(
+      settings: settings,
+      child: MaterialApp(
+        title: S.appName,
+        navigatorKey: _navigator,
+        debugShowCheckedModeBanner: false,
+        theme: skiTheme(Brightness.light),
+        darkTheme: skiTheme(Brightness.dark),
+        themeMode: switch (settings.theme) {
+          ThemeChoice.system => ThemeMode.system,
+          ThemeChoice.light => ThemeMode.light,
+          ThemeChoice.dark => ThemeMode.dark,
+        },
+        builder: (context, child) => widget.demo ? _DemoBadge(child: child!) : child!,
+        home: settings.onboardingDone || widget.demo ? Shell(issues: _issues) : const WelcomePage(),
+      ),
+    ),
+  );
+}
+
+/// Nobody should mistake invented friends for real ones.
+class _DemoBadge extends StatelessWidget {
+  const _DemoBadge({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      Banner(message: S.demoBadge, location: BannerLocation.topEnd, child: child);
+}

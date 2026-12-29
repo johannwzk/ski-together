@@ -1,0 +1,116 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:skitogether/ui/app.dart';
+import 'package:skitogether/ui/clock.dart';
+import 'package:skitogether/ui/demo/demo_services.dart';
+import 'package:skitogether/ui/map/ski_map_view.dart';
+import 'package:skitogether/ui/together/meeting.dart';
+
+import 'painted_map.dart';
+
+/// Size of a Galaxy A55 in logical pixels, with its status and gesture bars.
+const phone = Size(384, 832);
+const _ratio = 2.8125;
+const _bars = FakeViewPadding(top: 32 * _ratio, bottom: 20 * _ratio);
+
+final demoNow = DateTime(2026, 12, 29, 13, 24);
+
+/// Where screenshots go; none are written unless this is set.
+final shotDir = Platform.environment['SHOTS'];
+
+Future<void> loadFonts() async {
+  final manifest = jsonDecode(await rootBundle.loadString('FontManifest.json')) as List;
+  for (final family in manifest.cast<Map<String, Object?>>()) {
+    final loader = FontLoader(family['family']! as String);
+    for (final font in (family['fonts']! as List).cast<Map<String, Object?>>()) {
+      loader.addFont(rootBundle.load(font['asset']! as String));
+    }
+    await loader.load();
+  }
+}
+
+void setUpUi() {
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    await loadFonts();
+    SkiMapView.surfaceOverride = (view) => PaintedMap(view: view);
+    Meeting.inBackground = false;
+  });
+  setUp(() => uiNow = () => demoNow);
+}
+
+extension UiTester on WidgetTester {
+  /// Shows the app on a phone and returns the world behind it.
+  Future<DemoWorld> openApp({
+    bool dark = false,
+    bool inGroup = true,
+    bool recording = true,
+    double textScale = 1,
+    void Function(DemoWorld world)? prepare,
+  }) async {
+    view
+      ..devicePixelRatio = _ratio
+      ..physicalSize = phone * _ratio
+      ..padding = _bars
+      ..viewPadding = _bars;
+    platformDispatcher
+      ..platformBrightnessTestValue = dark ? Brightness.dark : Brightness.light
+      ..textScaleFactorTestValue = textScale
+      ..alwaysUse24HourFormatTestValue = true;
+    addTearDown(view.reset);
+    addTearDown(platformDispatcher.clearAllTestValues);
+    final world = DemoWorld(now: demoNow, running: false, inGroup: inGroup, recording: recording);
+    prepare?.call(world);
+    // Not as "demo", so that the badge stays out of the pictures.
+    await pumpWidget(
+      RepaintBoundary(
+        key: _shot,
+        child: SkiApp(services: world.services),
+      ),
+    );
+    addTearDown(() async => pumpWidget(const SizedBox()));
+    await settle();
+    return world;
+  }
+
+  /// Like pumpAndSettle, but does not mind the clocks that never end.
+  Future<void> settle() async {
+    for (var i = 0; i < 12; i++) {
+      await pump(const Duration(milliseconds: 80));
+    }
+  }
+
+  Future<void> tapText(String text) async {
+    await tap(find.text(text).hitTestable().first);
+    await settle();
+  }
+
+  Future<void> shoot(String name) async {
+    if (shotDir == null) return;
+    // Tests draw shadows as black outlines unless told otherwise.
+    debugDisableShadows = false;
+    renderObject(find.byKey(_shot)).visitChildren(_repaint);
+    await pump();
+    final boundary = renderObject<RenderRepaintBoundary>(find.byKey(_shot));
+    await runAsync(() async {
+      final image = await boundary.toImage(pixelRatio: 2);
+      final png = await image.toByteData(format: ui.ImageByteFormat.png);
+      await Directory(shotDir!).create(recursive: true);
+      await File('$shotDir/$name.png').writeAsBytes(png!.buffer.asUint8List());
+      image.dispose();
+    });
+    debugDisableShadows = true;
+  }
+}
+
+const _shot = ValueKey('shot');
+
+void _repaint(RenderObject object) => object
+  ..markNeedsPaint()
+  ..visitChildren(_repaint);

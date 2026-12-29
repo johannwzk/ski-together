@@ -1,0 +1,210 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:ski_core/ski_core.dart';
+
+import '../../app_api.dart';
+import '../common/sheets.dart';
+import '../services.dart';
+import '../strings.dart';
+import '../theme/colors.dart';
+import 'friend_status.dart';
+import 'friend_tile.dart';
+import 'group_sheet.dart';
+import 'invite_sheet.dart';
+import 'suggestions_sheet.dart';
+
+/// The group in the panel: its name, where to meet, and who is where.
+class GroupPanel extends StatelessWidget {
+  const GroupPanel({
+    super.key,
+    required this.view,
+    required this.me,
+    required this.onShow,
+    required this.onMeet,
+  });
+
+  final GroupView view;
+  final GeoPoint? me;
+  final void Function(GeoPoint at) onShow;
+  final VoidCallback onMeet;
+
+  /// People whose position is fresh come first, then by name.
+  List<Member> get _friends => view.others.toList()
+    ..sort((a, b) {
+      int rank(Member m) => m.position == null ? 2 : (isOld(m.position!) ? 1 : 0);
+      final byRank = rank(a) - rank(b);
+      return byRank != 0 ? byRank : a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    });
+
+  @override
+  Widget build(BuildContext context) {
+    final friends = _friends;
+    final recording = context.services.recorder.live.value.status == RecorderStatus.recording;
+    final hidden = view.me?.paused ?? false;
+    final meet = view.group!.meet;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _GroupHeader(view: view),
+        if (view.link == GroupLink.offline) const _Note(S.offline, icon: Icons.cloud_off_rounded),
+        if (hidden)
+          _Note(
+            S.youPaused,
+            icon: Icons.visibility_off_outlined,
+            action: S.showMe,
+            onAction: () => context.services.group.setSharingPaused(false),
+          )
+        else if (!recording)
+          const _Note(S.youNotSharing, icon: Icons.info_outline_rounded),
+        if (meet != null) _MeetTile(meet: meet, view: view, from: me, onTap: onMeet),
+        for (final m in friends)
+          FriendTile(member: m, from: me, onTap: () => onShow(m.position!.geo)),
+        if (friends.isEmpty) const _Note(S.alone, icon: Icons.person_add_alt_outlined),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+          child: friends.isEmpty
+              ? FilledButton(
+                  onPressed: () => showSkiSheet<void>(context, (_) => const InviteSheet()),
+                  child: const Text(S.inviteTitle),
+                )
+              : OutlinedButton.icon(
+                  onPressed: () => showSkiSheet<void>(context, (_) => SuggestionsSheet(me: me)),
+                  icon: const Icon(Icons.flag_outlined),
+                  label: const Text(S.whereToMeet),
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+class _GroupHeader extends StatelessWidget {
+  const _GroupHeader({required this.view});
+
+  final GroupView view;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final group = view.group!;
+    final sub = view.link == GroupLink.connecting
+        ? S.connecting
+        : S.headCount(group.members.length);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 8, 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  group.name,
+                  style: text.titleLarge,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(sub, style: text.bodySmall),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: S.inviteTitle,
+            onPressed: () => showSkiSheet<void>(context, (_) => const InviteSheet()),
+            icon: const Icon(Icons.person_add_alt_1_outlined),
+          ),
+          IconButton(
+            tooltip: S.more,
+            onPressed: () => showSkiSheet<void>(context, (_) => const GroupSheet()),
+            icon: const Icon(Icons.more_horiz_rounded),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MeetTile extends StatelessWidget {
+  const _MeetTile({
+    required this.meet,
+    required this.view,
+    required this.from,
+    required this.onTap,
+  });
+
+  final MeetPoint meet;
+  final GroupView view;
+  final GeoPoint? from;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final by = view.group!.members.where((m) => m.id == meet.byMemberId).firstOrNull;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+      child: Material(
+        color: context.colors.sunken,
+        borderRadius: BorderRadius.circular(14),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                const Icon(Icons.flag_rounded, size: 28),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(meet.label, style: text.titleMedium),
+                      if (by != null)
+                        Text(
+                          S.meetBy(by.id == view.myId ? S.youObject : by.name),
+                          style: text.bodySmall,
+                        ),
+                    ],
+                  ),
+                ),
+                if (from != null)
+                  Text(
+                    '${context.fmt.distance(distanceM(from!, meet.geo))}',
+                    style: text.titleSmall,
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A quiet line with something worth knowing, and a button when it can be changed.
+class _Note extends StatelessWidget {
+  const _Note(this.text, {required this.icon, this.action, this.onAction});
+
+  final String text;
+  final IconData icon;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 6, 12, 6),
+    child: Row(
+      children: [
+        Icon(icon, size: 22, color: context.colors.soft),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            text,
+            style: Theme.of(context).textTheme.bodyMedium!.copyWith(color: context.colors.soft),
+          ),
+        ),
+        if (action != null) TextButton(onPressed: onAction, child: Text(action!)),
+      ],
+    ),
+  );
+}

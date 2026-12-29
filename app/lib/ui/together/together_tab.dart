@@ -1,0 +1,366 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+import 'package:ski_core/ski_core.dart';
+
+import '../../app_api.dart';
+import '../common/sheets.dart';
+import '../map/map_hit.dart';
+import '../map/map_scene.dart';
+import '../map/ski_map_view.dart';
+import '../recording/issue_banner.dart';
+import '../recording/issues.dart';
+import '../services.dart';
+import '../settings/about_page.dart';
+import '../strings.dart';
+import '../theme/colors.dart';
+import 'friend_status.dart';
+import 'layers_sheet.dart';
+import 'lift_sheet.dart';
+import 'live_track.dart';
+import 'map_buttons.dart';
+import 'meet_here_sheet.dart';
+import 'meet_point_sheet.dart';
+import 'panel.dart';
+import 'piste_sheet.dart';
+import 'quick_stats.dart';
+
+/// The start tab: the map with everybody on it, and the panel below.
+class TogetherTab extends StatefulWidget {
+  const TogetherTab({super.key, required this.issues});
+
+  final RecordingIssues issues;
+
+  @override
+  State<TogetherTab> createState() => _TogetherTabState();
+}
+
+/// Shown until anything better is known.
+const _alps = [GeoPoint(45.7, 6.5), GeoPoint(47.8, 13.6)];
+
+class _TogetherTabState extends State<TogetherTab> {
+  final _map = SkiMapController();
+  final _panel = DraggableScrollableController();
+  late final AppServices _services;
+  late final LiveTrack _track;
+  late final List<GeoPoint> _initialFit;
+  var _coloring = PisteColoring.difficulty;
+  List<GeoPoint>? _highlight;
+  bool _ready = false;
+  bool _touched = false;
+
+  /// So that "3 min ago" goes on counting while nothing else happens.
+  late final Timer _clock;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_ready) return;
+    _ready = true;
+    _services = context.services;
+    _track = LiveTrack(_services.recorder);
+    final known = _everybody();
+    _initialFit = known.isNotEmpty ? known : _areaOr(_alps);
+    _clock = Timer.periodic(const Duration(seconds: 15), (_) => setState(() {}));
+    if (known.isEmpty) unawaited(_goToFirstFix());
+    if (_ownPosition case final at?) unawaited(_services.mapData.ensureAround(at));
+  }
+
+  @override
+  void dispose() {
+    if (_ready) {
+      _track.dispose();
+      _clock.cancel();
+    }
+    _panel.dispose();
+    super.dispose();
+  }
+
+  List<GeoPoint> _areaOr(List<GeoPoint> fallback) {
+    final lifts = _services.mapData.view.value.map.lifts;
+    if (lifts.isEmpty) return fallback;
+    // The region around the phone may hold many areas; the first one is enough.
+    final area = lifts.first.areaIds.firstOrNull;
+    return [
+      for (final l in lifts)
+        if (area == null || l.areaIds.contains(area)) ...[l.bottom, l.top],
+    ];
+  }
+
+  GeoPoint? get _ownPosition => _services.recorder.live.value.last?.geo;
+
+  /// Own position and everybody with a fresh one; old ones only if there is nobody else.
+  List<GeoPoint> _everybody() {
+    final view = _services.group.view.value;
+    final others = view.others.where((m) => m.position != null && !m.paused).toList();
+    final fresh = others.where((m) => !isOld(m.position!));
+    return [
+      ?_ownPosition,
+      for (final m in fresh.isEmpty ? others : fresh) m.position!.geo,
+      ?view.group?.meet?.geo,
+    ];
+  }
+
+  /// Without a recording the phone may need a moment to know where it is.
+  Future<void> _goToFirstFix() async {
+    for (var i = 0; i < 8; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 1500));
+      if (!mounted || _touched) return;
+      final at = await _map.myLocation();
+      if (!mounted || at == null) continue;
+      unawaited(_services.mapData.ensureAround(at));
+      if (!_touched) _map.moveTo(at, minZoom: 13);
+      return;
+    }
+  }
+
+  Future<void> _locate() async {
+    _touched = true;
+    final at = _ownPosition ?? await _map.myLocation();
+    if (at != null) {
+      _map.moveTo(at);
+    } else {
+      await widget.issues.check();
+      if (!mounted) return;
+      if (widget.issues.locationAllowed) {
+        showMessage(context, S.noPosition);
+      } else {
+        await widget.issues.fix(RecordingIssue.locationPermission);
+      }
+    }
+  }
+
+  void _fitAll() {
+    _touched = true;
+    final all = _everybody();
+    _map.fit(all.isEmpty ? _areaOr(_alps) : all, padding: _mapPadding(context));
+  }
+
+  Future<void> _onTap(MapHit? hit) async {
+    _touched = true;
+    if (hit == null) return;
+    if (hit.person case final person?) {
+      _map.moveTo(person.at);
+      return;
+    }
+    if (hit.meet) return _openMeet();
+    final line = hit.lift?.line ?? hit.piste!.line;
+    setState(() => _highlight = line);
+    await showSkiSheet<void>(
+      context,
+      (_) => hit.lift != null ? LiftSheet(lift: hit.lift!) : PisteSheet(piste: hit.piste!),
+      dimmed: false,
+    );
+    if (mounted) setState(() => _highlight = null);
+  }
+
+  Future<void> _onLongPress(GeoPoint at) async {
+    if (!_services.group.view.value.inGroup) return showMessage(context, S.meetNeedsGroup);
+    setState(() => _highlight = null);
+    await showSkiSheet<void>(context, (_) => MeetHereSheet(at: at, me: _ownPosition));
+  }
+
+  void _openMeet() {
+    final meet = _services.group.view.value.group?.meet;
+    if (meet == null) return;
+    _map.moveTo(meet.geo);
+    unawaited(showSkiSheet<void>(context, (_) => MeetPointSheet(me: _ownPosition), dimmed: false));
+  }
+
+  void _showOnMap(GeoPoint at) {
+    _touched = true;
+    if (_panel.isAttached) {
+      _panel.animateTo(
+        panelMin(context),
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
+      );
+    }
+    _map.moveTo(at);
+  }
+
+  EdgeInsets _mapPadding(BuildContext context) {
+    final view = MediaQuery.sizeOf(context);
+    return EdgeInsets.fromLTRB(56, 150, 84, view.height * panelMin(context) + 24);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final demo = Services.of(context).demo;
+    final me = context.settings;
+    _track.color = memberColor(me.color);
+    return Scaffold(
+      body: ListenableBuilder(
+        listenable: Listenable.merge([
+          _services.recorder.live,
+          _services.group.view,
+          _services.mapData.view,
+          _track,
+          widget.issues,
+        ]),
+        builder: (context, _) {
+          final live = _services.recorder.live.value;
+          final view = _services.group.view.value;
+          final mapData = _services.mapData.view.value;
+          final meet = view.group?.meet;
+          return Stack(
+            children: [
+              Positioned.fill(
+                child: SkiMapView(
+                  controller: _map,
+                  initialFit: _initialFit,
+                  padding: _mapPadding(context),
+                  nativeLocation: !demo && widget.issues.locationAllowed,
+                  onTap: _onTap,
+                  onLongPress: _onLongPress,
+                  onMoved: _services.mapData.ensureAround,
+                  scene: MapScene(
+                    skiMap: mapData.map,
+                    coloring: _coloring,
+                    track: _track.settled,
+                    trackTail: _track.tail,
+                    people: [
+                      for (final m in view.others)
+                        if (m.position case final p?)
+                          MapPerson(
+                            id: m.id,
+                            name: m.name,
+                            color: m.color,
+                            at: p.geo,
+                            old: isOld(p),
+                            note: isOld(p) ? context.fmt.ago(p.time) : null,
+                          ),
+                    ],
+                    me: demo ? live.last?.geo : null,
+                    meColor: me.color,
+                    meet: meet?.geo,
+                    meetLabel: meet?.label ?? '',
+                    highlight: _highlight,
+                  ),
+                ),
+              ),
+              _aboveThePanel(context, mapData),
+              Column(
+                children: [
+                  if (live.status != RecorderStatus.idle)
+                    QuickStats(live: live)
+                  else
+                    _StatusBarStrip(solid: widget.issues.shown != null),
+                  IssueBanner(issues: widget.issues),
+                ],
+              ),
+              TogetherPanel(
+                controller: _panel,
+                issues: widget.issues,
+                me: _ownPosition,
+                onShow: _showOnMap,
+                onMeet: _openMeet,
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  /// Buttons and map credits ride on the panel until it is half open.
+  Widget _aboveThePanel(BuildContext context, MapDataView mapData) => LayoutBuilder(
+    builder: (context, box) => ListenableBuilder(
+      listenable: _panel,
+      builder: (context, child) {
+        final extent = _panel.isAttached ? _panel.size : panelMin(context);
+        return Stack(
+          children: [
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: math.min(extent, panelMiddle) * box.maxHeight,
+              child: child!,
+            ),
+          ],
+        );
+      },
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(child: _MapNotes(mapData: mapData)),
+          Padding(
+            padding: const EdgeInsets.only(right: 14, bottom: 14),
+            child: Column(
+              spacing: 12,
+              children: [
+                MapButton(
+                  icon: Icons.layers_outlined,
+                  label: S.layers,
+                  onPressed: () async {
+                    final picked = await showSkiSheet<PisteColoring>(
+                      context,
+                      (_) => LayersSheet(value: _coloring),
+                    );
+                    if (picked != null) setState(() => _coloring = picked);
+                  },
+                ),
+                MapButton(icon: Icons.groups_outlined, label: S.fitAll, onPressed: _fitAll),
+                MapButton(icon: Icons.my_location_rounded, label: S.locateMe, onPressed: _locate),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Keeps the clock and battery of the phone readable over the map.
+class _StatusBarStrip extends StatelessWidget {
+  const _StatusBarStrip({required this.solid});
+
+  final bool solid;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: MediaQuery.paddingOf(context).top,
+    color: solid ? context.colors.warnFill : context.colors.surface,
+  );
+}
+
+/// Map credits, required by the licences, and whether the ski map is current.
+class _MapNotes extends StatelessWidget {
+  const _MapNotes({required this.mapData});
+
+  final MapDataView mapData;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final style = Theme.of(context).textTheme.labelSmall!;
+    final note = switch (mapData.status) {
+      MapDataStatus.loading when mapData.map.isEmpty => S.mapLoading,
+      MapDataStatus.offline => S.mapOffline,
+      _ => null,
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (note != null)
+          Container(
+            margin: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(10)),
+            child: Text(note, style: style.copyWith(color: c.ink)),
+          ),
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () =>
+              Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const AboutPage())),
+          child: Container(
+            color: c.surface,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            child: Text(S.attribution, style: style.copyWith(fontSize: 11), maxLines: 2),
+          ),
+        ),
+      ],
+    );
+  }
+}

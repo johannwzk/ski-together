@@ -1,0 +1,136 @@
+import 'dart:math' as math;
+
+import 'package:ski_core/ski_core.dart';
+
+import '../app_api.dart';
+import 'clock.dart';
+import 'strings.dart';
+
+/// A number and its unit, kept apart so the unit can be set smaller.
+class Measure {
+  const Measure(this.value, [this.unit = '']);
+
+  static const none = Measure('–');
+
+  final String value;
+  final String unit;
+
+  @override
+  String toString() => unit.isEmpty
+      ? value
+      : unit == '°' || unit == '%'
+      ? '$value$unit'
+      : '$value $unit';
+}
+
+/// Turns the metric values inside the app into text.
+class Fmt {
+  const Fmt(this.units, {this.use24h = true});
+
+  final Units units;
+  final bool use24h;
+
+  bool get _metric => units == Units.metric;
+  static const _feet = 3.28084;
+  static const _miles = 1 / 1609.344;
+
+  String get speedUnit => _metric ? 'km/h' : 'mph';
+  double speedValue(double ms) => ms * (_metric ? 3.6 : 2.236936);
+  double eleValue(double m) => _metric ? m : m * _feet;
+  String get eleUnit => _metric ? 'm' : 'ft';
+  double farValue(double m) => _metric ? m / 1000 : m * _miles;
+  String get farUnit => _metric ? 'km' : 'mi';
+
+  Measure speed(double? ms, {int decimals = 0}) =>
+      ms == null ? Measure.none : Measure(speedValue(ms).toStringAsFixed(decimals), speedUnit);
+
+  /// Altitudes and vertical metres.
+  Measure ele(double? m) =>
+      m == null ? Measure.none : Measure(_grouped(eleValue(m).round()), eleUnit);
+
+  /// Short lengths in metres, long ones in kilometres.
+  Measure distance(double? m) {
+    if (m == null) return Measure.none;
+    final short = _metric ? m : m * _feet;
+    if (short < 1000) return Measure('${short.round()}', eleUnit);
+    return far(m);
+  }
+
+  Measure far(double? m) {
+    if (m == null) return Measure.none;
+    final v = farValue(m);
+    return Measure(v.toStringAsFixed(v >= 100 ? 0 : 1), farUnit);
+  }
+
+  Measure count(int n) => Measure('$n');
+
+  Measure slope(double? deg) => deg == null ? Measure.none : Measure('${deg.abs().round()}', '°');
+
+  static String percent(double deg) => '${(math.tan(deg * math.pi / 180) * 100).round()} %';
+
+  /// "4:05 h" from an hour on, "12 min" from a minute on, else seconds.
+  Measure duration(Duration d) {
+    if (d.inMinutes >= 60) {
+      return Measure('${d.inHours}:${_two(d.inMinutes % 60)}', 'h');
+    }
+    if (d.inSeconds >= 60 || d == Duration.zero) return Measure('${d.inMinutes}', 'min');
+    return Measure('${d.inSeconds}', 's');
+  }
+
+  /// "7:40 min", exact to the second.
+  Measure exact(Duration d) => d.inSeconds < 60
+      ? Measure('${d.inSeconds}', 's')
+      : Measure('${d.inMinutes}:${_two(d.inSeconds % 60)}', 'min');
+
+  /// Never "in 0 min".
+  String minutes(Duration d) {
+    final m = (d.inSeconds / 60).round();
+    return m < 1 ? S.lessThanAMinute : '$m min';
+  }
+
+  String ago(DateTime t) {
+    final d = uiNow().difference(t);
+    if (d.inSeconds < 60) return S.justNow;
+    if (d.inMinutes < 60) return S.ago('${d.inMinutes} min');
+    if (d.inHours < 24) return S.ago('${d.inHours} h');
+    return S.ago(d.inDays == 1 ? '1 day' : '${d.inDays} days');
+  }
+
+  String time(DateTime t) {
+    final l = t.toLocal();
+    if (use24h) return '${l.hour}:${_two(l.minute)}';
+    final h = l.hour % 12 == 0 ? 12 : l.hour % 12;
+    return '$h:${_two(l.minute)} ${l.hour < 12 ? 'am' : 'pm'}';
+  }
+
+  /// "Sat, 16 January", with the year when it is not the current one.
+  String date(DateTime t) {
+    final l = t.toLocal();
+    final year = l.year == uiNow().toLocal().year ? '' : ' ${l.year}';
+    return '${S.weekdays[l.weekday - 1]}, ${l.day} ${S.months[l.month - 1]}$year';
+  }
+
+  static String _two(int n) => n.toString().padLeft(2, '0');
+
+  /// Thin spaces, which read the same in every country.
+  static String _grouped(int n) {
+    if (n.abs() < 10000) return '$n';
+    final s = '$n';
+    return '${s.substring(0, s.length - 3)}\u2009${s.substring(s.length - 3)}';
+  }
+}
+
+extension FeatureNames on SkiMap {
+  String? featureTitle(String? id) {
+    final lift = liftById[id];
+    if (lift != null) return liftTitle(lift);
+    final piste = pisteById[id];
+    return piste == null ? null : pisteTitle(piste);
+  }
+}
+
+String liftTitle(Lift lift) => lift.name ?? lift.ref ?? S.liftTypes[lift.type]!;
+
+/// "Piste 31" when it has a number, else its name.
+String pisteTitle(Piste piste) =>
+    piste.ref != null ? S.pisteNumber(piste.ref!) : piste.name ?? S.unnamedPiste;

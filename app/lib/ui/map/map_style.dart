@@ -1,0 +1,586 @@
+import 'dart:convert';
+
+import '../theme/colors.dart';
+import '../theme/map_colors.dart';
+
+const _bold = ['Noto Sans Bold'];
+const _regular = ['Noto Sans Regular'];
+
+/// Names of images the map view draws and adds once the style is loaded.
+const arrowImage = 'arrow';
+const meetImage = 'meet';
+
+/// Colours of the landscape. Everything stays pale (or dark) and nearly grey so
+/// that only pistes, lifts and people carry colour.
+class _Land {
+  const _Land({
+    required this.snow,
+    required this.wood,
+    required this.water,
+    required this.building,
+    required this.road,
+    required this.roadRim,
+    required this.shadow,
+    required this.highlight,
+    required this.text,
+    required this.halo,
+    required this.lift,
+    required this.liftText,
+  });
+
+  static const light = _Land(
+    snow: '#f6f9fb',
+    wood: '#dfe8e3',
+    water: '#b9d3e4',
+    building: '#d0d7dd',
+    road: '#ffffff',
+    roadRim: '#c5ced6',
+    shadow: '#5d7b96',
+    highlight: '#ffffff',
+    text: '#3f4d58',
+    halo: '#ffffff',
+    lift: '#0e1a24',
+    liftText: '#0e1a24',
+  );
+
+  static const dark = _Land(
+    snow: '#18232b',
+    wood: '#14211f',
+    water: '#0c2a3d',
+    building: '#2a3842',
+    road: '#33424d',
+    roadRim: '#111a20',
+    shadow: '#03070a',
+    highlight: '#5d7486',
+    text: '#a9b8c3',
+    halo: '#0b1217',
+    lift: '#e8eff3',
+    liftText: '#f2f6f8',
+  );
+
+  final String snow;
+  final String wood;
+  final String water;
+  final String building;
+  final String road;
+  final String roadRim;
+  final String shadow;
+  final String highlight;
+  final String text;
+  final String halo;
+  final String lift;
+  final String liftText;
+}
+
+/// The whole MapLibre style. The app's own data sits in GeoJSON sources that
+/// start empty and are filled by the map view.
+String buildMapStyle({required bool dark}) => jsonEncode({
+  'version': 8,
+  'name': dark ? 'Ski Together night' : 'Ski Together day',
+  'glyphs': 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+  'sources': {
+    'land': {'type': 'vector', 'url': 'https://tiles.openfreemap.org/planet'},
+    'terrain': {
+      'type': 'raster-dem',
+      'tiles': ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
+      'encoding': 'terrarium',
+      'tileSize': 256,
+      'maxzoom': 13,
+    },
+    for (final id in [
+      'pistes',
+      'steepness',
+      'lifts',
+      'stations',
+      'track',
+      'tail',
+      'people',
+      'me',
+      'meet',
+      'highlight',
+    ])
+      id: {
+        'type': 'geojson',
+        'data': {'type': 'FeatureCollection', 'features': <Object>[]},
+      },
+  },
+  'layers': [
+    ..._landscape(dark ? _Land.dark : _Land.light, dark),
+    ..._skiArea(dark ? _Land.dark : _Land.light, dark),
+    ..._labels(dark ? _Land.dark : _Land.light, dark),
+    ..._people(dark ? _Land.dark : _Land.light, dark),
+  ],
+});
+
+/// Grows with the zoom level: pairs of zoom and size.
+List<Object> _byZoom(List<num> stops) => [
+  'interpolate',
+  ['exponential', 1.5],
+  ['zoom'],
+  ...stops,
+];
+
+const _name = [
+  'coalesce',
+  ['get', 'name:latin'],
+  ['get', 'name'],
+];
+
+Map<String, Object> _halo(_Land c, String color, [double width = 1.6]) => {
+  'text-color': color,
+  'text-halo-color': c.halo,
+  'text-halo-width': width,
+};
+
+List<Map<String, Object?>> _landscape(_Land c, bool dark) => [
+  {
+    'id': 'snow',
+    'type': 'background',
+    'paint': {'background-color': c.snow},
+  },
+  {
+    'id': 'wood',
+    'type': 'fill',
+    'source': 'land',
+    'source-layer': 'landcover',
+    'filter': [
+      '==',
+      ['get', 'class'],
+      'wood',
+    ],
+    'paint': {'fill-color': c.wood, 'fill-antialias': false},
+  },
+  {
+    'id': 'hills',
+    'type': 'hillshade',
+    'source': 'terrain',
+    'paint': {
+      'hillshade-exaggeration': dark ? 0.6 : 0.42,
+      'hillshade-shadow-color': c.shadow,
+      'hillshade-highlight-color': c.highlight,
+      'hillshade-accent-color': c.shadow,
+      'hillshade-illumination-direction': 315,
+    },
+  },
+  {
+    'id': 'water',
+    'type': 'fill',
+    'source': 'land',
+    'source-layer': 'water',
+    'paint': {'fill-color': c.water},
+  },
+  {
+    'id': 'streams',
+    'type': 'line',
+    'source': 'land',
+    'source-layer': 'waterway',
+    'minzoom': 12,
+    'paint': {
+      'line-color': c.water,
+      'line-width': _byZoom([12, 0.6, 16, 2.5]),
+    },
+  },
+  {
+    'id': 'buildings',
+    'type': 'fill',
+    'source': 'land',
+    'source-layer': 'building',
+    'minzoom': 13.5,
+    'paint': {'fill-color': c.building},
+  },
+  for (final rim in [true, false])
+    {
+      'id': rim ? 'road-rims' : 'roads',
+      'type': 'line',
+      'source': 'land',
+      'source-layer': 'transportation',
+      'filter': [
+        'match',
+        ['get', 'class'],
+        ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'service'],
+        true,
+        false,
+      ],
+      'layout': {'line-cap': 'round', 'line-join': 'round'},
+      'paint': {
+        'line-color': rim ? c.roadRim : c.road,
+        'line-width': [
+          'interpolate',
+          ['exponential', 1.5],
+          ['zoom'],
+          9,
+          _roadWidth(rim ? 1.0 : 0.0, 0.5, 0.2),
+          13,
+          _roadWidth(rim ? 1.4 : 0.0, 3, 1),
+          17,
+          _roadWidth(rim ? 2.0 : 0.0, 14, 6),
+        ],
+      },
+    },
+];
+
+List<Object> _roadWidth(double rim, num main, num small) => [
+  'match',
+  ['get', 'class'],
+  ['motorway', 'trunk', 'primary', 'secondary'],
+  main + rim,
+  small + rim,
+];
+
+const _isLine = [
+  '==',
+  ['get', 'area'],
+  false,
+];
+const _isMarked = [
+  '==',
+  ['get', 'marked'],
+  true,
+];
+
+List<Map<String, Object?>> _skiArea(_Land c, bool dark) {
+  const round = {'line-cap': 'round', 'line-join': 'round'};
+  final width = _byZoom([10, 1.2, 12.5, 3, 14, 5, 16, 9]);
+  return [
+    {
+      'id': 'highlight',
+      'type': 'line',
+      'source': 'highlight',
+      'layout': round,
+      'paint': {
+        'line-color': hex(SkiColors.go),
+        'line-width': _byZoom([10, 8, 14, 18, 16, 26]),
+      },
+    },
+    {
+      'id': 'piste-areas',
+      'type': 'fill',
+      'source': 'pistes',
+      'filter': [
+        '==',
+        ['get', 'area'],
+        true,
+      ],
+      'paint': {
+        'fill-color': ['get', 'color'],
+        'fill-opacity': 0.25,
+      },
+    },
+    {
+      'id': 'piste-rims',
+      'type': 'line',
+      'source': 'pistes',
+      'filter': _isLine,
+      'layout': round,
+      'paint': {
+        'line-color': ['get', 'casing'],
+        'line-width': _byZoom([10, 2.2, 12.5, 5, 14, 8, 16, 13]),
+      },
+    },
+    {
+      'id': 'pistes',
+      'type': 'line',
+      'source': 'pistes',
+      'filter': ['all', _isLine, _isMarked],
+      'layout': round,
+      'paint': {
+        'line-color': ['get', 'color'],
+        'line-width': width,
+      },
+    },
+    {
+      'id': 'ski-routes',
+      'type': 'line',
+      'source': 'pistes',
+      'filter': [
+        'all',
+        _isLine,
+        ['!', _isMarked],
+      ],
+      'layout': {'line-join': 'round'},
+      'paint': {
+        'line-color': ['get', 'color'],
+        'line-width': width,
+        'line-dasharray': [1.6, 1.1],
+      },
+    },
+    {
+      'id': 'steepness',
+      'type': 'line',
+      'source': 'steepness',
+      'layout': round,
+      'paint': {
+        'line-color': ['get', 'color'],
+        'line-width': width,
+      },
+    },
+    {
+      'id': 'arrows',
+      'type': 'symbol',
+      'source': 'pistes',
+      'filter': _isLine,
+      'minzoom': 13.2,
+      'layout': {
+        'symbol-placement': 'line',
+        'symbol-spacing': 90,
+        'icon-image': arrowImage,
+        'icon-size': _byZoom([13, 0.5, 16, 1]),
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+        'icon-rotation-alignment': 'map',
+      },
+    },
+    {
+      'id': 'lift-rims',
+      'type': 'line',
+      'source': 'lifts',
+      'layout': round,
+      'paint': {
+        'line-color': c.halo,
+        'line-width': _byZoom([10, 2.4, 14, 5.5, 16, 7]),
+      },
+    },
+    {
+      'id': 'lifts',
+      'type': 'line',
+      'source': 'lifts',
+      'layout': round,
+      'paint': {
+        'line-color': c.lift,
+        'line-width': _byZoom([10, 1, 14, 2.4, 16, 3.2]),
+      },
+    },
+    {
+      'id': 'stations',
+      'type': 'circle',
+      'source': 'stations',
+      'minzoom': 12,
+      'paint': {
+        'circle-color': c.halo,
+        'circle-radius': _byZoom([12, 2, 14, 4, 16, 6]),
+        'circle-stroke-color': c.lift,
+        'circle-stroke-width': _byZoom([12, 1.2, 14, 2.4, 16, 3]),
+      },
+    },
+    for (final source in ['track', 'tail'])
+      for (final rim in [true, false])
+        {
+          'id': rim ? '$source-rim' : source,
+          'type': 'line',
+          'source': source,
+          'layout': round,
+          'paint': {
+            'line-color': ['get', rim ? 'casing' : 'color'],
+            'line-width': rim
+                ? _byZoom([10, 4, 14, 6.5, 16, 8])
+                : _byZoom([10, 2.2, 14, 3.6, 16, 5]),
+          },
+        },
+  ];
+}
+
+List<Map<String, Object?>> _labels(_Land c, bool dark) => [
+  {
+    'id': 'peaks',
+    'type': 'symbol',
+    'source': 'land',
+    'source-layer': 'mountain_peak',
+    'minzoom': 11,
+    'layout': {
+      'text-field': [
+        'concat',
+        '▲\n',
+        _name,
+        [
+          'case',
+          ['has', 'ele'],
+          [
+            'concat',
+            '\n',
+            [
+              'to-string',
+              ['get', 'ele'],
+            ],
+            ' m',
+          ],
+          '',
+        ],
+      ],
+      'text-font': _regular,
+      'text-size': 12,
+      'text-max-width': 8,
+    },
+    'paint': _halo(c, c.text),
+  },
+  {
+    'id': 'huts',
+    'type': 'symbol',
+    'source': 'land',
+    'source-layer': 'poi',
+    'minzoom': 14,
+    'filter': [
+      'match',
+      ['get', 'class'],
+      ['restaurant', 'lodging', 'bar', 'cafe', 'fast_food'],
+      true,
+      false,
+    ],
+    'layout': {'text-field': _name, 'text-font': _regular, 'text-size': 12, 'text-max-width': 8},
+    'paint': _halo(c, dark ? '#e2b98a' : '#7a4a12'),
+  },
+  {
+    'id': 'places',
+    'type': 'symbol',
+    'source': 'land',
+    'source-layer': 'place',
+    'filter': [
+      'match',
+      ['get', 'class'],
+      ['city', 'town', 'village', 'hamlet'],
+      true,
+      false,
+    ],
+    'layout': {
+      'text-field': _name,
+      'text-font': _bold,
+      'text-size': [
+        'match',
+        ['get', 'class'],
+        ['city', 'town'],
+        17,
+        'village',
+        15,
+        12,
+      ],
+    },
+    'paint': _halo(c, c.text, 2),
+  },
+  {
+    'id': 'piste-numbers',
+    'type': 'symbol',
+    'source': 'pistes',
+    'filter': [
+      'all',
+      _isLine,
+      [
+        '!=',
+        ['get', 'ref'],
+        '',
+      ],
+    ],
+    'minzoom': 12.5,
+    'maxzoom': 14.2,
+    'layout': _alongLine(['get', 'ref'], 14, 200),
+    'paint': _pisteText(c, dark),
+  },
+  {
+    'id': 'piste-names',
+    'type': 'symbol',
+    'source': 'pistes',
+    'filter': _isLine,
+    'minzoom': 14.2,
+    'layout': _alongLine(['get', 'name'], 14, 260),
+    'paint': _pisteText(c, dark),
+  },
+  {
+    'id': 'lift-names',
+    'type': 'symbol',
+    'source': 'lifts',
+    'filter': [
+      '==',
+      ['get', 'named'],
+      true,
+    ],
+    'minzoom': 12.6,
+    'layout': _alongLine(['get', 'name'], 14, 320),
+    'paint': _halo(c, c.liftText, 2.2),
+  },
+];
+
+Map<String, Object> _alongLine(Object text, num size, num spacing) => {
+  'symbol-placement': 'line',
+  'symbol-spacing': spacing,
+  'text-field': text,
+  'text-font': _bold,
+  'text-size': size,
+  'text-offset': [0, -0.95],
+  'text-max-angle': 35,
+  'text-padding': 4,
+};
+
+Map<String, Object> _pisteText(_Land c, bool dark) => {
+  // Black numbers would be unreadable at night.
+  'text-color': dark
+      ? [
+          'case',
+          [
+            '==',
+            ['get', 'color'],
+            '#111417',
+          ],
+          '#f2f6f8',
+          ['get', 'color'],
+        ]
+      : ['get', 'color'],
+  'text-halo-color': c.halo,
+  'text-halo-width': 2.2,
+};
+
+List<Map<String, Object?>> _people(_Land c, bool dark) => [
+  {
+    'id': 'me',
+    'type': 'circle',
+    'source': 'me',
+    'paint': {
+      'circle-color': ['get', 'color'],
+      'circle-radius': 9,
+      'circle-stroke-color': '#ffffff',
+      'circle-stroke-width': 4,
+    },
+  },
+  {
+    'id': 'meet',
+    'type': 'symbol',
+    'source': 'meet',
+    'layout': {
+      'icon-image': meetImage,
+      'icon-anchor': 'bottom',
+      'icon-allow-overlap': true,
+      'icon-ignore-placement': true,
+      'text-field': ['get', 'label'],
+      'text-font': _bold,
+      'text-size': 14,
+      'text-anchor': 'top',
+      'text-offset': [0, 0.4],
+      'text-optional': true,
+    },
+    'paint': _halo(c, c.liftText, 2.2),
+  },
+  {
+    'id': 'people',
+    'type': 'symbol',
+    'source': 'people',
+    'layout': {
+      'icon-image': ['get', 'icon'],
+      'icon-allow-overlap': true,
+      'icon-ignore-placement': true,
+      'symbol-sort-key': ['get', 'order'],
+    },
+  },
+  {
+    'id': 'people-names',
+    'type': 'symbol',
+    'source': 'people',
+    'minzoom': 12,
+    'layout': {
+      'text-field': ['get', 'label'],
+      'text-font': _bold,
+      'text-size': 13,
+      'text-anchor': 'top',
+      'text-offset': [0, 1.55],
+      'text-allow-overlap': true,
+      'text-ignore-placement': true,
+    },
+    'paint': _halo(c, c.liftText, 2.2),
+  },
+];

@@ -1,0 +1,604 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+import 'package:ski_core/ski_core.dart';
+
+import '../../app_api.dart';
+import '../clock.dart';
+import '../format.dart';
+import 'demo_map.dart';
+import 'demo_trip.dart';
+
+// Lifts and pistes of See used by the demo.
+const _medrigjoch = 'w51842448';
+const _zeinis = 'w51842454';
+const _familienglueck = 'w51844039';
+const _versing = 'w302156628';
+const _furglerblick = 'w1016649548';
+const _piste15 = 'w1016649547';
+const _piste20 = 'w1016649555';
+const _piste22 = 'w254661897';
+const _piste24 = 'w51844702';
+const _piste30 = 'w51844511';
+const _piste31 = 'w378888575';
+const _piste32 = 'w1125721392';
+const _piste40 = 'w1066914739';
+const _valleyRun = ['w137171225', 'w137171224'];
+
+const _morning = [
+  DemoLeg.lift(_medrigjoch),
+  DemoLeg.lift(_zeinis),
+  DemoLeg.run([_piste15]),
+  DemoLeg.lift(_familienglueck),
+  DemoLeg.run([_piste22, _piste20]),
+  DemoLeg.lift(_zeinis),
+  DemoLeg.run([_piste15]),
+  DemoLeg.lift(_familienglueck),
+  DemoLeg.run([_piste24, _piste32, _piste30]),
+  DemoLeg.lift(_versing),
+  DemoLeg.run([_piste31]),
+];
+
+const _me = [
+  ..._morning,
+  DemoLeg.lift(_versing),
+  DemoLeg.rest(6),
+  DemoLeg.run([_piste31]),
+  DemoLeg.lift(_versing),
+  DemoLeg.run([_piste31]),
+  DemoLeg.rest(41),
+  DemoLeg.lift(_versing),
+  DemoLeg.run([_piste31]), // 18: here the demo opens
+  ..._afternoon,
+];
+
+const _afternoon = [
+  DemoLeg.lift(_versing),
+  DemoLeg.run([_piste31]),
+  DemoLeg.lift(_versing),
+  DemoLeg.rest(8),
+  DemoLeg.run([_piste31]),
+  DemoLeg.rest(20),
+  DemoLeg.lift(_versing),
+  DemoLeg.run([_piste31]),
+];
+
+/// The demo opens at five past one on the day it is used.
+DateTime demoNow([DateTime? day]) {
+  final d = day ?? DateTime.now();
+  return DateTime(d.year, d.month, d.day, 13, 5, 20);
+}
+
+/// Everything invented for the demo mode and for screenshots.
+class DemoWorld {
+  DemoWorld({DateTime? now, this.running = true, bool inGroup = true, bool recording = true})
+    : start = now ?? demoNow() {
+    recorder = DemoRecorder(this, recording: recording);
+    group = DemoGroup(this, inGroup: inGroup);
+  }
+
+  /// The moment the demo opens; [elapsed] seconds have passed since.
+  final DateTime start;
+  final bool running;
+  int elapsed = 0;
+
+  late final DemoRecorder recorder;
+  late final DemoGroup group;
+  late final DemoSessions sessions = DemoSessions(start);
+  final settings = DemoSettings();
+  Timer? _timer;
+
+  DateTime get now => start.add(Duration(seconds: elapsed));
+
+  AppServices get services => AppServices(
+    recorder: recorder,
+    sessions: sessions,
+    group: group,
+    mapData: DemoMapData(),
+    settings: settings,
+  );
+
+  /// Sets the clock of all screens and lets everybody move.
+  void open() {
+    uiNow = () => now;
+    if (running) _timer = Timer.periodic(const Duration(seconds: 1), (_) => tick());
+  }
+
+  void tick([int seconds = 1]) {
+    elapsed += seconds;
+    recorder._publish();
+    group._publish();
+  }
+
+  void close() {
+    _timer?.cancel();
+    uiNow = DateTime.now;
+  }
+}
+
+class DemoRecorder implements RecorderController {
+  DemoRecorder(this._world, {required bool recording}) {
+    final raw = DemoTrip(_me, _world.start, seed: 4);
+    _startIndex = raw.indexIn(18, 0.36);
+    _trip = DemoTrip.aligned(raw, _startIndex, _world.start);
+    _status = recording ? RecorderStatus.recording : RecorderStatus.idle;
+    _publish();
+  }
+
+  final DemoWorld _world;
+  late final DemoTrip _trip;
+  late final int _startIndex;
+  late RecorderStatus _status;
+
+  /// Problems reported by [checkIssues]; tests set some.
+  List<RecordingIssue> issues = [];
+
+  @override
+  final ValueNotifier<LiveSnapshot> live = ValueNotifier(
+    const LiveSnapshot(status: RecorderStatus.idle),
+  );
+
+  int get _index => math.min(_startIndex + _world.elapsed, _trip.points.length - 1);
+
+  void _publish() {
+    if (_status == RecorderStatus.idle) {
+      live.value = const LiveSnapshot(status: RecorderStatus.idle);
+      return;
+    }
+    if (_status == RecorderStatus.paused) return _pausePublish();
+    final i = _index;
+    final points = _trip.points;
+    final segments = _trip.segmentsUntil(i);
+    final current = segments.last;
+    final lift = demoSkiMap.liftById[current.featureId];
+    final fraction = lift == null ? null : projectOnLine(points[i].geo, lift.line)!.fraction;
+    live.value = LiveSnapshot(
+      status: _status,
+      sessionId: 'demo-today',
+      startedAt: points.first.time,
+      last: points[i],
+      stats: computeStats(points.sublist(0, i + 1), segments),
+      activity: Activity(
+        kind: ActivityKind.values.byName(current.kind.name),
+        featureId: _currentPiste(current, points[i].geo)?.id ?? current.featureId,
+        featureName: current.featureName,
+        since: current.start,
+      ),
+      segments: segments,
+      slopeDeg: current.kind == SegmentKind.run
+          ? liveSlopeDeg(points.sublist(math.max(current.startIndex, i - 40), i + 1))
+          : null,
+      liftFraction: fraction,
+      liftTopAt: fraction == null
+          ? null
+          : _world.now.add(Duration(seconds: ((1 - fraction) * demoRideSeconds(lift!)).round())),
+      gpsOk: true,
+      pointCount: i + 1,
+    );
+  }
+
+  void _pausePublish() {
+    final v = live.value;
+    live.value = LiveSnapshot(
+      status: RecorderStatus.paused,
+      sessionId: v.sessionId,
+      startedAt: v.startedAt,
+      last: v.last,
+      stats: v.stats,
+      segments: v.segments,
+      gpsOk: v.gpsOk,
+      pointCount: v.pointCount,
+    );
+  }
+
+  @override
+  Future<void> start() async {
+    _status = RecorderStatus.recording;
+    _publish();
+  }
+
+  @override
+  Future<void> pause() async {
+    _status = RecorderStatus.paused;
+    _publish();
+  }
+
+  @override
+  Future<void> stop() async {
+    _status = RecorderStatus.idle;
+    _publish();
+  }
+
+  @override
+  Future<List<RecordingIssue>> checkIssues() async => issues;
+
+  @override
+  Future<void> fixIssue(RecordingIssue issue) async => issues = [...issues]..remove(issue);
+
+  @override
+  Future<List<TrackPoint>> currentTrack() async =>
+      _status == RecorderStatus.idle ? const [] : _trip.points.sublist(0, _index + 1);
+}
+
+Piste? _currentPiste(Segment s, GeoPoint at) {
+  Piste? best;
+  var bestM = double.infinity;
+  for (final id in s.featureIds) {
+    final piste = demoSkiMap.pisteById[id];
+    if (piste == null) continue;
+    final d = projectOnLine(at, piste.line)!.distanceM;
+    if (d < bestM) (best, bestM) = (piste, d);
+  }
+  return best;
+}
+
+/// A friend going round and round on the same legs.
+class _Friend {
+  _Friend(
+    this.id,
+    this.name,
+    this.color,
+    List<DemoLeg> legs,
+    int leg,
+    double fraction, {
+    this.maxDifficulty = Difficulty.advanced,
+    this.paused = false,
+    this.lastSeen,
+    this.battery = 70,
+    int seed = 1,
+    double pace = 1,
+  }) : trip = DemoTrip(legs, DateTime.utc(2026), seed: seed, pace: pace) {
+    startIndex = trip.indexIn(leg, fraction);
+  }
+
+  final String id;
+  final String name;
+  final int color;
+  final Difficulty maxDifficulty;
+  final bool paused;
+
+  /// Set for a phone without reception: the position stays old.
+  final Duration? lastSeen;
+  final int battery;
+  final DemoTrip trip;
+  late final int startIndex;
+
+  Member member(DateTime start, int elapsed) {
+    final time = start.add(Duration(seconds: elapsed));
+    final seen = lastSeen == null ? time : start.subtract(lastSeen!);
+    final i = (startIndex + (lastSeen == null ? elapsed : 0)) % trip.points.length;
+    final p = trip.points[i];
+    final segment = trip.segments.lastWhere(
+      (s) => s.startIndex <= i,
+      orElse: () => trip.segments.first,
+    );
+    final piste = _currentPiste(segment, p.geo);
+    final featureId = piste?.id ?? segment.featureId;
+    return Member(
+      id: id,
+      name: name,
+      color: color,
+      paused: paused,
+      maxDifficulty: maxDifficulty,
+      lastSeen: seen,
+      position: paused
+          ? null
+          : LivePosition(
+              lat: p.lat,
+              lon: p.lon,
+              ele: p.ele,
+              speed: p.speed,
+              accuracy: 6,
+              battery: battery,
+              time: seen,
+              activity: Activity(
+                kind: ActivityKind.values.byName(segment.kind.name),
+                featureId: featureId,
+                featureName: demoSkiMap.featureTitle(featureId),
+                since: seen.subtract(p.time.difference(segment.start)),
+              ),
+            ),
+    );
+  }
+}
+
+class DemoGroup implements GroupController {
+  DemoGroup(this._world, {required this._inGroup}) {
+    _publish();
+  }
+
+  final DemoWorld _world;
+  bool _inGroup;
+  bool _mePaused = false;
+  MeetPoint? _meet;
+  String _groupName = 'See on Saturday';
+  GroupLink link = GroupLink.online;
+
+  late final List<_Friend> _friends = [
+    _Friend(
+      'lena',
+      'Lena',
+      0xD6249F,
+      const [
+        DemoLeg.lift(_versing),
+        DemoLeg.run([_piste31]),
+      ],
+      0,
+      0.56,
+    ),
+    _Friend(
+      'jonas',
+      'Jonas',
+      0xF26B00,
+      const [
+        DemoLeg.lift(_zeinis),
+        DemoLeg.run([_piste15]),
+        DemoLeg.lift(_familienglueck),
+        DemoLeg.run([_piste22, _piste20]),
+      ],
+      3,
+      0.42,
+      pace: 0.9,
+      seed: 3,
+    ),
+    _Friend(
+      'nora',
+      'Nora',
+      0x008C95,
+      const [
+        DemoLeg.lift(_furglerblick),
+        DemoLeg.run([_piste40]),
+        DemoLeg.rest(45),
+      ],
+      2,
+      0.28,
+      maxDifficulty: Difficulty.intermediate,
+      battery: 14,
+    ),
+    _Friend(
+      'tobi',
+      'Tobi',
+      0x7C3AED,
+      const [
+        DemoLeg.lift(_familienglueck),
+        DemoLeg.run([_piste24]),
+      ],
+      1,
+      0.75,
+      lastSeen: const Duration(minutes: 14),
+    ),
+    _Friend(
+      'mia',
+      'Mia',
+      0x8D5524,
+      const [
+        DemoLeg.lift(_zeinis),
+        DemoLeg.run([_piste15]),
+      ],
+      0,
+      0.5,
+      paused: true,
+      maxDifficulty: Difficulty.easy,
+    ),
+  ];
+
+  @override
+  final ValueNotifier<GroupView> view = ValueNotifier(const GroupView());
+
+  @override
+  final ValueNotifier<Invite?> pendingInvite = ValueNotifier(null);
+
+  void _publish() {
+    if (!_inGroup) {
+      view.value = const GroupView();
+      return;
+    }
+    final live = _world.recorder.live.value;
+    final me = _world.settings.settings.value;
+    final last = live.last;
+    view.value = GroupView(
+      link: link,
+      myId: 'me',
+      server: Uri.parse('https://ski.example.org'),
+      updatedAt: _world.now,
+      group: GroupState(
+        id: 'demo',
+        name: _groupName,
+        inviteCode: 'K7MQ2XHD',
+        expiresAt: demoExpiry(_world.start),
+        meet: _meet,
+        members: [
+          Member(
+            id: 'me',
+            name: me.name,
+            color: me.color,
+            paused: _mePaused,
+            maxDifficulty: me.maxDifficulty,
+            lastSeen: _world.now,
+            position: last == null || _mePaused
+                ? null
+                : LivePosition(
+                    lat: last.lat,
+                    lon: last.lon,
+                    ele: last.ele,
+                    speed: last.speed,
+                    time: last.time,
+                    battery: 82,
+                    activity: live.activity,
+                  ),
+          ),
+          for (final f in _friends) f.member(_world.start, _world.elapsed),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Future<ServerInfo> serverInfo(Uri server) async =>
+      ServerInfo(name: 'Demo server', createCodeRequired: server.host.startsWith('code'));
+
+  @override
+  Future<InvitePreview> preview(Invite invite) async => InvitePreview(
+    groupName: 'See on Saturday',
+    memberCount: 5,
+    expiresAt: demoExpiry(_world.start),
+  );
+
+  @override
+  Future<void> create({
+    required Uri server,
+    required String groupName,
+    required DateTime expiresAt,
+    String? createCode,
+  }) async {
+    _groupName = groupName;
+    _setInGroup(true);
+  }
+
+  @override
+  Future<void> join(Invite invite) async => _setInGroup(true);
+
+  @override
+  Future<void> leave() async => _setInGroup(false);
+
+  void _setInGroup(bool value) {
+    _inGroup = value;
+    _meet = null;
+    _publish();
+  }
+
+  @override
+  Future<void> setSharingPaused(bool paused) async {
+    _mePaused = paused;
+    _publish();
+  }
+
+  @override
+  Future<void> setMeet(GeoPoint where, String label, {DateTime? at}) async {
+    _meet = MeetPoint(
+      lat: where.lat,
+      lon: where.lon,
+      label: label,
+      byMemberId: 'me',
+      setAt: _world.now,
+      at: at,
+    );
+    _publish();
+  }
+
+  @override
+  Future<void> clearMeet() async {
+    _meet = null;
+    _publish();
+  }
+
+  @override
+  Invite? get invite =>
+      _inGroup ? Invite(server: Uri.parse('https://ski.example.org'), code: 'K7MQ2XHD') : null;
+}
+
+DateTime demoExpiry(DateTime now) => DateTime(now.year, now.month, now.day + 1, 4);
+
+class DemoSettings implements SettingsStore {
+  @override
+  final ValueNotifier<AppSettings> settings = ValueNotifier(
+    const AppSettings(name: 'Alex', color: 0x1E88E5, onboardingDone: true),
+  );
+
+  @override
+  Future<void> update(AppSettings value) async => settings.value = value;
+}
+
+class DemoSessions implements SessionStore {
+  DemoSessions(DateTime now) {
+    const short = [..._morning, DemoLeg.rest(38), ..._afternoon];
+    const long = [..._morning, DemoLeg.rest(45), ..._afternoon, ..._afternoon];
+    const valley = [
+      DemoLeg.lift(_medrigjoch),
+      DemoLeg.run(_valleyRun),
+      DemoLeg.lift(_medrigjoch),
+      DemoLeg.run(_valleyRun),
+      ..._morning,
+    ];
+    final plan = [
+      (1, 'See', long, 1.06),
+      (2, 'Fresh snow', short, 0.94),
+      (3, 'See', long, 1.0),
+      (17, 'See', valley, 0.9),
+      (18, 'With Lena and Tobi', short, 1.02),
+      (300, 'See', long, 0.92),
+      (301, 'See', short, 0.88),
+      (328, 'First day of the holiday', valley, 0.85),
+    ];
+    for (final (i, (daysAgo, name, legs, pace)) in plan.indexed) {
+      final start = DateTime(now.year, now.month, now.day - daysAgo, 9, 4 + 7 * (i % 4));
+      final trip = DemoTrip(legs, start, seed: 20 + i, pace: pace, stepS: 2);
+      final summary = SessionSummary(
+        id: 'demo-$i',
+        name: name,
+        areaName: 'See',
+        start: trip.points.first.time,
+        end: trip.points.last.time,
+        stats: computeStats(trip.points, trip.segments),
+        imported: daysAgo > 100,
+      );
+      _details[summary.id] = SessionDetail(
+        summary: summary,
+        points: trip.points,
+        segments: trip.segments,
+      );
+    }
+    _publish();
+  }
+
+  final Map<String, SessionDetail> _details = {};
+
+  @override
+  final ValueNotifier<List<SessionSummary>> sessions = ValueNotifier(const []);
+
+  void _publish() =>
+      sessions.value = [for (final d in _details.values) d.summary]
+        ..sort((a, b) => b.start.compareTo(a.start));
+
+  @override
+  Future<SessionDetail?> load(String id) => SynchronousFuture(_details[id]);
+
+  @override
+  Future<void> rename(String id, String name) async {
+    final old = _details[id];
+    if (old == null) return;
+    final s = old.summary;
+    _details[id] = SessionDetail(
+      points: old.points,
+      segments: old.segments,
+      summary: SessionSummary(
+        id: s.id,
+        name: name,
+        start: s.start,
+        end: s.end,
+        stats: s.stats,
+        areaName: s.areaName,
+        imported: s.imported,
+      ),
+    );
+    _publish();
+  }
+
+  @override
+  Future<void> delete(String id) async {
+    _details.remove(id);
+    _publish();
+  }
+
+  void clear() {
+    _details.clear();
+    _publish();
+  }
+
+  @override
+  Future<ImportResult?> importGpx() async => null;
+
+  @override
+  Future<void> shareGpx(String id) async {}
+}

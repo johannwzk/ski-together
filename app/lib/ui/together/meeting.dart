@@ -1,0 +1,97 @@
+import 'package:flutter/foundation.dart';
+import 'package:ski_core/ski_core.dart';
+
+import '../../app_api.dart';
+import 'friend_status.dart';
+
+/// Everybody who takes part in the search for a meeting place, with all it
+/// takes to work out ways in the background.
+class Meeting {
+  Meeting._(this._map, this._rides, this._members);
+
+  final SkiMap _map;
+  final Map<String, int> _rides;
+  final List<MeetMember> _members;
+
+  /// Tests cannot wait for another isolate.
+  @visibleForTesting
+  static bool inBackground = true;
+
+  /// People with an old or hidden position are left out: any time for them
+  /// would be made up.
+  factory Meeting.of(AppServices services, GeoPoint? me) {
+    final mapData = services.mapData;
+    final map = mapData.view.value.map;
+    final view = services.group.view.value;
+    final settings = services.settings.settings.value;
+    final live = services.recorder.live.value;
+    String? liftOf(Activity? a) => a?.kind == ActivityKind.lift ? a!.featureId : null;
+    return Meeting._(
+      map,
+      {for (final l in map.lifts) l.id: mapData.liftEstimate(l).seconds},
+      [
+        if (me != null)
+          MeetMember(
+            id: view.myId ?? '',
+            position: me,
+            profile: SkierProfile(maxDifficulty: settings.maxDifficulty),
+            onLiftId: liftOf(live.activity),
+          ),
+        for (final m in view.others)
+          if (m.position case final p? when !m.paused && !isOld(p))
+            MeetMember(
+              id: m.id,
+              position: p.geo,
+              profile: SkierProfile(maxDifficulty: m.maxDifficulty),
+              onLiftId: liftOf(p.activity),
+            ),
+      ],
+    );
+  }
+
+  bool includes(String id) => _members.any((m) => m.id == id);
+
+  Future<List<MeetSuggestion>> suggestions() => _run(_suggest, this);
+
+  /// Seconds until each member is at [place]; null for who cannot get there.
+  Future<Map<String, double?>> arrivals(GeoPoint place) => _run(_arrive, (this, place));
+
+  static Future<R> _run<Q, R>(R Function(Q) work, Q input) =>
+      inBackground ? compute(work, input) : SynchronousFuture(work(input));
+
+  SkiRouter _router() =>
+      SkiRouter(_map, rideSeconds: (l) => _rides[l.id] ?? estimateLiftRide(l).seconds);
+}
+
+List<MeetSuggestion> _suggest(Meeting m) => suggestMeetings(m._router(), m._map, m._members);
+
+Map<String, double?> _arrive((Meeting, GeoPoint) input) {
+  final (m, place) = input;
+  final router = m._router();
+  return {
+    for (final p in m._members)
+      p.id: router.reachFrom(p.position, p.profile, onLiftId: p.onLiftId).secondsTo(place),
+  };
+}
+
+/// A name people understand: a station, else a piste, else null.
+String? placeName(
+  SkiMap map,
+  GeoPoint at,
+  String Function(Piste) pisteTitle, {
+  required String Function(String) top,
+  required String Function(String) bottom,
+}) {
+  String? name;
+  var best = 130.0;
+  for (final l in map.lifts) {
+    if (l.name == null) continue;
+    for (final (end, label) in [(l.top, top), (l.bottom, bottom)]) {
+      final d = distanceM(at, end);
+      if (d < best) (name, best) = (label(l.name!), d);
+    }
+  }
+  if (name != null) return name;
+  final piste = nearestPiste(at, map, maxM: 80);
+  return piste == null ? null : pisteTitle(piste);
+}

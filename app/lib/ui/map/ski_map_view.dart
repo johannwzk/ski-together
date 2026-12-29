@@ -1,0 +1,226 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:maplibre_gl/maplibre_gl.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ski_core/ski_core.dart';
+
+import '../theme/colors.dart';
+import 'map_camera.dart';
+import 'map_hit.dart';
+import 'map_icons.dart';
+import 'map_scene.dart';
+import 'map_style.dart';
+
+/// Moves a [SkiMapView] from outside.
+class SkiMapController {
+  MapMover? _mover;
+
+  // Called by whatever draws the map.
+  void attach(MapMover mover) => _mover = mover;
+  void detach(MapMover mover) {
+    if (_mover == mover) _mover = null;
+  }
+
+  void fit(List<GeoPoint> points, {EdgeInsets padding = const EdgeInsets.all(48)}) =>
+      _mover?.fit(points, padding);
+
+  void moveTo(GeoPoint point, {double minZoom = 14.5}) => _mover?.moveTo(point, minZoom);
+
+  /// The phone's own position as the map knows it.
+  Future<GeoPoint?> myLocation() async => _mover?.myLocation();
+}
+
+abstract class MapMover {
+  void fit(List<GeoPoint> points, EdgeInsets padding);
+  void moveTo(GeoPoint point, double minZoom);
+  Future<GeoPoint?> myLocation();
+}
+
+/// The map with everything on it. Knows nothing about tabs or panels.
+class SkiMapView extends StatelessWidget {
+  const SkiMapView({
+    super.key,
+    required this.scene,
+    required this.initialFit,
+    this.controller,
+    this.padding = const EdgeInsets.all(40),
+    this.onTap,
+    this.onLongPress,
+    this.onMoved,
+    this.nativeLocation = false,
+  });
+
+  final MapScene scene;
+
+  /// Shown when the map opens, inside [padding].
+  final List<GeoPoint> initialFit;
+  final SkiMapController? controller;
+  final EdgeInsets padding;
+  final void Function(MapHit? hit)? onTap;
+  final void Function(GeoPoint at)? onLongPress;
+
+  /// The map came to rest looking at this place.
+  final void Function(GeoPoint center)? onMoved;
+
+  /// Show the phone's own location dot. Needs the location permission.
+  final bool nativeLocation;
+
+  /// Draws the map without the native view, which does not exist in tests.
+  static Widget Function(SkiMapView view)? surfaceOverride;
+
+  @override
+  Widget build(BuildContext context) =>
+      surfaceOverride?.call(this) ??
+      LayoutBuilder(
+        builder: (context, box) =>
+            _MapLibreSurface(view: this, size: box.biggest, dark: context.isDark),
+      );
+}
+
+class _MapLibreSurface extends StatefulWidget {
+  const _MapLibreSurface({required this.view, required this.size, required this.dark});
+
+  final SkiMapView view;
+  final Size size;
+  final bool dark;
+
+  @override
+  State<_MapLibreSurface> createState() => _MapLibreSurfaceState();
+}
+
+class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover {
+  late final MapCamera _initial = MapCamera.fit(
+    widget.view.initialFit,
+    widget.size,
+    padding: widget.view.padding,
+  );
+  late String _style = buildMapStyle(dark: widget.dark);
+  MapLibreMapController? _map;
+  bool _styleReady = false;
+  final Map<String, Object?> _sent = {};
+  final Set<String> _images = {};
+  Future<void> _sending = Future.value();
+
+  @override
+  void initState() {
+    super.initState();
+    widget.view.controller?.attach(this);
+  }
+
+  @override
+  void didUpdateWidget(_MapLibreSurface old) {
+    super.didUpdateWidget(old);
+    if (old.dark != widget.dark) {
+      _style = buildMapStyle(dark: widget.dark);
+      _styleReady = false;
+    }
+    if (old.view.controller != widget.view.controller) {
+      old.view.controller?.detach(this);
+      widget.view.controller?.attach(this);
+    }
+    _queueUpdate();
+  }
+
+  @override
+  void dispose() {
+    widget.view.controller?.detach(this);
+    super.dispose();
+  }
+
+  Future<void> _onStyleLoaded() async {
+    final map = _map;
+    if (map == null) return;
+    _sent.clear();
+    _images.clear();
+    await map.addImage(arrowImage, await arrowIcon(), false, mapIconScale);
+    await map.addImage(meetImage, await meetIcon(), false, mapIconScale);
+    _styleReady = true;
+    _queueUpdate();
+  }
+
+  /// One update after the other, so that newer data never overtakes older.
+  void _queueUpdate() => _sending = _sending.then((_) => _update()).catchError((Object _) {
+    // The style was replaced meanwhile; everything is sent again once it loads.
+    _sent.clear();
+  });
+
+  Future<void> _update() async {
+    final map = _map;
+    if (map == null || !_styleReady || !mounted) return;
+    final scene = widget.view.scene;
+    final dark = widget.dark;
+    for (final person in scene.people) {
+      if (!_images.add(person.icon)) continue;
+      await map.addImage(person.icon, await personIcon(person, dark: dark), false, mapIconScale);
+    }
+    final sources = scene.sources(dark: dark);
+    for (final MapEntry(key: id, value: key) in scene.keys.entries) {
+      if (_sent.containsKey(id) && _sent[id] == key) continue;
+      await map.setGeoJsonSource(id, (sources[id]!() as Map).cast<String, dynamic>());
+      _sent[id] = key;
+    }
+  }
+
+  CameraPosition _position(MapCamera c) =>
+      CameraPosition(target: LatLng(c.center.lat, c.center.lon), zoom: c.zoom);
+
+  @override
+  void fit(List<GeoPoint> points, EdgeInsets padding) {
+    if (points.isEmpty) return;
+    final camera = MapCamera.fit(points, widget.size, padding: padding);
+    unawaited(_map?.animateCamera(CameraUpdate.newCameraPosition(_position(camera))));
+  }
+
+  @override
+  void moveTo(GeoPoint point, double minZoom) {
+    final zoom = math.max(_map?.cameraPosition?.zoom ?? 0, minZoom);
+    // Centre in the part of the map that no panel covers.
+    final camera = MapCamera.fit([point], widget.size, padding: widget.view.padding, maxZoom: zoom);
+    unawaited(_map?.animateCamera(CameraUpdate.newCameraPosition(_position(camera))));
+  }
+
+  @override
+  Future<GeoPoint?> myLocation() async {
+    if (!widget.view.nativeLocation) return null;
+    final at = await _map?.requestMyLocationLatLng();
+    return at == null ? null : GeoPoint(at.latitude, at.longitude);
+  }
+
+  void _tap(math.Point<double> _, LatLng at) {
+    final camera = _map?.cameraPosition ?? _position(_initial);
+    final here = MapCamera(GeoPoint(at.latitude, at.longitude), camera.zoom);
+    widget.view.onTap?.call(hitTest(widget.view.scene, here.center, here.metersPerPixel * 26));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final view = widget.view;
+    return MapLibreMap(
+      styleString: _style,
+      initialCameraPosition: _position(_initial),
+      onMapCreated: (map) => _map = map,
+      onStyleLoadedCallback: _onStyleLoaded,
+      trackCameraPosition: true,
+      onMapClick: view.onTap == null ? null : _tap,
+      onMapLongClick: view.onLongPress == null
+          ? null
+          : (_, at) => view.onLongPress!(GeoPoint(at.latitude, at.longitude)),
+      onCameraIdle: () {
+        final at = _map?.cameraPosition?.target;
+        if (at != null) view.onMoved?.call(GeoPoint(at.latitude, at.longitude));
+      },
+      rotateGesturesEnabled: false,
+      tiltGesturesEnabled: false,
+      compassEnabled: false,
+      // Shown by the app itself, where no panel covers it.
+      attributionEnabled: false,
+      minMaxZoomPreference: const MinMaxZoomPreference(5, 18),
+      myLocationEnabled: view.nativeLocation,
+      myLocationStyle: MyLocationStyle(
+        fillColor: memberColor(view.scene.meColor),
+        bearingColor: memberColor(view.scene.meColor),
+      ),
+    );
+  }
+}
