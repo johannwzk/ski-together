@@ -416,6 +416,9 @@ class DemoGroup implements GroupController {
   @override
   final ValueNotifier<Invite?> pendingInvite = ValueNotifier(null);
 
+  @override
+  final ValueNotifier<bool> showMeet = ValueNotifier(false);
+
   void _publish() {
     if (!_inGroup) {
       view.value = GroupView(lostGroup: _lostGroup);

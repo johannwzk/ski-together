@@ -45,6 +45,21 @@ class StoredMembership {
     m.copyWith(group: GroupState.fromJson(group)).write(db);
   });
 
+  /// For the recorder, which hears of the group while no screen is open. Returns
+  /// what was stored before, or null when a screen has heard since it [asked].
+  static StoredMembership? setGroup(
+    AppDb db,
+    String token,
+    GroupState group, {
+    required DateTime asked,
+    required DateTime now,
+  }) => db.transaction(() {
+    final m = read(db);
+    if (m == null || m.token != token || (m.updatedAt?.isAfter(asked) ?? false)) return null;
+    m.copyWith(group: group, updatedAt: now).write(db);
+    return m;
+  });
+
   static void clear(AppDb db) => db.putJson(_key, null);
 
   void write(AppDb db) => db.putJson(_key, {

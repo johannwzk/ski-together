@@ -13,12 +13,19 @@ import 'recorder.dart';
 /// Sends the newest position to the group while recording, and only the newest:
 /// what could not be sent in time is not worth sending any more.
 class PositionSharer {
-  PositionSharer({required this.db, required this.recorder, required this.client, this.battery});
+  PositionSharer({
+    required this.db,
+    required this.recorder,
+    required this.client,
+    this.battery,
+    this.onSent,
+  });
 
   final AppDb db;
   final Recorder recorder;
   final http.Client client;
   final Future<int?> Function()? battery;
+  final void Function()? onSent;
 
   static const _movingSeconds = 10;
   static const _stillSeconds = 60;
@@ -133,6 +140,7 @@ class PositionSharer {
               ? _stillSeconds
               : _movingSeconds);
       if (expiresAt != null && expiresAt != m.group.expiresAt) _keepExpiry(m, expiresAt);
+      onSent?.call();
     } on GroupException catch (e) {
       if (e.code == 'unauthorized') _rejectedToken = m.token;
       final wait = _movingSeconds << _failures.clamp(0, 5);

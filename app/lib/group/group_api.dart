@@ -84,6 +84,8 @@ class GroupApi {
     );
   }
 
+  Future<GroupState> group() async => GroupState.fromJson(await send('GET', '/api/group'));
+
   /// Returns when the group ends as of now; older servers don't say.
   Future<DateTime?> sendPosition(LivePosition position) async {
     final j = await send('POST', '/api/position', body: position.toJson());
