@@ -219,6 +219,23 @@ class DemoRecorder implements RecorderController {
 
   @override
   Future<void> stop() async {
+    final day = live.value;
+    if (day.status != RecorderStatus.idle) {
+      _world.sessions.add(
+        SessionDetail(
+          summary: SessionSummary(
+            id: day.sessionId!,
+            name: 'See',
+            areaName: 'See',
+            start: day.startedAt!,
+            end: _world.now,
+            stats: day.stats,
+          ),
+          points: _trip.points.sublist(0, day.pointCount),
+          segments: day.segments,
+        ),
+      );
+    }
     _status = RecorderStatus.idle;
     _publish();
   }
@@ -749,6 +766,11 @@ class DemoSessions implements SessionStore {
   void _publish() =>
       sessions.value = [for (final d in _details.values) d.summary]
         ..sort((a, b) => b.start.compareTo(a.start));
+
+  void add(SessionDetail day) {
+    _details[day.summary.id] = day;
+    _publish();
+  }
 
   @override
   Future<SessionDetail?> load(String id) => SynchronousFuture(_details[id]);

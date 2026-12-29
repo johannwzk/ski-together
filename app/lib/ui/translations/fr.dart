@@ -679,7 +679,7 @@ class TextsFr extends Texts {
   String get noticeSkiTimeTapChannel => 'Rappel pour enregistrer';
 
   // recording by itself
-  String get skiTimes => 'Enregistrement automatique';
+  String get skiTimes => 'Enregistrement auto';
   String get skiTimesOff => 'Désactivé';
   String get everyDay => 'Tous les jours';
   String skiTimesFromTo(Set<int> days, String from, String to) => '${skiDays(days)} de $from à $to';
@@ -707,7 +707,7 @@ class TextsFr extends Texts {
   String get skipToday => 'Pas aujourd’hui';
   String get skiTimesSkipped => 'Ne démarre pas tout seul aujourd’hui';
   String get skiTimesSkippedText => 'Tu peux quand même toucher Démarrer.';
-  String startAfterAll(String from) => 'Finalement, démarrer à $from';
+  String startAfterAll(String from) => 'Démarrer à $from';
   String skiTimesTomorrow(String from) => 'Démarre tout seul demain à $from';
   String skiTimesNext(int weekday, String from) =>
       'Démarre tout seul ${weekdayNames[weekday - 1]} à $from';

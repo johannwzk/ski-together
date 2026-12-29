@@ -217,10 +217,10 @@ void main() {
       await tester.tapText(S.skipToday);
       await tester.shoot('ski-times-skipped-$suffix');
       await world.skiTimes.skipToday(false);
-      world.skiTimes.issues = [RecordingIssue.backgroundLocation];
       await world.skiTimes.save(SkiTimes(days: const {6, 7}, lastDay: _times.lastDay));
       await tester.settle();
       await tester.shoot('ski-times-weekend-$suffix');
+      world.skiTimes.issues = [RecordingIssue.backgroundLocation];
       await world.skiTimes.save(_times);
       await tester.settle();
       await tester.shoot('ski-times-missing-$suffix');
