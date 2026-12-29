@@ -34,17 +34,49 @@ Future<Uint8List> arrowIcon() => _png(
   const Size(12, 12),
   (canvas) => canvas.drawPath(
     Path()
-      ..moveTo(4.2, 2.6)
-      ..lineTo(8, 6)
-      ..lineTo(4.2, 9.4),
+      ..moveTo(4.4, 3)
+      ..lineTo(7.8, 6)
+      ..lineTo(4.4, 9),
     Paint()
       ..color = Colors.white
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
+      ..strokeWidth = 1.5
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round,
   ),
 );
+
+/// A slim arrowhead for lines too thin to hold a chevron.
+Future<Uint8List> headIcon(Color color, Color casing) => _png(const Size(12, 12), (canvas) {
+  final head = Path()
+    ..moveTo(10, 6)
+    ..lineTo(2.5, 9.4)
+    ..lineTo(4, 6)
+    ..lineTo(2.5, 2.6)
+    ..close();
+  canvas
+    ..drawPath(
+      head,
+      Paint()
+        ..color = casing.withValues(alpha: 0.7)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.8
+        ..strokeJoin = StrokeJoin.round,
+    )
+    ..drawPath(head, Paint()..color = color);
+});
+
+/// The ground for a piste number of so many letters, like the round signs beside
+/// a piste.
+Future<Uint8List> signIcon(Color color, Color rim, int letters) {
+  final width = 11.0 + 5.5 * letters;
+  return _png(Size(width, 17), (canvas) {
+    final sign = RRect.fromLTRBR(1, 1, width - 1, 16, const Radius.circular(7.5));
+    canvas
+      ..drawRRect(sign, Paint()..color = rim)
+      ..drawRRect(sign.deflate(1), Paint()..color = color);
+  });
+}
 
 /// A pin in signal yellow with a flag, its tip at the bottom centre.
 Future<Uint8List> meetIcon() => _png(const Size(44, 54), (canvas) {

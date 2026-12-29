@@ -9,6 +9,7 @@ import 'package:ski_core/ski_core.dart';
 
 import '../services.dart';
 import '../theme/colors.dart';
+import '../theme/map_colors.dart';
 import 'map_camera.dart';
 import 'map_hit.dart';
 import 'map_icons.dart';
@@ -173,6 +174,17 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
     _images.clear();
     _hasTags = false;
     await map.addImage(arrowImage, await arrowIcon(), false, mapIconScale);
+    for (final d in Difficulty.values) {
+      final color = difficultyColor(d, dark: widget.dark);
+      final casing = difficultyCasing(d, dark: widget.dark);
+      final id = hex(color);
+      if (!_images.add(id)) continue;
+      await map.addImage(pisteHeadImage(id), await headIcon(color, casing), false, mapIconScale);
+      for (var n = 1; n <= pisteSignWidths; n++) {
+        final sign = await signIcon(color, casing, n);
+        await map.addImage(pisteSignImage(id, n), sign, false, mapIconScale);
+      }
+    }
     await map.addImage(meetImage, await meetIcon(), false, mapIconScale);
     for (final kind in PlaceKind.values) {
       final sign = await placeSign(kind, dark: widget.dark);

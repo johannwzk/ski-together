@@ -2,8 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
 import '../common/sheets.dart';
-import '../common/step_legend.dart';
+import '../common/scale_legend.dart';
 import '../map/map_scene.dart';
+import '../services.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
 import '../theme/map_colors.dart';
@@ -36,7 +37,13 @@ class LayersSheet extends StatelessWidget {
         onTap: () => Navigator.pop(context, PisteColoring.steepness),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [StepLegend(steepnessSteps), SizedBox(height: 10), Text(S.steepnessNote)],
+          children: [
+            Text(S.steepnessNote),
+            const SizedBox(height: 14),
+            ScaleLegend(steepnessScale(context.settings.steepness)),
+            const SizedBox(height: 6),
+            SteepnessChooser(onChosen: () => Navigator.pop(context, PisteColoring.steepness)),
+          ],
         ),
       ),
     ],
