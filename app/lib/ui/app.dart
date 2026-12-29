@@ -6,6 +6,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import '../app_api.dart';
 import 'common/sheets.dart';
 import 'demo/demo_services.dart';
+import 'language.dart';
 import 'onboarding/welcome_page.dart';
 import 'recording/issues.dart';
 import 'recording/prepare_sheet.dart';
@@ -42,7 +43,9 @@ class _SkiAppState extends State<SkiApp> {
       running.close();
       _demo = null;
     } else {
-      _demo = DemoWorld()..open();
+      final chosen = widget.services.settings.settings.value.language;
+      final settings = (_demo = DemoWorld()..open()).settings;
+      unawaited(settings.update(settings.settings.value.copyWith(language: chosen)));
     }
   });
 
@@ -69,7 +72,7 @@ class _Root extends StatefulWidget {
   State<_Root> createState() => _RootState();
 }
 
-class _RootState extends State<_Root> {
+class _RootState extends State<_Root> with WidgetsBindingObserver {
   final _navigator = GlobalKey<NavigatorState>();
   final _shell = GlobalKey<ShellState>();
   late final _issues = RecordingIssues(_services);
@@ -84,6 +87,9 @@ class _RootState extends State<_Root> {
   void initState() {
     super.initState();
     _firstTime = !_services.settings.settings.value.onboardingDone;
+    language = _wanted;
+    WidgetsBinding.instance.addObserver(this);
+    _services.settings.settings.addListener(_speak);
     unawaited(_issues.check());
     _lifecycle = AppLifecycleListener(onResume: _issues.check);
     _services.recorder.live.addListener(_keepAwake);
@@ -95,12 +101,32 @@ class _RootState extends State<_Root> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _services.settings.settings.removeListener(_speak);
     _lifecycle.dispose();
     _services.recorder.live.removeListener(_keepAwake);
     _services.settings.settings.removeListener(_keepAwake);
     _services.group.pendingInvite.removeListener(_askInvite);
     _issues.dispose();
     super.dispose();
+  }
+
+  Language get _wanted => Language.of(
+    _services.settings.settings.value,
+    WidgetsBinding.instance.platformDispatcher.locales,
+  );
+
+  @override
+  void didChangeLocales(List<Locale>? locales) => _speak();
+
+  /// Changes the texts of all open screens, which otherwise stay as they are.
+  void _speak() {
+    if (_wanted == language) return;
+    language = _wanted;
+    void rebuild(Element e) => e
+      ..markNeedsBuild()
+      ..visitChildren(rebuild);
+    rebuild(context as Element);
   }
 
   void _keepAwake() {
@@ -160,6 +186,9 @@ class _RootState extends State<_Root> {
         title: S.appName,
         navigatorKey: _navigator,
         debugShowCheckedModeBanner: false,
+        locale: language.locale,
+        supportedLocales: [for (final l in Language.values) l.locale],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         theme: skiTheme(Brightness.light),
         darkTheme: skiTheme(Brightness.dark),
         themeMode: switch (settings.theme) {

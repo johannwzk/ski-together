@@ -26,6 +26,7 @@ import 'live_track.dart';
 import 'map_buttons.dart';
 import 'meet_here_sheet.dart';
 import 'meet_point_sheet.dart';
+import 'meet_title.dart';
 import 'panel.dart';
 import 'piste_sheet.dart';
 import 'place_sheet.dart';
@@ -455,7 +456,7 @@ class _TogetherTabState extends State<TogetherTab> {
                   me: demo ? live.last?.geo : null,
                   meColor: me.color,
                   meet: meet?.geo,
-                  meetLabel: meet?.label ?? '',
+                  meetLabel: meet == null ? '' : meetTitle(meet.label),
                   highlight: _highlight ?? forecast?.ahead,
                 ),
               ),

@@ -173,8 +173,10 @@ String dayTitle(SessionSummary day) =>
 
 String liftTitle(Lift lift) => lift.name ?? lift.ref ?? S.liftTypes[lift.type]!;
 
-String placeTitle(SkiPlace place) => place.name ?? S.placeKinds[place.kind]!;
+String placeTitle(SkiPlace place, {Texts? texts}) =>
+    place.name ?? (texts ?? S).placeKinds[place.kind]!;
 
 /// "Piste 31" when it has a number, else its name.
-String pisteTitle(Piste piste) =>
-    piste.ref != null ? S.pisteNumber(piste.ref!) : piste.name ?? S.unnamedPiste;
+String pisteTitle(Piste piste, {Texts? texts}) => piste.ref != null
+    ? (texts ?? S).pisteNumber(piste.ref!)
+    : piste.name ?? (texts ?? S).unnamedPiste;

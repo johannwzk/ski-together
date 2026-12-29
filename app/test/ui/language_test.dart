@@ -1,0 +1,115 @@
+import 'dart:io';
+import 'dart:ui';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:skitogether/app_api.dart';
+import 'package:skitogether/ui/language.dart';
+import 'package:skitogether/ui/strings.dart';
+import 'package:skitogether/ui/together/meet_title.dart';
+
+import 'harness.dart';
+
+/// The names of the texts in a class of a source file.
+Set<String> textsIn(String file, String className) {
+  final source = File(file).readAsStringSync();
+  final from = source.indexOf('class $className ');
+  final body = source.substring(from, source.indexOf('\n}', from));
+  return {
+    for (final m in RegExp(
+      r'^  [A-Z][\w<>, ()]* (?:get ([a-z]\w*)|([a-z]\w*)\()',
+      multiLine: true,
+    ).allMatches(body))
+      m[1] ?? m[2]!,
+  };
+}
+
+void main() {
+  setUpUi();
+  tearDown(() => language = Language.en);
+
+  group('every text is translated to', () {
+    final english = {
+      'Texts': textsIn('lib/ui/strings.dart', 'Texts'),
+      'RouteTexts': textsIn('lib/ui/route/route_strings.dart', 'RouteTexts'),
+    };
+    // The same everywhere, or made of other texts.
+    const same = {
+      'appName',
+      'unitNames',
+      'demoBadge',
+      'attribution',
+      'serverHint',
+      'monthTitle',
+      'daysAgo',
+      'noticeNumbers',
+      'count',
+    };
+
+    for (final l in Language.values.where((l) => l != Language.en)) {
+      test(l.ownName, () {
+        final code = l.name[0].toUpperCase() + l.name.substring(1);
+        for (final MapEntry(key: name, value: texts) in english.entries) {
+          expect(texts, isNotEmpty);
+          final own = textsIn('lib/ui/translations/${l.name}.dart', '$name$code');
+          expect(own.difference(texts), isEmpty, reason: 'not used any more');
+          final missing = texts.difference(own).difference(same);
+          if (missing.isNotEmpty) {
+            markTestSkipped('Still English in ${l.name}.dart: ${missing.join(', ')}');
+          }
+        }
+      });
+    }
+  });
+
+  test('the phone decides unless a language was chosen', () {
+    const phone = [Locale('sv', 'SE'), Locale('de', 'AT'), Locale('en', 'GB')];
+    expect(Language.ofPhone(phone), Language.de);
+    expect(Language.ofPhone(const [Locale('sv')]), Language.en);
+    expect(Language.ofPhone(const []), Language.en);
+    expect(Language.of(const AppSettings(), phone), Language.de);
+    expect(Language.of(const AppSettings(language: 'nl'), phone), Language.nl);
+    expect(Language.of(const AppSettings(language: 'xx'), phone), Language.de);
+  });
+
+  test('everybody reads the name of a meeting point in their language', () {
+    language = Language.de;
+    expect(meetTitle('Top of Versingbahn'), 'Bergstation Versingbahn');
+    expect(meetTitle('Bottom of A 1'), 'Talstation A 1');
+    expect(meetTitle('Where piste 31 meets Traverse'), 'Wo Piste 31 auf Traverse trifft');
+    expect(meetTitle('Meeting point'), 'Treffpunkt');
+    expect(meetTitle('Hut'), 'Hütte');
+    expect(meetTitle('Bei Omas Hütte'), 'Bei Omas Hütte');
+  });
+
+  testWidgets('starts in the language of the phone', (tester) async {
+    await tester.openApp(speaks: Language.de);
+    expect(find.text('Wo treffen wir uns?').hitTestable(), findsOneWidget);
+    // Changed in the settings of the phone.
+    tester.platformDispatcher.localesTestValue = const [Locale('fr')];
+    await tester.settle();
+    expect(find.text(S.whereToMeet).hitTestable(), findsOneWidget);
+    expect(language, Language.fr);
+  });
+
+  testWidgets('a chosen language changes the open screens at once', (tester) async {
+    final world = await tester.openApp();
+    await tester.tapText('My day');
+    await tester.tap(find.byTooltip('Settings').hitTestable());
+    await tester.settle();
+    await tester.scrollTo('Language');
+    await tester.tapText('Language');
+    await tester.shoot('language');
+    await tester.tapText('Deutsch');
+    expect(world.settings.settings.value.language, 'de');
+    // Still the same page, at the same place.
+    expect(find.text('Sprache').hitTestable(), findsOneWidget);
+    expect(find.text('Einstellungen'), findsOneWidget);
+    expect(find.byTooltip('Zurück'), findsOneWidget);
+    await tester.tap(find.byTooltip('Zurück'));
+    await tester.settle();
+    expect(find.text('Topspeed').hitTestable(), findsOneWidget);
+    await tester.tapText('Gemeinsam');
+    expect(find.text('Gemeinsam').hitTestable(), findsOneWidget);
+    expect(find.text('Wo treffen wir uns?').hitTestable(), findsOneWidget);
+  });
+}

@@ -7,6 +7,7 @@ import '../common/sheets.dart';
 import '../services.dart';
 import '../strings.dart';
 import 'arrivals.dart';
+import 'meet_title.dart';
 import 'meeting.dart';
 
 /// The agreed place: who needs how long, and a way to take it back.
@@ -46,7 +47,7 @@ class _MeetPointSheetState extends State<MeetPointSheet> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      SheetHeader(_view.group!.meet!.label, text: S.meetTimes),
+      SheetHeader(meetTitle(_view.group!.meet!.label), text: S.meetTimes),
       FutureBuilder(
         future: _arrivals,
         builder: (context, times) => times.hasData

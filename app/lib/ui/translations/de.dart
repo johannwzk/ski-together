@@ -49,7 +49,9 @@ class TextsDe extends Texts {
   String date(DateTime day, {required bool withYear}) =>
       '${weekdays[day.weekday - 1]}, ${day.day}. ${months[day.month - 1]}${withYear ? ' ${day.year}' : ''}';
   String get decimalPoint => ',';
-  String listOf(List<String> names) => names.join(' und ');
+  String listOf(List<String> names) => names.length < 2
+      ? names.join()
+      : '${names.sublist(0, names.length - 1).join(', ')} und ${names.last}';
   String get tonight => 'heute Nacht';
   String get tomorrowNight => 'morgen Nacht';
   String weekdayNight(int weekday) =>
@@ -101,16 +103,16 @@ class TextsDe extends Texts {
 
   // live numbers
   String get speed => 'Tempo';
-  String get maxSpeed => 'Höchsttempo';
-  String get avgSpeed => 'Im Schnitt';
+  String get maxSpeed => 'Topspeed';
+  String get avgSpeed => 'Schnitt';
   String get now => 'Jetzt';
   String get degrees => 'Grad';
   String get steepness => 'Steilheit';
   String get steepest => 'Am steilsten';
-  String get average => 'Im Schnitt';
+  String get average => 'Schnitt';
   String get altitude => 'Höhe';
-  String get highest => 'Am höchsten';
-  String get lowest => 'Am tiefsten';
+  String get highest => 'Max. Höhe';
+  String get lowest => 'Min. Höhe';
   String get skiDistance => 'Gefahren';
   String get liftDistance => 'Im Lift';
   String get totalDistance => 'Gesamt';
@@ -182,7 +184,7 @@ class TextsDe extends Texts {
   String get avgSlope => 'Steilheit im Schnitt beim Fahren';
   String get deleteKeep => 'Behalten';
   String over(String length) => 'Über $length';
-  String get chartHint => 'Tippe ins Diagramm für einen Moment, auch auf der Karte.';
+  String get chartHint => 'Tippe ins Diagramm für Details.';
   String chartAt(String time, String distance) => '$time, nach $distance';
   String get rename => 'Umbenennen';
   String get renameTitle => 'Name dieses Tages';
@@ -301,7 +303,6 @@ class TextsDe extends Texts {
   String get meetByYou => 'Von dir festgelegt';
   String get meetClear => 'Entfernen';
   String get meetOwnName => 'Name des Ortes';
-  String get meetOwnDefault => 'Treffpunkt';
   String meetWait(String time) => 'Längste Wartezeit $time';
   Map<PlaceKind, String> get placeKinds => const {
     PlaceKind.hut: 'Hütte',
@@ -336,6 +337,7 @@ class TextsDe extends Texts {
   String get groupName => 'Name der Gruppe';
   String groupOf(String name) => 'Gruppe von $name';
   String get otherServer => 'Anderen Server verwenden';
+  String get server => 'Server';
   String get serverHelp => 'Dein eigener Server oder der von Freunden.';
   String get serverInvalid => 'Gib eine Adresse wie ski.example.org ein.';
   String serverFound(String name) => 'Verbunden mit $name';
@@ -357,6 +359,8 @@ class TextsDe extends Texts {
       'Die Kamera ist nicht erlaubt. Erlaube sie in den Einstellungen des Handys oder füge den Link ein.';
   String joinNamed(String group) => '„$group“ beitreten?';
   String get joinConfirmTitle => 'Dieser Gruppe beitreten?';
+  String get inviteOver => 'Diese Einladung gilt nicht mehr';
+  String get inviteOverText => 'Bitte deine Freunde um eine neue.';
   String joinConfirmText(int members, String night) =>
       '${members == 1 ? '1 Person' : '$members Leute'}, bis $night';
   String get joinConfirmNote => 'Sie sehen, wo du bist, während du aufzeichnest.';
@@ -371,6 +375,7 @@ class TextsDe extends Texts {
   String get sitOutText => 'Treffpunkte werden ohne dich geplant. Auf der Karte bleibst du.';
   String get hideMe => 'Meinen Standort verbergen';
   String get hideMeText => 'Niemand sieht, wo du bist. Die Aufzeichnung läuft weiter.';
+  String get admin => 'Admin';
   String get follower => 'Schaut im Browser zu';
   String get leaveOut => 'Vorerst nicht einplanen';
   String get leaveOutText =>
@@ -540,7 +545,7 @@ class TextsDe extends Texts {
   };
   String get keepTitle => 'Auch bei ausgeschaltetem Display aufzeichnen';
   String get keepText =>
-      'Android stoppt gern Apps in der Tasche. Erlaube das, damit dein Tag vollständig wird.';
+      'Handys stoppen gern Apps in der Tasche. Erlaube das, damit dein Tag vollständig wird.';
   String get prepareTitle => 'Mach dich bereit für die Piste';
   String get prepareText => 'Erledige das jetzt, dann bleiben am Lift die Handschuhe an.';
   Map<RecordingIssue, String> get prepareSteps => const {
@@ -549,11 +554,11 @@ class TextsDe extends Texts {
     RecordingIssue.preciseLocation: 'Genauer Standort, um Lifte und Pisten zu unterscheiden',
     RecordingIssue.locationServiceOff: 'Standort eingeschaltet',
     RecordingIssue.notificationPermission:
-        'Eine Benachrichtigung, damit du siehst, dass aufgezeichnet wird',
+        'Benachrichtigungen, damit du siehst, ob aufgezeichnet wird',
     RecordingIssue.batteryOptimization:
         'Keine Akkubeschränkung, damit es bei ausgeschaltetem Display weitergeht',
     RecordingIssue.backgroundLocation:
-        'Standort immer, damit es weitergeht, falls Android die App schließt',
+        'Standort immer, damit es weitergeht, falls dein Handy die App schließt',
   };
   String get allow => 'Erlauben';
 
@@ -611,7 +616,7 @@ class TextsDe extends Texts {
   String get noticeStart => 'Dein Skitag wird laufend gespeichert';
   String get noticeInterrupted => 'Aufzeichnung unterbrochen';
   String get noticeInterruptedText =>
-      'Android hat die App gestoppt. Tippe hier, um deinen Tag fortzusetzen.';
+      'Dein Handy hat die App gestoppt. Tippe hier, um deinen Tag fortzusetzen.';
   String get noticeInterruptedChannel => 'Aufzeichnung unterbrochen';
   String get noticeStillPaused => 'Noch pausiert. Weiter aufzeichnen?';
   String get noticeStillPausedText => 'Du bist wieder unterwegs.';
@@ -619,6 +624,16 @@ class TextsDe extends Texts {
   String get noticeSaved => 'Dein Tag ist gespeichert';
   String get noticeSavedText => 'Die Aufzeichnung wurde von selbst beendet.';
   String get noticeSavedChannel => 'Tag gespeichert';
+  String noticeMeet(String? by, String? place, {required bool moved}) => switch ((by, place)) {
+    (null, null) => moved ? 'Der Treffpunkt wurde verlegt' : 'Neuer Treffpunkt',
+    (null, _) => moved ? 'Neuer Treffpunkt: $place' : 'Treffpunkt: $place',
+    (_, null) => moved ? '$by hat den Treffpunkt verlegt' : '$by hat einen Treffpunkt gesetzt',
+    (_, _) => moved ? '$by: neuer Treffpunkt $place' : '$by: Treffpunkt $place',
+  };
+  String noticeMeetTime(String time) => 'Etwa $time für dich';
+  String get noticeMeetTap => 'Tippe hier, um ihn auf der Karte zu sehen';
+  String get noticeMeetChannel => 'Treffpunkt';
+  String get noticeMeetCancelled => 'Treffpunkt aufgehoben';
 }
 
 class RouteTextsDe extends RouteTexts {
