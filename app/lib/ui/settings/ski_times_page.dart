@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app_api.dart';
 import '../clock.dart';
+import '../common/one_line.dart';
 import '../common/section.dart';
 import '../day/ski_plan.dart';
 import '../format.dart';
@@ -145,7 +146,7 @@ class _SkiTimesPageState extends State<SkiTimesPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(S.skiTimes)),
+    appBar: AppBar(title: OneLine(S.skiTimes)),
     body: ValueListenableBuilder(
       valueListenable: _controller.times,
       builder: (context, times, _) {
@@ -188,7 +189,7 @@ class _SkiTimesPageState extends State<SkiTimesPage> {
                       ),
                       _Pick(S.skiTimesFrom, from, () => _pickFrom(times)),
                       _Pick(S.skiTimesTo, to, () => _pickTo(times)),
-                      _Pick(S.skiTimesLastDay, fmt.date(times.lastDay), () => _pickLastDay(times)),
+                      _Pick(S.skiTimesLastDay, S.date(times.lastDay, withYear: false), () => _pickLastDay(times)),
                     ],
                   ],
                 ),
@@ -240,7 +241,14 @@ class _Pick extends StatelessWidget {
   Widget build(BuildContext context) => ListTile(
     minTileHeight: 60,
     title: Text(title),
-    trailing: Text(value, style: Theme.of(context).textTheme.titleMedium),
+    trailing: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(value, style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(width: 6),
+        const Icon(Icons.chevron_right_rounded),
+      ],
+    ),
     onTap: onTap,
   );
 }
