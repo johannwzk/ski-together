@@ -160,7 +160,10 @@ void main() {
         ],
       ]);
     }
-    final sessions = DbSessionStore(db: db, analyzer: SessionAnalyzer(db: db, maps: maps));
+    final sessions = DbSessionStore(
+      db: db,
+      analyzer: SessionAnalyzer(db: db, maps: maps),
+    );
     expect(sessions.pace, 1);
     await sessions.refresh();
     expect(db.recentRunPaces().length, 3);
@@ -169,12 +172,17 @@ void main() {
 
   test('lift rides stay marked as sent when a session is computed again', () {
     final s = db.createSession(name: 'Day', start: t0);
-    LiftRide ride(int minute) =>
-        LiftRide(liftId: 'l1', start: t0.add(Duration(minutes: minute)), seconds: 400);
+    LiftRide ride(int minute) => LiftRide(
+      liftId: 'l1',
+      start: t0.add(Duration(minutes: minute)),
+      seconds: 400,
+    );
     db.setLiftRides(s.key, [ride(0)]);
     db.markLiftRidesSent(db.unsentLiftRides(t0));
     db.setLiftRides(s.key, [ride(0), ride(20)]);
     expect(db.unsentLiftRides(t0).map((r) => r.start), [ride(20).start]);
-    expect(db.ownLiftSeconds(), {'l1': [400, 400]});
+    expect(db.ownLiftSeconds(), {
+      'l1': [400, 400],
+    });
   });
 }
