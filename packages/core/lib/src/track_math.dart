@@ -146,6 +146,7 @@ class CleanTrack {
     for (var i = from; i <= end; i++) {
       filter.add(i, points[i]);
     }
+    _dropSpikes(idx, pts);
     final n = length = pts.length;
     index = idx;
     source = pts;
@@ -183,6 +184,28 @@ class CleanTrack {
 
   /// 1 when the step ending at this point was movement rather than GPS jitter.
   late final Uint8List moving;
+
+  /// Removes single fixes far off to the side, where the track jumps out and
+  /// straight back. With a point every few seconds that is slow enough to pass
+  /// [PointFilter], yet it would double the speed.
+  static void _dropSpikes(List<int> idx, List<TrackPoint> pts) {
+    var kept = 0;
+    for (var i = 0; i < pts.length; i++) {
+      if (kept > 0 && i + 1 < pts.length) {
+        final a = pts[kept - 1], p = pts[i], b = pts[i + 1];
+        final there = flatM(a.lat, a.lon, p.lat, p.lon);
+        final back = flatM(p.lat, p.lon, b.lat, b.lon);
+        if (there + back > 60 &&
+            there + back > 60 + 2 * flatM(a.lat, a.lon, b.lat, b.lon) &&
+            b.time.difference(a.time).inSeconds <= 20) {
+          continue;
+        }
+      }
+      pts[kept] = pts[i];
+      idx[kept++] = idx[i];
+    }
+    pts.length = idx.length = kept;
+  }
 
   /// Averages over ±2 s, which only touches dense (1 Hz) recordings. Their
   /// jitter would otherwise add up to kilometres.
@@ -247,11 +270,11 @@ class CleanTrack {
       if (dt > 20) {
         moves = step / dt > 0.7;
       } else {
-        while (t[a] < t[i - 1] - 6) {
+        while (t[a] < t[i - 1] - 4) {
           a++;
         }
         if (b < i) b = i;
-        while (b + 1 < length && t[b + 1] <= t[i] + 6) {
+        while (b + 1 < length && t[b + 1] <= t[i] + 4) {
           b++;
         }
         final net = flatM(lat[a], lon[a], lat[b], lon[b]) / (t[b] - t[a]);
@@ -333,6 +356,7 @@ class CleanTrack {
   /// late or misplaced fix makes a single step look 30 % too fast.
   Float64List speeds({double seconds = 8}) {
     final v = Float64List(length);
+    final path = _believablePath();
     for (var i = 0; i < length; i++) {
       var a = i, b = i;
       while (b - a < 3 || t[b] - t[a] < seconds) {
@@ -345,7 +369,7 @@ class CleanTrack {
           a--;
         }
       }
-      final byPosition = b > a ? (dist[b] - dist[a]) / (t[b] - t[a]) : 0.0;
+      final byPosition = b > a ? (path[b] - path[a]) / (t[b] - t[a]) : 0.0;
       v[i] = byPosition;
       final own = source[i].speed;
       if (own == null || own < 0) continue;
@@ -353,13 +377,29 @@ class CleanTrack {
       final left = i > 0 ? source[i - 1].speed ?? own : own;
       final right = i + 1 < length ? source[i + 1].speed ?? own : own;
       final chip = math.max(math.min(left, right), math.min(math.max(left, right), own));
-      var path = 0.0;
+      var shown = 0.0;
       for (var j = a + 1; j <= b; j++) {
-        path += flatM(lat[j - 1], lon[j - 1], lat[j], lon[j]);
+        shown += flatM(lat[j - 1], lon[j - 1], lat[j], lon[j]);
       }
-      final plausible = b == a || chip <= path / (t[b] - t[a]) * 1.4 + 4;
+      final plausible = b == a || chip <= shown / (t[b] - t[a]) * 1.4 + 4;
       if (plausible) v[i] = chip;
     }
     return v;
+  }
+
+  /// [dist] with every step limited by the ones around it: nobody goes twice as
+  /// fast for a single step, but a misplaced fix looks like that.
+  Float64List _believablePath() {
+    final out = Float64List(length);
+    double speedOf(int i) => (dist[i] - dist[i - 1]) / math.max(0.5, t[i] - t[i - 1]);
+    for (var i = 1; i < length; i++) {
+      final around = [
+        for (var j = math.max(1, i - 2); j <= math.min(length - 1, i + 2); j++) speedOf(j),
+      ];
+      final limit = medianOf(around)! * 1.6 + 2;
+      final step = dist[i] - dist[i - 1];
+      out[i] = out[i - 1] + (speedOf(i) > limit ? limit * (t[i] - t[i - 1]) : step);
+    }
+    return out;
   }
 }

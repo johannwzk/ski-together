@@ -15,7 +15,7 @@ import 'track_math.dart';
 /// track from the first to the last point without a hole. Movement alone
 /// decides; [map] only adds names.
 List<Segment> segmentTrack(List<TrackPoint> points, {SkiMap? map}) {
-  final live = LiveSegmenter(map: map);
+  final live = LiveSegmenter._offline(map);
   points.forEach(live.add);
   return live.segments;
 }
@@ -30,10 +30,16 @@ List<Segment> segmentTrack(List<TrackPoint> points, {SkiMap? map}) {
 /// belongs to the run, a long one is a rest.
 ///
 /// The newest steps are only provisional because they lack the seconds that
-/// follow. [segmentTrack] is this class fed with all points, so both agree.
+/// follow. To keep the work small on a long day, everything before the last
+/// finished lift is settled for good; [segmentTrack] uses the same rules but
+/// judges the whole track at the end, and the tests check that both agree.
 class LiveSegmenter {
   // ignore: prefer_initializing_formals, the setter owns the public name
-  LiveSegmenter({SkiMap? map}) : _map = map;
+  LiveSegmenter({SkiMap? map}) : _map = map, _isLive = true;
+
+  LiveSegmenter._offline(this._map) : _isLive = false;
+
+  final bool _isLive;
 
   SkiMap? _map;
   final _points = <TrackPoint>[];
@@ -53,8 +59,6 @@ class LiveSegmenter {
   List<Segment>? _segments;
   Map<(SegmentKind, int, int), Segment> _measured = {};
   var _activity = ActivityKind.unknown;
-  _Kind? _wantedKind;
-  var _wantedSince = 0.0;
 
   /// Sets or replaces the map; names of all segments are looked up again.
   set map(SkiMap? map) {
@@ -97,6 +101,7 @@ class LiveSegmenter {
     _nodes.add(_Node(index, t, p, ele));
     if (_nodes.length < 3) return;
     _finishSteps();
+    if (!_isLive) return;
     _updateActivity();
     if (_steps.length % 64 == 0) _settle();
   }
@@ -120,7 +125,9 @@ class LiveSegmenter {
   bool _isSurrounded(int k, int last) {
     final until = _nodes[k + 1].t + _windowSeconds;
     for (var i = k + 1; i < last; i++) {
-      if (_nodes[i + 1].t > until || _nodes[i + 1].t - _nodes[i].t > _gapSeconds) return true;
+      if (_nodes[i + 1].t > until || _nodes[i + 1].t - _nodes[i].t > _gapSeconds) {
+        return true;
+      }
     }
     return false;
   }
@@ -196,12 +203,8 @@ class LiveSegmenter {
     }
     step ??= _steps.last;
     final now = _nodes.last.t;
-    final kind = _Kind.values[_cheapest(costs)];
-    if (kind != _wantedKind) {
-      _wantedKind = kind;
-      _wantedSince = now;
-    }
-    if (now - _nodes.first.t < 15 || now - _wantedSince < 4) return;
+    final kind = _hasStopped() ? _Kind.still : _Kind.values[_cheapest(costs)];
+    if (now - _nodes.first.t < 15) return;
     _activity = switch (kind) {
       _Kind.lift => ActivityKind.lift,
       _Kind.still => ActivityKind.rest,
@@ -210,6 +213,17 @@ class LiveSegmenter {
       _Kind.ski when _activity == ActivityKind.run || step.speed > 2 => ActivityKind.run,
       _Kind.ski => _activity == ActivityKind.lift ? ActivityKind.lift : ActivityKind.rest,
     };
+  }
+
+  /// Standing for 15 s is clear by itself; the decoder would need longer because
+  /// it still averages over the movement before.
+  bool _hasStopped() {
+    final last = _nodes.length - 1;
+    for (var i = last; i >= 0; i--) {
+      if (_direct(i, last) > 8) return false;
+      if (_nodes[last].t - _nodes[i].t >= 15) return true;
+    }
+    return false;
   }
 
   // ---- Blocks and segments ------------------------------------------------
@@ -267,7 +281,8 @@ class LiveSegmenter {
     // The lift must be over for good: no more merging with what follows.
     if (_nodes.last.t - _nodes[block.to].t < _stoppedLiftSeconds + 60) return;
     if (_agreedUntil() < block.to) return;
-    final before = _spans(blocks.sublist(0, lift));
+    // The lift itself takes part, since it shapes what comes right before it.
+    final before = _spans(blocks.sublist(0, lift + 1))..removeLast();
     for (final s in before) {
       final from = s.from == 0 ? 0 : _nodes[s.from].index;
       _settled.add(_measure(s.kind, from, _nodes[s.to].index));
@@ -298,17 +313,23 @@ class LiveSegmenter {
         blocks.add(_Block(kind, k, k + 1));
       }
     }
-    blocks = _joinLifts(blocks);
+    blocks = [
+      for (final b in _joinLifts(blocks)) ...b.kind == _Kind.lift ? _splitTransfers(b) : [b],
+    ];
     for (final b in blocks) {
       if (b.kind == _Kind.lift) b.kind = _judgeLift(b);
     }
     blocks = _mergeEqual(blocks);
-    for (final b in blocks) {
+    blocks = [
+      for (final b in blocks) ...b.kind == _Kind.ski ? _splitCableRide(b) : [b],
+    ];
+    for (var i = 0; i < blocks.length; i++) {
+      final b = blocks[i];
       if (b.kind != _Kind.ski) continue;
-      if (_isCableRideDown(b)) {
-        b.kind = _Kind.lift;
-      } else if (_isShuffle(b)) {
+      if (_isOnFoot(b)) {
         b.kind = _Kind.still;
+      } else if (_isPartOfDrive(blocks, i)) {
+        b.kind = _Kind.ride;
       }
     }
     return _mergeEqual(blocks);
@@ -326,13 +347,11 @@ class LiveSegmenter {
     return out;
   }
 
-  _Step _stepAt(int k) =>
-      k < _steps.length ? _steps[k] : _Step.at(_nodes, k, _nodes.length - 1);
+  _Step _stepAt(int k) => k < _steps.length ? _steps[k] : _Step.at(_nodes, k, _nodes.length - 1);
 
   double _seconds(_Block b) => _nodes[b.to].t - _nodes[b.from].t;
 
-  double _direct(int a, int b) =>
-      flatM(_nodes[a].lat, _nodes[a].lon, _nodes[b].lat, _nodes[b].lon);
+  double _direct(int a, int b) => flatM(_nodes[a].lat, _nodes[a].lon, _nodes[b].lat, _nodes[b].lon);
 
   /// A stopped lift and a flat stretch between two pylons do not end the ride.
   /// Getting off and walking to the next lift does.
@@ -360,13 +379,48 @@ class LiveSegmenter {
     final moved = _direct(a.to, b.from);
     final turn = _angleBetween(_heading(a.from, a.to), _heading(b.from, b.to));
     if (turn > 20) return false;
-    if (moved < 25) return true;
+    if (moved < 35) return true;
     // Still gliding on along the same line, at about the lift's own speed.
     final speed = moved / seconds;
     final before = _direct(a.from, a.to) / _seconds(a);
     return speed > before * 0.6 &&
         speed < before * 1.6 &&
         _angleBetween(_heading(a.from, a.to), _heading(a.to, b.from)) < 15;
+  }
+
+  /// Finds walks between two lifts, or to a lift, that were too short to stand
+  /// out by themselves: a stretch at walking pace that is flat while the rest climbs.
+  /// A lift that merely runs slowly keeps climbing.
+  List<_Block> _splitTransfers(_Block b) {
+    final slow = math.min(2.0, _medianSpeed(b) * 0.65);
+    final grade = (_eleAt(b.to) - _eleAt(b.from)) / _pathOf(b);
+    final out = <_Block>[];
+    var from = b.from, start = -1;
+    for (var k = b.from; k <= b.to; k++) {
+      final i = math.max(b.from, k - 1), j = math.min(b.to, k + 2);
+      final isSlow = k < b.to && _direct(i, j) / (_nodes[j].t - _nodes[i].t) < slow;
+      if (isSlow) {
+        if (start < 0) start = k;
+        continue;
+      }
+      if (start < 0) continue;
+      final seconds = _nodes[k].t - _nodes[start].t, moved = _direct(start, k);
+      final climbed = _eleAt(k) - _eleAt(start);
+      final walked = seconds >= 16 && moved >= 20 && moved / seconds > 0.6;
+      // Elevation is uncertain by a few metres over such a short stretch.
+      final flat = climbed < grade * moved * 0.4 + 2;
+      final turns =
+          start > b.from &&
+          k < b.to &&
+          _angleBetween(_heading(b.from, start), _heading(k, b.to)) > 25;
+      if (walked && (flat || turns)) {
+        if (start > from) out.add(_Block(_Kind.lift, from, start));
+        out.add(_Block(_Kind.ski, start, k));
+        from = k;
+      }
+      start = -1;
+    }
+    return [...out, if (from < b.to) _Block(_Kind.lift, from, b.to)];
   }
 
   double _heading(int a, int b) {
@@ -387,6 +441,7 @@ class LiveSegmenter {
     final gain = _eleAt(b.to) - _eleAt(b.from);
     // Momentum over a hump, or a short climb on skis.
     if (gain < _minLiftGainM || seconds < _minLiftSeconds) return _Kind.ski;
+    if (gain < 2 * _minLiftGainM && !_isSteady(b, 0.2)) return _Kind.ski;
     final net = _direct(b.from, b.to);
     var path = 0.0;
     var from = b.from;
@@ -397,9 +452,9 @@ class LiveSegmenter {
       from = i;
     }
     final straight = path <= 0 ? 0.0 : net / path;
-    final speed = math.sqrt(path * path + gain * gain) / seconds;
+    final speed = _medianSpeed(b);
     // On foot, on touring skis or in a vehicle on a winding road.
-    final isLift = speed >= 1.1 && straight >= (net / seconds > 7 ? 0.9 : 0.7);
+    final isLift = (speed >= 1.4 || gain / seconds > 1) && straight >= (speed > 7 ? 0.9 : 0.7);
     return isLift ? _Kind.lift : _Kind.ride;
   }
 
@@ -417,44 +472,86 @@ class LiveSegmenter {
 
   /// Riding down in a gondola: a dead straight line at constant speed, which
   /// nobody skis for minutes. Also finds lifts in tracks without elevation.
-  bool _isCableRideDown(_Block b) {
-    if (_seconds(b) < 100 || b.to - b.from < 12) return false;
+  List<_Block> _splitCableRide(_Block b) {
+    if (_seconds(b) < 100 || b.to - b.from < 12) return [b];
+    // Leave out walking in and out of the stations.
+    final slow = _medianSpeed(b) * 0.6;
+    var from = b.from, to = b.to;
+    while (from < to && _stepAt(from).speed < slow) {
+      from++;
+    }
+    while (to > from && _stepAt(to - 1).speed < slow) {
+      to--;
+    }
+    final ride = _Block(_Kind.lift, from, to);
+    if (to - from < 12 || !_isSteady(ride, 0.12) || !_isStraightLine(ride)) {
+      return [b];
+    }
+    return [
+      if (from > b.from) _Block(_Kind.ski, b.from, from),
+      ride,
+      if (to < b.to) _Block(_Kind.ski, to, b.to),
+    ];
+  }
+
+  bool _isStraightLine(_Block b) {
     final net = _direct(b.from, b.to);
     if (net < 400) return false;
     final p = _nodes[b.from], q = _nodes[b.to];
     final cosLat = math.cos(p.lat * math.pi / 180);
     final dx = (q.lon - p.lon) * cosLat, dy = q.lat - p.lat;
-    final len = math.sqrt(dx * dx + dy * dy);
+    final squared = dx * dx + dy * dy;
     final allowed = math.max(12.0, net * 0.012);
     var off = 0;
     for (var i = b.from + 1; i < b.to; i++) {
       final x = (_nodes[i].lon - p.lon) * cosLat, y = _nodes[i].lat - p.lat;
-      final side = (x * dy - y * dx).abs() / len * net / len;
-      if (side > allowed && ++off > (b.to - b.from) * 0.05) return false;
+      if ((x * dy - y * dx).abs() / squared * net > allowed) off++;
     }
-    // Stations at both ends are slower.
-    final trim = (b.to - b.from) ~/ 8;
-    var n = 0, sum = 0.0, squares = 0.0;
-    for (var k = b.from + trim; k < b.to - trim; k++) {
-      final v = _stepAt(k).speed;
-      n++;
-      sum += v;
-      squares += v * v;
-    }
-    final mean = sum / n;
-    final spread = math.sqrt(math.max(0, squares / n - mean * mean));
-    return mean > 1.5 && mean < 12 && spread < mean * 0.12;
+    return off <= (b.to - b.from) * 0.05;
   }
 
-  /// A few metres in a queue or around a hut.
-  bool _isShuffle(_Block b) {
-    if (_direct(b.from, b.to) > 80) return false;
+  double _medianSpeed(_Block b) =>
+      medianOf([for (var k = b.from; k < b.to; k++) _stepAt(k).speed])!;
+
+  /// Constant speed apart from both ends, as on any lift that does not stop.
+  bool _isSteady(_Block b, double spread) {
+    final trim = (b.to - b.from) ~/ 8;
+    final v = [for (var k = b.from + trim; k < b.to - trim; k++) _stepAt(k).speed]..sort();
+    if (v.isEmpty) return false;
+    final middle = v[v.length ~/ 2];
+    final low = v[v.length ~/ 10], high = v[v.length * 9 ~/ 10];
+    return middle > 1.5 && middle < 12 && high - low < middle * spread * 2.5;
+  }
+
+  /// A downhill road looks like an easy piste, but nobody skis straight into a
+  /// long drive without stopping to take off the skis.
+  bool _isPartOfDrive(List<_Block> blocks, int i) {
+    final b = blocks[i];
+    final nextToDrive = [
+      if (i > 0) blocks[i - 1],
+      if (i + 1 < blocks.length) blocks[i + 1],
+    ].any((n) => n.kind == _Kind.ride && _pathOf(n) > 1500);
+    if (!nextToDrive) return false;
+    final drop = _eleAt(b.from) - _eleAt(b.to);
+    return drop.isNaN || drop < _pathOf(b) * 0.08;
+  }
+
+  double _pathOf(_Block b) {
     var path = 0.0;
     for (var k = b.from; k < b.to; k++) {
-      if (_stepAt(k).speed > 2) return false;
       path += _direct(k, k + 1);
     }
-    return path < 120;
+    return path;
+  }
+
+  /// Shuffling in a queue, walking to the hut or the bus.
+  bool _isOnFoot(_Block b) {
+    for (var k = b.from; k < b.to; k++) {
+      if (_stepAt(k).speed > 2) return false;
+    }
+    final path = _pathOf(b);
+    if (path < 120 && _direct(b.from, b.to) < 80) return true;
+    return (_eleAt(b.from) - _eleAt(b.to)).abs() < path * 0.05;
   }
 
   /// Turns blocks into the final sequence: between lifts, long stops and
@@ -648,7 +745,10 @@ class _Step {
     var path = 0.0;
     var n = 0, sx = 0.0, sy = 0.0, sxx = 0.0, sxy = 0.0;
     for (var i = a; i <= b; i++) {
-      if (i > a) path += flatM(nodes[i - 1].lat, nodes[i - 1].lon, nodes[i].lat, nodes[i].lon);
+      if (i > a) {
+        final before = nodes[i - 1];
+        path += flatM(before.lat, before.lon, nodes[i].lat, nodes[i].lon);
+      }
       final e = nodes[i].ele;
       if (e.isNaN) continue;
       final x = nodes[i].t - p.t;
@@ -688,12 +788,14 @@ class _Step {
       lift = vs > 0.12 * speed ? 0 : 0.9;
       ride = lift == 0 ? 0.5 : 0;
     } else if (speed < 0.6) {
-      lift = 0.5;
-      ski = 0.6;
+      lift = 0.7;
+      ski = 0.7;
       ride = 0.35;
     } else {
-      lift = known ? 1 - _ramp(vs, -0.1, 0.3) : 0.8;
-      ski = math.max(_ramp(vs, 0, 0.3), 0.4 * (1 - _ramp(speed, 0.6, 1.5)));
+      final up = known ? _ramp(vs, -0.05, 0.25) : 0.2;
+      final slow = 0.4 * (1 - _ramp(speed, 0.6, 1.5));
+      lift = math.max(1 - up, slow);
+      ski = math.max(up, slow);
       ride = speed > 1.5 ? 0.5 : 0.35;
     }
     return Float64List.fromList([lift, ski, still, ride]);
