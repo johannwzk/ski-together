@@ -215,8 +215,15 @@ class TextsDe extends Texts {
   String get colorPistes => 'Pisten färben nach';
   String get byDifficulty => 'Schwierigkeit';
   String get bySteepness => 'Steilheit';
-  String get steepnessNote =>
-      'Steilheit der Piste selbst, aus Geländedaten. Sie sagt nichts über Lawinengefahr.';
+  String get steepnessNote => 'Steilheit der Piste, sagt nichts über Lawinen.';
+  String get steepnessColorsTitle => 'Farben für die Steilheit';
+  Map<SteepnessColors, String> get steepnessColors => const {
+    SteepnessColors.greenToRed: 'Grün bis Rot',
+    SteepnessColors.blueToRed: 'Blau bis Rot, auch bei Rot-Grün-Schwäche',
+    SteepnessColors.yellowToViolet: 'Gelb bis Violett',
+    SteepnessColors.blues: 'Blautöne',
+    SteepnessColors.grayToRed: 'Nur Steiles in Rot',
+  };
   String get noPosition =>
       'Dein Standort ist noch nicht bekannt. Geh ins Freie oder warte einen Moment.';
   String get mapOffline => 'Keine Verbindung. Lifte und Pisten sind vom letzten Mal.';

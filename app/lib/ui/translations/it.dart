@@ -230,8 +230,15 @@ class TextsIt extends Texts {
   String get colorPistes => 'Colora le piste per';
   String get byDifficulty => 'Difficoltà';
   String get bySteepness => 'Pendenza';
-  String get steepnessNote =>
-      'La pendenza della pista stessa, dai dati del terreno. Non dice nulla sul pericolo di valanghe.';
+  String get steepnessNote => 'Pendenza della pista, non il rischio di valanghe.';
+  String get steepnessColorsTitle => 'Colori della pendenza';
+  Map<SteepnessColors, String> get steepnessColors => const {
+    SteepnessColors.greenToRed: 'Dal verde al rosso',
+    SteepnessColors.blueToRed: 'Dal blu al rosso, anche per chi è daltonico',
+    SteepnessColors.yellowToViolet: 'Dal giallo al viola',
+    SteepnessColors.blues: 'Tonalità di blu',
+    SteepnessColors.grayToRed: 'Solo i tratti ripidi in rosso',
+  };
   String get noPosition =>
       'La tua posizione non è ancora nota. Esci all’aperto o aspetta un attimo.';
   String get mapOffline => 'Nessuna connessione. Impianti e piste sono dell’ultima volta.';

@@ -228,8 +228,15 @@ class TextsNl extends Texts {
   String get colorPistes => 'Pistes kleuren op';
   String get byDifficulty => 'Moeilijkheid';
   String get bySteepness => 'Helling';
-  String get steepnessNote =>
-      'De helling van de piste zelf, uit terreingegevens. Dit zegt niets over lawinegevaar.';
+  String get steepnessNote => 'Helling van de piste, niet het lawinegevaar.';
+  String get steepnessColorsTitle => 'Kleuren voor de helling';
+  Map<SteepnessColors, String> get steepnessColors => const {
+    SteepnessColors.greenToRed: 'Groen tot rood',
+    SteepnessColors.blueToRed: 'Blauw tot rood, ook bij roodgroenblindheid',
+    SteepnessColors.yellowToViolet: 'Geel tot violet',
+    SteepnessColors.blues: 'Blauwtinten',
+    SteepnessColors.grayToRed: 'Alleen steile stukken in rood',
+  };
   String get noPosition => 'Je locatie is nog niet bekend. Ga naar buiten of wacht even.';
   String get mapOffline => 'Geen verbinding. Liften en pistes zijn van de vorige keer.';
   String get mapLoading => 'Liften en pistes laden';
@@ -266,7 +273,8 @@ class TextsNl extends Texts {
   String estimatedSince(String ago) => 'Laatst gezien $ago, geschat';
   String lastSeen(String ago) => 'Laatst gezien $ago';
   String lastSeenOn(String ago, String on) => 'Laatst gezien $ago: ${_piste(on)}';
-  String lastSeenBattery(String ago, int percent) => 'Laatst gezien $ago, batterij was $percent\u00A0%';
+  String lastSeenBattery(String ago, int percent) =>
+      'Laatst gezien $ago, batterij was $percent\u00A0%';
   String away(String distance) => '$distance ver';
   String lowBattery(int percent) => 'Batterij $percent\u00A0%';
   String get youNotSharing => 'Druk op Start zodat je vrienden je zien';
