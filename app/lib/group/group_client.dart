@@ -23,7 +23,6 @@ class GroupClient implements GroupController {
     this.now = _utcNow,
   }) {
     _membership = StoredMembership.read(db);
-    _dropIfExpired();
     _show(GroupLink.offline);
     settings.addListener(_onSettings);
   }
@@ -99,7 +98,6 @@ class GroupClient implements GroupController {
 
   Future<void> _connect() async {
     _disconnect();
-    if (_dropIfExpired()) return;
     final m = _membership;
     if (m == null || !_foreground) return;
     final attempt = _attempt;
@@ -170,9 +168,7 @@ class GroupClient implements GroupController {
   void _onState(GroupState state, GroupLink link) {
     final m = _membership;
     if (m == null) return;
-    final expiryMoved = state.expiresAt != m.group.expiresAt;
     _membership = m.copyWith(group: state, updatedAt: now())..write(db);
-    if (expiryMoved) onChanged?.call();
     _show(link);
     _reconcile(state);
   }
@@ -205,14 +201,10 @@ class GroupClient implements GroupController {
           );
   }
 
-  bool _dropIfExpired() {
-    final m = _membership;
-    if (m == null || m.group.expiresAt.isAfter(now())) return false;
-    _forget();
-    return true;
-  }
-
-  /// [lost] when somebody else decided it. Recording goes on either way.
+  /// Only the server knows that a group is over: somebody may have extended it
+  /// since this phone last had reception. So nothing is dropped by the clock.
+  ///
+  /// [lost] when it was not me who left or ended it. Recording goes on either way.
   void _forget({bool lost = false}) {
     if (lost) _lostGroup = _membership?.group.name;
     StoredMembership.clear(db);
@@ -300,8 +292,10 @@ class GroupClient implements GroupController {
   Future<void> _sendPendingLeaves() async {
     for (final l in _pendingLeaves) {
       try {
-        await _api(Uri.parse(l['server']! as String), l['token']! as String)
-            .send('POST', '/api/leave', timeout: const Duration(seconds: 8));
+        await _api(
+          Uri.parse(l['server']! as String),
+          l['token']! as String,
+        ).send('POST', '/api/leave', timeout: const Duration(seconds: 8));
       } on GroupException catch (e) {
         if (e.code != 'unauthorized' && e.code != 'not_found') continue;
       }
@@ -350,12 +344,7 @@ class GroupClient implements GroupController {
   Future<void> setMeet(GeoPoint where, String label, {DateTime? at}) => _change(
     'PUT',
     '/api/meet',
-    {
-      'lat': where.lat,
-      'lon': where.lon,
-      'label': label,
-      'at': ?at?.millisecondsSinceEpoch,
-    },
+    {'lat': where.lat, 'lon': where.lon, 'label': label, 'at': ?at?.millisecondsSinceEpoch},
   );
 
   @override

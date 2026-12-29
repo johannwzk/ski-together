@@ -37,6 +37,14 @@ class StoredMembership {
     );
   }
 
+  /// The recorder hears of a new end first when no screen is open.
+  static void setExpiry(AppDb db, String token, DateTime expiresAt) => db.transaction(() {
+    final m = read(db);
+    if (m == null || m.token != token) return;
+    final group = {...m.group.toJson(), 'expiresAt': expiresAt.millisecondsSinceEpoch};
+    m.copyWith(group: GroupState.fromJson(group)).write(db);
+  });
+
   static void clear(AppDb db) => db.putJson(_key, null);
 
   void write(AppDb db) => db.putJson(_key, {

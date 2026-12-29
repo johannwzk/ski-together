@@ -41,12 +41,8 @@ void main() {
     return (group, db, settings);
   }
 
-  Future<void> create(GroupClient c) => c.create(
-    server: address(),
-    groupName: 'Crew',
-    expiresAt: tonight(),
-    createCode: 'secret',
-  );
+  Future<void> create(GroupClient c) =>
+      c.create(server: address(), groupName: 'Crew', expiresAt: tonight(), createCode: 'secret');
 
   test('create, invite, join, meet, settings, leave', () async {
     final (anna, annaDb, settings) = await phone('Anna');
@@ -177,17 +173,38 @@ void main() {
     await until(anna.view, (v) => v.link == GroupLink.online && v.group!.members.length == 1);
   });
 
-  test('an expired group is dropped at the next start', () async {
+  test('a group extended while a phone had no reception is not lost', () async {
     final (anna, db, settings) = await phone('Anna');
     await create(anna);
-    final later = GroupClient(
-      db: db,
-      settings: settings.settings,
-      client: client,
-      now: () => tonight().add(const Duration(hours: 1)),
-    );
+    // What the phone still knows says that the group is over.
+    final m = StoredMembership.read(db)!;
+    StoredMembership.setExpiry(db, m.token, t0);
+    final later = GroupClient(db: db, settings: settings.settings, client: client);
     addTearDown(later.dispose);
-    expect(later.view.value.link, GroupLink.none);
+    expect(later.view.value.link, GroupLink.offline);
+    later.setForeground(true);
+    await until(later.view, (v) => v.link == GroupLink.online);
+    expect(later.view.value.group!.expiresAt, m.group.expiresAt);
+  });
+
+  test('a group that is over is dropped once the server says so', () async {
+    final (anna, db, _) = await phone('Anna');
+    await create(anna);
+    await until(anna.view, (v) => v.link == GroupLink.online);
+    anna.setForeground(false);
+    final port = server.port;
+    await server.stop();
+    // The server forgets groups that ended while it was off.
+    final file = File('${dir.path}/server/groups.json');
+    expect(file.existsSync(), isTrue);
+    file.deleteSync();
+    server = SkiServer(
+      ServerConfig(port: port, dataDir: '${dir.path}/server', createCode: 'secret'),
+    );
+    await server.start();
+    anna.setForeground(true);
+    await until(anna.view, (v) => v.link == GroupLink.none);
+    expect(anna.view.value.lostGroup, 'Crew');
     expect(StoredMembership.read(db), isNull);
   });
 

@@ -38,10 +38,7 @@ class GroupApi {
         request.headers['content-type'] = 'application/json';
         request.bodyBytes = utf8.encode(jsonEncode(body));
       }
-      response = await client
-          .send(request)
-          .then(http.Response.fromStream)
-          .timeout(timeout);
+      response = await client.send(request).then(http.Response.fromStream).timeout(timeout);
     } on HandshakeException {
       throw const GroupException('not_a_server', 'The secure connection failed');
     } catch (_) {
@@ -75,8 +72,17 @@ class GroupApi {
     );
   }
 
-  Future<void> sendPosition(LivePosition position) =>
-      send('POST', '/api/position', body: position.toJson(), timeout: const Duration(seconds: 8));
+  /// Returns when the group ends as of now; older servers don't say.
+  Future<DateTime?> sendPosition(LivePosition position) async {
+    final j = await send(
+      'POST',
+      '/api/position',
+      body: position.toJson(),
+      timeout: const Duration(seconds: 8),
+    );
+    final at = j['expiresAt'];
+    return at is int ? DateTime.fromMillisecondsSinceEpoch(at, isUtc: true) : null;
+  }
 
   Future<void> sendLiftRides(Iterable<({String liftId, int seconds})> rides) => send(
     'POST',
@@ -107,7 +113,5 @@ bool isPrivateHost(String host) {
   if (ip.isLoopback || ip.isLinkLocal) return true;
   final b = ip.rawAddress;
   if (ip.type == InternetAddressType.IPv6) return b[0] & 0xfe == 0xfc;
-  return b[0] == 10 ||
-      (b[0] == 172 && b[1] >= 16 && b[1] < 32) ||
-      (b[0] == 192 && b[1] == 168);
+  return b[0] == 10 || (b[0] == 172 && b[1] >= 16 && b[1] < 32) || (b[0] == 192 && b[1] == 168);
 }

@@ -23,13 +23,15 @@ fitting HTTP status. Codes: `bad_request`, `unauthorized`, `wrong_create_code`, 
 | `PUT /api/route` | admin | `{name, stops: [RouteStop]}` (1 to 40) | `GroupState` |
 | `DELETE /api/route` | admin | – | `GroupState` |
 | `PATCH /api/me` | ✓ | any of `{name, color, paused, away, maxDifficulty}` | `GroupState` |
-| `POST /api/position` | ✓ | `LivePosition` | `{}` |
+| `POST /api/position` | ✓ | `LivePosition` | `{expiresAt}`, so that a phone in a pocket hears of an extension |
 | `PUT /api/meet` | ✓ | `{lat, lon, label, at?}` | `GroupState` |
 | `DELETE /api/meet` | ✓ | – | `GroupState` |
 | `POST /api/leave` | ✓ | – | `{}` |
 | `POST /api/lift-times` | ✓ | `{rides: [{liftId, seconds}]}` | `{}` |
 | `POST /api/lift-times/query` | – | `{liftIds: [..]}` (max 1000) | `{times: [LiftTime]}` |
-| `GET /j/{code}` | – | – | web page: opens the app, or explains in three steps how to get it (`?get`) |
+| `GET /j/{code}` | – | – | invite page. On Android it opens the app, or explains in three steps how to get it (always with `?get`); elsewhere it is the page below |
+| `GET /f/{code}` | – | – | page for following in the browser |
+| `GET /web/{version}/{file}` | – | – | what that page consists of |
 | `GET /.well-known/assetlinks.json` | – | – | lets Android open invite links in the app directly |
 
 `GET /api/ws` upgrades to a WebSocket (same bearer header). The server sends
@@ -48,7 +50,8 @@ nothing; both sides use WebSocket pings to notice a dead connection.
   Everyone sets it for themselves, admins also for others. `awaySince` in the state says since
   when; it ends by itself after 12 hours.
 - A `follower` watches in the browser, for example on an iPhone. Followers are members like
-  everyone else, so the others see who is watching.
+  everyone else, so the others see who is watching. The page asks `GET /api/group` every five
+  seconds while it is visible, because browsers cannot send the bearer header with a WebSocket.
 
 ## Rules the server keeps
 

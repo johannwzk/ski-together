@@ -1,0 +1,118 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:ski_core/ski_core.dart';
+import 'package:skitogether/data/database.dart';
+import 'package:skitogether/group/membership.dart';
+import 'package:skitogether/recording/position_sharer.dart';
+import 'package:skitogether/recording/recorder.dart';
+
+import 'helpers.dart';
+
+void main() {
+  late AppDb db;
+  late DateTime clock;
+  late FakeGps gps;
+  late Recorder recorder;
+  late PositionSharer sharer;
+  late http.Response Function() answer;
+  late int battery;
+  late double lat;
+
+  /// Seconds after [t0] at which a position was sent.
+  late List<int> sent;
+
+  setUp(() {
+    db = openDb('${tempDir().path}/ski.db');
+    clock = t0;
+    gps = FakeGps();
+    sent = [];
+    battery = 80;
+    lat = 45;
+    answer = () => http.Response('{}', 200);
+    StoredMembership(
+      server: Uri.parse('https://ski.example'),
+      memberId: 'a',
+      token: 'token',
+      group: GroupState(
+        id: 'g',
+        name: 'Crew',
+        inviteCode: 'code',
+        // Over as far as this phone knows, which is no reason to stop.
+        expiresAt: t0.subtract(const Duration(hours: 1)),
+        members: const [],
+      ),
+    ).write(db);
+    recorder = Recorder(db: db, source: gps, now: () => clock);
+    sharer = PositionSharer(
+      db: db,
+      recorder: recorder,
+      battery: () async => battery,
+      client: MockClient((request) async {
+        if (request.url.path == '/api/position') sent.add(clock.difference(t0).inSeconds);
+        return answer();
+      }),
+    );
+    db.createSession(name: 'Day', start: t0);
+    recorder.sync();
+  });
+
+  Future<void> pass(int seconds, {required double speed}) async {
+    for (var i = 0; i < seconds; i++) {
+      clock = clock.add(const Duration(seconds: 1));
+      lat -= speed / 111195;
+      gps.emit(TrackPoint(time: clock, lat: lat, lon: 1, speed: speed, accuracy: 5));
+      recorder.tick();
+      sharer.tick();
+      await pumpEventQueue(times: 5);
+    }
+  }
+
+  test('sends at once when setting off after a stop', () async {
+    await pass(130, speed: 0);
+    expect(sent.length, lessThanOrEqualTo(4));
+    final before = sent.length;
+    await pass(3, speed: 6);
+    expect(sent.length, before + 1);
+  });
+
+  test('a queue at a lift does not count as setting off', () async {
+    await pass(60, speed: 0);
+    sent.clear();
+    for (var i = 0; i < 12; i++) {
+      await pass(3, speed: 1);
+      await pass(22, speed: 0);
+    }
+    expect(sent.length, lessThanOrEqualTo(8));
+  });
+
+  test('sends once a minute when the battery is low, whatever happens', () async {
+    battery = 14;
+    await pass(3, speed: 0);
+    sent.clear();
+    await pass(180, speed: 8);
+    expect(sent.length, 3);
+  });
+
+  test('tries again within half a minute when reception comes back', () async {
+    answer = () => http.Response(jsonEncode({'error': 'internal'}), 500);
+    await pass(300, speed: 8);
+    sent.clear();
+    await pass(31, speed: 8);
+    expect(sent, isNotEmpty);
+  });
+
+  test('takes over a new end of the group, and stops only when the server says so', () async {
+    final end = t0.add(const Duration(hours: 9));
+    answer = () => http.Response(jsonEncode({'expiresAt': end.millisecondsSinceEpoch}), 200);
+    await pass(5, speed: 8);
+    expect(StoredMembership.read(db)!.group.expiresAt, end);
+    answer = () => http.Response(jsonEncode({'error': 'unauthorized'}), 401);
+    await pass(15, speed: 8);
+    sent.clear();
+    await pass(60, speed: 8);
+    expect(sent, isEmpty);
+  });
+}

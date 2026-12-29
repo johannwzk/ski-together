@@ -13,12 +13,7 @@ import 'recorder.dart';
 /// Sends the newest position to the group while recording, and only the newest:
 /// what could not be sent in time is not worth sending any more.
 class PositionSharer {
-  PositionSharer({
-    required this.db,
-    required this.recorder,
-    required this.client,
-    this.battery,
-  });
+  PositionSharer({required this.db, required this.recorder, required this.client, this.battery});
 
   final AppDb db;
   final Recorder recorder;
@@ -27,16 +22,29 @@ class PositionSharer {
 
   static const _movingSeconds = 10;
   static const _stillSeconds = 60;
-  static const _maxBackoff = 120;
+
+  /// Setting off again after a stop: that far or that fast for some seconds.
+  /// Slower than that is the queue at a lift.
+  static const _setOffM = 30;
+  static const _setOffSpeed = 2;
+  static const _setOffFixes = 3;
+  static const _maxBackoff = 30;
+
+  /// With little battery left, being found matters more than being followed.
+  static const _lowBattery = 15;
+  static const _lowBatterySeconds = 60;
 
   StoredMembership? _membership;
   String? _rejectedToken;
   int _tick = 0;
   int _nextSend = 0;
+  int _nextEarly = 0;
   int _nextLiftTimes = 0;
   int _failures = 0;
   bool _sending = false;
   TrackPoint? _lastSent;
+  TrackPoint? _seen;
+  int _fastFixes = 0;
   (ActivityKind, String?)? _lastActivity;
   int? _batteryPercent;
   double _pace = 1;
@@ -61,27 +69,42 @@ class PositionSharer {
     _tick++;
     final m = _membership;
     if (m == null || m.token == _rejectedToken || _sending) return;
-    if (!m.group.expiresAt.isAfter(recorder.now())) return;
     if (_tick >= _nextLiftTimes) {
       _nextLiftTimes = _tick + 300;
       unawaited(_sendLiftTimes(m));
     }
     if (m.sharingPaused || recorder.status != RecorderStatus.recording) return;
     final last = recorder.last;
-    if (last == null || identical(last, _lastSent)) return;
+    if (last == null) return;
+    if (!identical(last, _seen)) {
+      _seen = last;
+      _fastFixes = (last.speed ?? 0) > _setOffSpeed ? _fastFixes + 1 : 0;
+    }
+    if (identical(last, _lastSent)) return;
     // Continuing yesterday's session: the stored point is not where I am now.
     if (recorder.now().difference(last.time).abs() > const Duration(minutes: 2)) return;
 
     final activity = recorder.activity;
-    final changed = _failures == 0 && (activity.kind, activity.featureId) != _lastActivity;
-    if (_tick < _nextSend && !changed) return;
+    final early =
+        _failures == 0 &&
+        !_batteryLow &&
+        _tick >= _nextEarly &&
+        ((activity.kind, activity.featureId) != _lastActivity || _setOff(last));
+    if (_tick < _nextSend && !early) return;
     unawaited(_send(m, last, activity));
+  }
+
+  bool _setOff(TrackPoint p) {
+    if (_fastFixes >= _setOffFixes) return true;
+    final from = _lastSent;
+    final unsure = p.accuracy ?? 0;
+    return from != null && distanceM(from.geo, p.geo) > (unsure > _setOffM ? unsure : _setOffM);
   }
 
   Future<void> _send(StoredMembership m, TrackPoint p, Activity activity) async {
     _sending = true;
     try {
-      await _api(m).sendPosition(
+      final expiresAt = await _api(m).sendPosition(
         LivePosition(
           lat: p.lat,
           lon: p.lon,
@@ -97,8 +120,17 @@ class PositionSharer {
       _failures = 0;
       _lastSent = p;
       _lastActivity = (activity.kind, activity.featureId);
-      final still = activity.kind == ActivityKind.rest || (p.speed ?? 1) < 0.5;
-      _nextSend = _tick + (still ? _stillSeconds : _movingSeconds);
+      final speed = p.speed ?? 1;
+      final still = speed < 0.5 || activity.kind == ActivityKind.rest && speed < _setOffSpeed;
+      _nextEarly = _tick + _movingSeconds;
+      _nextSend =
+          _tick +
+          (_batteryLow
+              ? _lowBatterySeconds
+              : still
+              ? _stillSeconds
+              : _movingSeconds);
+      if (expiresAt != null && expiresAt != m.group.expiresAt) _keepExpiry(m, expiresAt);
     } on GroupException catch (e) {
       if (e.code == 'unauthorized') _rejectedToken = m.token;
       final wait = _movingSeconds << _failures.clamp(0, 5);
@@ -109,20 +141,29 @@ class PositionSharer {
     }
   }
 
+  void _keepExpiry(StoredMembership m, DateTime expiresAt) {
+    try {
+      StoredMembership.setExpiry(db, m.token, expiresAt);
+      reload();
+    } catch (_) {
+      // The next answer brings it again.
+    }
+  }
+
   Future<void> _sendLiftTimes(StoredMembership m) async {
     if (!readSettings(db).shareLiftTimes) return;
     try {
       // Not older than a day, so that joining a group does not upload the past.
       final rides = db.unsentLiftRides(recorder.now().subtract(const Duration(days: 1)));
       if (rides.isEmpty) return;
-      await _api(m).sendLiftRides([
-        for (final r in rides) (liftId: r.liftId, seconds: r.seconds),
-      ]);
+      await _api(m).sendLiftRides([for (final r in rides) (liftId: r.liftId, seconds: r.seconds)]);
       db.markLiftRidesSent(rides);
     } catch (_) {
       // They stay marked as unsent and go with the next round.
     }
   }
+
+  bool get _batteryLow => (_batteryPercent ?? 100) < _lowBattery;
 
   Future<void> _readBattery() async {
     try {

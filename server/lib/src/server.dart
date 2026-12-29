@@ -204,7 +204,8 @@ class SkiServer {
       case ('POST', ['api', 'position']):
         final caller = _caller(r);
         groups.setPosition(caller, _position(await _body(r)));
-        return _send(r, 200, {});
+        final expiresAt = groups.state(caller).expiresAt;
+        return _send(r, 200, {'expiresAt': expiresAt.millisecondsSinceEpoch});
       case ('PUT', ['api', 'meet']):
         final caller = _caller(r);
         final body = await _body(r);
