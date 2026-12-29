@@ -118,6 +118,7 @@ class Member {
     this.maxDifficulty = Difficulty.advanced,
     this.admin = false,
     this.follower = false,
+    this.awaySince,
     this.position,
     this.lastSeen,
   });
@@ -141,6 +142,11 @@ class Member {
   /// Follows in the browser, for example on an iPhone, without recording. Shown to the
   /// others, so that nobody watches unnoticed.
   final bool follower;
+
+  /// Sits out since then: still in the group and on the map, but not counted for meeting
+  /// points and arrival times. Set by the person or by an admin.
+  final DateTime? awaySince;
+  bool get away => awaySince != null;
   final LivePosition? position;
   final DateTime? lastSeen;
 
@@ -152,6 +158,7 @@ class Member {
     'maxDifficulty': maxDifficulty.name,
     'admin': admin ? true : null,
     'follower': follower ? true : null,
+    'awaySince': awaySince?.millisecondsSinceEpoch,
     'position': position?.toJson(),
     'lastSeen': lastSeen?.millisecondsSinceEpoch,
   });
@@ -164,6 +171,7 @@ class Member {
     maxDifficulty: Difficulty.parse(j['maxDifficulty'] as String?),
     admin: j['admin'] as bool? ?? false,
     follower: j['follower'] as bool? ?? false,
+    awaySince: _t(j['awaySince']),
     position: j['position'] == null
         ? null
         : LivePosition.fromJson((j['position'] as Map).cast<String, Object?>()),

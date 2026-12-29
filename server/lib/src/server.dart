@@ -163,9 +163,12 @@ class SkiServer {
         return _send(r, 200, {});
       case ('PATCH', ['api', 'members', final id]):
         final caller = _caller(r);
-        final admin = (await _body(r))['admin'];
-        if (admin is! bool) throw _bad('admin is missing.');
-        return _send(r, 200, groups.setAdmin(caller, id, admin).toJson());
+        final body = await _body(r);
+        final admin = body['admin'], away = body['away'];
+        if (admin is! bool && away is! bool) throw _bad('admin or away is missing.');
+        if (admin is bool) groups.setAdmin(caller, id, admin);
+        if (away is bool) groups.setAway(caller, id, away);
+        return _send(r, 200, groups.state(caller).toJson());
       case ('DELETE', ['api', 'members', final id]):
         return _send(r, 200, groups.removeMember(_caller(r), id).toJson());
       case ('PUT', ['api', 'route']):
@@ -185,6 +188,7 @@ class SkiServer {
           name: body.containsKey('name') ? _string(body, 'name') : null,
           color: _color(body, required: false),
           paused: body['paused'] is bool ? body['paused'] as bool : null,
+          away: body['away'] is bool ? body['away'] as bool : null,
           maxDifficulty: _difficulty(body),
         );
         return _send(r, 200, state.toJson());

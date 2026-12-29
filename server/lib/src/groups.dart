@@ -22,6 +22,7 @@ class _Member {
     this.paused = false,
     this.admin = false,
     this.follower = false,
+    this.awaySince,
     this.lastSeen,
   });
 
@@ -33,6 +34,7 @@ class _Member {
   bool paused;
   bool admin;
   final bool follower;
+  DateTime? awaySince;
   DateTime? lastSeen;
 
   /// In memory only, never saved.
@@ -46,6 +48,7 @@ class _Member {
     maxDifficulty: maxDifficulty,
     admin: admin,
     follower: follower,
+    awaySince: awaySince,
     position: position,
     lastSeen: lastSeen,
   );
@@ -102,6 +105,9 @@ class GroupRegistry {
 
   static const maxLifetime = Duration(days: 14);
   static const positionLifetime = Duration(hours: 6);
+
+  /// Whoever sat out yesterday takes part again today.
+  static const awayLifetime = Duration(hours: 12);
 
   /// Without 0/O, 1/I/L so a code can be read out loud.
   static const _codeAlphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -179,6 +185,7 @@ class GroupRegistry {
     String? name,
     int? color,
     bool? paused,
+    bool? away,
     Difficulty? maxDifficulty,
   }) {
     final m = c._member;
@@ -187,6 +194,7 @@ class GroupRegistry {
     m.maxDifficulty = maxDifficulty ?? m.maxDifficulty;
     m.paused = paused ?? m.paused;
     if (m.paused) m.position = null;
+    if (away != null) _setAway(m, away);
     _changed(c._group);
     return c._group.view;
   }
@@ -270,6 +278,17 @@ class GroupRegistry {
 
   void endGroup(Caller c) => _end(_managed(c));
 
+  /// Leaves someone out of meeting points and arrival times for a while, or takes them
+  /// back in. Everyone can do it for themselves with [updateMe].
+  GroupState setAway(Caller c, String memberId, bool away) {
+    final g = _managed(c);
+    _setAway(_memberOf(g, memberId), away);
+    _changed(g);
+    return g.view;
+  }
+
+  void _setAway(_Member m, bool away) => m.awaySince = away ? m.awaySince ?? _now() : null;
+
   GroupState setAdmin(Caller c, String memberId, bool admin) {
     final g = _managed(c);
     final m = _memberOf(g, memberId);
@@ -315,15 +334,20 @@ class GroupRegistry {
         _end(g);
         continue;
       }
-      var dropped = false;
+      var changed = false;
       for (final m in g.members.values) {
         final p = m.position;
         if (p != null && now.difference(p.time) > positionLifetime) {
           m.position = null;
-          dropped = true;
+          changed = true;
+        }
+        final since = m.awaySince;
+        if (since != null && now.difference(since) > awayLifetime) {
+          m.awaySince = null;
+          changed = true;
         }
       }
-      if (dropped) onChanged(g.id);
+      if (changed) _changed(g);
     }
   }
 
@@ -378,6 +402,7 @@ class GroupRegistry {
             paused: v.paused,
             admin: v.admin,
             follower: v.follower,
+            awaySince: v.awaySince,
           ),
         );
       }

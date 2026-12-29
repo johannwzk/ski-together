@@ -18,11 +18,11 @@ fitting HTTP status. Codes: `bad_request`, `unauthorized`, `wrong_create_code`, 
 | `GET /api/group` | ✓ | – | `GroupState` |
 | `PATCH /api/group` | admin | any of `{name, expiresAt}` | `GroupState` |
 | `DELETE /api/group` | admin | – | `{}`; ends the group for everyone |
-| `PATCH /api/members/{id}` | admin | `{admin: bool}` | `GroupState` |
+| `PATCH /api/members/{id}` | admin | any of `{admin: bool, away: bool}` | `GroupState` |
 | `DELETE /api/members/{id}` | admin | – | `GroupState` with a new invite code |
 | `PUT /api/route` | admin | `{name, stops: [RouteStop]}` (1 to 40) | `GroupState` |
 | `DELETE /api/route` | admin | – | `GroupState` |
-| `PATCH /api/me` | ✓ | any of `{name, color, paused, maxDifficulty}` | `GroupState` |
+| `PATCH /api/me` | ✓ | any of `{name, color, paused, away, maxDifficulty}` | `GroupState` |
 | `POST /api/position` | ✓ | `LivePosition` | `{}` |
 | `PUT /api/meet` | ✓ | `{lat, lon, label, at?}` | `GroupState` |
 | `DELETE /api/meet` | ✓ | – | `GroupState` |
@@ -43,6 +43,10 @@ nothing; both sides use WebSocket pings to notice a dead connection.
 - Whoever creates a group is its admin and can make others admin. When the last admin leaves,
   the person who has been in the group longest takes over.
 - Setting the meeting point is open to everyone; admins manage the group and its route.
+- `paused` hides somebody's position. `away` is different: the person sits out, for example
+  during a break. They stay on the map, but meeting points and arrival times don't count them.
+  Everyone sets it for themselves, admins also for others. `awaySince` in the state says since
+  when; it ends by itself after 12 hours.
 - A `follower` watches in the browser, for example on an iPhone. Followers are members like
   everyone else, so the others see who is watching.
 

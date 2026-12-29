@@ -114,6 +114,19 @@ void main() {
       expect(groups.updateGroup(benCall, name: 'X').name, 'X');
     });
 
+    test('leave someone out for a while, for at most half a day', () {
+      groups.updateGroup(annaCall, expiresAt: now.add(const Duration(days: 3)));
+      expect(() => groups.setAway(benCall, anna.memberId, true), notAdmin);
+      groups.setAway(annaCall, ben.memberId, true);
+      expect(member(ben.memberId).awaySince, now);
+      groups.updateMe(benCall, away: false);
+      expect(member(ben.memberId).away, isFalse);
+      groups.updateMe(benCall, away: true);
+      now = now.add(const Duration(hours: 13));
+      groups.sweep();
+      expect(member(ben.memberId).away, isFalse);
+    });
+
     test('there is always one', () {
       expect(() => groups.setAdmin(annaCall, anna.memberId, false), throwsA(isA<ApiError>()));
       groups.leave(annaCall);
