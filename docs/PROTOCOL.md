@@ -20,7 +20,7 @@ fitting HTTP status. Codes: `bad_request`, `unauthorized`, `wrong_create_code`, 
 | `DELETE /api/group` | admin | – | `{}`; ends the group for everyone |
 | `PATCH /api/members/{id}` | admin | any of `{admin: bool, away: bool}` | `GroupState` |
 | `DELETE /api/members/{id}` | admin | – | `GroupState` with a new invite code |
-| `PUT /api/route` | admin | `{name, stops: [RouteStop]}` (1 to 40) | `GroupState` |
+| `PUT /api/route` | admin | `{name, stops: [RouteStop], startAt?}` (1 to 60 stops) | `GroupState` |
 | `DELETE /api/route` | admin | – | `GroupState` |
 | `PATCH /api/me` | ✓ | any of `{name, color, paused, away, maxDifficulty}` | `GroupState` |
 | `POST /api/position` | ✓ | `LivePosition` | `{expiresAt}`, so that a phone in a pocket hears of an extension |
@@ -52,6 +52,14 @@ nothing; both sides use WebSocket pings to notice a dead connection.
 - A `follower` watches in the browser, for example on an iPhone. Followers are members like
   everyone else, so the others see who is watching. The page asks `GET /api/group` every five
   seconds while it is visible, because browsers cannot send the bearer header with a WebSocket.
+
+## Routes
+
+The first stop is where the route begins, with the lift or piste as `featureId` if it begins at
+one. Every further stop is a lift ridden or a piste skied, and its place is where the group leaves
+it: a piste may be left halfway. The ways between are not sent; each phone finds them on its own map
+for what its owner skis. `startAt` is when the group means to set off; without it, right away. It
+may be at most a day in the past and not after `expiresAt`.
 
 ## Rules the server keeps
 

@@ -382,10 +382,12 @@ class GroupClient implements GroupController {
       _change('DELETE', '/api/members/${_segment(memberId)}');
 
   @override
-  Future<void> setRoute(String name, List<RouteStop> stops) => _change('PUT', '/api/route', {
-    'name': name,
-    'stops': [for (final s in stops) s.toJson()],
-  });
+  Future<void> setRoute(String name, List<RouteStop> stops, {DateTime? startAt}) =>
+      _change('PUT', '/api/route', {
+        'name': name,
+        'stops': [for (final s in stops) s.toJson()],
+        'startAt': ?startAt?.millisecondsSinceEpoch,
+      });
 
   @override
   Future<void> clearRoute() => _change('DELETE', '/api/route');

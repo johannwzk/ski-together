@@ -525,7 +525,7 @@ class DemoGroup implements GroupController {
   Future<void> removeMember(String memberId) async {}
 
   @override
-  Future<void> setRoute(String name, List<RouteStop> stops) async {}
+  Future<void> setRoute(String name, List<RouteStop> stops, {DateTime? startAt}) async {}
 
   @override
   Future<void> clearRoute() async {}

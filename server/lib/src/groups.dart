@@ -312,9 +312,20 @@ class GroupRegistry {
     return g.view;
   }
 
-  GroupState setRoute(Caller c, String name, List<RouteStop> stops) {
+  GroupState setRoute(Caller c, String name, List<RouteStop> stops, {DateTime? startAt}) {
     final g = _managed(c);
-    g.route = SharedRoute(name: name, stops: stops, byMemberId: c._member.id, setAt: _now());
+    final now = _now();
+    if (startAt != null &&
+        (startAt.isBefore(now.subtract(const Duration(days: 1))) || startAt.isAfter(g.expiresAt))) {
+      throw const ApiError(400, 'bad_request', 'startAt is not within the time of the group.');
+    }
+    g.route = SharedRoute(
+      name: name,
+      stops: stops,
+      byMemberId: c._member.id,
+      setAt: now,
+      startAt: startAt,
+    );
     _changed(g);
     return g.view;
   }

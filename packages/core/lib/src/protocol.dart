@@ -244,6 +244,9 @@ class RouteStop {
   );
 }
 
+/// Most stops a [SharedRoute] may have.
+const maxRouteStops = 60;
+
 /// A plan for the whole group: where to go, in which order. Every phone finds the way
 /// between the stops itself, so that it suits what its owner is willing to ski.
 class SharedRoute {
@@ -252,18 +255,26 @@ class SharedRoute {
     required this.stops,
     required this.byMemberId,
     required this.setAt,
+    this.startAt,
   });
 
   final String name;
+
+  /// Where the route begins, then for each step its lift or piste and the place
+  /// where the group leaves it.
   final List<RouteStop> stops;
   final String byMemberId;
   final DateTime setAt;
+
+  /// When the group means to set off, null for right away.
+  final DateTime? startAt;
 
   Map<String, Object?> toJson() => {
     'name': name,
     'stops': [for (final s in stops) s.toJson()],
     'by': byMemberId,
     'setAt': setAt.millisecondsSinceEpoch,
+    'startAt': ?startAt?.millisecondsSinceEpoch,
   };
 
   static SharedRoute fromJson(Map<String, Object?> j) => SharedRoute(
@@ -273,6 +284,7 @@ class SharedRoute {
     ],
     byMemberId: j['by'] as String? ?? '',
     setAt: _t(j['setAt'])!,
+    startAt: _t(j['startAt']),
   );
 }
 

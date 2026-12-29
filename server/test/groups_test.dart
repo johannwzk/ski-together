@@ -148,11 +148,12 @@ void main() {
     test('survive a restart, together with the route', () {
       groups.setRoute(annaCall, 'Tour', const [
         RouteStop(lat: 47, lon: 10, label: 'Medrigjochbahn', featureId: 'w1'),
-      ]);
+      ], startAt: now.add(const Duration(hours: 1)));
       final again = GroupRegistry(maxGroups: 2, maxMembers: 2, now: () => now)
         ..load((jsonDecode(jsonEncode(groups.toJson())) as Map).cast());
       final state = again.state(again.authenticate(anna.token)!);
       expect(state.route!.stops.single.featureId, 'w1');
+      expect(state.route!.startAt, now.add(const Duration(hours: 1)));
       expect([for (final m in state.members) m.admin], [true, false]);
     });
   });

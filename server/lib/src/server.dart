@@ -184,7 +184,19 @@ class SkiServer {
         final caller = _caller(r);
         final body = await _body(r);
         final name = _string(body, 'name', max: 80, allowEmpty: true);
-        return _send(r, 200, groups.setRoute(caller, name, _stops(body)).toJson());
+        final startAt = body['startAt'];
+        if (startAt != null && (startAt is! int || startAt.abs() > _lastMillis)) {
+          throw _bad('startAt is not valid.');
+        }
+        final state = groups.setRoute(
+          caller,
+          name,
+          _stops(body),
+          startAt: startAt is int
+              ? DateTime.fromMillisecondsSinceEpoch(startAt, isUtc: true)
+              : null,
+        );
+        return _send(r, 200, state.toJson());
       case ('DELETE', ['api', 'route']):
         return _send(r, 200, groups.clearRoute(_caller(r)).toJson());
       case ('GET', ['api', 'group']):
@@ -448,12 +460,13 @@ class SkiServer {
     return (lat.toDouble(), lon.toDouble());
   }
 
-  static const _maxStops = 40;
+  /// Later ones are no [DateTime].
+  static const _lastMillis = 8640000000000000;
 
   static List<RouteStop> _stops(_Json body) {
     final stops = body['stops'];
-    if (stops is! List || stops.isEmpty || stops.length > _maxStops) {
-      throw _bad('stops must be a list of 1 to $_maxStops.');
+    if (stops is! List || stops.isEmpty || stops.length > maxRouteStops) {
+      throw _bad('stops must be a list of 1 to $maxRouteStops.');
     }
     return [
       for (final raw in stops)

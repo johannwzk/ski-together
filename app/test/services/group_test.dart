@@ -89,12 +89,17 @@ void main() {
     await anna.setAdmin(benId, true);
     await until(ben.view, (v) => v.me!.admin);
     await ben.updateGroup(name: 'Ours');
+    final startAt = DateTime.now().add(const Duration(hours: 1));
     await ben.setRoute('Tour', const [
       RouteStop(lat: 47, lon: 10, label: 'Hut'),
       RouteStop(lat: 47.01, lon: 10, label: 'Lift', featureId: 'w1'),
-    ]);
+    ], startAt: startAt);
     await until(anna.view, (v) => v.group!.name == 'Ours' && v.group!.route?.stops.length == 2);
     expect(anna.view.value.group!.route!.stops.last.featureId, 'w1');
+    expect(
+      anna.view.value.group!.route!.startAt!.millisecondsSinceEpoch,
+      startAt.millisecondsSinceEpoch,
+    );
     await anna.clearRoute();
     await until(ben.view, (v) => v.group!.route == null);
 

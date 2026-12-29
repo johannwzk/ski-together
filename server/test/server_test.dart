@@ -405,7 +405,20 @@ void main() {
       }),
       200,
     );
+    final soon = DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch;
+    Future<int> startingAt(Object at) => put({
+      'name': 'Tour',
+      'stops': [stop],
+      'startAt': at,
+    });
+    expect(await startingAt(soon), 200);
+    final (_, state) = await call('GET', '/api/group', token: anna.token);
+    expect((state['route'] as Map)['startAt'], soon);
+    expect(await startingAt('9:00'), 400);
+    expect(await startingAt(1 << 62), 400);
+    expect(await startingAt(soon + const Duration(days: 30).inMilliseconds), 400);
     expect(await put({'name': 'Tour', 'stops': <Object>[]}), 400);
+    expect(await put({'name': 'Tour', 'stops': List.filled(maxRouteStops + 1, stop)}), 400);
     expect(
       await put({
         'name': 'Tour',

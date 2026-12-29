@@ -257,8 +257,9 @@ abstract class GroupController {
   /// Also makes a new invite code, so that the old invite does not let them back in.
   Future<void> removeMember(String memberId);
 
-  /// Shares a route of 1 to 40 stops, in place of the one before.
-  Future<void> setRoute(String name, List<RouteStop> stops);
+  /// Shares a route of up to [maxRouteStops] stops, in place of the one before.
+  /// Without [startAt] the group sets off right away.
+  Future<void> setRoute(String name, List<RouteStop> stops, {DateTime? startAt});
   Future<void> clearRoute();
 
   /// The invite as of now. It changes when somebody is removed, so do not keep it.
