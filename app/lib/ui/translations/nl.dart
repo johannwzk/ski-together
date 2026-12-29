@@ -638,6 +638,7 @@ class TextsNl extends Texts {
   String get noticeChannelText => 'Te zien terwijl een skidag wordt opgenomen';
   String get noticePaused => 'Opname gepauzeerd';
   String get noticeNoGps => 'Opname loopt, wachten op gps';
+  String get noticeNotRecording => 'Er wordt niets opgenomen';
   String get noticeSaveFailed => 'Opslaan lukt niet: maak opslag vrij';
   String get noticeStart => 'Je skidag wordt doorlopend opgeslagen';
   String get noticeInterrupted => 'De opname is onderbroken';

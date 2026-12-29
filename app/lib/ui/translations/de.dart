@@ -632,6 +632,7 @@ class TextsDe extends Texts {
   String get noticeChannelText => 'Erscheint, während ein Skitag aufgezeichnet wird';
   String get noticePaused => 'Aufzeichnung pausiert';
   String get noticeNoGps => 'Aufzeichnung läuft, warte auf GPS';
+  String get noticeNotRecording => 'Es wird nichts aufgezeichnet';
   String get noticeSaveFailed => 'Speichern geht nicht: Speicher freigeben';
   String get noticeStart => 'Dein Skitag wird laufend gespeichert';
   String get noticeInterrupted => 'Aufzeichnung unterbrochen';

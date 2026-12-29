@@ -21,6 +21,9 @@ class _Permissions implements RecordingPermissions {
   Future<List<RecordingIssue>> check() async => [?issue];
   @override
   Future<void> fix(RecordingIssue issue) async {}
+
+  @override
+  Future<RecordingIssue?> noPositions() async => null;
 }
 
 class _Host implements RecorderHost {

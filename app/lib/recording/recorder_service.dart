@@ -13,8 +13,10 @@ import '../map/map_repository.dart';
 import '../ui/format.dart';
 import '../ui/language.dart';
 import '../ui/strings.dart';
+import 'blocked_positions.dart';
 import 'group_news.dart';
 import 'live_message.dart';
+import 'permissions.dart';
 import 'position_sharer.dart';
 import 'position_source.dart';
 import 'recorder.dart';
@@ -62,6 +64,10 @@ class RecorderTask extends TaskHandler {
   final _encoder = LiveEncoder();
   final _client = phoneClient();
   late final _notices = RecorderNotices(onContinue: () => _recorder.resume());
+  late final _blocked = BlockedPositions(
+    find: const RecordingPermissions().noPositions,
+    onChange: _onBlocked,
+  );
   Timer? _timer;
   StreamSubscription<BarometerEvent>? _barometer;
   int _tick = 0;
@@ -161,14 +167,20 @@ class RecorderTask extends TaskHandler {
     _nextNotification = _tick + _notifyEverySeconds;
     final live = _recorder.snapshot();
     final paused = live.status == RecorderStatus.paused;
+    final blocked = live.gpsOk || paused ? null : _blocked.issue;
     final title = _recorder.storageError != null
         ? S.noticeSaveFailed
         : paused
         ? S.noticePaused
         : live.gpsOk
         ? S.recording
+        : blocked != null
+        ? S.noticeNotRecording
         : S.noticeNoGps;
-    final text = notificationText(live.stats, _units);
+    final text = blocked != null
+        ? S.issueTitles[blocked]!
+        : notificationText(live.stats, _units);
+    if (!paused) unawaited(_blocked.look(gpsOk: live.gpsOk));
     final shown = '$language$title$text';
     if (shown == _shownText) return;
     _shownText = shown;
@@ -179,6 +191,25 @@ class RecorderTask extends TaskHandler {
         notificationButtons: [button(paused: paused)],
       ),
     );
+  }
+
+  void _onBlocked() {
+    final session = _recorder.session;
+    if (session == null) return;
+    final issue = _blocked.issue;
+    if (issue == null) _recorder.restartGps();
+    // Who started by hand has seen the warning on the screen.
+    if (_db.startedByItself(session)) {
+      final times = _db.skiTimes;
+      if (issue != null) {
+        _notices.showNotRecording(issue);
+      } else if (times != null) {
+        _notices.showSkiTime(times);
+      } else {
+        _notices.clearSkiTime();
+      }
+    }
+    _notify();
   }
 
   @override

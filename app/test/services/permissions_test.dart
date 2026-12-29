@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skitogether/app_api.dart';
+import 'package:skitogether/recording/blocked_positions.dart';
 import 'package:skitogether/recording/permissions.dart';
 
 /// The two plugins, as they answer on a phone.
@@ -19,7 +20,7 @@ class _Phone {
 
   static const _denied = 0, _granted = 1;
 
-  bool rough = false, precise = false;
+  bool rough = false, precise = false, switchedOn = true;
 
   /// Android's answer when it is asked for the location, and how long that takes.
   Future<void> Function() onAsked = () async {};
@@ -29,7 +30,7 @@ class _Phone {
   Future<Object?> _geolocator(MethodCall call) async => switch (call.method) {
     'checkPermission' => rough ? 2 : 0,
     'getLocationAccuracy' => precise ? 1 : 0,
-    'isLocationServiceEnabled' => true,
+    'isLocationServiceEnabled' => switchedOn,
     _ => throw MissingPluginException(call.method),
   };
 
@@ -71,6 +72,38 @@ void main() {
 
     phone.precise = true;
     expect(await permissions.check(), isNot(contains(RecordingIssue.preciseLocation)));
+  });
+
+  test('knows why a running recording gets no positions', () async {
+    expect(await permissions.noPositions(), RecordingIssue.locationPermission);
+    phone.rough = true;
+    expect(await permissions.noPositions(), RecordingIssue.preciseLocation);
+    phone.precise = true;
+    expect(await permissions.noPositions(), isNull);
+    phone.switchedOn = false;
+    expect(await permissions.noPositions(), RecordingIssue.locationServiceOff);
+  });
+
+  test('tells once that nothing is recorded, and once that it goes on', () async {
+    final told = <RecordingIssue?>[];
+    Future<RecordingIssue?> Function() find = permissions.noPositions;
+    late final BlockedPositions blocked;
+    blocked = BlockedPositions(find: () => find(), onChange: () => told.add(blocked.issue));
+
+    phone.rough = true;
+    await blocked.look(gpsOk: true);
+    expect(told, isEmpty);
+    await blocked.look(gpsOk: false);
+    await blocked.look(gpsOk: false);
+    expect(told, [RecordingIssue.preciseLocation]);
+    // No answer is no reason to say that all is well.
+    find = () => throw PlatformException(code: 'gone');
+    await blocked.look(gpsOk: false);
+    expect(told, hasLength(1));
+    find = permissions.noPositions;
+    phone.precise = true;
+    await blocked.look(gpsOk: false);
+    expect(told, [RecordingIssue.preciseLocation, null]);
   });
 
   test('opens the settings if Android asks no more, also on a slow phone', () async {

@@ -258,6 +258,11 @@ class Recorder {
     );
   }
 
+  /// Whoever asked while only the rough location was allowed goes on getting that one.
+  void restartGps() {
+    if (_status == RecorderStatus.recording) _startGps();
+  }
+
   void _gpsBroken() {
     final limit = _silenceLimit;
     if (_silentTicks < limit - 10) _silentTicks = limit - 10;

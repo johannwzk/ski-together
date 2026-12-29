@@ -35,6 +35,12 @@ class RecorderNotices {
   void showSkiTime(SkiTimes times) =>
       _call('skiTime', {'text': S.noticeSkiTimeStartedText(_clock(times.from), _clock(times.to))});
 
+  /// Takes the place of [showSkiTime] while no positions come.
+  void showNotRecording(RecordingIssue issue) => _call('notRecording', {
+    'title': S.noticeNotRecording,
+    'text': S.issueTitles[issue]!,
+  });
+
   void clearSkiTime() => _call('clearSkiTime');
 
   void showMeet(MeetNotice? notice) => notice == null
