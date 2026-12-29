@@ -3,14 +3,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:skitogether/ui/demo/demo_services.dart';
 import 'package:skitogether/ui/recording/record_controls.dart';
 import 'package:skitogether/ui/strings.dart';
+import 'package:skitogether/ui/together/panel.dart';
 
 import 'harness.dart';
 
 void main() {
   setUpUi();
 
-  double top(WidgetTester tester) =>
-      tester.getTopLeft(find.byType(BigButton).hitTestable().first).dy;
+  double top(WidgetTester tester) => tester
+      .getTopLeft(
+        find.descendant(of: find.byType(TogetherPanel), matching: find.byType(BigButton)).first,
+      )
+      .dy;
 
   /// A finger going up through the middle of the panel, [onTheWay] halfway.
   Future<void> swipeUp(WidgetTester tester, {VoidCallback? onTheWay}) async {

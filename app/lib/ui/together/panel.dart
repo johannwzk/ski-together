@@ -14,10 +14,6 @@ import 'no_group_panel.dart';
 const panelMiddle = 0.55;
 const _panelMax = 0.88;
 
-/// Constant, because the sheet takes any other list for a change and then lets
-/// go of the finger that is dragging it.
-const _stops = [panelMiddle], _noStops = <double>[];
-
 /// Pulled up from the bottom of the map. The recording buttons stay on top of
 /// it, wherever it is. At rest it is just as high as what matters most: the
 /// buttons, the group and the first friends, never cut through the middle.
@@ -59,6 +55,20 @@ class _TogetherPanelState extends State<TogetherPanel> {
   double _first = 0;
   double _content = 0;
   ScrollController? _scroll;
+  (double rest, double full)? _ends;
+  List<double> _stops = const [];
+
+  /// Where the panel stops on its way to [full]. The same list as long as
+  /// nothing changes: for a new one the sheet lets go of the finger dragging it.
+  List<double> _stopsTo(double full) {
+    final ends = (widget.rest, full);
+    if (ends != _ends) {
+      _ends = ends;
+      // Not a second stop right beside the first or the last one.
+      _stops = [if (panelMiddle - widget.rest > 0.1 && full - panelMiddle > 0.1) panelMiddle];
+    }
+    return _stops;
+  }
 
   /// Somebody else in the panel is read from the top.
   @override
@@ -66,7 +76,10 @@ class _TogetherPanelState extends State<TogetherPanel> {
     super.didUpdateWidget(old);
     if (old.followed?.id == widget.followed?.id) return;
     SchedulerBinding.instance.addPostFrameCallback((_) {
-      if (mounted && (_scroll?.hasClients ?? false)) _scroll!.jumpTo(0);
+      final scroll = _scroll;
+      if (!mounted || scroll == null || !scroll.hasClients) return;
+      // A jump also ends a swipe, so only if there is something to jump over.
+      if (scroll.offset != 0) scroll.jumpTo(0);
     });
   }
 
@@ -95,8 +108,7 @@ class _TogetherPanelState extends State<TogetherPanel> {
       minChildSize: widget.rest,
       maxChildSize: full,
       snap: true,
-      // Not a second stop right beside the first or the last one.
-      snapSizes: panelMiddle - widget.rest > 0.1 && full - panelMiddle > 0.1 ? _stops : _noStops,
+      snapSizes: _stopsTo(full),
       builder: (context, scroll) {
         _scroll = scroll;
         return Material(
