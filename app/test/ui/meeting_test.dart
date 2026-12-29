@@ -56,46 +56,84 @@ class _Group extends Fake implements GroupController {
   final ValueNotifier<GroupView> view;
 }
 
+const _at = GeoPoint(47.002, 10, 1050);
+
+Activity _riding({required int minutes}) => Activity(
+  kind: ActivityKind.lift,
+  featureId: _gondola.id,
+  since: demoNow.subtract(Duration(minutes: minutes)),
+);
+
+Member _friend(
+  String id, {
+  Activity? activity,
+  Duration age = Duration.zero,
+  bool away = false,
+  bool paused = false,
+}) => Member(
+  id: id,
+  name: id,
+  color: 0,
+  paused: paused,
+  awaySince: away ? demoNow : null,
+  position: LivePosition(
+    lat: _at.lat,
+    lon: _at.lon,
+    time: demoNow.subtract(age),
+    activity: activity,
+  ),
+);
+
+/// I ride the gondola down together with [friends].
+AppServices _services(List<Member> friends) {
+  final world = DemoWorld(now: demoNow, running: false);
+  return AppServices(
+    recorder: _Recorder(
+      LiveSnapshot(
+        status: RecorderStatus.recording,
+        last: TrackPoint(time: demoNow, lat: _at.lat, lon: _at.lon),
+        activity: _riding(minutes: 9),
+      ),
+    ),
+    sessions: world.sessions,
+    group: _Group(friends),
+    mapData: _MapData(),
+    settings: world.settings,
+    routes: world.services.routes,
+  );
+}
+
 void main() {
   setUpUi();
 
   test('who rides a gondola down gets off at the bottom', () async {
-    const at = GeoPoint(47.002, 10, 1050);
-    Activity riding({required int minutes}) => Activity(
-      kind: ActivityKind.lift,
-      featureId: _gondola.id,
-      since: demoNow.subtract(Duration(minutes: minutes)),
+    final meeting = Meeting.of(
+      _services([
+        _friend('down', activity: _riding(minutes: 9)),
+        _friend('up', activity: _riding(minutes: 1)),
+      ]),
+      _at,
     );
-    Member friend(String id, {required int minutes}) => Member(
-      id: id,
-      name: id,
-      color: 0,
-      position: LivePosition(
-        lat: at.lat,
-        lon: at.lon,
-        time: demoNow,
-        activity: riding(minutes: minutes),
-      ),
-    );
-    final world = DemoWorld(now: demoNow, running: false);
-    final services = AppServices(
-      recorder: _Recorder(
-        LiveSnapshot(
-          status: RecorderStatus.recording,
-          last: TrackPoint(time: demoNow, lat: at.lat, lon: at.lon),
-          activity: riding(minutes: 9),
-        ),
-      ),
-      sessions: world.sessions,
-      group: _Group([friend('down', minutes: 9), friend('up', minutes: 1)]),
-      mapData: _MapData(),
-      settings: world.settings,
-      routes: world.services.routes,
-    );
-    final times = await Meeting.of(services, at).arrivals(_gondola.bottom);
+    final times = await meeting.arrivals(_gondola.bottom);
     expect(times['me'], closeTo(60, 30));
     expect(times['down'], closeTo(60, 30));
     expect(times['up'], greaterThan(600));
-    expect((await Meeting.of(services, at).myTimes([_gondola.bottom])).values.single, times['me']);
+    expect((await meeting.myTimes([_gondola.bottom])).values.single, times['me']);
+  });
+
+  test('nobody waits for who sits out or was last seen long ago', () {
+    final services = _services([
+      _friend('here'),
+      _friend('old', age: const Duration(minutes: 10)),
+      _friend('hidden', paused: true),
+      _friend('away', away: true),
+    ]);
+    Iterable<String> found({required bool withAway}) {
+      final meeting = Meeting.of(services, _at, withAway: withAway);
+      return ['me', 'here', 'old', 'hidden', 'away'].where(meeting.includes);
+    }
+
+    expect(found(withAway: false), ['me', 'here']);
+    expect(found(withAway: true), ['me', 'here', 'away']);
   });
 }
