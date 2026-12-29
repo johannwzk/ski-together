@@ -144,15 +144,24 @@ abstract final class S {
   static String runCount(int n) => n == 1 ? '1 run' : '$n runs';
   static String liftCount(int n) => n == 1 ? '1 lift' : '$n lifts';
   static const imported = 'Imported';
+  static const undoImport = 'Undo';
+  static const importReading = 'Reading your days';
+  static String importProgress(int done, int total) => '$done of $total files';
   static String importDone(ImportResult r) {
-    final parts = [
-      if (r.imported > 0) '${dayCount(r.imported)} imported',
-      if (r.duplicates > 0) '${r.duplicates} already here',
-      if (r.failed.isNotEmpty) 'could not read ${r.failed.join(', ')}',
-    ];
-    if (parts.isEmpty) return 'No ski days found in these files.';
-    final text = parts.join(', ');
-    return '${text[0].toUpperCase()}${text.substring(1)}.';
+    final fresh = r.imported + r.extended > 0;
+    final known = r.duplicates;
+    if (!fresh && known == 0) return 'No ski days found in these files.';
+    if (!fresh) return known == 1 ? 'This day was already there.' : 'All $known were already there.';
+    return '${[
+      if (r.imported > 0) '${dayCount(r.imported)} added',
+      if (r.extended > 0) '${dayCount(r.extended)} made longer',
+      if (known > 0) known == 1 ? '1 was already there' : '$known were already there',
+    ].join(', ')}.';
+  }
+
+  static String importUnreadable(List<String> files) {
+    final more = files.length - 3;
+    return 'Could not be read: ${files.take(3).join(', ')}${more > 0 ? ' and $more more' : ''}';
   }
 
   static const importFailed = 'The files could not be read. Choose GPX files or a zip of them.';
@@ -208,17 +217,35 @@ abstract final class S {
   static String sittingOut(String since) => 'Sitting out since $since';
   static const noPositionYet = 'No position yet';
   static String onLift(String name) => 'On $name';
-  static String onLiftTop(String name, String time) => 'On $name, top in $time';
   static const onALift = 'On a lift';
-  static String skiingOn(String name) =>
-      'Skiing ${name.startsWith('Piste') ? name.toLowerCase() : name}';
+  static String skiingOn(String name) => 'Skiing ${_piste(name)}';
+
+  /// "Piste 11" in the middle of a sentence.
+  static String _piste(String name) => name.startsWith('Piste') ? name.toLowerCase() : name;
   static const skiingOff = 'Skiing off piste';
   static const takingBreak = 'Taking a break';
   static String takingBreakSince(String min) => 'Break for $min';
   static String seen(String ago) => 'Seen $ago';
-  static String lastSeen(String ago) => 'Last seen $ago';
-  static String lastSeenBattery(String ago, int percent) =>
-      'Last seen $ago, battery was $percent %';
+  static const probablyHere = 'probably here';
+  static String at(String name, String time) => '$name at $time';
+  static String since(String name, String time) => '$name since $time';
+  static const distance = 'Distance';
+  static const lastPlace = 'Last known place';
+  static String ifTheyStayOn(String piste) => 'If they stay on ${_piste(piste)}';
+  static const ifTheyGoOn = 'If they go on soon';
+  static const ifTheyTurnOff = 'If they turn off before';
+  static const meetThere = 'Meet there';
+  static const toTheTop = 'to the top';
+  static const toTheBottom = 'to the bottom';
+  static String probablyAt(String place) =>
+      'Probably at the ${place.replaceFirst(RegExp('^[TB]'), place[0].toLowerCase())}';
+  static String standingOnLift(String name) => 'On $name, not moving';
+  static String stoppedOn(String piste) => 'Stopped on ${_piste(piste)}';
+  static String estimatedSince(String time) => 'No signal for $time, estimated';
+  static String noSignal(String time) => 'No signal for $time';
+  static String noSignalOn(String time, String on) => 'No signal for $time, was on ${_piste(on)}';
+  static String noSignalBattery(String time, int percent) =>
+      'No signal for $time, battery was $percent %';
   static String away(String distance) => '$distance away';
   static String lowBattery(int percent) => 'Battery $percent %';
   static const youNotSharing = 'Press Start so your friends see you';
@@ -241,6 +268,7 @@ abstract final class S {
   static const meetSearching = 'Looking for places everybody can reach';
   static String liftTop(String lift) => 'Top of $lift';
   static String liftBottom(String lift) => 'Bottom of $lift';
+  static String pisteBottom(String piste) => 'Bottom of ${_piste(piste)}';
   static const meetHereTitle = 'Meet at this place?';
   static String meetWithout(List<String> names) =>
       'Without ${names.join(' and ')}: no current position.';
@@ -516,6 +544,18 @@ abstract final class S {
   static const howServerText =
       'The app and its server are open source. The server is one small program; the project page explains how to set it up.';
   static const howServerOpen = 'Open project page';
+  static String offlineOffer(String area) => 'Save map of $area?';
+  static String offlineOfferText(int mb) => 'Works offline, about $mb MB';
+  static const offlineKeep = 'Save';
+  static String offlineLoading(String area) => 'Saving map of $area';
+  static String offlineFailed(String area) => 'Map of $area not saved';
+  static const offlineFailedText = 'Try again with a better connection.';
+  static const offlineTitle = 'Offline map';
+  static String offlineKept(int mb, String date) => '$mb MB, saved $date';
+  static String offlineKeepArea(String area, int mb) => 'Save map of $area, about $mb MB';
+  static const offlineNowhere = 'Open the app at a ski area to save its map.';
+  static const offlineContents = 'Roads, places, woods and water. Hill shading needs a connection.';
+  static const refresh = 'Refresh';
   static const samsungTitle = 'On Samsung phones';
   static const samsungText =
       'If a day still ends early: open Settings, Battery, Background usage limits, Never sleeping apps, and add Ski Together.';

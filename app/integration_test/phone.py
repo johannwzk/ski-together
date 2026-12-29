@@ -44,9 +44,22 @@ def shoot(name):
 def nodes():
     adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
     try:
-        return list(ET.fromstring(adb("exec-out", "cat", "/sdcard/ui.xml")).iter("node"))
+        seen = list(ET.fromstring(adb("exec-out", "cat", "/sdcard/ui.xml")).iter("node"))
     except ET.ParseError:
         return []
+    # The emulator's own home screen sometimes hangs and its message covers the app.
+    hung = [words(n) for n in seen if "isn't responding" in words(n)]
+    if hung:
+        print(hung, flush=True)
+        if "Ski Together" in hung[0]:
+            failed.append("the app hung")
+        for n in seen:
+            if words(n) == ("Wait" if "Ski Together" in hung[0] else "Close app"):
+                x1, y1, x2, y2 = box(n)
+                adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+                time.sleep(2)
+        return []
+    return seen
 
 
 def words(node):
@@ -154,8 +167,6 @@ def open_group(address):
 def install():
     adb("install", "-r", APK, check=True)
     adb("shell", "cmd", "location", "set-location-enabled", "true")
-    # The emulator's own home screen sometimes hangs and covers the app.
-    adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
     adb("logcat", "-c")
 
 

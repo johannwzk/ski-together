@@ -15,12 +15,15 @@ class PaintedMap extends StatefulWidget {
   final SkiMapView view;
 
   @override
-  State<PaintedMap> createState() => _PaintedMapState();
+  State<PaintedMap> createState() => PaintedMapState();
 }
 
-class _PaintedMapState extends State<PaintedMap> implements MapMover {
+class PaintedMapState extends State<PaintedMap> implements MapMover {
   MapCamera? _camera;
   Size _size = Size.zero;
+
+  /// Where on the screen a place is drawn.
+  Offset whereIs(GeoPoint at) => _camera!.project(at, _size);
 
   @override
   void initState() {
@@ -106,11 +109,12 @@ class _MapPainter extends CustomPainter {
     for (final t in scene.track) {
       line(t.points, t.color, 3.5 * t.width);
     }
-    void dot(GeoPoint at, Color color, String text) {
+    void dot(GeoPoint at, Color color, String text, {bool hollow = false}) {
       final o = camera.project(at, size);
       canvas
         ..drawCircle(o, 20, Paint()..color = const Color(0xFFFFFFFF))
-        ..drawCircle(o, 17, Paint()..color = color);
+        ..drawCircle(o, 17, Paint()..color = color)
+        ..drawCircle(o, hollow ? 13.5 : 0, Paint()..color = const Color(0xFFFFFFFF));
       final label = TextPainter(
         text: TextSpan(
           text: text,
@@ -118,7 +122,7 @@ class _MapPainter extends CustomPainter {
             fontFamily: 'Barlow',
             fontWeight: FontWeight.w700,
             fontSize: 15,
-            color: inkOn(color),
+            color: hollow ? const Color(0xFF0E1A24) : inkOn(color),
           ),
         ),
         textDirection: TextDirection.ltr,
@@ -128,9 +132,22 @@ class _MapPainter extends CustomPainter {
 
     if (scene.me case final me?) dot(me, memberColor(scene.meColor), '');
     for (final p in scene.people) {
-      dot(p.at, p.old ? const Color(0xFFB8C2CA) : memberColor(p.color), initialsOf(p.name));
+      dot(
+        p.at,
+        p.old ? const Color(0xFFB8C2CA) : memberColor(p.color),
+        initialsOf(p.name),
+        hollow: p.guessed,
+      );
     }
     if (scene.meet case final meet?) dot(meet, SkiColors.go, 'M');
+    for (final tag in scene.tags) {
+      final corner = camera.project(tag.at, size) - tag.size.center(Offset.zero);
+      canvas
+        ..save()
+        ..translate(corner.dx, corner.dy);
+      tag.paint(canvas);
+      canvas.restore();
+    }
   }
 
   @override

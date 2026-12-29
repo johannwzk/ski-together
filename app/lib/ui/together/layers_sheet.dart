@@ -74,6 +74,7 @@ class DifficultyMark extends StatelessWidget {
     final fill = difficultyColor(difficulty, dark: context.isDark);
     return Container(
       height: size,
+      width: label == null ? size : null,
       constraints: BoxConstraints(minWidth: size),
       padding: label == null ? null : const EdgeInsets.symmetric(horizontal: 9),
       alignment: label == null ? null : Alignment.center,

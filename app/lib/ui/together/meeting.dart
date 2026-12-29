@@ -7,11 +7,12 @@ import 'friend_status.dart';
 /// Everybody who takes part in the search for a meeting place, with all it
 /// takes to work out ways in the background.
 class Meeting {
-  Meeting._(this._map, this._rides, this._members);
+  Meeting._(this._map, this._rides, this._members, this._me);
 
   final SkiMap _map;
   final Map<String, int> _rides;
   final List<MeetMember> _members;
+  final String _me;
 
   /// Tests cannot wait for another isolate.
   @visibleForTesting
@@ -49,6 +50,7 @@ class Meeting {
               onLiftId: liftOf(p.activity),
             ),
       ],
+      view.myId ?? '',
     );
   }
 
@@ -58,12 +60,17 @@ class Meeting {
   Meeting only(Set<String> ids) => Meeting._(_map, _rides, [
     for (final m in _members)
       if (ids.contains(m.id)) m,
-  ]);
+  ], _me);
 
   Future<List<MeetSuggestion>> suggestions() => _run(_suggest, this);
 
   /// Seconds until each member is at [place]; null for who cannot get there.
   Future<Map<String, double?>> arrivals(GeoPoint place) => _run(_arrive, (this, place));
+
+  /// Seconds for me to each of [places]; null where I cannot get. Nothing
+  /// while my position is unknown.
+  Future<Map<GeoPoint, double?>> myTimes(List<GeoPoint> places) =>
+      _run(_reach, (only({_me}), places));
 
   static Future<R> _run<Q, R>(R Function(Q) work, Q input) =>
       inBackground ? compute(work, input) : SynchronousFuture(work(input));
@@ -81,6 +88,14 @@ Map<String, double?> _arrive((Meeting, GeoPoint) input) {
     for (final p in m._members)
       p.id: router.reachFrom(p.position, p.profile, onLiftId: p.onLiftId).secondsTo(place),
   };
+}
+
+Map<GeoPoint, double?> _reach((Meeting, List<GeoPoint>) input) {
+  final (m, places) = input;
+  if (m._members.isEmpty) return const {};
+  final MeetMember(:position, :profile, :onLiftId) = m._members.single;
+  final reach = m._router().reachFrom(position, profile, onLiftId: onLiftId);
+  return {for (final p in places) p: reach.secondsTo(p)};
 }
 
 /// A name people understand: a station, else a piste, else null.

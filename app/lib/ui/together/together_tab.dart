@@ -13,6 +13,7 @@ import '../map/map_scene.dart';
 import '../map/ski_map_view.dart';
 import '../recording/issues.dart';
 import '../recording/recording_notes.dart';
+import '../route/route_watch.dart';
 import '../services.dart';
 import '../settings/about_page.dart';
 import '../strings.dart';
@@ -46,6 +47,7 @@ class _TogetherTabState extends State<TogetherTab> {
   final _panel = DraggableScrollableController();
   late final AppServices _services;
   late final LiveTrack _track;
+  late final RouteWatch _route;
   late final List<GeoPoint> _initialFit;
   var _coloring = PisteColoring.difficulty;
   List<GeoPoint>? _highlight;
@@ -53,6 +55,10 @@ class _TogetherTabState extends State<TogetherTab> {
 
   /// Somebody has moved the map, which then stays where it is.
   bool _touched = false;
+
+  /// The friend being watched, and whether the map still goes along.
+  String? _followed;
+  bool _goAlong = false;
 
   /// The map goes to my position once it is known.
   bool _seekMe = false;
@@ -66,7 +72,7 @@ class _TogetherTabState extends State<TogetherTab> {
   double _restHeight = 180;
 
   /// So that "3 min ago" goes on counting while nothing else happens.
-  late final Timer _clock;
+  late Timer _clock;
   Timer? _firstFix;
 
   @override
@@ -76,12 +82,13 @@ class _TogetherTabState extends State<TogetherTab> {
     _ready = true;
     _services = context.services;
     _track = LiveTrack(_services.recorder);
+    _route = RouteWatch(_services, widget.issues);
     _status = _services.recorder.live.value.status;
     _located = widget.issues.locationAllowed;
     _seekMe = _status != RecorderStatus.idle && _ownPosition == null;
     final known = _aroundMe();
     _initialFit = known.isNotEmpty ? known : _areaOr(_alps);
-    _clock = Timer.periodic(const Duration(seconds: 15), (_) => setState(() {}));
+    _startClock();
     if (known.isEmpty) _goToFirstFix();
     _panel.addListener(_onPanel);
     _services.recorder.live.addListener(_onLive);
@@ -95,12 +102,61 @@ class _TogetherTabState extends State<TogetherTab> {
       _services.recorder.live.removeListener(_onLive);
       widget.issues.removeListener(_onIssues);
       _track.dispose();
+      _route.dispose();
       _clock.cancel();
       _firstFix?.cancel();
     }
     _panel.dispose();
     _covered.dispose();
     super.dispose();
+  }
+
+  /// A friend on the way moves on the map, the rest only grows older.
+  void _startClock() =>
+      _clock = Timer.periodic(Duration(seconds: _followed == null ? 15 : 2), (clock) {
+        setState(() {});
+        if (clock.tick % 5 == 0) _showFollowed();
+      });
+
+  void _follow(String? id) {
+    if (id == _followed) return _showFollowed(again: true);
+    setState(() => _followed = id);
+    _clock.cancel();
+    _startClock();
+    unawaited(_settle(id));
+  }
+
+  /// Once the panel knows how high it has to be for them.
+  Future<void> _settle(String? id) async {
+    for (var i = 0; i < 3; i++) {
+      await SchedulerBinding.instance.endOfFrame;
+    }
+    if (!mounted || id != _followed) return;
+    if (_panel.isAttached) {
+      unawaited(
+        _panel.animateTo(_rest, duration: const Duration(milliseconds: 220), curve: Curves.easeOut),
+      );
+    }
+    _showFollowed(again: true);
+  }
+
+  Member? get _followedMember {
+    final m = _services.group.view.value.others.where((m) => m.id == _followed).firstOrNull;
+    return m == null || m.paused || m.position == null ? null : m;
+  }
+
+  /// The way they have ahead, inside the part of the map that can be seen.
+  void _showFollowed({bool again = false}) {
+    final member = _followedMember;
+    if (again) _goAlong = _touched = true;
+    if (member == null || !_goAlong) return;
+    final f = forecastOf(member, _services.mapData)!;
+    final all = [f.lastPoint, f.point, ...f.ahead];
+    if (all.every((p) => distanceM(p, f.point) < 100)) {
+      _map.moveTo(f.point);
+    } else {
+      _map.fit(all, padding: _mapPadding());
+    }
   }
 
   List<GeoPoint> _areaOr(List<GeoPoint> fallback) {
@@ -189,12 +245,18 @@ class _TogetherTabState extends State<TogetherTab> {
       if (!mounted || at == null || !timer.isActive) return;
       timer.cancel();
       unawaited(_services.mapData.ensureAround(at));
+      _services.offlineMap.located(at);
       _map.moveTo(at, minZoom: 13);
     });
   }
 
-  Future<void> _locate() async {
+  void _leaveMap() {
     _touched = true;
+    _goAlong = false;
+  }
+
+  Future<void> _locate() async {
+    _leaveMap();
     final at = _ownPosition ?? await _map.myLocation();
     if (at != null) {
       _map.moveTo(at);
@@ -210,7 +272,7 @@ class _TogetherTabState extends State<TogetherTab> {
   }
 
   void _fitAll() {
-    _touched = true;
+    _leaveMap();
     final all = _everybody();
     _map.fit(all.isEmpty ? _areaOr(_alps) : all, padding: _mapPadding());
   }
@@ -218,10 +280,7 @@ class _TogetherTabState extends State<TogetherTab> {
   Future<void> _onTap(MapHit? hit) async {
     _touched = true;
     if (hit == null) return;
-    if (hit.person case final person?) {
-      _map.moveTo(person.at);
-      return;
-    }
+    if (hit.person case final person?) return _follow(person.id);
     if (hit.meet) return _openMeet();
     final line = hit.lift?.line ?? hit.piste!.line;
     setState(() => _highlight = line);
@@ -246,16 +305,63 @@ class _TogetherTabState extends State<TogetherTab> {
     unawaited(showSkiSheet<void>(context, (_) => MeetPointSheet(me: _ownPosition), dimmed: false));
   }
 
-  void _showOnMap(GeoPoint at) {
-    _touched = true;
-    if (_panel.isAttached) {
-      _panel.animateTo(_rest, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
-    }
-    _map.moveTo(at);
+  /// The friends, whoever is watched on top and also where they probably are.
+  List<MapPerson> _people(GroupView view, Member? followed, Forecast? forecast) {
+    MapPerson person(Member m) => MapPerson(
+      id: m.id,
+      name: m.name,
+      color: m.color,
+      at: m.position!.geo,
+      old: isOld(m.position!),
+      note: isOld(m.position!) ? context.fmt.ago(m.position!.time) : null,
+    );
+    final people = [
+      for (final m in view.others)
+        if (m.position != null && m.id != followed?.id) person(m),
+    ]..sort((a, b) => (a.old ? 0 : 1) - (b.old ? 0 : 1));
+    if (followed == null || forecast == null) return people;
+    final guessed =
+        switch (forecast.state) {
+          ForecastState.estimated || ForecastState.due => true,
+          _ => false,
+        } &&
+        distanceM(forecast.lastPoint, forecast.point) > 30;
+    return [
+      ...people,
+      if (guessed) ...[
+        MapPerson(
+          id: followed.id,
+          name: followed.name,
+          color: followed.color,
+          at: followed.position!.geo,
+          note: context.fmt.ago(followed.position!.time),
+        ),
+        MapPerson(
+          id: followed.id,
+          name: followed.name,
+          color: followed.color,
+          at: forecast.point,
+          guessed: true,
+          note: S.probablyHere,
+        ),
+      ] else
+        person(followed),
+    ];
+  }
+
+  List<TrackLine> _lines = const [];
+  (List<TrackLine>, List<TrackLine>)? _linesOf;
+
+  /// The route below my own track. The map draws again only for a new list.
+  void _mergeLines() {
+    final of = (_route.lines, _track.lines);
+    if (of == _linesOf) return;
+    _linesOf = of;
+    _lines = [...of.$1, ...of.$2];
   }
 
   /// Room for the panel at rest and the numbers on top.
-  EdgeInsets _mapPadding() => EdgeInsets.fromLTRB(56, 150, 84, _height * _rest + 24);
+  EdgeInsets _mapPadding() => EdgeInsets.fromLTRB(56, 160, 108, _height * _rest + 40);
 
   double _height = 0;
 
@@ -266,12 +372,15 @@ class _TogetherTabState extends State<TogetherTab> {
     final demo = Services.of(context).demo;
     final me = context.settings;
     _track.color = memberColor(me.color);
-    return Scaffold(
-      body: LayoutBuilder(
-        builder: (context, box) {
-          _height = box.maxHeight;
-          return _content(demo: demo, me: me);
-        },
+    return RouteScope(
+      watch: _route,
+      child: Scaffold(
+        body: LayoutBuilder(
+          builder: (context, box) {
+            _height = box.maxHeight;
+            return _content(demo: demo, me: me);
+          },
+        ),
       ),
     );
   }
@@ -282,6 +391,7 @@ class _TogetherTabState extends State<TogetherTab> {
       _services.group.view,
       _services.mapData.view,
       _track,
+      _route,
       widget.issues,
     ]),
     builder: (context, _) {
@@ -289,78 +399,87 @@ class _TogetherTabState extends State<TogetherTab> {
       final view = _services.group.view.value;
       final mapData = _services.mapData.view.value;
       final meet = view.group?.meet;
-      return Stack(
-        children: [
-          Positioned.fill(
-            child: SkiMapView(
-              controller: _map,
-              initialFit: _initialFit,
-              padding: _mapPadding(),
-              nativeLocation: !demo && widget.issues.locationAllowed,
-              onTap: _onTap,
-              onLongPress: _onLongPress,
-              onMoved: _services.mapData.ensureAround,
-              onPanned: () => _touched = true,
-              scene: MapScene(
-                skiMap: mapData.map,
-                coloring: _coloring,
-                track: _track.lines,
-                people: [
-                  for (final m in view.others)
-                    if (m.position case final p?)
-                      MapPerson(
-                        id: m.id,
-                        name: m.name,
-                        color: m.color,
-                        at: p.geo,
-                        old: isOld(p),
-                        note: isOld(p) ? context.fmt.ago(p.time) : null,
-                      ),
-                ],
-                me: demo ? live.last?.geo : null,
-                meColor: me.color,
-                meet: meet?.geo,
-                meetLabel: meet?.label ?? '',
-                highlight: _highlight,
+      _mergeLines();
+      final followed = _followedMember;
+      final forecast = followed == null ? null : forecastOf(followed, _services.mapData);
+      return PopScope(
+        canPop: followed == null,
+        onPopInvokedWithResult: (popped, _) {
+          // Behind another tab, back only leads here.
+          if (!popped && TickerMode.valuesOf(context).enabled) _follow(null);
+        },
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: SkiMapView(
+                controller: _map,
+                initialFit: _initialFit,
+                padding: _mapPadding(),
+                nativeLocation: !demo && widget.issues.locationAllowed,
+                onTap: _onTap,
+                onLongPress: _onLongPress,
+                onMoved: _services.mapData.ensureAround,
+                onPanned: _leaveMap,
+                scene: MapScene(
+                  skiMap: mapData.map,
+                  coloring: _coloring,
+                  track: _lines,
+                  people: _people(view, followed, forecast),
+                  me: demo ? live.last?.geo : null,
+                  meColor: me.color,
+                  meet: meet?.geo,
+                  meetLabel: meet?.label ?? '',
+                  highlight: _highlight ?? forecast?.ahead,
+                ),
               ),
             ),
-          ),
-          _aboveThePanel(context, mapData),
-          Column(
-            children: [
-              if (live.status != RecorderStatus.idle)
-                QuickStats(live: live)
-              else
-                _StatusBarStrip(solid: widget.issues.shown != null),
-              RecordingNotes(issues: widget.issues, live: live),
-            ],
-          ),
-          TogetherPanel(
-            controller: _panel,
-            rest: _rest,
-            onRestHeight: (height) => setState(() => _restHeight = height),
-            issues: widget.issues,
-            me: _ownPosition,
-            onShow: _showOnMap,
-            onMeet: _openMeet,
-          ),
-        ],
+            _aboveThePanel(context, mapData),
+            Column(
+              children: [
+                if (live.status != RecorderStatus.idle)
+                  QuickStats(live: live)
+                else
+                  _StatusBarStrip(solid: widget.issues.shown != null),
+                RecordingNotes(issues: widget.issues, live: live),
+              ],
+            ),
+            TogetherPanel(
+              controller: _panel,
+              rest: _rest,
+              onRestHeight: (height) => setState(() => _restHeight = height),
+              issues: widget.issues,
+              me: _ownPosition,
+              followed: followed,
+              onFollow: _follow,
+              onMeet: _openMeet,
+            ),
+          ],
+        ),
       );
     },
   );
 
-  /// Buttons and map credits ride on the panel until it is half open.
+  /// Buttons and map credits ride on the panel until it is half open, then give way.
   Widget _aboveThePanel(BuildContext context, MapDataView mapData) => LayoutBuilder(
     builder: (context, box) => ValueListenableBuilder(
       valueListenable: _covered,
       builder: (context, covered, child) {
+        final share = covered ?? _rest;
+        final hidden = share > panelMiddle + 0.01;
         return Stack(
           children: [
             Positioned(
               left: 0,
               right: 0,
-              bottom: math.min(covered ?? _rest, panelMiddle) * box.maxHeight,
-              child: child!,
+              bottom: math.min(share, panelMiddle) * box.maxHeight,
+              child: IgnorePointer(
+                ignoring: hidden,
+                child: AnimatedOpacity(
+                  opacity: hidden ? 0 : 1,
+                  duration: const Duration(milliseconds: 150),
+                  child: child,
+                ),
+              ),
             ),
           ],
         );

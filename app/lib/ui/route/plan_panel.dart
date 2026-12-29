@@ -43,6 +43,13 @@ class StartPanel extends StatelessWidget {
   );
 }
 
+/// How much longer the plan gets with [option].
+double? optionSeconds(RoutePlanner planner, RoutePlan plan, RouteOption option, double pace) =>
+    switch (planner.add(plan, option.featureId)) {
+      null => null,
+      final next => next.secondsAt(pace) - plan.secondsAt(pace),
+    };
+
 /// The plan in numbers, what can follow, and the way back by one step.
 class PlanPanel extends StatelessWidget {
   const PlanPanel({
@@ -85,10 +92,7 @@ class PlanPanel extends StatelessWidget {
                 separatorBuilder: (_, _) => const SizedBox(width: 10),
                 itemBuilder: (context, i) => _OptionButton(
                   option: options[i],
-                  seconds: switch (planner.add(plan, options[i].featureId)) {
-                    null => null,
-                    final next => next.secondsAt(pace) - sofar,
-                  },
+                  seconds: optionSeconds(planner, plan, options[i], pace),
                   onTap: () => onAdd(options[i].featureId),
                 ),
               ),
@@ -119,10 +123,7 @@ class PlanPanel extends StatelessWidget {
                         minimumSize: const Size(64, 60),
                         padding: const EdgeInsets.symmetric(horizontal: 10),
                       ),
-                      child: Text(
-                        admin ? RouteS.share : RouteS.save,
-                        textAlign: TextAlign.center,
-                      ),
+                      child: Text(admin ? RouteS.share : RouteS.save, textAlign: TextAlign.center),
                     ),
                   ),
               ],

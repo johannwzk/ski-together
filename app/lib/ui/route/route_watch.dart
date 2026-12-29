@@ -65,13 +65,18 @@ class RouteWatch extends ChangeNotifier {
   GroupOnRoute? get group {
     final track = _track, view = _group;
     if (track == null || isOwn) return null;
-    return groupOnRoute(track, [
-      for (final m in view.others)
-        if (_friends[m.id] case final progress?)
-          RouteMember(m.id, progress, pace: m.position?.pace ?? 1, away: m.away),
-      if (_mine case final mine?)
-        RouteMember(view.myId ?? '', mine, pace: _myPace, away: view.me?.away ?? false),
-    ], uiNow(), leaderId: _route!.byMemberId);
+    return groupOnRoute(
+      track,
+      [
+        for (final m in view.others)
+          if (_friends[m.id] case final progress?)
+            RouteMember(m.id, progress, pace: m.position?.pace ?? 1, away: m.away),
+        if (_mine case final mine?)
+          RouteMember(view.myId ?? '', mine, pace: _myPace, away: view.me?.away ?? false),
+      ],
+      uiNow(),
+      leaderId: _route!.byMemberId,
+    );
   }
 
   RouteForecast? get groupForecast => switch (group) {
@@ -127,10 +132,8 @@ class RouteWatch extends ChangeNotifier {
     bool isCurrent(SharedRoute route) => age(route) < const Duration(hours: 18);
     // One for tomorrow does not hide the one skied today.
     int later(SharedRoute route) => age(route) < const Duration(hours: -2) ? 1 : 0;
-    final routes = [
-      ?services.routes.book.value.following,
-      ?_group.group?.route,
-    ].where(isCurrent).toList()
+    final routes =
+        [?services.routes.book.value.following, ?_group.group?.route].where(isCurrent).toList()
           ..sort((a, b) {
             final byDay = later(a) - later(b);
             return byDay != 0 ? byDay : b.setAt.compareTo(a.setAt);

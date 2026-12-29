@@ -4,11 +4,11 @@ import '../../app_api.dart';
 import '../common/busy_button.dart';
 import '../common/measure_text.dart';
 import '../common/section.dart';
-import '../common/sheets.dart';
 import '../services.dart';
 import '../settings/settings_page.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
+import 'import_sheet.dart';
 import 'month_section.dart';
 import 'seasons.dart';
 
@@ -23,14 +23,7 @@ class HistoryTab extends StatefulWidget {
 class _HistoryTabState extends State<HistoryTab> {
   int? _picked;
 
-  Future<void> _import() async {
-    try {
-      final result = await context.services.sessions.importGpx();
-      if (result != null && mounted) showMessage(context, S.importDone(result));
-    } on Exception {
-      if (mounted) showMessage(context, S.importFailed);
-    }
-  }
+  Future<void> _import() => importDays(context, context.services.sessions);
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder(

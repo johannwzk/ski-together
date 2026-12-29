@@ -139,8 +139,7 @@ class KeptMapController implements OfflineMapController {
 
   Future<void> _maybeOffer(GeoPoint we) async {
     final here = _here;
-    bool wanted() =>
-        !_offer && !_dismissed && _loading == null && _failed == null && _here != null;
+    bool wanted() => !_offer && !_dismissed && _loading == null && _failed == null && _here != null;
     if (here == null || !wanted() || !here.contains(we)) return;
     if (_kept?.area case final kept? when kept.id == here.id || kept.contains(we)) return;
     final asked = _askedOnline;
@@ -223,15 +222,17 @@ class KeptMapController implements OfflineMapController {
     }
 
     progressed(0);
-    final events = regions.download(area, file.path, (v) => id = v).listen(
-      (event) {
-        final (share, bytes) = event;
-        if (bytes > _maxBytes) return end(StateError('Larger than allowed: $bytes bytes'));
-        progressed(share);
-      },
-      onError: end,
-      onDone: () => done.isCompleted ? null : done.complete(true),
-    );
+    final events = regions
+        .download(area, file.path, (v) => id = v)
+        .listen(
+          (event) {
+            final (share, bytes) = event;
+            if (bytes > _maxBytes) return end(StateError('Larger than allowed: $bytes bytes'));
+            progressed(share);
+          },
+          onError: end,
+          onDone: () => done.isCompleted ? null : done.complete(true),
+        );
     unawaited(stop.then((_) => done.isCompleted ? null : done.complete(false)));
     try {
       if (!await done.future) return null;

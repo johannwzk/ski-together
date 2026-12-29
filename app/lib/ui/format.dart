@@ -88,6 +88,12 @@ class Fmt {
     return m < 1 ? S.lessThanAMinute : '$m min';
   }
 
+  /// Minutes as a large number, "~" when they are only [about] right.
+  Measure minutesLeft(Duration d, {bool about = false}) {
+    final m = (d.inSeconds / 60).round();
+    return Measure(m < 1 ? '<1' : '${about ? '~' : ''}$m', 'min');
+  }
+
   String ago(DateTime t) {
     final d = uiNow().difference(t);
     if (d.inSeconds < 60) return S.justNow;

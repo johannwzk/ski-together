@@ -24,10 +24,8 @@ class RoutePage extends StatefulWidget {
 
   final RouteWatch watch;
 
-  static Future<void> open(BuildContext context, RouteWatch watch) => Navigator.push(
-    context,
-    MaterialPageRoute(builder: (_) => RoutePage(watch: watch)),
-  );
+  static Future<void> open(BuildContext context, RouteWatch watch) =>
+      Navigator.push(context, MaterialPageRoute(builder: (_) => RoutePage(watch: watch)));
 
   @override
   State<RoutePage> createState() => _RoutePageState();

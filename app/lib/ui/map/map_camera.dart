@@ -38,7 +38,7 @@ class MapCamera {
     List<GeoPoint> points,
     Size size, {
     EdgeInsets padding = EdgeInsets.zero,
-    double maxZoom = 15.5,
+    double maxZoom = 14.8,
   }) {
     if (points.isEmpty) return const MapCamera(GeoPoint(46.8, 10.5), 6);
     var box = Rect.fromPoints(_mercator(points.first), _mercator(points.first));

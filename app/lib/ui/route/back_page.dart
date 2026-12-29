@@ -18,8 +18,7 @@ import 'route_strings.dart';
 import 'route_tools.dart';
 import 'route_watch.dart';
 
-String backTitle(RouteWatch watch) =>
-    watch.group == null ? RouteS.backToRoute : RouteS.backToGroup;
+String backTitle(RouteWatch watch) => watch.group == null ? RouteS.backToRoute : RouteS.backToGroup;
 
 /// For somebody who has lost the others: where to catch them, and the way there.
 class BackPage extends StatefulWidget {
@@ -27,10 +26,8 @@ class BackPage extends StatefulWidget {
 
   final RouteWatch watch;
 
-  static Future<void> open(BuildContext context, RouteWatch watch) => Navigator.push(
-    context,
-    MaterialPageRoute(builder: (_) => BackPage(watch: watch)),
-  );
+  static Future<void> open(BuildContext context, RouteWatch watch) =>
+      Navigator.push(context, MaterialPageRoute(builder: (_) => BackPage(watch: watch)));
 
   @override
   State<BackPage> createState() => _BackPageState();
@@ -89,11 +86,7 @@ class _BackPageState extends State<BackPage> {
 
   void _fit() {
     final me = context.services.recorder.live.value.last?.geo;
-    final points = [
-      ?me,
-      ?_found?.place,
-      for (final line in _lines) ...line.points,
-    ];
+    final points = [?me, ?_found?.place, for (final line in _lines) ...line.points];
     if (points.isNotEmpty) _map.fit(points, padding: _padding);
   }
 
@@ -125,8 +118,7 @@ class _BackPageState extends State<BackPage> {
             watch: widget.watch,
             controller: _map,
             initialFit: [
-              context.services.recorder.live.value.last?.geo ??
-                  widget.watch.route!.stops.first.geo,
+              context.services.recorder.live.value.last?.geo ?? widget.watch.route!.stops.first.geo,
               widget.watch.route!.stops.first.geo,
             ],
             padding: _padding,
@@ -210,10 +202,7 @@ class _BackPageState extends State<BackPage> {
                     style: text.titleMedium,
                   ),
                 ),
-                Text(
-                  fmt.minutes(Duration(seconds: leg.seconds.round())),
-                  style: text.titleSmall,
-                ),
+                Text(fmt.minutes(Duration(seconds: leg.seconds.round())), style: text.titleSmall),
               ],
             ),
           ),

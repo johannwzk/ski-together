@@ -8,15 +8,19 @@ import '../../app_api.dart';
 import '../clock.dart';
 import '../common/height_reporter.dart';
 import '../common/sheets.dart';
+import '../map/map_camera.dart';
 import '../map/map_scene.dart';
+import '../map/map_tag.dart';
 import '../map/ski_map_view.dart';
 import '../services.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
 import '../together/map_buttons.dart';
+import 'option_tags.dart';
 import 'plan_panel.dart';
 import 'route_lines.dart';
 import 'route_map.dart';
+import 'route_mark.dart';
 import 'route_strings.dart';
 import 'route_tools.dart';
 import 'route_watch.dart';
@@ -56,6 +60,10 @@ class _PlanPageState extends State<PlanPage> {
   List<TrackLine> _lines = const [];
   bool? _dark;
 
+  /// Names and times on the lines, by lift or piste.
+  Map<String, MapTag> _tags = const {};
+  MapCamera? _camera;
+
   /// The stops to continue with as soon as the map is there.
   List<RouteStop>? _pending;
   String? _name;
@@ -72,6 +80,7 @@ class _PlanPageState extends State<PlanPage> {
     if (_dark != context.isDark) {
       _dark = context.isDark;
       _draw();
+      _tag();
     }
     if (_ready) return;
     _ready = true;
@@ -137,6 +146,7 @@ class _PlanPageState extends State<PlanPage> {
       _plan = plan;
       _options = plan == null ? const [] : _tools!.planner.options(plan);
       _draw();
+      _tag();
     });
     widget.watch.draft = widget.change != null || plan == null || plan.steps.isEmpty
         ? null
@@ -161,12 +171,43 @@ class _PlanPageState extends State<PlanPage> {
         if (!o.down) ...o.line,
     ];
     final here = plan.steps.lastOrNull?.end ?? plan.start.place;
-    _map.fit([
+    final shown = [
       here,
       ...offered,
       if (offered.isEmpty)
         for (final part in plan.parts) ...part.line,
-    ], padding: _padding);
+    ];
+    _map.fit(shown, padding: _padding);
+    setState(() {
+      _camera = MapCamera.fit(shown, MediaQuery.sizeOf(context), padding: _padding);
+      _tag();
+    });
+  }
+
+  /// The tags fit the map as it was last shown, not as it was moved by hand.
+  void _tag() {
+    final plan = _plan, camera = _camera;
+    if (plan == null || camera == null) {
+      _tags = const {};
+      return;
+    }
+    final size = MediaQuery.sizeOf(context);
+    _tags = placeTags(
+      _options,
+      camera: camera,
+      size: size,
+      free: Rect.fromLTRB(6, _barHeight + 6, size.width - 6, size.height - _panelHeight - 26),
+      pin: plan.steps.isEmpty ? plan.start.place : null,
+      tagOf: (option, at) {
+        final seconds = optionSeconds(_tools!.planner, plan, option, _services.sessions.pace);
+        return MapTag(
+          at: at,
+          title: option.piste?.ref ?? stepTitle(lift: option.lift, piste: option.piste),
+          note: seconds == null ? '' : context.fmt.minutes(Duration(seconds: seconds.round())),
+          color: optionColor(option, dark: _dark!),
+        );
+      },
+    );
   }
 
   EdgeInsets get _padding => EdgeInsets.fromLTRB(36, _barHeight + 28, 36, _panelHeight + 36);
@@ -178,6 +219,8 @@ class _PlanPageState extends State<PlanPage> {
       final start = planner.startNear(at, maxM: math.max(60, reachM * 1.5)) ?? _liftAt(at, reachM);
       return start == null ? showMessage(context, RouteS.nothingHere) : _begin(start);
     }
+    final tag = _tagAt(at, reachM);
+    if (tag != null) return _add(tag);
     final id = _featureAt(at, reachM);
     if (id == null) return showMessage(context, RouteS.nothingHere);
     _add(id, near: at);
@@ -188,6 +231,17 @@ class _PlanPageState extends State<PlanPage> {
       if ((projectOnLine(at, lift.line)?.distanceM ?? reachM) < reachM) {
         return RouteStart(lift.bottom, lift: lift);
       }
+    }
+    return null;
+  }
+
+  String? _tagAt(GeoPoint at, double reachM) {
+    final metersPerPixel = reachM / fingerPx;
+    for (final MapEntry(key: id, value: tag) in _tags.entries) {
+      final across = distanceM(GeoPoint(tag.at.lat, at.lon), tag.at);
+      final up = distanceM(GeoPoint(at.lat, tag.at.lon), tag.at);
+      final size = tag.size / 2 * metersPerPixel;
+      if (across <= size.width && up <= size.height) return id;
     }
     return null;
   }
@@ -230,7 +284,7 @@ class _PlanPageState extends State<PlanPage> {
     final at = live.last?.geo ?? await _map.myLocation();
     if (!mounted) return;
     if (at == null) return showMessage(context, S.noPosition);
-    _begin(_tools!.planner.startNear(at) ?? RouteStart(at));
+    _begin(_tools!.startFrom(at));
   }
 
   void _add(String id, {GeoPoint? near}) {
@@ -303,6 +357,7 @@ class _PlanPageState extends State<PlanPage> {
               lines: _lines,
               pin: plan?.start.place,
               pinLabel: RouteS.start,
+              tags: _tags.values.toList(),
               onTapAt: _onTapAt,
               onPanned: () => _touched = true,
             ),

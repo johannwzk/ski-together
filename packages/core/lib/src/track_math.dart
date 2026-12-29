@@ -106,14 +106,104 @@ class PointFilter {
   }
 }
 
+/// Compares barometer and GPS over the last minutes. A sensor that hangs or sits
+/// in a tight case would turn a whole day in the mountains into a flat line.
+class _PressureCheck {
+  static const _everySeconds = 10.0;
+  static const _maxSamples = 60;
+
+  /// No GPS error lasts that long, grows that evenly and is that large.
+  static const _clearM = 100.0, _clearSeconds = 60.0;
+
+  /// A working sensor never repeats a value exactly while the person moves on,
+  /// so little more than GPS noise is enough then.
+  static const _hangingM = 15.0, _hangingSeconds = 30.0;
+
+  /// Movement as the crow flies, so that a wandering fix indoors is none.
+  static const _movedM = 100.0;
+  static const _maxAccuracyM = 30.0;
+
+  final _samples = <({double t, double gps, double baro, double lat, double lon})>[];
+  double? _pressure;
+  double _sameSince = 0;
+
+  void clear() => _samples.clear();
+
+  /// True or false once the pressure is known to be good or bad. After bad,
+  /// [since] is the time from which on it was.
+  bool? judge(double t, TrackPoint p, double gps, double baro) {
+    if (p.pressure != _pressure) {
+      _pressure = p.pressure;
+      _sameSince = t;
+    }
+    if ((p.accuracy ?? 0) > _maxAccuracyM) return null;
+    if (_samples.isNotEmpty && t - _samples.last.t < _everySeconds) return null;
+    if (_samples.length == _maxSamples) _samples.removeAt(0);
+    _samples.add((t: t, gps: gps, baro: baro, lat: p.lat, lon: p.lon));
+
+    for (var i = 0; i < _samples.length; i++) {
+      if (!_disagreesSince(i)) continue;
+      since = _samples[i].t;
+      clear();
+      return false;
+    }
+    for (final s in _samples.reversed) {
+      final climb = gps - s.gps;
+      if (climb.abs() < _clearM || !_moved(s.lat, s.lon, p, climb)) continue;
+      final share = (baro - s.baro) / climb;
+      if (share < 0.7 || share > 1.3) return null;
+      return true;
+    }
+    return null;
+  }
+
+  double since = 0;
+
+  static bool _moved(double lat, double lon, TrackPoint p, double climb) =>
+      flatM(lat, lon, p.lat, p.lon) >= math.max(_movedM, climb.abs());
+
+  bool _disagreesSince(int i) {
+    final a = _samples[i], b = _samples.last;
+    final climb = b.gps - a.gps, seconds = b.t - a.t;
+    if (climb.abs() < _hangingM || seconds < _hangingSeconds) return false;
+    if (flatM(a.lat, a.lon, b.lat, b.lon) < math.max(_movedM, climb.abs())) return false;
+    if (a.t >= _sameSince) return true;
+    if (climb.abs() < _clearM || seconds < _clearSeconds) return false;
+    if ((b.baro - a.baro) / climb > 0.3) return false;
+    // A GPS level that settles after a tunnel or station does so at once.
+    double at(double part) => _samples.lastWhere((s) => s.t <= a.t + seconds * part).gps;
+    final x = at(1 / 3), y = at(2 / 3);
+    return [x - a.gps, y - x, b.gps - y].every((c) => c / climb > 0.15);
+  }
+}
+
 /// One elevation per point from GPS and barometer. Pressure gives the precise
 /// ups and downs; GPS slowly corrects the level, which drifts with the weather.
 ///
 /// Without a barometer the level sometimes jumps by hundreds of metres on the
 /// spot. That is no climb, so the result goes on without a step, and [jumped]
 /// tells how far it is from the reported elevation since then.
+///
+/// Pressure that clearly contradicts the GPS is left out until both agree again.
 class ElevationFuser {
+  /// With [badPressure], as found by an earlier fuser over the same points, a
+  /// bad sensor is left out from the very start instead of when it is noticed.
+  ElevationFuser({List<(double, double)>? badPressure})
+    : badPressure = badPressure ?? [],
+      _check = badPressure == null ? _PressureCheck() : null;
+
   static const _levelSeconds = 900.0;
+
+  /// How fast the height catches up once a bad sensor is noticed.
+  static const _catchUpSeconds = 20.0;
+
+  /// Stretches with bad pressure so far, in seconds since the epoch.
+  final List<(double, double)> badPressure;
+  final _PressureCheck? _check;
+
+  /// Whether the pressure of the latest point was left out as bad.
+  bool get ignoresPressure => _ignores;
+  var _ignores = false;
 
   double? _offset; // GPS minus barometric elevation
   double _fallback = 0; // fused minus GPS, for points without pressure
@@ -155,26 +245,28 @@ class ElevationFuser {
       if (jump > 30 && (_onTheSpot || jump > 15 * (t - _lastTime))) {
         if (++_jumps < 4) {
           ele = null;
-        } else if (_onTheSpot && _offset == null) {
-          _jumped += ele - previous;
+        } else {
+          _check?.clear();
+          if (_onTheSpot && (_offset == null || _ignores)) _jumped += ele - previous;
         }
       }
     }
     _newest = t;
     double? fused;
-    final pressure = p.pressure;
-    if (pressure != null && pressure > 300 && pressure < 1200) {
-      final baro = 44330.0 * (1 - math.pow(pressure / 1013.25, 0.190263));
+    final baro = _barometric(p.pressure);
+    if (baro != null) _judge(t, p, ele, baro);
+    if (baro != null && !_ignores) {
       if (ele != null) {
         final offset = _offset;
         final dt = math.max(0.0, t - _lastTime);
         _offset = offset == null
-            ? ele - baro
-            : offset + (ele - baro - offset) * math.min(1.0, dt / _levelSeconds);
+            ? ele - baro - _jumped
+            : offset + (ele - baro - _jumped - offset) * math.min(1.0, dt / _levelSeconds);
       }
       fused = baro + (_offset ?? 0);
-      if (ele != null) _fallback = fused - ele;
+      if (ele != null) _fallback = fused - ele + _jumped;
     } else if (ele != null) {
+      if (_ignores && _check != null) _fallback *= math.exp((_lastTime - t) / _catchUpSeconds);
       fused = ele + _fallback - _jumped;
     }
     if (ele != null) {
@@ -187,6 +279,28 @@ class ElevationFuser {
       _jumps = 0;
     }
     return fused;
+  }
+
+  static double? _barometric(double? hPa) => hPa != null && hPa > 300 && hPa < 1200
+      ? 44330.0 * (1 - math.pow(hPa / 1013.25, 0.190263))
+      : null;
+
+  void _judge(double t, TrackPoint p, double? ele, double baro) {
+    final check = _check;
+    if (check == null) {
+      _ignores = badPressure.any((b) => t >= b.$1 && t <= b.$2);
+      return;
+    }
+    final good = ele == null ? null : check.judge(t, p, ele, baro);
+    if (good == false && !_ignores) {
+      _ignores = true;
+      badPressure.add((check.since, t));
+    } else if (good == true && _ignores) {
+      _ignores = false;
+      _offset = ele! + _fallback - _jumped - baro;
+      check.clear();
+    }
+    if (_ignores) badPressure.last = (badPressure.last.$1, t);
   }
 }
 
@@ -211,6 +325,7 @@ class CleanTrack {
     lon = Float64List(n);
     ele = Float64List(n);
     _jumped = Float64List(n);
+    onlyGps = Uint8List(n);
     dist = Float64List(n);
     moving = Uint8List(n);
     if (n == 0) return;
@@ -237,6 +352,9 @@ class CleanTrack {
   /// differences; [eleAt] has the height above the sea.
   late final Float64List ele;
   late final Float64List _jumped;
+
+  /// 1 where the elevation comes from the GPS, without a (working) barometer.
+  late final Uint8List onlyGps;
 
   double eleAt(int i) => ele[i] + _jumped[i];
 
@@ -291,17 +409,27 @@ class CleanTrack {
   }
 
   void _smoothElevation() {
-    final fuser = ElevationFuser();
     final raw = Float64List(length);
     var baro = false;
-    for (var i = 0; i < length; i++) {
-      raw[i] = fuser.add(source[i]) ?? double.nan;
-      _jumped[i] = fuser.jumped;
-      baro = baro || source[i].pressure != null;
+    void fuse(ElevationFuser fuser) {
+      for (var i = 0; i < length; i++) {
+        raw[i] = fuser.add(source[i]) ?? double.nan;
+        _jumped[i] = fuser.jumped;
+        baro = baro || source[i].pressure != null;
+        onlyGps[i] = fuser.ignoresPressure ? 1 : 0;
+      }
     }
+
+    final fuser = ElevationFuser();
+    fuse(fuser);
+    if (fuser.badPressure.isNotEmpty) fuse(ElevationFuser(badPressure: fuser.badPressure));
+    if (!baro) onlyGps.fillRange(0, length, 1);
     // Local line fit: unlike a plain mean it does not flatten the ends.
-    final half = baro ? 3.0 : 9.0;
     for (var i = 0, a = 0; i < length; i++) {
+      final half = onlyGps[i] == 1 ? 9.0 : 3.0;
+      while (a > 0 && t[a - 1] >= t[i] - half) {
+        a--;
+      }
       while (t[a] < t[i] - half) {
         a++;
       }

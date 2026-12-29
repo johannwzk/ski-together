@@ -26,10 +26,7 @@ Lift _lift(String area, GeoPoint at, int i) => Lift(
   id: '$area$i',
   name: 'Lift $i',
   type: LiftType.chairLift,
-  line: [
-    GeoPoint(at.lat + i * 0.01, at.lon),
-    GeoPoint(at.lat + i * 0.01 + 0.01, at.lon + 0.01),
-  ],
+  line: [GeoPoint(at.lat + i * 0.01, at.lon), GeoPoint(at.lat + i * 0.01 + 0.01, at.lon + 0.01)],
   areaIds: [area],
 );
 
@@ -134,11 +131,20 @@ void main() {
 
   Future<void> wait() => Future.delayed(const Duration(milliseconds: 50));
 
-  Future<void> download(KeptMapController c, OfflineArea area) async {
-    final done = c.keep(area);
-    await wait();
+  /// Starts a download and waits until MapLibre has it.
+  Future<({Future<void> done})> begin(KeptMapController c) async {
+    final before = regions.styles.length;
+    final done = c.keep(c.view.value.here!);
+    while (regions.styles.length == before) {
+      await Future<void>.delayed(const Duration(milliseconds: 1));
+    }
+    return (done: done);
+  }
+
+  Future<void> download(KeptMapController c) async {
+    final (:done) = await begin(c);
     regions.running!.add((0.5, 1000));
-    await wait();
+    await pumpEventQueue();
     expect(c.view.value.progress, 0.5);
     await regions.running!.close();
     await done;
@@ -190,7 +196,7 @@ void main() {
   test('keeps a map, and offers again only at another ski area', () async {
     final c = start()..located(_here);
     await wait();
-    await download(c, c.view.value.here!);
+    await download(c);
     final v = c.view.value;
     expect((v.kept!.id, v.kept!.megabytes, v.keptAt, v.tiles), ('big', 21, t0, tiles));
     expect((v.loading, v.failed, v.offer), (null, null, false));
@@ -209,12 +215,11 @@ void main() {
 
   test('a new map replaces the old one only once it is complete', () async {
     final c = start()..located(_here);
-    await download(c, c.view.value.here!);
+    await download(c);
     final old = tiles;
     tiles = 'https://tiles.example/2/{z}/{x}/{y}.pbf';
 
-    final failing = c.keep(c.view.value.here!);
-    await wait();
+    final (done: failing) = await begin(c);
     expect(regions.regions, {1, 2});
     regions.running!.addError('no');
     await failing;
@@ -222,7 +227,7 @@ void main() {
     expect(c.view.value.tiles, old);
     expect(regions.regions, {1});
 
-    await download(c, c.view.value.failed!);
+    await download(c);
     expect(c.view.value.failed, isNull);
     expect(c.view.value.tiles, tiles);
     expect(regions.regions, {3});
@@ -243,8 +248,7 @@ void main() {
 
   test('stops at the size the terms allow', () async {
     final c = start()..located(_here);
-    final done = c.keep(c.view.value.here!);
-    await wait();
+    final (:done) = await begin(c);
     regions.running!.add((0.9, 50000001));
     await done;
     expect(c.view.value.failed, isNotNull);
@@ -253,14 +257,13 @@ void main() {
 
   test('can be cancelled and removed, and is not offered after that', () async {
     final c = start()..located(_here);
-    final done = c.keep(c.view.value.here!);
-    await wait();
+    final (:done) = await begin(c);
     await c.remove();
     await done;
     expect((c.view.value.loading, c.view.value.failed, c.view.value.kept), (null, null, null));
     expect(regions.regions, isEmpty);
 
-    await download(c, c.view.value.here!);
+    await download(c);
     await c.remove();
     expect((c.view.value.kept, c.view.value.tiles), (null, null));
     expect(regions.regions, isEmpty);
@@ -272,8 +275,7 @@ void main() {
 
   test('an app closed during the download says so and does not go on by itself', () async {
     final c = start()..located(_here);
-    unawaited(c.keep(c.view.value.here!));
-    await wait();
+    await begin(c);
     final next = start()..located(_here);
     await wait();
     expect(next.view.value.failed!.id, 'big');

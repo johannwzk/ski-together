@@ -8,6 +8,7 @@ import '../../app_api.dart';
 import '../clock.dart';
 import '../format.dart';
 import 'demo_map.dart';
+import 'demo_offline_map.dart';
 import 'demo_trip.dart';
 
 // Lifts and pistes of See used by the demo.
@@ -87,6 +88,7 @@ class DemoWorld {
   late final DemoGroup group;
   late final DemoSessions sessions = DemoSessions(start);
   final settings = DemoSettings();
+  final offlineMap = DemoOfflineMap();
   Timer? _timer;
 
   DateTime get now => start.add(Duration(seconds: elapsed));
@@ -98,6 +100,7 @@ class DemoWorld {
     mapData: DemoMapData(),
     settings: settings,
     routes: DemoRoutes(),
+    offlineMap: offlineMap,
   );
 
   /// Sets the clock of all screens and lets everybody move.
@@ -248,6 +251,7 @@ class _Friend {
     this.maxDifficulty = Difficulty.advanced,
     this.paused = false,
     this.lastSeen,
+    this.lag = 0,
     this.battery = 70,
     int seed = 1,
     double pace = 1,
@@ -263,6 +267,9 @@ class _Friend {
 
   /// Set for a phone without reception: the position stays old.
   final Duration? lastSeen;
+
+  /// Seconds their positions are late, as with poor reception.
+  final int lag;
   final int battery;
   final DemoTrip trip;
   late final int startIndex;
@@ -275,8 +282,10 @@ class _Friend {
     DateTime? awaySince,
   }) {
     final time = start.add(Duration(seconds: elapsed));
-    final seen = lastSeen == null ? time : start.subtract(lastSeen!);
-    final i = (startIndex + (lastSeen == null ? elapsed : 0)) % trip.points.length;
+    final seen = lastSeen == null
+        ? time.subtract(Duration(seconds: lag))
+        : start.subtract(lastSeen!);
+    final i = (startIndex + (lastSeen == null ? elapsed - lag : 0)) % trip.points.length;
     final p = trip.points[i];
     final segment = trip.segments.lastWhere(
       (s) => s.startIndex <= i,
@@ -351,13 +360,12 @@ class DemoGroup implements GroupController {
       'Jonas',
       0xF26B00,
       const [
-        DemoLeg.lift(_zeinis),
-        DemoLeg.run([_piste15]),
-        DemoLeg.lift(_familienglueck),
-        DemoLeg.run([_piste22, _piste20]),
+        DemoLeg.lift(_versing),
+        DemoLeg.run([_piste31]),
       ],
-      3,
-      0.42,
+      1,
+      0.62,
+      lag: 25,
       pace: 0.9,
       seed: 3,
     ),
@@ -696,7 +704,10 @@ class DemoSessions implements SessionStore {
   }
 
   @override
-  Future<ImportResult?> importGpx() async => null;
+  Future<GpxImport?> importGpx() async => nextImport;
+
+  /// What choosing files leads to; there are none in the demo.
+  GpxImport? nextImport;
 
   @override
   Future<void> shareGpx(String id) async {}

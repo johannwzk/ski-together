@@ -55,11 +55,7 @@ class RouteMark extends StatelessWidget {
                 child: Text(
                   ref,
                   textScaler: TextScaler.noScaling,
-                  style: TextStyle(
-                    color: ink,
-                    fontWeight: FontWeight.w700,
-                    fontSize: size * 0.46,
-                  ),
+                  style: TextStyle(color: ink, fontWeight: FontWeight.w700, fontSize: size * 0.46),
                 ),
               ),
       ),
@@ -110,7 +106,6 @@ extension RouteStepTitle on RouteStep {
   String get title => stepTitle(lift: lift, piste: piste, down: down);
 
   /// Lifts and pistes on the way there that nobody has picked.
-  List<String> get viaTitles => {
-    for (final part in filledIn) stepTitle(lift: part.lift, piste: part.piste),
-  }.toList();
+  List<String> get viaTitles =>
+      {for (final part in filledIn) stepTitle(lift: part.lift, piste: part.piste)}.toList();
 }

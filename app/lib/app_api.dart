@@ -131,13 +131,38 @@ class SessionDetail {
 }
 
 class ImportResult {
-  const ImportResult({this.imported = 0, this.duplicates = 0, this.failed = const []});
+  const ImportResult({
+    this.imported = 0,
+    this.extended = 0,
+    this.duplicates = 0,
+    this.failed = const [],
+  });
 
+  /// Days that are new.
   final int imported;
+
+  /// Days of which more is there than before.
+  final int extended;
+
+  /// Recordings that brought nothing new.
   final int duplicates;
 
   /// Names of files that could not be read.
   final List<String> failed;
+}
+
+typedef ImportProgress = ({int done, int total});
+
+/// Files the person has chosen, being read.
+class GpxImport {
+  const GpxImport({required this.progress, required this.result, required this.undo});
+
+  /// Files read so far, null until it is known how many there are.
+  final ValueListenable<ImportProgress?> progress;
+  final Future<ImportResult> result;
+
+  /// Takes everything back that this import changed.
+  final Future<void> Function() undo;
 }
 
 abstract class SessionStore {
@@ -153,9 +178,9 @@ abstract class SessionStore {
   /// Deletes for good. The UI asks first.
   Future<void> delete(String id);
 
-  /// Lets the person choose GPX files (also zip archives of them) and imports.
+  /// Lets the person choose GPX files (also zip archives of them) and starts to import them.
   /// Null when cancelled.
-  Future<ImportResult?> importGpx();
+  Future<GpxImport?> importGpx();
 
   /// Opens the share sheet with a GPX file of the session.
   Future<void> shareGpx(String id);

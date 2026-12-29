@@ -8,53 +8,139 @@ import '../strings.dart';
 /// Positions older than this are shown grey, with their age.
 const oldAfter = Duration(minutes: 3);
 
+/// From here on it is said that a place is only estimated.
+const _silentAfter = Duration(minutes: 2);
+
 /// Percent from which on the others are told.
 const lowBattery = 20;
 
 bool isOld(LivePosition p) => uiNow().difference(p.time) > oldAfter;
 
-/// "On Versingbahn, top in 3 min": what a friend is doing, in one line.
-String friendStatus(Member member, MapDataController mapData, Fmt fmt) {
+/// Where a friend probably is now; null when they show no position.
+Forecast? forecastOf(Member member, MapDataController mapData) {
   final p = member.position;
-  if (member.awaySince case final since?) return S.sittingOut(fmt.time(since));
-  if (member.follower && p == null) return S.follower;
-  if (member.paused) return S.pausedSharing;
-  if (p == null) return S.noPositionYet;
-  if (isOld(p)) {
-    final battery = p.battery;
-    // Most likely the reason for the silence.
-    return battery != null && battery <= lowBattery
-        ? S.lastSeenBattery(fmt.ago(p.time), battery)
-        : S.lastSeen(fmt.ago(p.time));
-  }
-  return activityText(p.activity, p.geo, p.time, mapData, fmt);
+  if (p == null || member.paused) return null;
+  return forecast(
+    p,
+    mapData.view.value.map,
+    uiNow(),
+    liftRide: (lift) {
+      final e = mapData.liftEstimate(lift);
+      final measured = switch (e.source) {
+        LiftEstimateSource.mine || LiftEstimateSource.group => true,
+        LiftEstimateSource.mapData || LiftEstimateSource.guess => false,
+      };
+      return LiftRideEstimate(
+        seconds: e.seconds,
+        fromMapData: e.source == LiftEstimateSource.mapData,
+        fromSamples: measured,
+        samples: e.samples,
+      );
+    },
+  );
 }
 
-String activityText(
-  Activity? activity,
-  GeoPoint at,
-  DateTime time,
-  MapDataController mapData,
-  Fmt fmt,
-) {
-  final map = mapData.view.value.map;
-  final name = map.featureTitle(activity?.featureId) ?? activity?.featureName;
-  switch (activity?.kind) {
-    case ActivityKind.lift:
-      if (name == null) return S.onALift;
-      final lift = map.liftById[activity!.featureId];
-      final progress = lift == null
-          ? null
-          : liftProgress(lift, at, time, rideSeconds: mapData.liftEstimate(lift).seconds);
-      if (progress == null) return S.onLift(name);
-      return S.onLiftTop(name, fmt.minutes(progress.topAt.difference(uiNow())));
-    case ActivityKind.run:
-      return name == null ? S.skiingOff : S.skiingOn(name);
-    case ActivityKind.rest:
-      final since = activity!.since;
-      final long = since == null ? Duration.zero : uiNow().difference(since);
-      return long.inMinutes < 1 ? S.takingBreak : S.takingBreakSince(fmt.minutes(long));
-    case ActivityKind.unknown || null:
-      return S.seen(fmt.ago(time));
+/// A friend at this moment, in words.
+class FriendNow {
+  FriendNow(this.member, this.mapData, this.fmt) : forecast = forecastOf(member, mapData);
+
+  final Member member;
+  final MapDataController mapData;
+  final Fmt fmt;
+  final Forecast? forecast;
+
+  LivePosition? get _position => forecast == null ? null : member.position;
+  SkiMap get _map => mapData.view.value.map;
+
+  /// Nobody can tell where they are now.
+  bool get isLost =>
+      forecast == null ? !member.follower : _state == ForecastState.unknown && isOld(_position!);
+
+  ForecastState? get _state => forecast?.state;
+
+  /// On the way to the end of a lift or piste.
+  bool get isMoving => switch (_state) {
+    ForecastState.live || ForecastState.estimated => forecast!.arrival != null,
+    _ => false,
+  };
+
+  bool get isDue => _state == ForecastState.due;
+
+  /// How long until they are at [end].
+  Measure? get timeLeft =>
+      isMoving ? fmt.minutesLeft(forecast!.arrival!.difference(uiNow()), about: true) : null;
+
+  /// "Top of Versingbahn": where the lift or piste ends.
+  String? get end {
+    if (forecast?.end == null) return null;
+    if (forecast!.lift case final lift?) return S.liftTop(liftTitle(lift));
+    return S.pisteBottom(pisteTitle(forecast!.piste!));
+  }
+
+  /// What they are doing, in one line.
+  String get status {
+    if (member.awaySince case final since?) return S.sittingOut(fmt.time(since));
+    final f = forecast;
+    if (f == null) {
+      if (member.paused) return S.pausedSharing;
+      return member.follower ? S.follower : S.noPositionYet;
+    }
+    return switch (f.state) {
+      ForecastState.live || ForecastState.estimated => _on(f),
+      ForecastState.due => S.probablyAt(end!),
+      ForecastState.standing => _standing(f),
+      ForecastState.unknown => isLost ? _silent : _activity,
+    };
+  }
+
+  /// Something about the phone that one should know, and whether it is urgent.
+  ({String text, bool urgent})? get hint {
+    final p = _position;
+    if (p == null || member.away) return null;
+    final battery = p.battery;
+    if (battery != null && battery <= lowBattery) {
+      return (text: S.lowBattery(battery), urgent: true);
+    }
+    final silent = _state == ForecastState.estimated || isDue ? forecast!.age : Duration.zero;
+    if (silent < _silentAfter) return null;
+    return (text: S.estimatedSince(fmt.minutes(silent)), urgent: false);
+  }
+
+  String _on(Forecast f) =>
+      f.lift != null ? S.onLift(liftTitle(f.lift!)) : S.skiingOn(pisteTitle(f.piste!));
+
+  String _standing(Forecast f) {
+    if (f.lift != null) return S.standingOnLift(liftTitle(f.lift!));
+    if (f.piste != null) return S.stoppedOn(pisteTitle(f.piste!));
+    final since = member.position!.activity?.since;
+    final long = since == null ? Duration.zero : uiNow().difference(since);
+    return long.inMinutes < 1 ? S.takingBreak : S.takingBreakSince(fmt.minutes(long));
+  }
+
+  /// The position is old: how old, and what they were doing.
+  String get _silent {
+    final p = _position!;
+    final ago = fmt.minutes(uiNow().difference(p.time));
+    final battery = p.battery;
+    // Most likely the reason for the silence.
+    if (battery != null && battery <= lowBattery) return S.noSignalBattery(ago, battery);
+    final on = _featureName;
+    return on == null ? S.noSignal(ago) : S.noSignalOn(ago, on);
+  }
+
+  /// Off the known lifts and pistes there is only what their phone says.
+  String get _activity {
+    final name = _featureName;
+    return switch (_position!.activity?.kind) {
+      ActivityKind.lift => name == null ? S.onALift : S.onLift(name),
+      ActivityKind.run => name == null ? S.skiingOff : S.skiingOn(name),
+      ActivityKind.rest => S.takingBreak,
+      ActivityKind.unknown || null => S.seen(fmt.ago(_position!.time)),
+    };
+  }
+
+  String? get _featureName {
+    final activity = _position!.activity;
+    return _map.featureTitle(activity?.featureId) ?? activity?.featureName;
   }
 }

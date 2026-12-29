@@ -258,6 +258,19 @@ void main() {
       expect(choice.liftsAhead.single.lift, low);
     });
 
+    test('names the next lift down the hill, too, as people ski past the first', () {
+      List<Lift> next(double y) {
+        final far = lift('far', [at(400, y), at(900, 3000)]);
+        final on = part('on', 'Tal', [at(400, 300), at(400, y)]);
+        final f = after(0, up, mapOf(lifts: [valley, far], pistes: [a, b, c, on]));
+        expect(f.end, c.line.last);
+        return [for (final l in f.liftsAhead) l.lift];
+      }
+
+      expect(next(-700).map((l) => l.id), ['valley', 'far']);
+      expect(next(-2200), [valley]);
+    });
+
     test('crosses areas, along the piste drawn through them if there is one', () {
       final area = Piste(
         id: 'area',

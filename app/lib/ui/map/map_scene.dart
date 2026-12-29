@@ -7,6 +7,7 @@ import '../common/avatar.dart';
 import '../format.dart';
 import '../theme/colors.dart';
 import '../theme/map_colors.dart';
+import 'map_tag.dart';
 
 enum PisteColoring { difficulty, steepness }
 
@@ -32,6 +33,7 @@ class MapPerson {
     required this.color,
     required this.at,
     this.old = false,
+    this.guessed = false,
     this.note,
   });
 
@@ -40,10 +42,20 @@ class MapPerson {
   final int color;
   final GeoPoint at;
   final bool old;
+
+  /// Where they probably are now, drawn hollow.
+  final bool guessed;
   final String? note;
 
   /// Name of the image drawn for this person, see `map_icons.dart`.
-  String get icon => 'person-${initialsOf(name)}-${color.toRadixString(16)}${old ? '-old' : ''}';
+  String get icon {
+    final look = guessed
+        ? '-guessed'
+        : old
+        ? '-old'
+        : '';
+    return 'person-${initialsOf(name)}-${color.toRadixString(16)}$look';
+  }
 
   @override
   bool operator ==(Object other) =>
@@ -53,11 +65,15 @@ class MapPerson {
       other.color == color &&
       other.at == at &&
       other.old == old &&
+      other.guessed == guessed &&
       other.note == note;
 
   @override
-  int get hashCode => Object.hash(id, name, color, at, old, note);
+  int get hashCode => Object.hash(id, name, color, at, old, guessed, note);
 }
+
+/// Not part of the map style: added with the first tag.
+const tagSource = 'tags';
 
 /// What a map shows on top of the landscape.
 @immutable
@@ -72,11 +88,14 @@ class MapScene {
     this.meet,
     this.meetLabel = '',
     this.highlight,
+    this.tags = const [],
   });
 
   final SkiMap skiMap;
   final PisteColoring coloring;
   final List<TrackLine> track;
+
+  /// The last one is drawn on top.
   final List<MapPerson> people;
 
   /// Own position when the phone's own location dot is not used.
@@ -87,6 +106,9 @@ class MapScene {
 
   /// Lift, piste or run that was tapped.
   final List<GeoPoint>? highlight;
+
+  /// On top of everything. Where two would cover each other, only one is drawn.
+  final List<MapTag> tags;
 
   /// GeoJSON for each source of the map style. Compare the [keys] first: only
   /// sources whose key changed have to be sent again.
@@ -105,8 +127,8 @@ class MapScene {
     ]),
     'track': () => _tracks(track),
     'people': () => _collection([
-      for (final p in people)
-        _point(p.at, {'icon': p.icon, 'label': p.note ?? p.name, 'order': p.old ? 0 : 1}),
+      for (final (i, p) in people.indexed)
+        _point(p.at, {'icon': p.icon, 'label': p.note ?? p.name, 'order': i}),
     ]),
     'me': () => _collection([
       if (me != null) _point(me!, {'color': hex(memberColor(meColor))}),
@@ -115,6 +137,9 @@ class MapScene {
       if (meet != null) _point(meet!, {'label': meetLabel}),
     ]),
     'highlight': () => _collection([if (highlight != null) _line(highlight!, const {})]),
+    tagSource: () => _collection([
+      for (final (i, t) in tags.indexed) _point(t.at, {'icon': t.icon, 'order': i}),
+    ]),
   };
 
   Map<String, Object?> get keys => {
@@ -127,6 +152,7 @@ class MapScene {
     'me': (me, meColor),
     'meet': (meet, meetLabel),
     'highlight': highlight,
+    tagSource: _ListKey(tags),
   };
 }
 

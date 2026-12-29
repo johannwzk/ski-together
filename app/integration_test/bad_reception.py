@@ -4,7 +4,7 @@ all, a server that does not answer, and a network that is slow and loses a lot.
 
 Usage: bad_reception.py <apk> <server binary> <folder for pictures>
 """
-import asyncio, random, re, sqlite3, subprocess, sys, tempfile, threading, time
+import asyncio, json, random, re, sqlite3, subprocess, sys, tempfile, threading, time
 
 from phone import *
 
@@ -65,8 +65,8 @@ def flight_mode(on):
     adb("shell", "cmd", "connectivity", "airplane-mode", "enable" if on else "disable")
 
 
-def points():
-    """How many positions the phone has stored."""
+def stored(query):
+    """One value from the phone's database. Copying is not atomic, so it tries again."""
     for _ in range(5):
         with tempfile.TemporaryDirectory() as d:
             for f in ("ski.db", "ski.db-wal"):
@@ -74,10 +74,14 @@ def points():
                 with open(f"{d}/{f}", "wb") as out:
                     out.write(data)
             try:
-                return sqlite3.connect(f"{d}/ski.db").execute("SELECT count(*) FROM points").fetchone()[0]
+                row = sqlite3.connect(f"{d}/ski.db").execute(query).fetchone()
+                return row and row[0]
             except sqlite3.Error:
                 time.sleep(1)
-    return 0
+
+
+def points():
+    return stored("SELECT count(*) FROM points") or 0
 
 
 def records(what, seconds):
@@ -111,14 +115,20 @@ def comes_back(after, begin):
 
 
 def keep_map():
-    end = time.time() + 400
-    while time.time() < end:
-        lines = re.findall("OFFLINE .*", adb("logcat", "-d", "-s", "flutter"))
-        if any("OFFLINE done" in l for l in lines):
+    """Takes the offer to keep the background map, and waits for the download."""
+    check("offers to keep the map", bool(find("Save map of", 90)))
+    shoot("10-offer")
+    print([words(n) for n in nodes() if "Works offline" in words(n)])
+    tap("^Save$")
+    shoot("11-saving")
+    begin = time.time()
+    while time.time() < begin + 300:
+        state = json.loads(stored("SELECT v FROM kv WHERE k = 'offlineMap'") or "{}")
+        if state.get("kept") or not state.get("loading"):
             break
         time.sleep(3)
-    print("\n".join(l for l in lines if "progress" not in l))
-    check("keeps the map", any("OFFLINE kept" in l for l in lines))
+    kept = state.get("kept")
+    check("keeps the map", bool(kept), f"{kept and kept['area']} after {time.time() - begin:.0f} s")
 
 
 def calm(when, begin, most):

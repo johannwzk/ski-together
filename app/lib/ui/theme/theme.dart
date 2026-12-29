@@ -188,7 +188,7 @@ ThemeData skiTheme(Brightness brightness) {
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
-        minimumSize: const WidgetStatePropertyAll(Size(56, 52)),
+        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(vertical: 16, horizontal: 8)),
         textStyle: WidgetStatePropertyAll(text.titleSmall!.copyWith(fontFamily: 'Barlow')),
         side: WidgetStatePropertyAll(BorderSide(color: c.line, width: 1.5)),
         shape: const WidgetStatePropertyAll(
@@ -203,6 +203,7 @@ ThemeData skiTheme(Brightness brightness) {
       ),
     ),
     listTileTheme: ListTileThemeData(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20),
       iconColor: c.ink,
       titleTextStyle: text.titleSmall!.copyWith(fontFamily: 'Barlow'),
       subtitleTextStyle: text.bodySmall!.copyWith(fontFamily: 'Barlow'),

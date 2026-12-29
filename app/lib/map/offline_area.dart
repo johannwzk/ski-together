@@ -96,8 +96,7 @@ int offlineTileCount(GeoPoint southWest, GeoPoint northEast) {
       return ((1 - math.log(math.tan(r) + 1 / math.cos(r)) / math.pi) / 2 * n).floor();
     }
 
-    count +=
-        (x(northEast.lon) - x(southWest.lon) + 1) * (y(southWest.lat) - y(northEast.lat) + 1);
+    count += (x(northEast.lon) - x(southWest.lon) + 1) * (y(southWest.lat) - y(northEast.lat) + 1);
   }
   return count;
 }

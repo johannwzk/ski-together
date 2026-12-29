@@ -36,7 +36,7 @@ jobs:
         working-directory: app
         run: |
           echo "maplibre_gl.renderer=${{ matrix.renderer }}" >> android/gradle.properties
-          flutter build apk --release --target-platform android-x64 -t integration_test/offline_probe.dart --dart-define=LARGE=${{ matrix.api == 36 }}
+          flutter build apk --release --target-platform android-x64
       - name: Check
         uses: reactivecircus/android-emulator-runner@v2
         with:

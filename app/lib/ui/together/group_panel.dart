@@ -4,6 +4,7 @@ import 'package:ski_core/ski_core.dart';
 import '../../app_api.dart';
 import '../common/height_reporter.dart';
 import '../common/sheets.dart';
+import '../route/route_tile.dart';
 import '../services.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
@@ -13,6 +14,7 @@ import 'group_sheet.dart';
 import 'member_sheet.dart';
 import 'tell_errors.dart';
 import 'invite_sheet.dart';
+import 'offline_map_row.dart';
 import 'suggestions_sheet.dart';
 
 /// The group in the panel: its name, where to meet, and who is where.
@@ -21,14 +23,16 @@ class GroupPanel extends StatelessWidget {
     super.key,
     required this.view,
     required this.me,
-    required this.onShow,
+    required this.onFollow,
     required this.onMeet,
     required this.onFirstHeight,
   });
 
   final GroupView view;
   final GeoPoint? me;
-  final void Function(GeoPoint at) onShow;
+
+  /// Somebody was chosen to be watched.
+  final void Function(String id) onFollow;
   final VoidCallback onMeet;
 
   /// Height of what should be seen without pulling the panel up.
@@ -58,7 +62,7 @@ class GroupPanel extends StatelessWidget {
         FriendTile(
           member: m,
           from: me,
-          onTap: () => onShow(m.position!.geo),
+          onTap: () => onFollow(m.id),
           onLongPress: admin ? () => showMember(context, m.id) : null,
         ),
     ];
@@ -89,14 +93,16 @@ class GroupPanel extends StatelessWidget {
                       tellErrors(context, () => context.services.group.setSharingPaused(false)),
                 ),
               if (meet != null) _MeetTile(meet: meet, view: view, from: me, onTap: onMeet),
+              const RouteTile(),
               ...tiles.take(2),
               if (friends.isEmpty) const _Note(S.alone, icon: Icons.person_add_alt_outlined),
+              const OfflineMapRow(),
             ],
           ),
         ),
         ...tiles.skip(2),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
           child: friends.isEmpty
               ? FilledButton(
                   onPressed: () => showSkiSheet<void>(context, (_) => const InviteSheet()),
@@ -108,6 +114,7 @@ class GroupPanel extends StatelessWidget {
                   label: const Text(S.whereToMeet),
                 ),
         ),
+        const Padding(padding: EdgeInsets.fromLTRB(20, 0, 20, 24), child: PlanRouteButton()),
       ],
     );
   }
