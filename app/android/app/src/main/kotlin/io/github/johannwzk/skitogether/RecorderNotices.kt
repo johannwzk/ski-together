@@ -55,6 +55,8 @@ enum class Notice(
     // Takes the place of the one above, without a sound.
     MEET_CANCELLED(7354, "Meeting point cancelled", "", "meetCancelled", "Meeting point cancelled", false),
     SKI_TIME(7355, "Recording started", "", "skiTime", "Recording started by itself", false),
+    // Takes the place of the one above, loud.
+    NOT_RECORDING(7355, "Nothing is being recorded", "", "notRecording", "Nothing is being recorded", true),
     SKI_TIME_TAP(7356, "Tap to start recording", "Your phone does not let the app start by itself.",
         "skiTimeTap", "Reminder to start recording", true);
 
@@ -120,6 +122,8 @@ class NoticeChannel(private val context: Context, messenger: BinaryMessenger) {
                     (if (call.method == "meet") Notice.MEET else Notice.MEET_CANCELLED)
                         .show(context, call.argument<String>("title"), call.argument<String>("text"))
                 "skiTime" -> Notice.SKI_TIME.show(context, text = call.argument<String>("text"))
+                "notRecording" ->
+                    Notice.NOT_RECORDING.show(context, call.argument<String>("title"), call.argument<String>("text"))
                 "clearSkiTime" -> Notice.SKI_TIME.clear(context)
                 "clearMeet" -> Notice.MEET.clear(context)
                 "clearPaused" -> Notice.STILL_PAUSED.clear(context)

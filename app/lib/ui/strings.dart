@@ -633,6 +633,7 @@ class Texts {
   String get noticeChannelText => 'Shown while a ski day is being recorded';
   String get noticePaused => 'Recording paused';
   String get noticeNoGps => 'Recording, waiting for GPS';
+  String get noticeNotRecording => 'Nothing is being recorded';
   String get noticeSaveFailed => 'Cannot save: free up storage';
   String get noticeStart => 'Your ski day is saved as you go';
   String noticeNumbers(int runs, String distance, String height, String? maxSpeed) =>

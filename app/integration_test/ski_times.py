@@ -3,14 +3,14 @@
 times: with the app gone, in deep sleep, after a restart, and that the phone
 says so when it is not allowed to.
 
-Usage: ski_times.py <apk built from ski_times_probe.dart> - <folder for logs> <day|nothing|days|restart|missing>
+Usage: ski_times.py <apk built from ski_times_probe.dart> - <folder for logs> <day|nothing|days|restart|missing|rough>
 """
 import json, re, subprocess, sys, tempfile, time
 
 from emulator import *
 
 PART = sys.argv[4]
-STARTED, TAP = 7355, 7356
+RECORDER, STARTED, TAP = 7350, 7355, 7356
 
 
 class Mover(Skier):
@@ -47,10 +47,10 @@ def phone_time():
     return int(s), int(h) * 60 + int(m)
 
 
-def set_up(minutes, length, background=True, days=range(1, 8), skip=False):
+def set_up(minutes, length, without=None, days=range(1, 8), skip=False):
     """The app freshly installed, with ski times that begin in some minutes."""
     adb("shell", "pm", "clear", APP)
-    for p in ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "POST_NOTIFICATIONS"] + ["ACCESS_BACKGROUND_LOCATION"] * background:
+    for p in {"ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "ACCESS_BACKGROUND_LOCATION", "POST_NOTIFICATIONS"} - {without}:
         adb("shell", "pm", "grant", APP, "android.permission." + p)
     adb("shell", "dumpsys", "deviceidle", "whitelist", "+" + APP)
     # Android deletes the alarms of an app that was cleared, on a phone that has just
@@ -290,7 +290,7 @@ def after_restart():
 
 
 def missing():
-    begin, _ = set_up(2, 30, background=False)
+    begin, _ = set_up(2, 30, without="ACCESS_BACKGROUND_LOCATION")
     swipe_away()
     kill()
     deep_sleep()
@@ -317,6 +317,56 @@ def missing():
     check("the app opens", bool(find("points")))
 
 
+def rough():
+    """Only the rough location allowed, or location switched off: nothing can be recorded."""
+    nothing = "Es wird nichts aufgezeichnet"
+
+    def says(id, title, text=""):
+        found = notice(id) or ("", "")
+        return found[0] == title and text in found[1]
+
+    def blocked(why, until):
+        wait("the recorder says that nothing is recorded, and why", lambda: says(RECORDER, nothing, why), until)
+        wait("so does a loud notice", lambda: says(STARTED, nothing, why), until)
+        print("notices", notice(RECORDER), notice(STARTED), flush=True)
+
+    def goes_on():
+        before = points()
+        until = phone_time()[0] + 90
+        wait("then it records without another tap", lambda: points() > before + 10, until)
+        wait("and says so", lambda: says(STARTED, "Aufzeichnung gestartet") and not says(RECORDER, nothing), until)
+
+    begin, _ = set_up(2, 40, without="ACCESS_FINE_LOCATION")
+    swipe_away()
+    kill()
+    deep_sleep()
+    blocked("Nur ungefährer Standort", begin + 40)
+    time.sleep(60)
+    check("and goes on saying it", says(RECORDER, nothing) and says(STARTED, nothing) and points() == 0, f"{points()} points")
+    wake_up()
+    time.sleep(3)
+    adb("shell", "cmd", "statusbar", "expand-notifications")
+    time.sleep(2)
+    shoot("nothing-recorded")
+    adb("shell", "cmd", "statusbar", "collapse")
+
+    print("\n== the exact location is allowed", flush=True)
+    adb("shell", "pm", "grant", APP, "android.permission.ACCESS_FINE_LOCATION")
+    goes_on()
+
+    print("\n== location is switched off and on", flush=True)
+    adb("shell", "cmd", "location", "set-location-enabled", "false")
+    blocked("Standort ist ausgeschaltet", phone_time()[0] + 90)
+    adb("shell", "cmd", "location", "set-location-enabled", "true")
+    goes_on()
+
+    print("\n== the exact location is taken away while recording", flush=True)
+    adb("shell", "pm", "revoke", APP, "android.permission.ACCESS_FINE_LOCATION")
+    # Android ends the app then; at the latest the guard brings the recorder back.
+    blocked("Nur ungefährer Standort", phone_time()[0] + 12 * 60)
+    check("the day is still there", len(sessions()) == 1 and points() > 20, f"{sessions()} {points()} points")
+
+
 adb("wait-for-device")
 become_root()
 print("clock", adb("shell", "date").strip(), flush=True)
@@ -324,7 +374,7 @@ install()
 mover = Mover()
 mover.start()
 try:
-    {"day": day, "nothing": nothing, "days": days, "restart": after_restart, "missing": missing}[PART]()
+    {"day": day, "nothing": nothing, "days": days, "restart": after_restart, "missing": missing, "rough": rough}[PART]()
     crashes = adb("logcat", "-d", "-b", "crash")
     check("no crash", f"Process: {APP}" not in crashes, crashes[:3000] if APP in crashes else "")
 finally:

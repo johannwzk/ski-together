@@ -663,6 +663,7 @@ class TextsFr extends Texts {
   String get noticeChannelText => 'S’affiche pendant l’enregistrement d’une journée de ski';
   String get noticePaused => 'Enregistrement en pause';
   String get noticeNoGps => 'Enregistrement, en attente du GPS';
+  String get noticeNotRecording => 'Rien n’est enregistré';
   String get noticeSaveFailed => 'Impossible d’enregistrer : libère de la mémoire';
   String get noticeStart => 'Ta journée de ski est enregistrée au fur et à mesure';
   String get noticeInterrupted => 'L’enregistrement a été interrompu';

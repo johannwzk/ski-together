@@ -659,6 +659,7 @@ class TextsIt extends Texts {
   String get noticeChannelText => 'Appare mentre si registra una giornata di sci';
   String get noticePaused => 'Registrazione in pausa';
   String get noticeNoGps => 'Registrazione, in attesa del GPS';
+  String get noticeNotRecording => 'Non viene registrato nulla';
   String get noticeSaveFailed => 'Impossibile salvare: libera memoria';
   String get noticeStart => 'La tua giornata di sci viene salvata man mano';
   String get noticeInterrupted => 'La registrazione è stata interrotta';
