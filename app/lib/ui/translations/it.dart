@@ -11,7 +11,7 @@ class TextsIt extends Texts {
 
   // tabs
   String get tabTogether => 'Insieme';
-  String get tabDay => 'La mia giornata';
+  String get tabDay => 'Giornata';
   String get tabHistory => 'Cronologia';
 
   // common
