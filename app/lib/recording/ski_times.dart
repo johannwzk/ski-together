@@ -88,8 +88,7 @@ String dayName(DateTime time) {
 }
 
 /// Not midnight plus a duration, which is an hour off when the clocks change.
-DateTime _at(DateTime day, int minutes) =>
-    DateTime(day.year, day.month, day.day, 0, minutes);
+DateTime _at(DateTime day, int minutes) => DateTime(day.year, day.month, day.day, 0, minutes);
 
 extension SkiTimesDays on SkiTimes {
   /// Whether the last day has passed.
@@ -97,8 +96,6 @@ extension SkiTimesDays on SkiTimes {
 
   bool contains(DateTime now) {
     final local = now.toLocal();
-    return !isOver(now) &&
-        !local.isBefore(_at(local, from)) &&
-        local.isBefore(_at(local, to));
+    return !isOver(now) && !local.isBefore(_at(local, from)) && local.isBefore(_at(local, to));
   }
 }

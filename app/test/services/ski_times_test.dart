@@ -199,12 +199,7 @@ void main() {
       host = _Host();
       permissions = _Permissions();
       clock = at(10);
-      client = RecorderClient(
-        db: db,
-        host: host,
-        permissions: permissions,
-        now: () => clock,
-      );
+      client = RecorderClient(db: db, host: host, permissions: permissions, now: () => clock);
     });
 
     Future<void> open(WidgetTester tester) async {
@@ -266,9 +261,7 @@ void main() {
 
     testWidgets('a day left open without skiing is not kept', (tester) async {
       db.startSkiTime(at(9));
-      db.addPoints(db.openSession()!.key, 0, [
-        for (var i = 0; i < 100; i++) fix(i, speed: 0),
-      ]);
+      db.addPoints(db.openSession()!.key, 0, [for (var i = 0; i < 100; i++) fix(i, speed: 0)]);
       clock = at(20);
       await open(tester);
       expect(db.openSession(), isNull);

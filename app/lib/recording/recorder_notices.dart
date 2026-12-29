@@ -32,9 +32,8 @@ class RecorderNotices {
   void clearPaused() => _call('clearPaused');
 
   /// Recording started by itself.
-  void showSkiTime(SkiTimes times) => _call('skiTime', {
-    'text': S.noticeSkiTimeStartedText(_clock(times.from), _clock(times.to)),
-  });
+  void showSkiTime(SkiTimes times) =>
+      _call('skiTime', {'text': S.noticeSkiTimeStartedText(_clock(times.from), _clock(times.to))});
 
   void clearSkiTime() => _call('clearSkiTime');
 
