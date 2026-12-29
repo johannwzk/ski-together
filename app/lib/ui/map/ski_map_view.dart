@@ -32,6 +32,9 @@ class SkiMapController {
 
   void moveTo(GeoPoint point, {double minZoom = 14.5}) => _mover?.moveTo(point, minZoom);
 
+  /// Moves the map only when [point] is about to leave it.
+  void keepInView(GeoPoint point) => _mover?.keepInView(point);
+
   /// The phone's own position as the map knows it.
   Future<GeoPoint?> myLocation() async => _mover?.myLocation();
 }
@@ -39,6 +42,7 @@ class SkiMapController {
 abstract class MapMover {
   void fit(List<GeoPoint> points, EdgeInsets padding);
   void moveTo(GeoPoint point, double minZoom);
+  void keepInView(GeoPoint point);
   Future<GeoPoint?> myLocation();
 }
 
@@ -139,6 +143,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
   bool _redrawOn = true;
   Timer? _redraw;
   bool _hasTags = false;
+  bool _following = false;
 
   @override
   void initState() {
@@ -289,6 +294,18 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
     // Centre in the part of the map that no panel covers.
     final camera = MapCamera.fit([point], widget.size, padding: widget.view.padding, maxZoom: zoom);
     _go(camera);
+  }
+
+  @override
+  void keepInView(GeoPoint point) {
+    final now = _map?.cameraPosition;
+    if (now == null || _following) return;
+    final camera = MapCamera(GeoPoint(now.target.latitude, now.target.longitude), now.zoom);
+    if (camera.shows(point, widget.size)) return;
+    // The camera only knows its new place once it has arrived.
+    _following = true;
+    _go(MapCamera(point, now.zoom));
+    Timer(const Duration(milliseconds: 350), () => _following = false);
   }
 
   @override

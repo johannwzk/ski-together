@@ -126,7 +126,6 @@ class TextsFr extends Texts {
   String get maxSpeed => 'Vitesse max';
   String get avgSpeed => 'Moyenne';
   String get now => 'Actuelle';
-  String get degrees => 'degrés';
   String get steepness => 'Pente';
   String get steepest => 'Pente max';
   String get average => 'Moyenne';
@@ -206,8 +205,6 @@ class TextsFr extends Texts {
   String get avgSlope => 'Pente moyenne à ski';
   String get deleteKeep => 'Garder';
   String over(String length) => 'Sur $length';
-  String get chartHint => 'Touche le graphique pour les détails.';
-  String chartAt(String time, String distance) => '$time, après $distance';
   String get rename => 'Renommer';
   String get renameTitle => 'Nom de cette journée';
   String get share => 'Partager en GPX';
@@ -602,7 +599,7 @@ class TextsFr extends Texts {
   String get allow => 'Autoriser';
 
   // how it works
-  String get howTitle => 'Comment ça marche';
+  String get howTitle => 'Fonctionnement';
   List<(String, String)> get how => const [
     (
       'Ce qui est enregistré',

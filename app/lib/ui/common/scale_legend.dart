@@ -24,7 +24,7 @@ class ScaleLegend extends StatelessWidget {
         const SizedBox(height: 3),
         LayoutBuilder(
           builder: (context, box) {
-            // Values must not touch; the unit stands behind the last one.
+            // Neither the values nor the unit at the end may touch.
             final room = MediaQuery.textScalerOf(context).scale(34);
             final step = [
               10,
@@ -32,7 +32,8 @@ class ScaleLegend extends StatelessWidget {
               30,
               50,
             ].firstWhere((s) => s / (last - first) * box.maxWidth >= room, orElse: () => 50);
-            final ticks = [for (var v = (first / step).ceil() * step; v <= last; v += step) v];
+            final end = speed ? last - (last - first) * room * 1.5 / box.maxWidth : last;
+            final ticks = [for (var v = (first / step).ceil() * step; v <= end; v += step) v];
             return SizedBox(
               height: MediaQuery.textScalerOf(context).scale(style.fontSize! * 1.35),
               child: Stack(

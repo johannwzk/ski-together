@@ -55,6 +55,24 @@ class _TogetherPanelState extends State<TogetherPanel> {
   double _first = 0;
   double _content = 0;
   ScrollController? _scroll;
+  bool _touched = false;
+  (double rest, double full)? _ends;
+  List<double> _stops = [];
+
+  /// Where the panel stops on its way to [full]. A new list makes the sheet go
+  /// to the nearest stop, even out of the hand that is dragging it. So the list
+  /// only changes with the ends, and under a finger just its content does.
+  List<double> _stopsTo(double full) {
+    final ends = (widget.rest, full);
+    if (ends == _ends) return _stops;
+    _ends = ends;
+    // Not a second stop right beside the first or the last one.
+    final stops = [if (panelMiddle - widget.rest > 0.1 && full - panelMiddle > 0.1) panelMiddle];
+    if (!_touched) return _stops = stops;
+    return _stops
+      ..clear()
+      ..addAll(stops);
+  }
 
   /// Somebody else in the panel is read from the top.
   @override
@@ -62,7 +80,10 @@ class _TogetherPanelState extends State<TogetherPanel> {
     super.didUpdateWidget(old);
     if (old.followed?.id == widget.followed?.id) return;
     SchedulerBinding.instance.addPostFrameCallback((_) {
-      if (mounted && (_scroll?.hasClients ?? false)) _scroll!.jumpTo(0);
+      final scroll = _scroll;
+      if (!mounted || scroll == null || !scroll.hasClients) return;
+      // A jump also ends a swipe, so only if there is something to jump over.
+      if (scroll.offset != 0) scroll.jumpTo(0);
     });
   }
 
@@ -79,8 +100,12 @@ class _TogetherPanelState extends State<TogetherPanel> {
       _content == 0 ? _panelMax : ((_buttons + _content) / height).clamp(widget.rest, _panelMax);
 
   @override
-  Widget build(BuildContext context) =>
-      LayoutBuilder(builder: (context, box) => _sheet(context, _full(box.maxHeight)));
+  Widget build(BuildContext context) => Listener(
+    onPointerDown: (_) => _touched = true,
+    onPointerUp: (_) => _touched = false,
+    onPointerCancel: (_) => _touched = false,
+    child: LayoutBuilder(builder: (context, box) => _sheet(context, _full(box.maxHeight))),
+  );
 
   Widget _sheet(BuildContext context, double full) {
     final c = context.colors;
@@ -91,8 +116,7 @@ class _TogetherPanelState extends State<TogetherPanel> {
       minChildSize: widget.rest,
       maxChildSize: full,
       snap: true,
-      // Not a second stop right beside the first or the last one.
-      snapSizes: [if (panelMiddle - widget.rest > 0.1 && full - panelMiddle > 0.1) panelMiddle],
+      snapSizes: _stopsTo(full),
       builder: (context, scroll) {
         _scroll = scroll;
         return Material(

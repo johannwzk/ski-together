@@ -119,7 +119,6 @@ class TextsNl extends Texts {
   String get maxSpeed => 'Topsnelheid';
   String get avgSpeed => 'Gemiddeld';
   String get now => 'Nu';
-  String get degrees => 'graden';
   String get steepness => 'Helling';
   String get steepest => 'Steilst';
   String get average => 'Gemiddeld';
@@ -197,8 +196,6 @@ class TextsNl extends Texts {
   String get avgSlope => 'Gemiddelde helling tijdens het skiën';
   String get deleteKeep => 'Behouden';
   String over(String length) => 'Over $length';
-  String get chartHint => 'Tik op de grafiek voor details.';
-  String chartAt(String time, String distance) => '$time, na $distance';
   String get rename => 'Naam wijzigen';
   String get renameTitle => 'Naam van deze dag';
   String get share => 'Delen als GPX';

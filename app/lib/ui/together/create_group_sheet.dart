@@ -6,6 +6,7 @@ import '../clock.dart';
 import '../common/busy_button.dart';
 import '../common/labeled.dart';
 import '../common/name_field.dart';
+import '../common/one_line.dart';
 import '../common/sheets.dart';
 import '../config.dart';
 import '../services.dart';
@@ -150,13 +151,12 @@ class _CreateGroupSheetState extends State<CreateGroupSheet> {
             for (final n in const [1, 3, 7])
               ButtonSegment(
                 value: n,
-                label: Text(
+                label: OneLine(
                   n > 1
                       ? S.durationDays(n)
                       : _startsTomorrow
                       ? S.durationTomorrow
                       : S.durationToday,
-                  maxLines: 1,
                 ),
               ),
           ],

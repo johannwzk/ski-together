@@ -106,7 +106,6 @@ class TextsDe extends Texts {
   String get maxSpeed => 'Topspeed';
   String get avgSpeed => 'Schnitt';
   String get now => 'Jetzt';
-  String get degrees => 'Grad';
   String get steepness => 'Steilheit';
   String get steepest => 'Am steilsten';
   String get average => 'Schnitt';
@@ -184,8 +183,6 @@ class TextsDe extends Texts {
   String get avgSlope => 'Steilheit im Schnitt beim Fahren';
   String get deleteKeep => 'Behalten';
   String over(String length) => 'Über $length';
-  String get chartHint => 'Tippe ins Diagramm für Details.';
-  String chartAt(String time, String distance) => '$time, nach $distance';
   String get rename => 'Umbenennen';
   String get renameTitle => 'Name dieses Tages';
   String get share => 'Als GPX teilen';

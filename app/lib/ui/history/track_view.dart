@@ -1,0 +1,80 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'day_track.dart';
+import 'session_map.dart';
+import 'track_slider.dart';
+
+/// The map of a day or a run with the slider under it, and [child] below. Both
+/// stay where they are while the rest scrolls; the map can fill the page.
+class TrackView extends StatefulWidget {
+  const TrackView({
+    super.key,
+    required this.day,
+    required this.cursor,
+    required this.child,
+    this.shown,
+    this.onOpen,
+  });
+
+  final DayTrack day;
+  final ValueNotifier<double> cursor;
+  final Widget child;
+
+  /// The run, lift or break to show; null for the whole day.
+  final int? shown;
+  final void Function(int index)? onOpen;
+
+  @override
+  State<TrackView> createState() => _TrackViewState();
+}
+
+class _TrackViewState extends State<TrackView> {
+  final _large = ValueNotifier(false);
+
+  @override
+  void dispose() {
+    _large.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: _large,
+    child: widget.child,
+    builder: (context, large, child) => PopScope(
+      canPop: !large,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) _large.value = false;
+      },
+      child: Column(
+        children: [
+          Expanded(
+            flex: 6,
+            child: SessionMap(
+              day: widget.day,
+              cursor: widget.cursor,
+              large: _large,
+              shown: widget.shown,
+            ),
+          ),
+          SafeArea(
+            top: false,
+            bottom: large,
+            child: TrackSlider(
+              day: widget.day,
+              cursor: widget.cursor,
+              shown: widget.shown,
+              onOpen: widget.onOpen,
+            ),
+          ),
+          // Kept, so that it is still scrolled to the same place afterwards.
+          Flexible(
+            flex: large ? 0 : 4,
+            fit: FlexFit.tight,
+            child: SizedBox(height: large ? 0 : null, child: child),
+          ),
+        ],
+      ),
+    ),
+  );
+}

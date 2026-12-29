@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../common/one_line.dart';
 import '../theme/colors.dart';
 
 /// What a choice is about.
@@ -42,13 +43,15 @@ class Choice<T extends Object> extends StatelessWidget {
     showSelectedIcon: false,
     style: icon == null
         ? null
-        : const ButtonStyle(padding: WidgetStatePropertyAll(EdgeInsets.symmetric(vertical: 12))),
+        : const ButtonStyle(
+            padding: WidgetStatePropertyAll(EdgeInsets.symmetric(vertical: 12, horizontal: 6)),
+          ),
     segments: [
       for (final MapEntry(:key, value: label) in options.entries)
         ButtonSegment(
           value: key,
           label: icon == null
-              ? Text(label, maxLines: 1, softWrap: false)
+              ? OneLine(label)
               : Column(
                   mainAxisSize: MainAxisSize.min,
                   spacing: 5,
@@ -66,7 +69,7 @@ class Choice<T extends Object> extends StatelessWidget {
                       ),
                       child: icon!(key),
                     ),
-                    Text(label, maxLines: 1, softWrap: false),
+                    OneLine(label),
                   ],
                 ),
         ),

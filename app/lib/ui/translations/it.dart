@@ -11,7 +11,7 @@ class TextsIt extends Texts {
 
   // tabs
   String get tabTogether => 'Insieme';
-  String get tabDay => 'La mia giornata';
+  String get tabDay => 'Giornata';
   String get tabHistory => 'Cronologia';
 
   // common
@@ -119,7 +119,6 @@ class TextsIt extends Texts {
   String get maxSpeed => 'Velocità max';
   String get avgSpeed => 'Media';
   String get now => 'Ora';
-  String get degrees => 'gradi';
   String get steepness => 'Pendenza';
   String get steepest => 'Pendenza max';
   String get average => 'Media';
@@ -199,8 +198,6 @@ class TextsIt extends Texts {
   String get avgSlope => 'Pendenza media sugli sci';
   String get deleteKeep => 'Tieni';
   String over(String length) => 'Su $length';
-  String get chartHint => 'Tocca il grafico per i dettagli.';
-  String chartAt(String time, String distance) => '$time, dopo $distance';
   String get rename => 'Rinomina';
   String get renameTitle => 'Nome di questa giornata';
   String get share => 'Condividi in GPX';

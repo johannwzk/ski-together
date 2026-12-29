@@ -48,6 +48,13 @@ class PaintedMapState extends State<PaintedMap> implements MapMover {
   );
 
   @override
+  void keepInView(GeoPoint point) {
+    final camera = _camera;
+    if (camera == null || camera.shows(point, _size)) return;
+    setState(() => _camera = MapCamera(point, camera.zoom));
+  }
+
+  @override
   Future<GeoPoint?> myLocation() async => null;
 
   @override
