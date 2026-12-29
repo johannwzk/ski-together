@@ -119,6 +119,11 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
   final Set<String> _images = {};
   Future<void> _sending = Future.value();
 
+  /// A layer that shows nothing; switching it makes the map draw once more.
+  static const _redrawLayer = 'redraw';
+  bool _redrawOn = true;
+  Timer? _redraw;
+
   @override
   void initState() {
     super.initState();
@@ -141,6 +146,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
 
   @override
   void dispose() {
+    _redraw?.cancel();
     widget.view.controller?.detach(this);
     super.dispose();
   }
@@ -152,6 +158,11 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
     _images.clear();
     await map.addImage(arrowImage, await arrowIcon(), false, mapIconScale);
     await map.addImage(meetImage, await meetIcon(), false, mapIconScale);
+    await map.addBackgroundLayer(
+      _redrawLayer,
+      const BackgroundLayerProperties(backgroundOpacity: 0),
+    );
+    _redrawOn = true;
     _styleReady = true;
     _queueUpdate();
   }
@@ -172,11 +183,26 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
       await map.addImage(person.icon, await personIcon(person, dark: dark), false, mapIconScale);
     }
     final sources = scene.sources(dark: dark);
+    var changed = false;
     for (final MapEntry(key: id, value: key) in scene.keys.entries) {
       if (_sent.containsKey(id) && _sent[id] == key) continue;
       await map.setGeoJsonSource(id, (sources[id]!() as Map).cast<String, dynamic>());
       _sent[id] = key;
+      changed = true;
     }
+    if (changed) _drawOnceMore();
+  }
+
+  /// A texture view shows a still map one frame late (flutter-maplibre-gl #1258),
+  /// so a friend's new position would only appear with the next change.
+  void _drawOnceMore() {
+    _redraw?.cancel();
+    // Late enough for the new data to be in the frame before.
+    _redraw = Timer(const Duration(milliseconds: 500), () {
+      if (!_styleReady) return;
+      _redrawOn = !_redrawOn;
+      _map?.setLayerVisibility(_redrawLayer, _redrawOn).ignore();
+    });
   }
 
   CameraPosition _position(MapCamera c) =>
