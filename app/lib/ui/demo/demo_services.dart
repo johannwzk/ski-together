@@ -89,6 +89,7 @@ class DemoWorld {
   late final DemoSessions sessions = DemoSessions(start);
   final settings = DemoSettings();
   final offlineMap = DemoOfflineMap();
+  final skiTimes = DemoSkiTimes();
   Timer? _timer;
 
   DateTime get now => start.add(Duration(seconds: elapsed));
@@ -101,6 +102,7 @@ class DemoWorld {
     settings: settings,
     routes: DemoRoutes(),
     offlineMap: offlineMap,
+    skiTimes: skiTimes,
   );
 
   /// Sets the clock of all screens and lets everybody move.
@@ -607,6 +609,22 @@ class DemoSettings implements SettingsStore {
 
   @override
   Future<void> update(AppSettings value) async => settings.value = value;
+}
+
+class DemoSkiTimes implements SkiTimesController {
+  /// Reported by [missing]; tests set some.
+  List<RecordingIssue> issues = [];
+
+  @override
+  final ValueNotifier<SkiTimes?> times = ValueNotifier(null);
+  @override
+  final ValueNotifier<bool> showDay = ValueNotifier(false);
+  @override
+  SkiTimes get suggestion => SkiTimes(lastDay: uiNow().add(const Duration(days: 6)));
+  @override
+  Future<void> save(SkiTimes? times) async => this.times.value = times;
+  @override
+  Future<List<RecordingIssue>> missing() async => issues;
 }
 
 class DemoRoutes implements RouteStore {

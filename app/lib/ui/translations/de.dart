@@ -632,6 +632,14 @@ class TextsDe extends Texts {
   String get noticeMeetTap => 'Tippe hier, um ihn auf der Karte zu sehen';
   String get noticeMeetChannel => 'Treffpunkt';
   String get noticeMeetCancelled => 'Treffpunkt aufgehoben';
+
+  String get noticeSkiTimeStarted => 'Aufzeichnung gestartet';
+  String noticeSkiTimeStartedText(String from, String to) =>
+      'Jeden Tag von $from bis $to. Tippe hier für deinen Tag.';
+  String get noticeSkiTimeStartedChannel => 'Aufzeichnung von selbst gestartet';
+  String get noticeSkiTimeTap => 'Tippen, um aufzuzeichnen';
+  String get noticeSkiTimeTapText => 'Dein Handy lässt die App nicht von selbst starten.';
+  String get noticeSkiTimeTapChannel => 'Erinnerung an die Aufzeichnung';
 }
 
 class RouteTextsDe extends RouteTexts {

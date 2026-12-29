@@ -630,4 +630,12 @@ class Texts {
   String get noticeMeetTap => 'Tap to see it on the map';
   String get noticeMeetChannel => 'Meeting point';
   String get noticeMeetCancelled => 'Meeting point cancelled';
+
+  String get noticeSkiTimeStarted => 'Recording started';
+  String noticeSkiTimeStartedText(String from, String to) =>
+      'Every day from $from to $to. Tap to see your day.';
+  String get noticeSkiTimeStartedChannel => 'Recording started by itself';
+  String get noticeSkiTimeTap => 'Tap to start recording';
+  String get noticeSkiTimeTapText => 'Your phone does not let the app start by itself.';
+  String get noticeSkiTimeTapChannel => 'Reminder to start recording';
 }
