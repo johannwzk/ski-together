@@ -238,13 +238,21 @@ def after_restart():
     adb("shell", "input", "keyevent", "KEYCODE_SLEEP")
     started(begin)
 
+    print("\n== restarts while recording", flush=True)
+    before = points()
+    booted = restart()
+    wait("recording goes on by itself", lambda: runs() and points() > before + 5, booted + 180)
+    check("in the same session", len(sessions()) == 1, sessions())
+
     print("\n== begins while restarting", flush=True)
-    begin, _ = set_up(1, 30)
+    begin, _ = set_up(2, 30)
+    sleep_until(begin - 8)
     booted = restart()
     print(f"restarted {booted - begin} s after", flush=True)
-    wait("recording starts by itself", lambda: sessions(), max(begin, booted) + 120)
-    time.sleep(5)
-    check("the service runs", runs())
+    wait("recording starts by itself", lambda: sessions() and runs(), max(begin, booted) + 180)
+    before = points()
+    time.sleep(30)
+    check("positions are recorded", points() - before > 10, f"{points() - before} in 30 s")
 
 
 def missing():
