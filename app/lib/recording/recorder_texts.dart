@@ -1,5 +1,7 @@
 import 'dart:ui';
 
+import 'package:flutter/widgets.dart' show WidgetsBinding;
+
 import '../data/database.dart';
 import '../data/settings_store.dart';
 import '../ui/language.dart';
@@ -8,8 +10,10 @@ import '../ui/strings.dart';
 const _key = 'phoneLanguage';
 
 /// To be called by the screens, which are told when the phone's language changes.
-void rememberPhoneLanguage(AppDb db) =>
-    db.putJson(_key, Language.ofPhone(PlatformDispatcher.instance.locales).name);
+void rememberPhoneLanguage(AppDb db) {
+  final phone = WidgetsBinding.instance.platformDispatcher;
+  db.putJson(_key, Language.ofPhone(phone.locales).name);
+}
 
 /// The language of the notifications. The recorder has its own isolate and no
 /// screen, and Android may start it again by itself.
