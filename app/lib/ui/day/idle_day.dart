@@ -123,9 +123,7 @@ class _Change extends StatelessWidget {
     final skip = !plan.skippedToday;
     return OutlinedButton(
       onPressed: () => skiTimes.skipToday(skip),
-      child: Text(
-        skip ? S.skipToday : S.startAfterAll(minuteOfDay(context.fmt, plan.times.from)),
-      ),
+      child: Text(skip ? S.skipToday : S.startAfterAll(minuteOfDay(context.fmt, plan.times.from))),
     );
   }
 }
@@ -147,33 +145,45 @@ class _Next extends StatelessWidget {
   }
 }
 
-/// On the evening of a day that was started by hand.
+/// On the evening of a day that was started by hand, until it is answered.
 class _Offer extends StatelessWidget {
   const _Offer();
 
   @override
   Widget build(BuildContext context) {
     final suggestion = context.services.skiTimes?.suggestion;
-    return suggestion == null
-        ? const SizedBox.shrink()
-        : _Tile(S.skiTimesOffer, text: skiTimesLine(context.fmt, suggestion));
+    if (suggestion == null || context.settings.skiTimesAsked) return const SizedBox.shrink();
+    return _Tile(
+      S.skiTimesOffer,
+      text: skiTimesLine(context.fmt, suggestion),
+      onClose: () => noMoreSkiTimesOffer(context.services.settings),
+    );
   }
 }
 
 class _Tile extends StatelessWidget {
-  const _Tile(this.title, {this.text});
+  const _Tile(this.title, {this.text, this.onClose});
 
   final String title;
   final String? text;
+
+  /// With a cross at the end.
+  final VoidCallback? onClose;
 
   @override
   Widget build(BuildContext context) => Section(
     padding: EdgeInsets.zero,
     child: ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      contentPadding: EdgeInsets.fromLTRB(16, 4, onClose == null ? 16 : 4, 4),
       title: Text(title),
       subtitle: text == null ? null : Text(text!),
-      trailing: const Icon(Icons.chevron_right_rounded),
+      trailing: onClose == null
+          ? const Icon(Icons.chevron_right_rounded)
+          : IconButton(
+              tooltip: S.notNow,
+              onPressed: onClose,
+              icon: const Icon(Icons.close_rounded),
+            ),
       onTap: () => openSkiTimes(context),
     ),
   );

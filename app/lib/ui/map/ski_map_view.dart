@@ -10,6 +10,7 @@ import 'package:ski_core/ski_core.dart';
 import '../services.dart';
 import '../theme/colors.dart';
 import '../theme/map_colors.dart';
+import 'hand_moves.dart';
 import 'map_camera.dart';
 import 'map_hit.dart';
 import 'map_icons.dart';
@@ -83,7 +84,7 @@ class SkiMapView extends StatelessWidget {
   /// The map came to rest looking at this place.
   final void Function(GeoPoint center)? onMoved;
 
-  /// Somebody moves the map by hand.
+  /// Somebody moves or zooms the map by hand.
   final VoidCallback? onPanned;
 
   /// Show the phone's own location dot. Needs the location permission.
@@ -99,8 +100,8 @@ class SkiMapView extends StatelessWidget {
   static Widget Function(SkiMapView view)? surfaceOverride;
 
   @override
-  Widget build(BuildContext context) => Listener(
-    onPointerMove: onPanned == null ? null : (_) => onPanned!(),
+  Widget build(BuildContext context) => HandMoves(
+    onMove: onPanned,
     child:
         surfaceOverride?.call(this) ??
         LayoutBuilder(

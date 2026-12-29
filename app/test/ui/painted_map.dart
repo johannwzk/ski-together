@@ -26,6 +26,13 @@ class PaintedMapState extends State<PaintedMap> implements MapMover {
   /// Where on the screen a place is drawn.
   Offset whereIs(GeoPoint at) => _camera!.project(at, _size);
 
+  /// What a tap there means.
+  MapHit? hitAt(Offset at) {
+    final camera = _camera!;
+    final reachM = camera.metersPerPixel * fingerPx;
+    return hitTest(widget.view.scene, camera.unproject(at, _size), reachM, zoom: camera.zoom);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -68,9 +75,8 @@ class PaintedMapState extends State<PaintedMap> implements MapMover {
         onHorizontalDragUpdate: view.keepsDrags ? (_) {} : null,
         onTapUp: (d) {
           final at = camera.unproject(d.localPosition, _size);
-          final reachM = camera.metersPerPixel * fingerPx;
-          view.onTap?.call(hitTest(view.scene, at, reachM, zoom: camera.zoom));
-          view.onTapAt?.call(at, reachM);
+          view.onTap?.call(hitAt(d.localPosition));
+          view.onTapAt?.call(at, camera.metersPerPixel * fingerPx);
         },
         onLongPressStart: (d) => view.onLongPress?.call(camera.unproject(d.localPosition, _size)),
         child: CustomPaint(
