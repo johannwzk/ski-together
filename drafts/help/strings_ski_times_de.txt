@@ -1,0 +1,19 @@
+  // recording by itself
+  String get skiTimes => 'Von selbst aufzeichnen';
+  String get skiTimesOff => 'Aus';
+  String skiTimesFromTo(String from, String to) => 'Täglich von $from bis $to';
+  String skiTimesText(String from, String to) => 'Täglich von $from bis $to, auch wenn die App geschlossen ist.';
+  String get skiTimesFrom => 'Von';
+  String get skiTimesTo => 'Bis';
+  String get skiTimesLastDay => 'Letzter Tag';
+  String get skiTimesMissing => 'Das Handy kann nicht von selbst starten';
+  String skiTimesMissingText(String from) => 'Bis das erlaubt ist, bekommst du um $from eine Benachrichtigung zum Antippen.';
+  String get goodToKnow => 'Gut zu wissen';
+  List<String> skiTimesNotes(String to) => [
+    'Nach $to endet die Aufzeichnung, sobald du 10 Minuten weder Ski noch Lift gefahren bist.',
+    'Pause und Stopp gehen wie immer. Nach Stopp startet sie erst am nächsten Morgen wieder.',
+    'Tage ohne Lift oder Abfahrt werden nicht gespeichert.',
+    'Während der Aufzeichnung sieht deine Gruppe, wo du bist.',
+  ];
+  String get skiTimesOffer => 'Morgen von selbst starten?';
+  String skiTimesToday(String from) => 'Startet von selbst um $from.';

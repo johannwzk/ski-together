@@ -1,0 +1,30 @@
+  // quick messages and help
+  String get messageTitle => 'Den Freunden schreiben';
+  Map<MessageKind, String> get messages => const {
+    MessageKind.waiting: 'Warte auf dich',
+    MessageKind.onBreak: 'Ich mache Pause',
+    MessageKind.goingOn: 'Fahre weiter',
+    MessageKind.comeToMe: 'Komm zu mir',
+    MessageKind.onMyWay: 'Bin unterwegs',
+  };
+  String get messageSent => 'Deine Freunde sehen es jetzt';
+  String get iNeedHelp => 'Ich brauche Hilfe';
+  String get helpTitle => 'Notfall';
+  String call(String number) => '$number anrufen';
+  String get helpPosition => 'Dein Standort zum Vorlesen';
+  String get helpNoPosition => 'Standort wird gesucht …';
+  String north(String degrees) => 'Nord $degrees°';
+  String south(String degrees) => 'Süd $degrees°';
+  String east(String degrees) => 'Ost $degrees°';
+  String west(String degrees) => 'West $degrees°';
+  String helpHeight(String height) => 'Höhe $height';
+  String helpAccuracy(String metres) => 'Auf $metres genau';
+  String helpPositionOld(String ago) => 'Hier warst du $ago';
+  String get helpFriends => 'Freunde rufen';
+  String get helpHold => 'Halten, um Hilfe zu rufen';
+  String get helpFriendsText =>
+      'Freunde, die gerade aufzeichnen oder die App offen haben, sehen, wo du bist. Die Rettung wird damit nicht gerufen.';
+  String get helpSending => 'Noch nicht gesendet. Dein Handy versucht es weiter, bis es Empfang hat.';
+  String helpSent(String time) => 'Um $time gesendet. Deine Freunde sehen, wo du bist.';
+  String get helpOver => 'Mir geht es wieder gut';
+  String friendNeedsHelp(String ago) => 'Braucht Hilfe, gerufen $ago';
