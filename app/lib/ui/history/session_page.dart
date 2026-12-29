@@ -148,7 +148,7 @@ class _SessionPageState extends State<SessionPage> {
         if (day.segments.isNotEmpty)
           Section(
             title: S.runsAndLifts,
-            padding: const EdgeInsets.fromLTRB(0, 18, 0, 8),
+            padding: const EdgeInsets.fromLTRB(0, 12, 0, 8),
             child: SegmentList(segments: day.segments, onTap: open, newestFirst: false),
           ),
       ],

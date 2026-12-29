@@ -139,6 +139,7 @@ class _Details extends StatelessWidget {
     final s = day.segments[index];
     final parts = day.partsOf(index, map);
     return ListView(
+      padding: const EdgeInsets.only(bottom: 12),
       children: [
         Section(
           child: Column(
@@ -176,7 +177,7 @@ class _Details extends StatelessWidget {
         if (parts.length > 1)
           Section(
             title: S.runParts,
-            padding: const EdgeInsets.fromLTRB(0, 18, 0, 8),
+            padding: const EdgeInsets.fromLTRB(0, 12, 0, 8),
             child: Column(
               children: [
                 for (final p in parts)
@@ -213,7 +214,7 @@ class _PartTile extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
         child: IntrinsicHeight(
           child: Row(
             children: [
