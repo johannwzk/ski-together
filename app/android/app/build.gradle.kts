@@ -39,6 +39,9 @@ android {
         }
     }
 
+    // Compressed libraries halve the download, which matters on mobile data in the mountains.
+    packaging { jniLibs { useLegacyPackaging = true } }
+
     buildTypes {
         release {
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")

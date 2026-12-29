@@ -38,5 +38,13 @@ jobs:
             --build-name "$name" --build-number "$number"
           mv build/app/outputs/flutter-apk/app-release.apk ../ski-together.apk
           ls -l ../ski-together.apk
+      - name: Check the signature
+        run: |
+          # Android only installs an update signed with the same key.
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs ski-together.apk | tee certs.txt
+          if [ -n "$ANDROID_KEYSTORE_PATH" ] && grep -q "CN=Android Debug" certs.txt; then
+            echo "Signed with the debug key instead of the release key"; exit 1
+          fi
       - uses: actions/upload-artifact@v4
         with: { name: ski-together-apk, path: ski-together.apk, retention-days: 14 }
