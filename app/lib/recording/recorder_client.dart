@@ -8,6 +8,7 @@ import '../app_api.dart';
 import '../data/database.dart';
 import 'live_message.dart';
 import 'permissions.dart';
+import 'position_source.dart';
 import 'recorder.dart';
 import 'recorder_host.dart';
 import 'recorder_service.dart';
@@ -21,6 +22,7 @@ class RecorderClient with WidgetsBindingObserver implements RecorderController {
     this.permissions = const RecordingPermissions(),
     this.onSessionEnded,
     this.now = _utcNow,
+    this.elsewhere = phonePosition,
   });
 
   final AppDb db;
@@ -28,6 +30,9 @@ class RecorderClient with WidgetsBindingObserver implements RecorderController {
   final RecordingPermissions permissions;
   final void Function()? onSessionEnded;
   final DateTime Function() now;
+
+  /// Where the phone is while nothing is recorded.
+  final Stream<TrackPoint> Function() elsewhere;
 
   static DateTime _utcNow() => DateTime.now().toUtc();
 
@@ -226,6 +231,40 @@ class RecorderClient with WidgetsBindingObserver implements RecorderController {
     final open = db.openSession();
     if (open == null) return const [];
     return db.pointsOffThread(open.key);
+  }
+
+  @override
+  Stream<TrackPoint> locate() {
+    late final StreamController<TrackPoint> out;
+    StreamSubscription<TrackPoint>? phone;
+    TrackPoint? newest;
+    void add(TrackPoint? p) {
+      if (p == null || out.isClosed || (newest?.time.isAfter(p.time) ?? false)) return;
+      if (!identical(p, newest)) out.add(newest = p);
+    }
+
+    void recorded() => add(_live.value.last);
+    Future<void> listen() async {
+      recorded();
+      _live.addListener(recorded);
+      if (_live.value.status == RecorderStatus.recording && _live.value.gpsOk) return;
+      try {
+        if (await permissions.blocker() != null) return unawaited(out.close());
+        if (!out.hasListener) return;
+        phone = elsewhere().listen(add, onError: (_) {});
+      } catch (_) {
+        unawaited(out.close());
+      }
+    }
+
+    out = StreamController(
+      onListen: () => unawaited(listen()),
+      onCancel: () {
+        _live.removeListener(recorded);
+        return phone?.cancel();
+      },
+    );
+    return out.stream;
   }
 
   void dispose() {

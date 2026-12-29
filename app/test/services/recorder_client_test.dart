@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ski_core/ski_core.dart';
 import 'package:skitogether/app_api.dart';
 import 'package:skitogether/data/database.dart';
 import 'package:skitogether/recording/live_message.dart';
+import 'package:skitogether/recording/permissions.dart';
 import 'package:skitogether/recording/recorder_client.dart';
 import 'package:skitogether/recording/recorder_host.dart';
 
@@ -96,4 +100,77 @@ void main() {
     expect(db.finishedSessions().single.end, fix(19).time);
     client.dispose();
   });
+
+  group('my place', () {
+    late StreamController<TrackPoint> phone;
+    late List<TrackPoint> seen;
+
+    Future<void> look({RecordingIssue? issue}) async {
+      phone = StreamController();
+      client = RecorderClient(
+        db: db,
+        host: host,
+        permissions: _Allowed(issue),
+        now: () => t0,
+        elsewhere: () => phone.stream,
+      );
+      await client.init();
+      seen = [];
+    }
+
+    LiveSnapshot at(TrackPoint p) => LiveSnapshot(
+      status: RecorderStatus.recording,
+      sessionId: session.id,
+      last: p,
+      gpsOk: true,
+    );
+
+    testWidgets('comes from the recording while there is one', (tester) async {
+      await look();
+      host.report(at(fix(1)));
+      final listening = client.locate().listen(seen.add);
+      await tester.pump();
+      host.report(at(fix(2)));
+      await tester.pump();
+      expect(seen.map((p) => p.time), [fix(1).time, fix(2).time]);
+      expect(phone.hasListener, isFalse);
+      await listening.cancel();
+      host.report(at(fix(3)));
+      expect(seen, hasLength(2));
+      client.dispose();
+    });
+
+    testWidgets('else from the phone, never going back in time', (tester) async {
+      await look();
+      final listening = client.locate().listen(seen.add);
+      await tester.pump();
+      phone
+        ..add(fix(5))
+        ..add(fix(4))
+        ..addError('no location')
+        ..add(fix(6));
+      await tester.pump();
+      expect(seen.map((p) => p.time), [fix(5).time, fix(6).time]);
+      await listening.cancel();
+      expect(phone.hasListener, isFalse);
+      client.dispose();
+    });
+
+    testWidgets('is empty without permission', (tester) async {
+      await look(issue: RecordingIssue.locationPermission);
+      var done = false;
+      client.locate().listen(seen.add, onDone: () => done = true);
+      await tester.pump();
+      expect((seen.length, done), (0, true));
+      client.dispose();
+    });
+  });
+}
+
+class _Allowed extends RecordingPermissions {
+  const _Allowed(this.issue);
+  final RecordingIssue? issue;
+
+  @override
+  Future<RecordingIssue?> blocker() async => issue;
 }

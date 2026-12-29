@@ -225,6 +225,9 @@ class DemoRecorder implements RecorderController {
   @override
   Future<List<TrackPoint>> currentTrack() async =>
       _status == RecorderStatus.idle ? const [] : _trip.points.sublist(0, _index + 1);
+
+  @override
+  Stream<TrackPoint> locate() => Stream.value(_trip.points[_index]);
 }
 
 Piste? _currentPiste(Segment s, GeoPoint at) {
@@ -419,6 +422,41 @@ class DemoGroup implements GroupController {
   @override
   final ValueNotifier<bool> showMeet = ValueNotifier(false);
 
+  @override
+  final ValueNotifier<String?> showMember = ValueNotifier(null);
+
+  @override
+  final ValueNotifier<MyHelp?> myHelp = ValueNotifier(null);
+  GroupMessage? _myMessage;
+
+  @override
+  Future<void> sendMessage(MessageKind kind, {GeoPoint? where}) async {
+    _myMessage = GroupMessage(id: '${_world.now}', kind: kind, at: _world.now, place: where);
+    _publish();
+  }
+
+  @override
+  Future<void> clearMessage() async {
+    _myMessage = null;
+    _publish();
+  }
+
+  @override
+  Future<void> callForHelp(GeoPoint? where, {double? accuracy}) async {
+    myHelp.value = MyHelp(
+      at: myHelp.value?.at ?? _world.now,
+      place: where ?? myHelp.value?.place,
+      sentAt: _world.now,
+    );
+    _publish();
+  }
+
+  @override
+  Future<void> endHelp() async {
+    myHelp.value = null;
+    _publish();
+  }
+
   void _publish() {
     if (!_inGroup) {
       view.value = GroupView(lostGroup: _lostGroup);
@@ -439,6 +477,7 @@ class DemoGroup implements GroupController {
         expiresAt: _expiresAt,
         meet: _meet,
         route: _route,
+        canMessage: true,
         members: [
           Member(
             id: 'me',
@@ -448,6 +487,11 @@ class DemoGroup implements GroupController {
             maxDifficulty: me.maxDifficulty,
             admin: _admins.contains('me'),
             awaySince: _awaySince['me'],
+            message: _myMessage,
+            help: switch (myHelp.value) {
+              final h? => HelpCall(id: 'mine', at: h.at, place: h.place),
+              _ => null,
+            },
             lastSeen: _world.now,
             position: last == null || _mePaused
                 ? null
