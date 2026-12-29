@@ -20,6 +20,8 @@ class _Member {
     required this.color,
     required this.maxDifficulty,
     this.paused = false,
+    this.admin = false,
+    this.follower = false,
     this.lastSeen,
   });
 
@@ -29,40 +31,53 @@ class _Member {
   int color;
   Difficulty maxDifficulty;
   bool paused;
+  bool admin;
+  final bool follower;
   DateTime? lastSeen;
 
   /// In memory only, never saved.
   LivePosition? position;
 
   Member get view => Member(
-        id: id,
-        name: name,
-        color: color,
-        paused: paused,
-        maxDifficulty: maxDifficulty,
-        position: position,
-        lastSeen: lastSeen,
-      );
+    id: id,
+    name: name,
+    color: color,
+    paused: paused,
+    maxDifficulty: maxDifficulty,
+    admin: admin,
+    follower: follower,
+    position: position,
+    lastSeen: lastSeen,
+  );
 }
 
 class _Group {
   _Group({required this.id, required this.name, required this.code, required this.expiresAt});
 
   final String id;
-  final String name;
-  final String code;
-  final DateTime expiresAt;
+  String name;
+  String code;
+  DateTime expiresAt;
   final Map<String, _Member> members = {};
   MeetPoint? meet;
+  SharedRoute? route;
+
+  /// Whoever has been here longest takes over when the last admin is gone.
+  void ensureAdmin() {
+    if (members.isEmpty || members.values.any((m) => m.admin)) return;
+    final next = members.values.where((m) => !m.follower).firstOrNull ?? members.values.first;
+    next.admin = true;
+  }
 
   GroupState get view => GroupState(
-        id: id,
-        name: name,
-        inviteCode: code,
-        expiresAt: expiresAt,
-        members: [for (final m in members.values) m.view],
-        meet: meet,
-      );
+    id: id,
+    name: name,
+    inviteCode: code,
+    expiresAt: expiresAt,
+    members: [for (final m in members.values) m.view],
+    meet: meet,
+    route: route,
+  );
 }
 
 /// Who a request comes from.
@@ -82,8 +97,8 @@ class GroupRegistry {
     required this.maxMembers,
     DateTime Function()? now,
     Random? random,
-  })  : _now = now ?? (() => DateTime.now().toUtc()),
-        _random = random ?? Random.secure();
+  }) : _now = now ?? (() => DateTime.now().toUtc()),
+       _random = random ?? Random.secure();
 
   static const maxLifetime = Duration(days: 14);
   static const positionLifetime = Duration(hours: 6);
@@ -98,6 +113,7 @@ class GroupRegistry {
 
   void Function(String groupId) onChanged = (_) {};
   void Function(String groupId) onEnded = (_) {};
+  void Function(String groupId, String memberId) onRemoved = (_, _) {};
   void Function() onSave = () {};
 
   final Map<String, _Group> _groups = {};
@@ -117,18 +133,19 @@ class GroupRegistry {
     if (_groups.length >= maxGroups) {
       throw const ApiError(503, 'too_many_requests', 'This server has no room for more groups.');
     }
+    _checkExpiry(expiresAt);
+    final code = _newCode();
+    final group = _Group(id: _secret(12), name: groupName, code: code, expiresAt: expiresAt);
+    _groups[group.id] = group;
+    _byCode[code] = group;
+    return _addMember(group, memberName, color, maxDifficulty, admin: true);
+  }
+
+  void _checkExpiry(DateTime expiresAt) {
     final now = _now();
     if (!expiresAt.isAfter(now) || expiresAt.isAfter(now.add(maxLifetime))) {
       throw const ApiError(400, 'bad_request', 'A group may last at most 14 days.');
     }
-    var code = _code();
-    while (_byCode.containsKey(code)) {
-      code = _code();
-    }
-    final group = _Group(id: _secret(12), name: groupName, code: code, expiresAt: expiresAt);
-    _groups[group.id] = group;
-    _byCode[code] = group;
-    return _addMember(group, memberName, color, maxDifficulty);
   }
 
   Membership join({
@@ -136,12 +153,13 @@ class GroupRegistry {
     required String memberName,
     required int color,
     required Difficulty maxDifficulty,
+    bool follower = false,
   }) {
     final group = _find(code);
     if (group.members.length >= maxMembers) {
       throw const ApiError(409, 'group_full', 'This group is full.');
     }
-    return _addMember(group, memberName, color, maxDifficulty);
+    return _addMember(group, memberName, color, maxDifficulty, follower: follower);
   }
 
   GroupState preview(String code) => _find(code).view;
@@ -215,14 +233,78 @@ class GroupRegistry {
     return c._group.view;
   }
 
-  void leave(Caller c) {
-    c._group.members.remove(c._member.id);
-    _byTokenHash.remove(c._member.tokenHash);
-    if (c._group.members.isEmpty) {
-      _end(c._group);
+  void leave(Caller c) => _remove(c._group, c._member);
+
+  void _remove(_Group g, _Member m) {
+    g.members.remove(m.id);
+    _byTokenHash.remove(m.tokenHash);
+    onRemoved(g.id, m.id);
+    if (g.members.isEmpty) {
+      _end(g);
     } else {
-      _changed(c._group);
+      g.ensureAdmin();
+      _changed(g);
     }
+  }
+
+  // ---------------------------------------------------------------- admins
+
+  _Group _managed(Caller c) {
+    if (!c._member.admin) {
+      throw const ApiError(403, 'not_admin', 'Only admins of the group can do this.');
+    }
+    return c._group;
+  }
+
+  _Member _memberOf(_Group g, String id) =>
+      g.members[id] ?? (throw const ApiError(404, 'not_found', 'Not in this group any more.'));
+
+  GroupState updateGroup(Caller c, {String? name, DateTime? expiresAt}) {
+    final g = _managed(c);
+    if (expiresAt != null) _checkExpiry(expiresAt);
+    g.name = name ?? g.name;
+    g.expiresAt = expiresAt ?? g.expiresAt;
+    _changed(g);
+    return g.view;
+  }
+
+  void endGroup(Caller c) => _end(_managed(c));
+
+  GroupState setAdmin(Caller c, String memberId, bool admin) {
+    final g = _managed(c);
+    final m = _memberOf(g, memberId);
+    if (!admin && !g.members.values.any((x) => x.admin && x.id != memberId)) {
+      throw const ApiError(400, 'bad_request', 'A group needs at least one admin.');
+    }
+    m.admin = admin;
+    _changed(g);
+    return g.view;
+  }
+
+  /// Also changes the invite code, or the person could come straight back.
+  GroupState removeMember(Caller c, String memberId) {
+    final g = _managed(c);
+    final m = _memberOf(g, memberId);
+    if (m == c._member) throw const ApiError(400, 'bad_request', 'Leave the group instead.');
+    _byCode.remove(g.code);
+    g.code = _newCode();
+    _byCode[g.code] = g;
+    _remove(g, m);
+    return g.view;
+  }
+
+  GroupState setRoute(Caller c, String name, List<RouteStop> stops) {
+    final g = _managed(c);
+    g.route = SharedRoute(name: name, stops: stops, byMemberId: c._member.id, setAt: _now());
+    _changed(g);
+    return g.view;
+  }
+
+  GroupState clearRoute(Caller c) {
+    final g = _managed(c);
+    g.route = null;
+    _changed(g);
+    return g.view;
   }
 
   /// Deletes expired groups and old positions.
@@ -247,26 +329,27 @@ class GroupRegistry {
 
   /// What is written to disk: everything except positions.
   Map<String, Object?> toJson() => {
-        'groups': [
-          for (final g in _groups.values)
-            {
-              'id': g.id,
-              'name': g.name,
-              'code': g.code,
-              'expiresAt': g.expiresAt.millisecondsSinceEpoch,
-              'meet': g.meet?.toJson(),
-              'members': [
-                for (final m in g.members.values)
-                  {
-                    ...m.view.toJson()
-                      ..remove('position')
-                      ..remove('lastSeen'),
-                    'tokenHash': m.tokenHash,
-                  },
-              ],
-            },
-        ],
-      };
+    'groups': [
+      for (final g in _groups.values)
+        {
+          'id': g.id,
+          'name': g.name,
+          'code': g.code,
+          'expiresAt': g.expiresAt.millisecondsSinceEpoch,
+          'meet': g.meet?.toJson(),
+          'route': g.route?.toJson(),
+          'members': [
+            for (final m in g.members.values)
+              {
+                ...m.view.toJson()
+                  ..remove('position')
+                  ..remove('lastSeen'),
+                'tokenHash': m.tokenHash,
+              },
+          ],
+        },
+    ],
+  };
 
   void load(Map<String, Object?> json) {
     for (final raw in json['groups'] as List) {
@@ -279,6 +362,8 @@ class GroupRegistry {
       );
       final meet = j['meet'];
       if (meet != null) g.meet = MeetPoint.fromJson((meet as Map).cast<String, Object?>());
+      final route = j['route'];
+      if (route != null) g.route = SharedRoute.fromJson((route as Map).cast<String, Object?>());
       for (final rawMember in j['members'] as List) {
         final mj = (rawMember as Map).cast<String, Object?>();
         final v = Member.fromJson(mj);
@@ -291,9 +376,12 @@ class GroupRegistry {
             color: v.color,
             maxDifficulty: v.maxDifficulty,
             paused: v.paused,
+            admin: v.admin,
+            follower: v.follower,
           ),
         );
       }
+      g.ensureAdmin();
       _groups[g.id] = g;
       _byCode[g.code] = g;
     }
@@ -308,7 +396,14 @@ class GroupRegistry {
     return group;
   }
 
-  Membership _addMember(_Group g, String name, int color, Difficulty maxDifficulty) {
+  Membership _addMember(
+    _Group g,
+    String name,
+    int color,
+    Difficulty maxDifficulty, {
+    bool admin = false,
+    bool follower = false,
+  }) {
     final token = _secret(32);
     final m = _Member(
       id: _secret(9),
@@ -316,6 +411,8 @@ class GroupRegistry {
       name: name,
       color: color,
       maxDifficulty: maxDifficulty,
+      admin: admin,
+      follower: follower,
       lastSeen: _now(),
     );
     _register(g, m);
@@ -341,6 +438,14 @@ class GroupRegistry {
   void _changed(_Group g) {
     onChanged(g.id);
     onSave();
+  }
+
+  String _newCode() {
+    var code = _code();
+    while (_byCode.containsKey(code)) {
+      code = _code();
+    }
+    return code;
   }
 
   String _code() =>

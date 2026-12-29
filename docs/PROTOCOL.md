@@ -6,7 +6,7 @@ app and server both use that file. Times are UTC milliseconds since epoch.
 
 Authenticated calls send `Authorization: Bearer <token>`; the token belongs to one
 member of one group. Errors are `{"error": "<code>", "message": "<English text>"}` with a
-fitting HTTP status. Codes: `bad_request`, `unauthorized`, `wrong_create_code`,
+fitting HTTP status. Codes: `bad_request`, `unauthorized`, `wrong_create_code`, `not_admin`,
 `not_found`, `group_full`, `too_many_requests`, `too_large`, `internal`.
 
 | Call | Auth | Body | Answer |
@@ -14,8 +14,14 @@ fitting HTTP status. Codes: `bad_request`, `unauthorized`, `wrong_create_code`,
 | `GET /api/info` | – | – | `{name, serverVersion, protocol, createCodeRequired}` |
 | `POST /api/groups` | – | `{groupName, memberName, color, maxDifficulty?, createCode?, expiresAt}` | `Membership` |
 | `GET /api/invites/{code}` | – | – | `{groupName, memberCount, expiresAt}` |
-| `POST /api/join` | – | `{code, memberName, color, maxDifficulty?}` | `Membership` |
+| `POST /api/join` | – | `{code, memberName, color, maxDifficulty?, follower?}` | `Membership` |
 | `GET /api/group` | ✓ | – | `GroupState` |
+| `PATCH /api/group` | admin | any of `{name, expiresAt}` | `GroupState` |
+| `DELETE /api/group` | admin | – | `{}`; ends the group for everyone |
+| `PATCH /api/members/{id}` | admin | `{admin: bool}` | `GroupState` |
+| `DELETE /api/members/{id}` | admin | – | `GroupState` with a new invite code |
+| `PUT /api/route` | admin | `{name, stops: [RouteStop]}` (1 to 40) | `GroupState` |
+| `DELETE /api/route` | admin | – | `GroupState` |
 | `PATCH /api/me` | ✓ | any of `{name, color, paused, maxDifficulty}` | `GroupState` |
 | `POST /api/position` | ✓ | `LivePosition` | `{}` |
 | `PUT /api/meet` | ✓ | `{lat, lon, label, at?}` | `GroupState` |
@@ -28,8 +34,17 @@ fitting HTTP status. Codes: `bad_request`, `unauthorized`, `wrong_create_code`,
 
 `GET /api/ws` upgrades to a WebSocket (same bearer header). The server sends
 `{"type": "group", "group": GroupState}` at once and again whenever anything changes,
-at most about once a second. `{"type": "ended"}` means the group is over. The client sends
+at most about once a second. `{"type": "ended"}` means the group is over, or that
+this member was removed. The client sends
 nothing; both sides use WebSocket pings to notice a dead connection.
+
+## Members
+
+- Whoever creates a group is its admin and can make others admin. When the last admin leaves,
+  the person who has been in the group longest takes over.
+- Setting the meeting point is open to everyone; admins manage the group and its route.
+- A `follower` watches in the browser, for example on an iPhone. Followers are members like
+  everyone else, so the others see who is watching.
 
 ## Rules the server keeps
 

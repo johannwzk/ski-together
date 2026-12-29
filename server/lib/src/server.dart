@@ -32,7 +32,9 @@ class SkiServer {
 
   late final HttpServer _http;
   late final Timer _sweeper;
-  final Map<String, Set<WebSocket>> _sockets = {};
+
+  /// By group; the value says whose it is.
+  final Map<String, Map<WebSocket, String>> _sockets = {};
   final Map<String, Timer> _broadcasts = {};
 
   /// Guessing invite or create codes has to stay slow; normal use never gets here.
@@ -51,6 +53,7 @@ class SkiServer {
     groups
       ..onSave = (() => _groupFile.save(groups.toJson))
       ..onChanged = _broadcastSoon
+      ..onRemoved = _endSocketsOf
       ..onEnded = _endSockets;
 
     _http = await HttpServer.bind(config.bind, config.port);
@@ -70,7 +73,7 @@ class SkiServer {
     for (final t in _broadcasts.values) {
       t.cancel();
     }
-    for (final s in _sockets.values.expand((s) => s).toList()) {
+    for (final s in _sockets.values.expand((s) => s.keys).toList()) {
       unawaited(s.close(WebSocketStatus.goingAway));
     }
     await _http.close(force: true);
@@ -141,8 +144,37 @@ class SkiServer {
           memberName: _string(body, 'memberName'),
           color: _color(body)!,
           maxDifficulty: _difficulty(body) ?? Difficulty.advanced,
+          follower: body['follower'] == true,
         );
         return _send(r, 200, m.toJson());
+      case ('PATCH', ['api', 'group']):
+        final caller = _caller(r);
+        final body = await _body(r);
+        final until = body['expiresAt'];
+        if (until != null && until is! int) throw _bad('expiresAt must be a number.');
+        final state = groups.updateGroup(
+          caller,
+          name: body.containsKey('name') ? _string(body, 'name') : null,
+          expiresAt: until is int ? DateTime.fromMillisecondsSinceEpoch(until, isUtc: true) : null,
+        );
+        return _send(r, 200, state.toJson());
+      case ('DELETE', ['api', 'group']):
+        groups.endGroup(_caller(r));
+        return _send(r, 200, {});
+      case ('PATCH', ['api', 'members', final id]):
+        final caller = _caller(r);
+        final admin = (await _body(r))['admin'];
+        if (admin is! bool) throw _bad('admin is missing.');
+        return _send(r, 200, groups.setAdmin(caller, id, admin).toJson());
+      case ('DELETE', ['api', 'members', final id]):
+        return _send(r, 200, groups.removeMember(_caller(r), id).toJson());
+      case ('PUT', ['api', 'route']):
+        final caller = _caller(r);
+        final body = await _body(r);
+        final name = _string(body, 'name', max: 80, allowEmpty: true);
+        return _send(r, 200, groups.setRoute(caller, name, _stops(body)).toJson());
+      case ('DELETE', ['api', 'route']):
+        return _send(r, 200, groups.clearRoute(_caller(r)).toJson());
       case ('GET', ['api', 'group']):
         return _send(r, 200, groups.state(_caller(r)).toJson());
       case ('PATCH', ['api', 'me']):
@@ -259,7 +291,7 @@ class SkiServer {
     if (!WebSocketTransformer.isUpgradeRequest(r)) throw _bad('Expected a WebSocket.');
     final socket = await WebSocketTransformer.upgrade(r)
       ..pingInterval = const Duration(seconds: 25);
-    final all = _sockets.putIfAbsent(caller.groupId, () => {})..add(socket);
+    final all = _sockets.putIfAbsent(caller.groupId, () => {})..[socket] = caller.memberId;
     socket.add(_groupMessage(groups.state(caller)));
     void remove() {
       all.remove(socket);
@@ -279,7 +311,7 @@ class SkiServer {
       final state = groups.stateOf(groupId);
       if (state == null) return;
       final message = _groupMessage(state);
-      for (final s in _sockets[groupId] ?? const <WebSocket>{}) {
+      for (final s in _sockets[groupId]?.keys ?? const <WebSocket>[]) {
         s.add(message);
       }
     });
@@ -287,10 +319,24 @@ class SkiServer {
 
   void _endSockets(String groupId) {
     _broadcasts.remove(groupId)?.cancel();
-    for (final s in _sockets.remove(groupId)?.toList() ?? const <WebSocket>[]) {
-      s.add(jsonEncode({'type': 'ended'}));
-      unawaited(s.close(WebSocketStatus.normalClosure));
+    _sockets.remove(groupId)?.keys.toList().forEach(_sayGoodbye);
+  }
+
+  void _endSocketsOf(String groupId, String memberId) {
+    final all = _sockets[groupId];
+    if (all == null) return;
+    for (final s in [
+      for (final e in all.entries)
+        if (e.value == memberId) e.key,
+    ]) {
+      all.remove(s);
+      _sayGoodbye(s);
     }
+  }
+
+  static void _sayGoodbye(WebSocket s) {
+    s.add(jsonEncode({'type': 'ended'}));
+    unawaited(s.close(WebSocketStatus.normalClosure));
   }
 
   // -------------------------------------------------------------- helpers
@@ -362,6 +408,34 @@ class SkiServer {
       throw _bad('lat and lon are missing or out of range.');
     }
     return (lat.toDouble(), lon.toDouble());
+  }
+
+  static const _maxStops = 40;
+
+  static List<RouteStop> _stops(_Json body) {
+    final stops = body['stops'];
+    if (stops is! List || stops.isEmpty || stops.length > _maxStops) {
+      throw _bad('stops must be a list of 1 to $_maxStops.');
+    }
+    return [
+      for (final raw in stops)
+        if (raw case final Map<Object?, Object?> raw)
+          _stop(raw.cast())
+        else
+          throw _bad('Bad stop.'),
+    ];
+  }
+
+  static RouteStop _stop(_Json stop) {
+    final (lat, lon) = _latLon(stop);
+    final id = stop['featureId'];
+    if (id != null && (id is! String || id.length > 64)) throw _bad('featureId is not valid.');
+    return RouteStop(
+      lat: lat,
+      lon: lon,
+      label: _string(stop, 'label', max: 80, allowEmpty: true),
+      featureId: id as String?,
+    );
   }
 
   static LivePosition _position(_Json body) {

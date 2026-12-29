@@ -290,4 +290,49 @@ void main() {
     expect(statuses.first, 404);
     expect(statuses.last, 429);
   });
+
+  test('a removed person stops hearing from the group', () async {
+    final anna = await create();
+    final ben = await join(anna.group.inviteCode, 'Ben');
+    final socket = await WebSocket.connect(
+      'ws://127.0.0.1:${server.port}/api/ws',
+      headers: {'authorization': 'Bearer ${ben.token}'},
+    );
+    final messages = socket.map((m) => (jsonDecode(m as String) as Map)['type']).toList();
+    final (status, _) = await call('DELETE', '/api/members/${ben.memberId}', token: anna.token);
+    expect(status, 200);
+    expect((await messages).last, 'ended');
+    expect((await call('GET', '/api/group', token: ben.token)).$1, 401);
+  });
+
+  test('an admin shares a route, and bad stops are refused', () async {
+    final anna = await create();
+    Future<int> put(Object body) async =>
+        (await call('PUT', '/api/route', token: anna.token, body: body)).$1;
+    const stop = {'lat': 47.0, 'lon': 10.4, 'label': 'Medrigjochbahn', 'featureId': 'w1'};
+    expect(
+      await put({
+        'name': 'Tour',
+        'stops': [stop],
+      }),
+      200,
+    );
+    expect(await put({'name': 'Tour', 'stops': <Object>[]}), 400);
+    expect(
+      await put({
+        'name': 'Tour',
+        'stops': [1],
+      }),
+      400,
+    );
+    expect(
+      await put({
+        'name': 'Tour',
+        'stops': [
+          {'lat': 95, 'lon': 1, 'label': ''},
+        ],
+      }),
+      400,
+    );
+  });
 }

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:ski_core/ski_core.dart';
 import 'package:ski_together_server/server.dart';
 import 'package:test/test.dart';
@@ -12,12 +14,12 @@ void main() {
   });
 
   Membership create({Duration lasts = const Duration(hours: 10)}) => groups.create(
-        groupName: 'G',
-        expiresAt: now.add(lasts),
-        memberName: 'A',
-        color: 1,
-        maxDifficulty: Difficulty.advanced,
-      );
+    groupName: 'G',
+    expiresAt: now.add(lasts),
+    memberName: 'A',
+    color: 1,
+    maxDifficulty: Difficulty.advanced,
+  );
 
   test('expired groups disappear with everything in them', () {
     final ended = <String>[];
@@ -60,7 +62,9 @@ void main() {
     final a = create();
     final caller = groups.authenticate(a.token)!;
     groups.setPosition(
-        caller, LivePosition(lat: 1, lon: 2, time: now.add(const Duration(hours: 3))));
+      caller,
+      LivePosition(lat: 1, lon: 2, time: now.add(const Duration(hours: 3))),
+    );
     expect(groups.state(caller).members.single.position!.time, now);
   });
 
@@ -71,8 +75,72 @@ void main() {
     create();
     expect(create, throwsA(isA<ApiError>()));
     void join() => groups.join(
-        code: a.group.inviteCode, memberName: 'B', color: 2, maxDifficulty: Difficulty.easy);
+      code: a.group.inviteCode,
+      memberName: 'B',
+      color: 2,
+      maxDifficulty: Difficulty.easy,
+    );
     join();
     expect(join, throwsA(isA<ApiError>()));
+  });
+
+  group('admins', () {
+    late Membership anna, ben;
+    late Caller annaCall, benCall;
+    Member member(String id) => groups.state(annaCall).members.singleWhere((m) => m.id == id);
+
+    setUp(() {
+      anna = create();
+      ben = groups.join(
+        code: anna.group.inviteCode,
+        memberName: 'B',
+        color: 2,
+        maxDifficulty: Difficulty.easy,
+      );
+      annaCall = groups.authenticate(anna.token)!;
+      benCall = groups.authenticate(ben.token)!;
+    });
+
+    final notAdmin = throwsA(isA<ApiError>().having((e) => e.code, 'code', 'not_admin'));
+
+    test('the creator is one and can appoint others', () {
+      expect(member(anna.memberId).admin, isTrue);
+      expect(member(ben.memberId).admin, isFalse);
+      expect(() => groups.updateGroup(benCall, name: 'X'), notAdmin);
+      expect(() => groups.setRoute(benCall, 'Tour', const []), notAdmin);
+      expect(() => groups.removeMember(benCall, anna.memberId), notAdmin);
+      expect(() => groups.endGroup(benCall), notAdmin);
+      groups.setAdmin(annaCall, ben.memberId, true);
+      expect(groups.updateGroup(benCall, name: 'X').name, 'X');
+    });
+
+    test('there is always one', () {
+      expect(() => groups.setAdmin(annaCall, anna.memberId, false), throwsA(isA<ApiError>()));
+      groups.leave(annaCall);
+      expect(groups.state(benCall).members.single.admin, isTrue);
+    });
+
+    test('a removed person is out and the old invite is useless', () {
+      final removed = <String>[];
+      groups.onRemoved = (_, id) => removed.add(id);
+      final old = anna.group.inviteCode;
+      final state = groups.removeMember(annaCall, ben.memberId);
+      expect(removed, [ben.memberId]);
+      expect(state.members, hasLength(1));
+      expect(groups.authenticate(ben.token), isNull);
+      expect(() => groups.preview(old), throwsA(isA<ApiError>()));
+      expect(groups.preview(state.inviteCode).id, anna.group.id);
+    });
+
+    test('survive a restart, together with the route', () {
+      groups.setRoute(annaCall, 'Tour', const [
+        RouteStop(lat: 47, lon: 10, label: 'Medrigjochbahn', featureId: 'w1'),
+      ]);
+      final again = GroupRegistry(maxGroups: 2, maxMembers: 2, now: () => now)
+        ..load((jsonDecode(jsonEncode(groups.toJson())) as Map).cast());
+      final state = again.state(again.authenticate(anna.token)!);
+      expect(state.route!.stops.single.featureId, 'w1');
+      expect([for (final m in state.members) m.admin], [true, false]);
+    });
   });
 }
