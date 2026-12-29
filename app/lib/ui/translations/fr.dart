@@ -719,6 +719,7 @@ class TextsFr extends Texts {
     'Pendant l’enregistrement, ton groupe voit où tu es.',
   ];
   String get skiTimesOffer => 'Démarrer tout seul demain ?';
+  String get skiTimesChoose => 'Choisir l’horaire';
   String skiTimesToday(String from) => 'Démarre tout seul à $from';
   String get skiTimesTodayText => 'Touche Démarrer si tu veux commencer plus tôt.';
   String get skipToday => 'Pas aujourd’hui';

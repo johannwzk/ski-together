@@ -715,6 +715,7 @@ class TextsIt extends Texts {
     'Durante la registrazione il tuo gruppo vede dove sei.',
   ];
   String get skiTimesOffer => 'Domani avvio automatico?';
+  String get skiTimesChoose => 'Scegli gli orari';
   String skiTimesToday(String from) => 'Parte da sola alle $from';
   String get skiTimesTodayText => 'Tocca Avvia se vuoi iniziare prima.';
   String get skipToday => 'Oggi no';

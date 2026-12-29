@@ -694,6 +694,7 @@ class TextsNl extends Texts {
     'Tijdens de opname ziet je groep waar je bent.',
   ];
   String get skiTimesOffer => 'Morgen vanzelf starten?';
+  String get skiTimesChoose => 'Tijden kiezen';
   String skiTimesToday(String from) => 'Start vanzelf om $from';
   String get skiTimesTodayText => 'Druk op Start als je eerder wilt beginnen.';
   String get skipToday => 'Vandaag niet';

@@ -153,37 +153,50 @@ class _Offer extends StatelessWidget {
   Widget build(BuildContext context) {
     final suggestion = context.services.skiTimes?.suggestion;
     if (suggestion == null || context.settings.skiTimesAsked) return const SizedBox.shrink();
-    return _Tile(
-      S.skiTimesOffer,
-      text: skiTimesLine(context.fmt, suggestion),
-      onClose: () => noMoreSkiTimesOffer(context.services.settings),
+    return Section(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ListTile(
+            contentPadding: const EdgeInsets.fromLTRB(16, 4, 4, 0),
+            title: Text(S.skiTimesOffer),
+            subtitle: Text(skiTimesLine(context.fmt, suggestion)),
+            trailing: IconButton(
+              tooltip: S.notNow,
+              onPressed: () => noMoreSkiTimesOffer(context.services.settings),
+              icon: const Icon(Icons.close_rounded),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+            child: TextButton.icon(
+              onPressed: () => openSkiTimes(context),
+              icon: const Icon(Icons.chevron_right_rounded),
+              iconAlignment: IconAlignment.end,
+              label: Text(S.skiTimesChoose),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
 class _Tile extends StatelessWidget {
-  const _Tile(this.title, {this.text, this.onClose});
+  const _Tile(this.title, {this.text});
 
   final String title;
   final String? text;
-
-  /// With a cross at the end.
-  final VoidCallback? onClose;
 
   @override
   Widget build(BuildContext context) => Section(
     padding: EdgeInsets.zero,
     child: ListTile(
-      contentPadding: EdgeInsets.fromLTRB(16, 4, onClose == null ? 16 : 4, 4),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       title: Text(title),
       subtitle: text == null ? null : Text(text!),
-      trailing: onClose == null
-          ? const Icon(Icons.chevron_right_rounded)
-          : IconButton(
-              tooltip: S.notNow,
-              onPressed: onClose,
-              icon: const Icon(Icons.close_rounded),
-            ),
+      trailing: const Icon(Icons.chevron_right_rounded),
       onTap: () => openSkiTimes(context),
     ),
   );
