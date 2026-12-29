@@ -13,8 +13,9 @@ void main() {
   late SkiServer server;
   final http = HttpClient();
 
-  Future<void> boot({String createCode = ''}) async {
-    server = SkiServer(ServerConfig(port: 0, dataDir: dir.path, createCode: createCode));
+  Future<void> boot({String createCode = '', WebFiles? web}) async {
+    final config = ServerConfig(port: 0, dataDir: dir.path, createCode: createCode);
+    server = SkiServer(config, web: web);
     await server.start();
   }
 
@@ -259,10 +260,97 @@ void main() {
     expect(status, 200);
     expect(page, contains('Powder &lt;b&gt;crew'));
     expect(page, isNot(contains('<b>crew')));
-    expect(page, contains('skitogether://join?server=https%3A%2F%2Fski.example.org&amp;code='));
     expect(page, contains('intent://join?server=https%3A%2F%2Fski.example.org&amp;code='));
     expect(page, contains('data-copy="https://ski.example.org/j/${anna.group.inviteCode}"'));
     expect((await raw('GET', '/j/NOPE')).$1, 404);
+  });
+
+  test('without the app, Join explains how to get it before anything is downloaded', () async {
+    final path = '/j/${(await create()).group.inviteCode}';
+    const headers = {'x-forwarded-proto': 'https', 'host': 'ski.example.org'};
+    final (_, page) = await raw('GET', path, headers: headers);
+    expect(
+      page,
+      contains(
+        'browser_fallback_url=https%3A%2F%2Fski.example.org${Uri.encodeComponent(path)}%3Fget;',
+      ),
+    );
+    expect(page, isNot(contains('.apk')));
+
+    final (status, steps) = await raw('GET', '$path?get', headers: headers);
+    expect(status, 200);
+    expect(steps, contains('data-copy="https://ski.example.org$path" href="https://github.com/'));
+    expect(steps, contains('skitogether://join?server=https%3A%2F%2Fski.example.org&amp;code='));
+    expect(steps, contains('Auto Blocker'));
+    expect((await raw('GET', '/j/NOPE?get')).$1, 404);
+  });
+
+  group('following in the browser', () {
+    const iPhone = {'user-agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)'};
+    const android = {'user-agent': 'Mozilla/5.0 (Linux; Android 15; Pixel 9)'};
+    final web = WebFiles({'main.js': base64.encode(gzip.encode(utf8.encode('start();')))});
+
+    setUp(() async {
+      await server.stop();
+      await boot(web: web);
+    });
+
+    test('is the main thing except on Android', () async {
+      final code = (await create()).group.inviteCode;
+      final (status, page) = await raw('GET', '/j/$code', headers: iPhone);
+      expect(status, 200);
+      expect(page, contains('Follow in the browser</button>'));
+      expect(page, contains('Join Powder &lt;b&gt;crew'));
+      expect(page, contains('src="${web.base}main.js"'));
+
+      final (_, app) = await raw('GET', '/j/$code', headers: android);
+      expect(app, contains('intent://join'));
+      expect(app, contains('href="/f/$code"'));
+      expect((await raw('GET', '/f/$code', headers: android)).$2, page);
+      expect((await raw('GET', '/j/$code?get', headers: iPhone)).$2, contains('Get the app'));
+    });
+
+    test('goes on for members when the invite is not valid any more', () async {
+      final (status, page) = await raw('GET', '/j/old%22%3E', headers: iPhone);
+      expect(status, 404);
+      expect(page, contains('data-code="OLD&quot;&gt;"'));
+      expect(page, contains('not valid any more'));
+      expect(page, contains('main.js'));
+    });
+
+    test('serves its files zipped and for good', () async {
+      Future<HttpClientResponse> get(String path, {bool zip = true}) async {
+        final client = HttpClient()..autoUncompress = false;
+        addTearDown(client.close);
+        final r = await client.getUrl(Uri.parse('http://127.0.0.1:${server.port}$path'));
+        if (!zip) r.headers.removeAll('accept-encoding');
+        return r.close();
+      }
+
+      final zipped = await get('${web.base}main.js');
+      expect(zipped.headers.value('content-encoding'), 'gzip');
+      expect(zipped.headers.value('cache-control'), contains('immutable'));
+      expect(zipped.headers.contentType?.mimeType, 'text/javascript');
+      expect(await utf8.decodeStream(zipped.transform(gzip.decoder)), 'start();');
+
+      final plain = await get('${web.base}main.js', zip: false);
+      expect(plain.headers.value('content-encoding'), isNull);
+      expect(await utf8.decodeStream(plain), 'start();');
+
+      for (final path in ['${web.base}nope.js', '/web/old/main.js', '/web/main.js']) {
+        final missing = await get(path);
+        expect(missing.statusCode, 404, reason: path);
+        await missing.drain<void>();
+      }
+    });
+
+    test('is not offered by a server built without it', () async {
+      await server.stop();
+      await boot();
+      final code = (await create()).group.inviteCode;
+      expect((await raw('GET', '/j/$code', headers: iPhone)).$2, isNot(contains('/f/')));
+      expect((await raw('GET', '/f/$code')).$1, 404);
+    });
   });
 
   test('names the app that may open invite links', () async {

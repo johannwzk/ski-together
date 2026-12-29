@@ -6,25 +6,29 @@ import 'dart:typed_data';
 import 'package:ski_core/ski_core.dart';
 
 import 'config.dart';
+import 'follow_page.dart';
 import 'groups.dart';
 import 'invite_page.dart';
 import 'lift_times.dart';
 import 'rate_limit.dart';
 import 'store.dart';
+import 'web_files.dart';
 
 const serverVersion = String.fromEnvironment('SKI_VERSION', defaultValue: 'dev');
 
 typedef _Json = Map<String, Object?>;
 
 class SkiServer {
-  SkiServer(this.config)
-    : groups = GroupRegistry(maxGroups: config.maxGroups, maxMembers: config.maxMembers),
+  SkiServer(this.config, {WebFiles? web})
+    : web = web ?? WebFiles.none,
+      groups = GroupRegistry(maxGroups: config.maxGroups, maxMembers: config.maxMembers),
       _groupFile = JsonFile('${config.dataDir}/groups.json'),
       _liftFile = JsonFile('${config.dataDir}/lift-times.json', delay: const Duration(minutes: 1));
 
   static const _maxBody = 64 * 1024;
 
   final ServerConfig config;
+  final WebFiles web;
   final GroupRegistry groups;
   final LiftTimeBook liftTimes = LiftTimeBook();
   final JsonFile _groupFile;
@@ -108,6 +112,11 @@ class SkiServer {
         return _send(r, 200, {'ok': true});
       case ('GET', ['j', final code]):
         return _invitePage(r, code);
+      case ('GET', ['f', final code]) when !web.isEmpty:
+        return _followPage(r, code);
+      case ('GET', ['web', final version, final name]):
+        if (await web.send(r, version, name)) return;
+        throw _notFound;
       case ('GET', ['.well-known', 'assetlinks.json']):
         return _send(r, 200, [
           {
@@ -269,14 +278,38 @@ class SkiServer {
     return _send(r, 200, {});
   }
 
+  /// Android gets the app, all others follow in the browser. `?get` and `/f/` lead to the
+  /// other one, also for tablets that claim to be a computer.
   Future<void> _invitePage(HttpRequest r, String code) async {
+    final getApp = r.uri.queryParameters.containsKey('get');
+    final android = (r.headers.value('user-agent') ?? '').contains('Android');
+    if (!web.isEmpty && !android && !getApp) return _followPage(r, code);
     _limitGuesses(r);
+    final group = _preview(code);
+    if (group == null) return _html(r, 404, invalidInvitePage());
+    final invite = Invite(server: _publicUrl(r), code: group.inviteCode);
+    final page = getApp
+        ? getAppPage(group: group, invite: invite, appUrl: config.appUrl)
+        : invitePage(group: group, invite: invite, follow: !web.isEmpty);
+    return _html(r, 200, page);
+  }
+
+  Future<void> _followPage(HttpRequest r, String code) {
+    _limitGuesses(r);
+    final group = _preview(code);
+    final page = followPage(
+      code: group?.inviteCode ?? code.trim().toUpperCase(),
+      files: web,
+      group: group,
+    );
+    return _write(r, group == null ? 404 : 200, ContentType.html, page, followHeaders);
+  }
+
+  GroupState? _preview(String code) {
     try {
-      final group = groups.preview(code);
-      final invite = Invite(server: _publicUrl(r), code: group.inviteCode);
-      await _html(r, 200, invitePage(group: group, invite: invite, appUrl: config.appUrl));
+      return groups.preview(code);
     } on ApiError {
-      await _html(r, 404, invalidInvitePage());
+      return null;
     }
   }
 
