@@ -1,0 +1,246 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+import 'package:ski_core/ski_core.dart';
+
+import '../../app_api.dart';
+import '../clock.dart';
+import '../map/map_scene.dart';
+import '../recording/issues.dart';
+import 'route_lines.dart';
+import 'route_tools.dart';
+
+/// Follows the route of the day: who is where on it, and when they get further.
+///
+/// The route is the group's or an own one, whichever was set later.
+class RouteWatch extends ChangeNotifier {
+  RouteWatch(this.services, this.issues) {
+    _sources.addListener(_update);
+    services.recorder.live.addListener(_onLive);
+    _clock = Timer.periodic(const Duration(seconds: 20), (_) => notifyListeners());
+    _update();
+  }
+
+  final AppServices services;
+  final RecordingIssues issues;
+  late final _sources = Listenable.merge([
+    services.group.view,
+    services.routes.book,
+    services.mapData.view,
+  ]);
+  late final Timer _clock;
+  bool _disposed = false;
+
+  /// A route begun in the planner and not saved yet.
+  List<RouteStop>? draft;
+
+  SharedRoute? _route;
+  RouteTrack? _track;
+  SkiMap? _triedOn;
+  bool _loading = false;
+  final Map<String, RouteProgress> _friends = {};
+  RouteProgress? _mine;
+  List<TrackLine> _lines = const [];
+  double _linesFrom = 0;
+
+  /// The active route, null when there is none.
+  SharedRoute? get route => _route;
+
+  /// The route on this phone's map, null while that is being worked out or when
+  /// the map does not have it.
+  RouteTrack? get track => _track;
+  bool get isLoading => _loading || services.mapData.view.value.map.isEmpty;
+
+  /// Planned on this phone and not shared.
+  bool get isOwn => _route != null && identical(_route, services.routes.book.value.following);
+
+  /// For the map. The same list as long as nothing changes.
+  List<TrackLine> get lines => _lines;
+
+  RouteProgress? get mine => _mine;
+  double get _myPace => services.sessions.pace;
+  GroupView get _group => services.group.view.value;
+
+  /// Where the group is on its route, null when it has not begun or is unknown.
+  GroupOnRoute? get group {
+    final track = _track, view = _group;
+    if (track == null || isOwn) return null;
+    return groupOnRoute(track, [
+      for (final m in view.others)
+        if (_friends[m.id] case final progress?)
+          RouteMember(m.id, progress, pace: m.position?.pace ?? 1, away: m.away),
+      if (_mine case final mine?)
+        RouteMember(view.myId ?? '', mine, pace: _myPace, away: view.me?.away ?? false),
+    ], uiNow(), leaderId: _route!.byMemberId);
+  }
+
+  RouteForecast? get groupForecast => switch (group) {
+    null => null,
+    final group => _forecast(group.progress, group.pace),
+  };
+
+  /// What the times on the screen follow: me as long as I ski along, else the
+  /// group, else the plan.
+  RouteForecast? get forecast {
+    if (_track == null) return null;
+    if (_mine case final mine? when mine.hasStarted && mine.isOnRoute && !isStray) {
+      return _forecast(mine, _myPace);
+    }
+    return groupForecast ?? _forecast(null, _myPace);
+  }
+
+  RouteForecast _forecast(RouteProgress? progress, double pace) => RouteForecast(
+    _track!,
+    pace: pace,
+    now: uiNow(),
+    progress: progress,
+    startAt: _route!.startAt,
+  );
+
+  /// Whether I have lost the others or the route, and need a way back.
+  bool get isStray {
+    final mine = _mine;
+    if (_track == null || mine == null) return false;
+    if (group case final group?) return !group.memberIds.contains(_group.myId);
+    final since = mine.offSince;
+    return mine.hasStarted &&
+        !mine.isDone &&
+        since != null &&
+        mine.offRouteM > 300 &&
+        uiNow().difference(since) > const Duration(minutes: 2);
+  }
+
+  /// Everybody known on the route with the step they are on.
+  Map<int, List<Member>> get membersByStep {
+    final track = _track, steps = <int, List<Member>>{};
+    if (track == null || isOwn) return steps;
+    for (final m in _group.group?.members ?? const <Member>[]) {
+      final at = m.id == _group.myId ? _mine : _friends[m.id];
+      if (at == null || !at.hasStarted || !at.isOnRoute || m.away) continue;
+      (steps[track.stepAt(at.metres)] ??= []).add(m);
+    }
+    return steps;
+  }
+
+  SharedRoute? _active() {
+    Duration age(SharedRoute route) => uiNow().difference(route.startAt ?? route.setAt);
+    bool isCurrent(SharedRoute route) => age(route) < const Duration(hours: 18);
+    // One for tomorrow does not hide the one skied today.
+    int later(SharedRoute route) => age(route) < const Duration(hours: -2) ? 1 : 0;
+    final routes = [
+      ?services.routes.book.value.following,
+      ?_group.group?.route,
+    ].where(isCurrent).toList()
+          ..sort((a, b) {
+            final byDay = later(a) - later(b);
+            return byDay != 0 ? byDay : b.setAt.compareTo(a.setAt);
+          });
+    return routes.firstOrNull;
+  }
+
+  static Object? _keyOf(SharedRoute? r) =>
+      r == null ? null : (r.name, r.setAt, r.startAt, r.stops.length);
+
+  void _update() {
+    final route = _active();
+    final isNew = _keyOf(route) != _keyOf(_route);
+    _route = route;
+    if (isNew) {
+      _track = null;
+      _triedOn = null;
+      _mine = null;
+      _friends.clear();
+      _lines = const [];
+      if (route != null) unawaited(services.mapData.ensureAround(route.stops.first.geo));
+    }
+    if (route != null && _track == null) unawaited(_findWay(route));
+    _follow();
+    notifyListeners();
+  }
+
+  /// Puts the shared stops on this phone's map. Tried again whenever that grows.
+  Future<void> _findWay(SharedRoute route) async {
+    final map = services.mapData.view.value.map;
+    if (map.isEmpty || identical(map, _triedOn)) return;
+    _triedOn = map;
+    _loading = true;
+    final tools = await RouteTools.of(services);
+    if (_disposed || _keyOf(route) != _keyOf(_route) || !identical(map, _triedOn)) return;
+    _loading = false;
+    final plan = tools.planner.fromStops(route.stops);
+    if (plan != null) {
+      _track = RouteTrack(plan);
+      _follow();
+      _draw(always: true);
+    }
+    notifyListeners();
+  }
+
+  void _onLive() {
+    final last = services.recorder.live.value.last;
+    if (_track == null || last == null) return;
+    final seen = _mine?.seenAt;
+    if (seen != null && last.time.difference(seen) < const Duration(seconds: 5)) return;
+    _follow();
+    notifyListeners();
+  }
+
+  void _follow() {
+    final track = _track, route = _route;
+    if (track == null || route == null) return;
+    final startAt = route.startAt ?? route.setAt;
+    if (!isOwn) {
+      for (final m in _group.others) {
+        final position = m.position;
+        if (position == null || position.time.isBefore(startAt.subtract(_early))) continue;
+        _friends[m.id] = track.locate(position, last: _friends[m.id], startAt: startAt);
+      }
+    }
+    final live = services.recorder.live.value;
+    if (live.last case final last? when !last.time.isBefore(startAt.subtract(_early))) {
+      final position = LivePosition(
+        lat: last.lat,
+        lon: last.lon,
+        speed: last.speed,
+        time: last.time,
+        pace: _myPace,
+        activity: live.activity,
+      );
+      _mine = track.locate(position, last: _mine, startAt: startAt);
+    }
+    _draw();
+  }
+
+  /// Some set off before the time agreed on.
+  static const _early = Duration(minutes: 20);
+
+  void _draw({bool always = false}) {
+    final track = _track;
+    if (track == null) return;
+    final from = forecast?.metres ?? 0;
+    if (!always && (from - _linesFrom).abs() < 50) return;
+    _linesFrom = from;
+    _lines = routeLines(track, from);
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _clock.cancel();
+    _sources.removeListener(_update);
+    services.recorder.live.removeListener(_onLive);
+    super.dispose();
+  }
+}
+
+/// Hands the route of the day down to the panel.
+class RouteScope extends InheritedNotifier<RouteWatch> {
+  const RouteScope({super.key, required RouteWatch watch, required super.child})
+    : super(notifier: watch);
+
+  static RouteWatch of(BuildContext context, {bool listen = true}) =>
+      (listen
+              ? context.dependOnInheritedWidgetOfExactType<RouteScope>()
+              : context.getInheritedWidgetOfExactType<RouteScope>())!
+          .notifier!;
+}

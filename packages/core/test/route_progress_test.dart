@@ -50,6 +50,7 @@ void main() {
     expect(distanceM(track.placeAt(track.stepEndM(0)), at(0, 1200)), lessThan(5));
     expect(track.stepAt(track.stepStartM(4) + 10), 4);
     expect(lineLengthM(track.lineFrom(track.metres - 500)), closeTo(500, 5));
+    expect(lineLengthM(track.lineUntil(500)), closeTo(500, 5));
   });
 
   group('follows someone', () {

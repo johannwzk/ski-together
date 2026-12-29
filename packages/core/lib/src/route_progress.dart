@@ -84,6 +84,10 @@ class RouteTrack {
   List<GeoPoint> lineFrom(double metres) =>
       [placeAt(metres), ..._points.skip(_metres.indexWhere((m) => m > metres).clamp(0, _points.length))];
 
+  /// The way from the start to [metres].
+  List<GeoPoint> lineUntil(double metres) =>
+      [..._points.take(_metres.where((m) => m < metres).length), placeAt(metres)];
+
   static const _nearM = 70.0;
 
   /// Follows someone along the route. [last] is what this returned for the

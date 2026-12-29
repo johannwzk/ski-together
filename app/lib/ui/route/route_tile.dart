@@ -1,0 +1,136 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../services.dart';
+import '../theme/colors.dart';
+import 'back_page.dart';
+import 'plan_page.dart';
+import 'route_mark.dart';
+import 'route_page.dart';
+import 'route_strings.dart';
+import 'route_watch.dart';
+
+/// The route of the day in the panel: what comes next, and when. Nothing
+/// without a route.
+class RouteTile extends StatelessWidget {
+  const RouteTile({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final watch = RouteScope.of(context);
+    final route = watch.route;
+    if (route == null) return const SizedBox.shrink();
+    void open() => RoutePage.open(context, watch);
+    const icon = Icon(Icons.route_rounded, size: 28);
+    final forecast = watch.forecast;
+    if (forecast == null) {
+      return _Tile(
+        icon: icon,
+        title: route.name,
+        text: watch.isLoading ? RouteS.loading : RouteS.unknown,
+        onTap: open,
+      );
+    }
+    final fmt = context.fmt;
+    if (forecast.isDone) {
+      return _Tile(icon: icon, title: RouteS.done, text: route.name, onTap: open);
+    }
+    final steps = watch.track!.plan.steps;
+    final begun = forecast.metres > 0;
+    final next = begun ? forecast.step + 1 : 0;
+    final isLast = next >= steps.length;
+    final step = steps[isLast ? steps.length - 1 : next];
+    return Column(
+      children: [
+        _Tile(
+          icon: RouteMark(piste: step.piste, down: step.down, size: 36),
+          title: isLast
+              ? RouteS.last(step.title)
+              : begun
+              ? RouteS.next(step.title)
+              : RouteS.first(step.title),
+          text: RouteS.until(route.name, fmt.time(forecast.end)),
+          trailing: isLast ? null : fmt.time(forecast.startOf(next)),
+          onTap: open,
+        ),
+        if (watch.isStray)
+          _Tile(
+            icon: const Icon(Icons.u_turn_left_rounded, size: 28),
+            title: backTitle(watch),
+            color: context.colors.warnFill,
+            ink: context.colors.warnInk,
+            onTap: () => BackPage.open(context, watch),
+          ),
+      ],
+    );
+  }
+}
+
+/// The way into the planner.
+class PlanRouteButton extends StatelessWidget {
+  const PlanRouteButton({super.key});
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton.icon(
+    onPressed: () => PlanPage.open(context, RouteScope.of(context, listen: false)),
+    icon: const Icon(Icons.route_rounded),
+    label: const Text(RouteS.plan),
+  );
+}
+
+class _Tile extends StatelessWidget {
+  const _Tile({
+    required this.icon,
+    required this.title,
+    this.text,
+    this.trailing,
+    this.color,
+    this.ink,
+    required this.onTap,
+  });
+
+  final Widget icon;
+  final String title;
+  final String? text;
+  final String? trailing;
+  final Color? color;
+  final Color? ink;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+      child: Material(
+        color: color ?? context.colors.sunken,
+        borderRadius: BorderRadius.circular(14),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                IconTheme.merge(
+                  data: IconThemeData(color: ink),
+                  child: icon,
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: theme.titleMedium!.copyWith(color: ink)),
+                      if (text != null) Text(text!, style: theme.bodySmall),
+                    ],
+                  ),
+                ),
+                if (trailing != null) Text(trailing!, style: theme.titleMedium),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -128,7 +128,7 @@ class RouteStep {
 class RouteTrack {
   RouteTrack(RoutePlan plan);                                // measured from the start, in metres
   double get metres; double stepStartM(int step); double stepEndM(int step); int stepAt(double metres);
-  GeoPoint placeAt(double metres); List<GeoPoint> lineFrom(double metres);
+  GeoPoint placeAt(double metres); List<GeoPoint> lineFrom(double metres), lineUntil(double metres);
   RouteProgress locate(LivePosition position, {RouteProgress? last, DateTime? startAt});
 }
 class RouteForecast {
