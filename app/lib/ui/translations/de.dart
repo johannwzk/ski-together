@@ -650,11 +650,12 @@ class RouteTextsDe extends RouteTexts {
   // planning
   String get plan => 'Route planen';
   String get tapStart => 'Tippe an, wo es losgeht';
-  String get tapNext => 'Tippe an, was als Nächstes kommt';
+  String get tapNext => 'Was kommt als Nächstes?';
   String get end => 'Von hier führt kein Lift weiter';
   String get startHere => 'Hier bei mir starten';
   String get start => 'Start';
   String get undo => 'Rückgängig';
+  String get undoStep => 'Zurück';
   String get startOver => 'Neu anfangen';
   String get startedOver => 'Route verworfen.';
   String get savedRoutes => 'Gespeicherte Routen';
