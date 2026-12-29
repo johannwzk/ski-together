@@ -2,7 +2,7 @@ name: Ski times
 # Checks on a real Android that recording starts and ends by itself.
 on:
   workflow_dispatch:
-  push: { branches: [ski-times] }
+  push: { branches: [ski-times-3] }
 permissions: { contents: read }
 jobs:
   unit:
