@@ -4,7 +4,9 @@
 
 1. **Recording never loses data.** Every fix is on disk within seconds; a crash, a killed
    app or an empty battery costs at most the last few seconds.
-2. **Everything works offline** except seeing friends. Mountains have bad reception.
+2. **Recording needs no network.** Mountains have bad reception. Lifts and pistes stay on the
+   phone too; the background map does only where it was looked at lately, or kept with a tap.
+   Without a network friends are shown where they were last.
 3. **The server knows as little as possible.** It relays newest positions and forgets them.
    Detection, estimates and meeting suggestions run on the phones.
 4. **Powder counts.** Runs are detected from movement. Pistes only add names and routes.

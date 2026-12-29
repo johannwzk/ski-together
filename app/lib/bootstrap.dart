@@ -2,7 +2,8 @@ import 'dart:async';
 
 import 'package:app_links/app_links.dart';
 import 'package:flutter/widgets.dart';
-import 'package:http/http.dart' as http;
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 import 'app_api.dart';
 import 'data/analysis.dart';
@@ -11,9 +12,12 @@ import 'data/route_store.dart';
 import 'data/session_store.dart';
 import 'data/settings_store.dart';
 import 'group/copied_invite.dart';
+import 'group/group_api.dart';
 import 'group/group_client.dart';
 import 'map/map_data_controller.dart';
 import 'map/map_repository.dart';
+import 'map/offline_map.dart';
+import 'map/region_store.dart';
 import 'recording/recorder_client.dart';
 import 'recording/recorder_host.dart';
 
@@ -21,7 +25,7 @@ import 'recording/recorder_host.dart';
 Future<AppServices> createServices() async {
   WidgetsFlutterBinding.ensureInitialized();
   final db = AppDb.open(await AppDb.defaultPath());
-  final client = http.Client();
+  final client = phoneClient();
   final maps = MapRepository(dir: await MapRepository.defaultDir(), client: client);
   final settings = DbSettingsStore(db);
 
@@ -74,5 +78,14 @@ Future<AppServices> createServices() async {
     mapData: mapData,
     settings: settings,
     routes: DbRouteStore(db),
+    offlineMap: KeptMapController(
+      db: db,
+      regions: MapLibreRegions(),
+      mapData: mapData,
+      recorder: recorder,
+      group: group,
+      client: client,
+      dir: p.join((await getApplicationSupportDirectory()).path, 'offline-map'),
+    ),
   );
 }

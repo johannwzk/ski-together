@@ -5,6 +5,7 @@
 /// `main.dart`; tests and the demo mode use fakes.
 library;
 
+import 'package:flutter/animation.dart';
 import 'package:flutter/foundation.dart';
 import 'package:ski_core/ski_core.dart';
 
@@ -324,6 +325,96 @@ abstract class MapDataController {
   LiftEstimate liftEstimate(Lift lift);
 }
 
+// -------------------------------------------------------------- offline map
+
+/// A ski area whose background map can be kept on the phone.
+class OfflineArea {
+  const OfflineArea({
+    required this.id,
+    required this.name,
+    required this.megabytes,
+    required this.southWest,
+    required this.northEast,
+  });
+
+  final String id;
+  final String name;
+
+  /// An estimate until the map is on the phone, then its real size.
+  final int megabytes;
+  final GeoPoint southWest;
+  final GeoPoint northEast;
+}
+
+class OfflineMapView {
+  const OfflineMapView({
+    this.here,
+    this.offer = false,
+    this.loading,
+    this.progress = 0,
+    this.failed,
+    this.kept,
+    this.keptAt,
+    this.tiles,
+  });
+
+  /// The ski area this phone or its group is at, or else the one looked at.
+  final OfflineArea? here;
+
+  /// Ask now whether to keep the map of [here]. Stays until answered.
+  final bool offer;
+
+  /// Being downloaded, and how much of it is there, 0..1.
+  final OfflineArea? loading;
+  final double progress;
+
+  /// The last download did not finish. The map kept before is still there.
+  final OfflineArea? failed;
+
+  final OfflineArea? kept;
+  final DateTime? keptAt;
+
+  /// Address of the kept tiles, for the map style. It works for every other
+  /// place too, as long as there is a connection.
+  final String? tiles;
+}
+
+/// The background map (roads, names, woods, no hill shading) of one ski area,
+/// kept for places without reception. The terms of the tile server allow this
+/// only when a person asks for it, so nothing in here starts by itself.
+abstract class OfflineMapController {
+  ValueListenable<OfflineMapView> get view;
+
+  /// The phone's own position became known without a recording.
+  void located(GeoPoint at);
+
+  /// Downloads the map, in place of the one kept before. Also refreshes it.
+  /// Ends in [OfflineMapView.kept] or [OfflineMapView.failed], never throws.
+  Future<void> keep(OfflineArea area);
+
+  /// "Not now": nothing is offered again, but settings still have it.
+  void dismissOffer();
+
+  /// Cancels a running download, or else removes the kept map.
+  Future<void> remove();
+}
+
+/// For the demo and for platforms without offline maps.
+class NoOfflineMap implements OfflineMapController {
+  const NoOfflineMap();
+
+  @override
+  ValueListenable<OfflineMapView> get view => const AlwaysStoppedAnimation(OfflineMapView());
+  @override
+  void located(GeoPoint at) {}
+  @override
+  Future<void> keep(OfflineArea area) async {}
+  @override
+  void dismissOffer() {}
+  @override
+  Future<void> remove() async {}
+}
+
 // ----------------------------------------------------------------- settings
 
 enum ThemeChoice { system, light, dark }
@@ -430,6 +521,7 @@ class AppServices {
     required this.mapData,
     required this.settings,
     required this.routes,
+    this.offlineMap = const NoOfflineMap(),
   });
 
   final RecorderController recorder;
@@ -438,4 +530,5 @@ class AppServices {
   final MapDataController mapData;
   final SettingsStore settings;
   final RouteStore routes;
+  final OfflineMapController offlineMap;
 }
