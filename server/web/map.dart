@@ -152,6 +152,13 @@ class FriendMap {
     _shown.clear();
     _image('arrow', arrowIcon);
     _image('meet', meetIcon);
+    for (final d in Difficulty.values) {
+      final colors = pisteColors(_theme['pistes']! as Map<String, Object?>, d);
+      _image(pisteHeadImage(colors.color), () => headIcon(colors));
+      for (var n = 1; n <= pisteSignWidths; n++) {
+        _image(pisteSignImage(colors.color, n), () => signIcon(colors, n));
+      }
+    }
     _styled = true;
     _setSki();
     _setPeople();
@@ -205,7 +212,7 @@ class FriendMap {
   );
 
   void setRoute(List<List<GeoPoint>> lines, List<GeoPoint> places) {
-    _set('highlight', collection([for (final l in lines) line(l)]));
+    _set('highlight', collection([for (final l in lines) geoJsonLine(l)]));
     _set('stops', stopsSource(places));
   }
 

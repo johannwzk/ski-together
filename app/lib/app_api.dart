@@ -431,6 +431,9 @@ class NoOfflineMap implements OfflineMapController {
 
 enum ThemeChoice { system, light, dark }
 
+/// How steepness is coloured on the map and in charts.
+enum SteepnessColors { greenToRed, blueToRed, yellowToViolet, blues, grayToRed }
+
 enum Units { metric, imperial }
 
 class AppSettings {
@@ -441,6 +444,7 @@ class AppSettings {
     this.theme = ThemeChoice.system,
     this.units = Units.metric,
     this.language = '',
+    this.steepness = SteepnessColors.greenToRed,
     this.lastServer = '',
     this.shareLiftTimes = true,
     this.keepScreenOn = false,
@@ -455,6 +459,7 @@ class AppSettings {
 
   /// "de", or empty for the language of the phone.
   final String language;
+  final SteepnessColors steepness;
 
   /// Server typed last, to prefill the field. Empty on first use: the app
   /// names no server of its own.
@@ -472,6 +477,7 @@ class AppSettings {
     ThemeChoice? theme,
     Units? units,
     String? language,
+    SteepnessColors? steepness,
     String? lastServer,
     bool? shareLiftTimes,
     bool? keepScreenOn,
@@ -483,6 +489,7 @@ class AppSettings {
     theme: theme ?? this.theme,
     units: units ?? this.units,
     language: language ?? this.language,
+    steepness: steepness ?? this.steepness,
     lastServer: lastServer ?? this.lastServer,
     shareLiftTimes: shareLiftTimes ?? this.shareLiftTimes,
     keepScreenOn: keepScreenOn ?? this.keepScreenOn,

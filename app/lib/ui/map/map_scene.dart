@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:ski_core/ski_core.dart';
 
+import '../../app_api.dart';
 import '../common/avatar.dart';
 import '../format.dart';
 import '../theme/colors.dart';
@@ -82,6 +83,7 @@ class MapScene {
   const MapScene({
     required this.skiMap,
     this.coloring = PisteColoring.difficulty,
+    this.steepness = SteepnessColors.greenToRed,
     this.track = const [],
     this.people = const [],
     this.me,
@@ -94,6 +96,7 @@ class MapScene {
 
   final SkiMap skiMap;
   final PisteColoring coloring;
+  final SteepnessColors steepness;
   final List<TrackLine> track;
 
   /// The last one is drawn on top.
@@ -114,14 +117,22 @@ class MapScene {
   /// GeoJSON for each source of the map style. Compare the [keys] first: only
   /// sources whose key changed have to be sent again.
   Map<String, Object? Function()> sources({required bool dark}) => {
-    'pistes': () => _collection([for (final p in skiMap.pistes) _piste(p, dark)]),
+    'pistes': () => _collection(
+      pisteFeatures(
+        skiMap,
+        (d) => pisteColors(d, dark: dark),
+        plain: coloring == PisteColoring.steepness,
+      ),
+    ),
     'steepness': () => _collection([
       if (coloring == PisteColoring.steepness)
-        for (final p in skiMap.pistes) ..._steepness(p, dark),
+        for (final (i, p) in skiMap.pistes.indexed)
+          ..._steepness(p, drawnPistes(skiMap)[i], steepnessScale(steepness), dark),
     ]),
+    'piste-names': () => _collection(pisteNameFeatures(skiMap, (d) => pisteColors(d, dark: dark))),
     'lifts': () => _collection([
       for (final l in skiMap.lifts)
-        _line(l.line, {'name': liftTitle(l), 'named': l.name != null || l.ref != null}),
+        geoJsonLine(l.line, {'name': liftTitle(l), 'named': l.name != null || l.ref != null}),
     ]),
     'stations': () => _collection([
       for (final l in skiMap.lifts) ...[_point(l.bottom), _point(l.top)],
@@ -145,15 +156,17 @@ class MapScene {
     'meet': () => _collection([
       if (meet != null) _point(meet!, {'label': meetLabel}),
     ]),
-    'highlight': () => _collection([if (highlight != null) _line(highlight!, const {})]),
+    'highlight': () =>
+        _collection([if (highlight != null) geoJsonLine(roundedLine(highlight!).points, const {})]),
     tagSource: () => _collection([
       for (final (i, t) in tags.indexed) _point(t.at, {'icon': t.icon, 'order': i}),
     ]),
   };
 
   Map<String, Object?> get keys => {
-    'pistes': skiMap,
-    'steepness': (skiMap, coloring),
+    'pistes': (skiMap, coloring),
+    'steepness': (skiMap, coloring, steepness),
+    'piste-names': skiMap,
     'lifts': skiMap,
     'stations': skiMap,
     'huts': skiMap,
@@ -183,84 +196,55 @@ Map<String, Object?> _collection(List<Map<String, Object?>> features) => {
   'features': features,
 };
 
-List<double> _xy(GeoPoint p) => [p.lon, p.lat];
-
 Map<String, Object?> _point(GeoPoint p, [Map<String, Object?> properties = const {}]) => {
   'type': 'Feature',
   'properties': properties,
-  'geometry': {'type': 'Point', 'coordinates': _xy(p)},
-};
-
-Map<String, Object?> _line(List<GeoPoint> line, Map<String, Object?> properties) => {
-  'type': 'Feature',
-  'properties': properties,
-  'geometry': {
-    'type': 'LineString',
-    'coordinates': [for (final p in line) _xy(p)],
-  },
+  'geometry': {'type': 'Point', 'coordinates': geoJsonAt(p)},
 };
 
 Map<String, Object?> _tracks(List<TrackLine> lines) => _collection([
   for (final t in lines)
     if (t.points.length > 1)
-      _line(t.points, {'color': hex(t.color), 'casing': hex(t.casing), 'width': t.width}),
+      geoJsonLine(t.points, {'color': hex(t.color), 'casing': hex(t.casing), 'width': t.width}),
 ]);
 
-Map<String, Object?> _piste(Piste p, bool dark) {
-  final properties = {
-    'color': hex(difficultyColor(p.difficulty, dark: dark)),
-    'casing': hex(difficultyCasing(p.difficulty, dark: dark)),
-    'marked': p.difficulty != Difficulty.freeride && p.difficulty != Difficulty.extreme,
-    'ref': p.ref ?? '',
-    'name': [?p.ref, if (p.name != p.ref) ?p.name].join('  '),
-    'area': p.isArea,
-  };
-  if (!p.isArea) return _line(p.line, properties);
-  return {
-    'type': 'Feature',
-    'properties': properties,
-    'geometry': {
-      'type': 'Polygon',
-      'coordinates': [
-        [for (final q in p.line) _xy(q), if (p.line.first != p.line.last) _xy(p.line.first)],
-      ],
-    },
-  };
-}
-
-/// The piste cut into pieces of similar steepness.
-List<Map<String, Object?>> _steepness(Piste piste, bool dark) {
+/// The piste cut into pieces of one shade each.
+List<Map<String, Object?>> _steepness(Piste piste, DrawnLine drawn, ColorScale scale, bool dark) {
   if (piste.isArea) return const [];
   final slope = pisteSlope(piste);
   if (slope == null) return const [];
-  final colors = steepnessSteps.colors(dark: dark);
   final out = <Map<String, Object?>>[];
-  var piece = [piste.line.first];
-  var step = -1;
+  var piece = [drawn.points.first];
+  var shade = -1;
   void flush() {
-    if (piece.length > 1 && step >= 0) out.add(_line(piece, {'color': hex(colors[step])}));
+    if (piece.length < 2) return;
+    out.add(geoJsonLine(piece, {'color': hex(scale.shade(shade, dark: dark))}));
   }
 
-  var along = 0.0;
-  for (var i = 0; i + 1 < piste.line.length; i++) {
-    final a = piste.line[i], b = piste.line[i + 1];
-    final len = distanceM(a, b);
+  for (var i = 0; i + 1 < drawn.points.length; i++) {
+    final a = drawn.points[i], b = drawn.points[i + 1];
+    final from = drawn.alongM[i], length = drawn.alongM[i + 1] - from;
     // Long straight pieces are cut too, or their steepness would be averaged away.
-    final cuts = (len / slope.stepM).ceil().clamp(1, 200);
+    final cuts = (length / slope.stepM * 2).ceil().clamp(1, 400);
     for (var c = 0; c < cuts; c++) {
-      final mid = along + len * (c + 0.5) / cuts;
-      final deg = slope.stepsDeg[(mid / slope.stepM).floor().clamp(0, slope.stepsDeg.length - 1)];
-      final now = steepnessSteps.stepOf(deg);
-      if (now != step) {
-        flush();
+      final now = scale.shadeOf(_steepnessAt(slope, from + length * (c + 0.5) / cuts));
+      if (now != shade) {
+        if (shade >= 0) flush();
         piece = [piece.last];
-        step = now;
+        shade = now;
       }
       final t = (c + 1) / cuts;
       piece.add(GeoPoint(a.lat + (b.lat - a.lat) * t, a.lon + (b.lon - a.lon) * t));
     }
-    along += len;
   }
   flush();
   return out;
+}
+
+/// Degrees at a place on the piste, flowing from one step to the next.
+double _steepnessAt(SlopeProfile slope, double alongM) {
+  final steps = slope.stepsDeg;
+  final at = (alongM / slope.stepM - 0.5).clamp(0.0, steps.length - 1.0);
+  final i = at.floor(), next = i + 1 < steps.length ? i + 1 : i;
+  return steps[i] + (steps[next] - steps[i]) * (at - i);
 }

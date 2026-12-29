@@ -97,6 +97,7 @@ String buildMapStyle({required bool dark, String? tiles, bool faded = false}) =>
     for (final id in [
       'pistes',
       'steepness',
+      'piste-names',
       'lifts',
       'stations',
       'huts',
@@ -108,6 +109,8 @@ String buildMapStyle({required bool dark, String? tiles, bool faded = false}) =>
     ])
       id: {
         'type': 'geojson',
+        // The usual tolerance would make corners of the round bends again.
+        'tolerance': 0.1,
         'data': {'type': 'FeatureCollection', 'features': <Object>[]},
       },
   },
@@ -139,6 +142,8 @@ Map<String, Object?> _faded(Map<String, Object?> layer) {
         },
         'fill' => {'fill-opacity': 0.12},
         'circle' => {'circle-opacity': 0.45, 'circle-stroke-opacity': 0.45},
+        // Signs keep their ground, arrows go.
+        'symbol' when layer['id'] == 'piste-numbers' => {'icon-opacity': 0.7},
         'symbol' => {'icon-opacity': 0, 'text-opacity': 0.8},
         _ => const <String, Object>{},
       },
@@ -291,7 +296,7 @@ const _isMarked = [
 
 List<Map<String, Object?>> _skiArea(_Land c, bool dark) {
   const round = {'line-cap': 'round', 'line-join': 'round'};
-  final width = _byZoom([10, 1.2, 12.5, 3, 14, 5, 16, 9]);
+  final width = _byZoom([10, 0.9, 12.5, 1.8, 14, 2.7, 16, 5]);
   return [
     {
       'id': 'highlight',
@@ -314,7 +319,7 @@ List<Map<String, Object?>> _skiArea(_Land c, bool dark) {
       ],
       'paint': {
         'fill-color': ['get', 'color'],
-        'fill-opacity': 0.25,
+        'fill-opacity': 0.16,
       },
     },
     {
@@ -325,7 +330,8 @@ List<Map<String, Object?>> _skiArea(_Land c, bool dark) {
       'layout': round,
       'paint': {
         'line-color': ['get', 'casing'],
-        'line-width': _byZoom([10, 2.2, 12.5, 5, 14, 8, 16, 13]),
+        'line-width': _byZoom([10, 1.6, 12.5, 3, 14, 4.2, 16, 7]),
+        'line-opacity': 0.75,
       },
     },
     {
@@ -352,7 +358,7 @@ List<Map<String, Object?>> _skiArea(_Land c, bool dark) {
       'paint': {
         'line-color': ['get', 'color'],
         'line-width': width,
-        'line-dasharray': [1.6, 1.1],
+        'line-dasharray': [2.2, 1.6],
       },
     },
     {
@@ -365,22 +371,32 @@ List<Map<String, Object?>> _skiArea(_Land c, bool dark) {
         'line-width': width,
       },
     },
-    {
-      'id': 'arrows',
-      'type': 'symbol',
-      'source': 'pistes',
-      'filter': _isLine,
-      'minzoom': 13.2,
-      'layout': {
-        'symbol-placement': 'line',
-        'symbol-spacing': 90,
-        'icon-image': arrowImage,
-        'icon-size': _byZoom([13, 0.5, 16, 1]),
-        'icon-allow-overlap': true,
-        'icon-ignore-placement': true,
-        'icon-rotation-alignment': 'map',
+    // Heads beside thin lines, chevrons inside wide ones.
+    for (final wide in [false, true])
+      {
+        'id': wide ? 'arrows' : 'arrow-heads',
+        'type': 'symbol',
+        'source': 'pistes',
+        'filter': _isLine,
+        'minzoom': wide ? 14.7 : 11.5,
+        if (!wide) 'maxzoom': 14.7,
+        'layout': {
+          'symbol-placement': 'line',
+          'symbol-spacing': wide
+              ? 110
+              : [
+                  'step',
+                  ['zoom'],
+                  130,
+                  13,
+                  100,
+                ],
+          'icon-image': wide ? arrowImage : ['get', 'head'],
+          'icon-size': wide ? _byZoom([14.7, 0.6, 16, 0.9]) : _byZoom([11.5, 0.55, 14.7, 0.95]),
+          'icon-padding': wide ? 2 : 4,
+          'icon-rotation-alignment': 'map',
+        },
       },
-    },
     {
       'id': 'lift-rims',
       'type': 'line',
@@ -388,7 +404,7 @@ List<Map<String, Object?>> _skiArea(_Land c, bool dark) {
       'layout': round,
       'paint': {
         'line-color': c.halo,
-        'line-width': _byZoom([10, 2.4, 14, 5.5, 16, 7]),
+        'line-width': _byZoom([10, 1.8, 14, 3.6, 16, 5.5]),
       },
     },
     {
@@ -398,7 +414,7 @@ List<Map<String, Object?>> _skiArea(_Land c, bool dark) {
       'layout': round,
       'paint': {
         'line-color': c.lift,
-        'line-width': _byZoom([10, 1, 14, 2.4, 16, 3.2]),
+        'line-width': _byZoom([10, 0.7, 14, 1.5, 16, 2.4]),
       },
     },
     {
@@ -408,9 +424,9 @@ List<Map<String, Object?>> _skiArea(_Land c, bool dark) {
       'minzoom': 12,
       'paint': {
         'circle-color': c.halo,
-        'circle-radius': _byZoom([12, 2, 14, 4, 16, 6]),
+        'circle-radius': _byZoom([12, 1.2, 14, 2.6, 16, 4.5]),
         'circle-stroke-color': c.lift,
-        'circle-stroke-width': _byZoom([12, 1.2, 14, 2.4, 16, 3]),
+        'circle-stroke-width': _byZoom([12, 0.8, 14, 1.5, 16, 2.2]),
       },
     },
     for (final rim in [true, false])
@@ -521,31 +537,16 @@ List<Map<String, Object?>> _labels(_Land c, bool dark) => [
     'paint': _halo(c, c.text, 2),
   },
   {
-    'id': 'piste-numbers',
-    'type': 'symbol',
-    'source': 'pistes',
-    'filter': [
-      'all',
-      _isLine,
-      [
-        '!=',
-        ['get', 'ref'],
-        '',
-      ],
-    ],
-    'minzoom': 12.5,
-    'maxzoom': 14.2,
-    'layout': _alongLine(['get', 'ref'], 14, 200),
-    'paint': _pisteText(c, dark),
-  },
-  {
     'id': 'piste-names',
     'type': 'symbol',
-    'source': 'pistes',
-    'filter': _isLine,
-    'minzoom': 14.2,
-    'layout': _alongLine(['get', 'name'], 14, 260),
-    'paint': _pisteText(c, dark),
+    'source': 'piste-names',
+    'minzoom': 14.3,
+    'layout': _alongLine(12.5, 400),
+    'paint': {
+      'text-color': ['get', 'color'],
+      'text-halo-color': c.halo,
+      'text-halo-width': 1.8,
+    },
   },
   {
     'id': 'lift-names',
@@ -557,8 +558,38 @@ List<Map<String, Object?>> _labels(_Land c, bool dark) => [
       true,
     ],
     'minzoom': 12.6,
-    'layout': _alongLine(['get', 'name'], 14, 320),
-    'paint': _halo(c, c.liftText, 2.2),
+    'layout': _alongLine(12.5, 360),
+    'paint': _halo(c, c.liftText, 1.8),
+  },
+  {
+    'id': 'piste-numbers',
+    'type': 'symbol',
+    'source': 'pistes',
+    'filter': [
+      'all',
+      _isLine,
+      [
+        '!=',
+        ['get', 'number'],
+        '',
+      ],
+    ],
+    'minzoom': 12.6,
+    'layout': {
+      'symbol-placement': 'line',
+      'symbol-spacing': 420,
+      'icon-image': ['get', 'sign'],
+      'icon-rotation-alignment': 'viewport',
+      'icon-size': _byZoom([12, 0.8, 14.5, 1]),
+      'icon-padding': 3,
+      'text-field': ['get', 'number'],
+      'text-font': mapFontBold,
+      'text-size': _byZoom([12, 8.5, 14.5, 10.5]),
+      'text-rotation-alignment': 'viewport',
+      'text-max-angle': 180,
+      'text-padding': 3,
+    },
+    'paint': {'text-color': '#ffffff'},
   },
   for (final toilets in [true, false])
     {
@@ -593,33 +624,17 @@ List<Map<String, Object?>> _labels(_Land c, bool dark) => [
     },
 ];
 
-Map<String, Object> _alongLine(Object text, num size, num spacing) => {
+/// Names beside straight lines.
+Map<String, Object> _alongLine(num size, num spacing) => {
   'symbol-placement': 'line',
   'symbol-spacing': spacing,
-  'text-field': text,
+  'text-field': ['get', 'name'],
   'text-font': mapFontBold,
   'text-size': size,
-  'text-offset': [0, -0.95],
-  'text-max-angle': 35,
+  'text-letter-spacing': 0.04,
+  'text-offset': [0, -0.85],
+  'text-max-angle': 20,
   'text-padding': 4,
-};
-
-Map<String, Object> _pisteText(_Land c, bool dark) => {
-  // Black numbers would be unreadable at night.
-  'text-color': dark
-      ? [
-          'case',
-          [
-            '==',
-            ['get', 'color'],
-            '#111417',
-          ],
-          '#f2f6f8',
-          ['get', 'color'],
-        ]
-      : ['get', 'color'],
-  'text-halo-color': c.halo,
-  'text-halo-width': 2.2,
 };
 
 List<Map<String, Object?>> _people(_Land c, bool dark) => [

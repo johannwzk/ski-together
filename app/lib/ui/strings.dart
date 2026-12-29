@@ -225,8 +225,14 @@ class Texts {
   String get colorPistes => 'Colour pistes by';
   String get byDifficulty => 'Difficulty';
   String get bySteepness => 'Steepness';
-  String get steepnessNote =>
-      'Steepness of the piste itself, from terrain data. It says nothing about avalanche danger.';
+  String get steepnessNote => 'Steepness of the piste, not avalanche danger.';
+  Map<SteepnessColors, String> get steepnessColors => const {
+    SteepnessColors.greenToRed: 'Green to red',
+    SteepnessColors.blueToRed: 'Blue to red, also for red-green blindness',
+    SteepnessColors.yellowToViolet: 'Yellow to violet',
+    SteepnessColors.blues: 'Shades of blue',
+    SteepnessColors.grayToRed: 'Only steep parts in red',
+  };
   String get noPosition => 'Your position is not known yet. Go outside or wait a moment.';
   String get attribution => '© OpenStreetMap, OpenMapTiles, OpenSkiMap';
   String get mapOffline => 'No connection. Lifts and pistes come from the last visit.';
@@ -487,6 +493,7 @@ class Texts {
   String get language => 'Language';
   String get languageOfPhone => 'As on the phone';
   String get units => 'Units';
+  String get steepnessColorsTitle => 'Colours for steepness';
   Map<Units, String> get unitNames => const {Units.metric: 'km, m', Units.imperial: 'mi, ft'};
   String get shareLiftTimes => 'Share lift ride times';
   String get shareLiftTimesText =>
