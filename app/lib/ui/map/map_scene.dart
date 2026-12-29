@@ -91,7 +91,7 @@ class MapScene {
     this.meColor = 0x1E88E5,
     this.meet,
     this.meetLabel = '',
-    this.highlight,
+    this.highlight = const [],
     this.tags = const [],
   });
 
@@ -109,8 +109,8 @@ class MapScene {
   final GeoPoint? meet;
   final String meetLabel;
 
-  /// Lift, piste or run that was tapped.
-  final List<GeoPoint>? highlight;
+  /// Lift, piste or run that was tapped or looked for, in as many lines as it has.
+  final List<List<GeoPoint>> highlight;
 
   /// On top of everything. Where two would cover each other, only one is drawn.
   final List<MapTag> tags;
@@ -156,8 +156,9 @@ class MapScene {
     'meet': () => _collection([
       if (meet != null) _point(meet!, {'label': meetLabel}),
     ]),
-    'highlight': () =>
-        _collection([if (highlight != null) geoJsonLine(roundedLine(highlight!).points, const {})]),
+    'highlight': () => _collection([
+      for (final line in highlight) geoJsonLine(roundedLine(line).points, const {}),
+    ]),
     tagSource: () => _collection([
       for (final (i, t) in tags.indexed) _point(t.at, {'icon': t.icon, 'order': i}),
     ]),
@@ -174,7 +175,7 @@ class MapScene {
     'people': _ListKey(people),
     'me': (me, meColor),
     'meet': (meet, meetLabel),
-    'highlight': highlight,
+    'highlight': _ListKey(highlight),
     tagSource: _ListKey(tags),
   };
 }

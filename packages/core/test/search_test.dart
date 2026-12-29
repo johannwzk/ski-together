@@ -22,7 +22,7 @@ void main() {
     final search = MapSearch(see);
 
     test('finds by name while typing', () {
-      expect(found(search, 'vers').first, 'lift Versingbahn');
+      expect(found(search, 'vers'), containsAll(['lift Versingbahn', 'piste 30 Versingabfahrt']));
       expect(found(search, 'VERSINGBAHN').first, 'lift Versingbahn');
       expect(found(search, 'versing bahn').first, 'lift Versingbahn');
       expect(found(search, 'furgler'), contains('lift Furglerblick'));

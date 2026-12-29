@@ -5,6 +5,7 @@ import '../common/sheets.dart';
 import '../format.dart';
 import '../services.dart';
 import '../strings.dart';
+import '../route/route_here_button.dart';
 import 'arrivals.dart';
 import 'meet_button.dart';
 import 'meet_title.dart';
@@ -12,10 +13,11 @@ import 'meeting.dart';
 
 /// A hut that was tapped: how long it takes to get there, and "Meet here".
 class PlaceSheet extends StatefulWidget {
-  const PlaceSheet({super.key, required this.place, required this.me});
+  const PlaceSheet({super.key, required this.place, required this.me, required this.onRoute});
 
   final SkiPlace place;
   final GeoPoint? me;
+  final VoidCallback onRoute;
 
   @override
   State<PlaceSheet> createState() => _PlaceSheetState();
@@ -65,6 +67,11 @@ class _PlaceSheetState extends State<PlaceSheet> {
             at: place.point,
             label: () => placeTitle(place, texts: sentTexts),
           ),
+          const SizedBox(height: 12),
+          RouteHereButton(onPressed: widget.onRoute),
+        ] else ...[
+          const SizedBox(height: 20),
+          RouteHereButton(onPressed: widget.onRoute, main: true),
         ],
       ],
     );

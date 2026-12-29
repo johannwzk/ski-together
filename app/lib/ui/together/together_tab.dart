@@ -7,13 +7,16 @@ import 'package:ski_core/ski_core.dart';
 
 import '../../app_api.dart';
 import '../clock.dart';
+import '../common/height_reporter.dart';
 import '../common/sheets.dart';
+import '../format.dart';
 import '../map/map_hit.dart';
 import '../map/map_scene.dart';
 import '../map/ski_map_view.dart';
 import '../recording/issues.dart';
 import '../recording/recording_notes.dart';
 import '../route/route_watch.dart';
+import '../route/way_page.dart';
 import '../services.dart';
 import '../settings/about_page.dart';
 import '../strings.dart';
@@ -31,6 +34,7 @@ import 'panel.dart';
 import 'piste_sheet.dart';
 import 'place_sheet.dart';
 import 'quick_stats.dart';
+import 'search_page.dart';
 
 /// The map with everybody on it, and the panel below.
 class TogetherTab extends StatefulWidget {
@@ -56,7 +60,10 @@ class _TogetherTabState extends State<TogetherTab> {
   late final RouteWatch _route;
   late final List<GeoPoint> _initialFit;
   var _coloring = PisteColoring.difficulty;
-  List<GeoPoint>? _highlight;
+  List<List<GeoPoint>> _highlight = const [];
+
+  /// Where the map looks.
+  GeoPoint? _center;
   bool _ready = false;
 
   /// Somebody has moved the map, which then stays where it is.
@@ -316,29 +323,96 @@ class _TogetherTabState extends State<TogetherTab> {
 
   Future<void> _onTap(MapHit? hit) async {
     _touched = true;
+    if (_highlight.isNotEmpty) setState(() => _highlight = const []);
     if (hit == null) return;
     if (hit.person case final person?) return _follow(person.id);
     if (hit.meet) return _openMeet();
     if (hit.place case final place?) {
-      return showSkiSheet<void>(
-        context,
-        (_) => PlaceSheet(place: place, me: _ownPosition),
-        dimmed: false,
-      );
+      return showSkiSheet<void>(context, (_) => _placeSheet(place), dimmed: false);
     }
     final line = hit.lift?.line ?? hit.piste!.line;
-    setState(() => _highlight = line);
+    setState(() => _highlight = [line]);
     await showSkiSheet<void>(
       context,
-      (_) => hit.lift != null ? LiftSheet(lift: hit.lift!) : PisteSheet(piste: hit.piste!),
+      (_) => switch (hit.lift) {
+        final lift? => _liftSheet(lift),
+        _ => PisteSheet(
+          piste: hit.piste!,
+          onRoute: () => _wayTo(WayGoal.piste(pisteTitle(hit.piste!), [hit.piste!])),
+        ),
+      },
       dimmed: false,
     );
-    if (mounted) setState(() => _highlight = null);
+    if (mounted) setState(() => _highlight = const []);
+  }
+
+  Widget _placeSheet(SkiPlace place) =>
+      PlaceSheet(place: place, me: _ownPosition, onRoute: () => _wayTo(WayGoal.place(place)));
+
+  Widget _liftSheet(Lift lift) => LiftSheet(lift: lift, onRoute: () => _wayTo(WayGoal.lift(lift)));
+
+  Future<void> _wayTo(WayGoal goal) => WayPage.open(context, _route, goal);
+
+  /// Shows on the map what was looked for, and what there is to know about it.
+  Future<void> _search() async {
+    final find = await Navigator.push<Find>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SearchPage(me: _ownPosition, center: _center),
+      ),
+    );
+    if (find == null || !mounted) return;
+    _leaveMap();
+    final place = find.place;
+    final lines = place == null ? find.lines : [_ringAround(place.point)];
+    // It stays marked until the next tap, so that it can still be found without the sheet.
+    setState(() => _highlight = lines);
+    const handleAndRim = 100.0;
+    final highest = MediaQuery.sizeOf(context).height * 0.58;
+    await showSkiSheet<void>(
+      context,
+      maxHeight: highest,
+      (_) => HeightReporter(
+        onHeight: (height) => _showAbove(math.min(height + handleAndRim, highest), lines),
+        child: switch (find) {
+          Find(:final place?) => _placeSheet(place),
+          Find(:final lift?) => _liftSheet(lift),
+          _ => PisteSheet(
+            piste: find.piste!,
+            find: find,
+            onRoute: () => _wayTo(WayGoal.piste(findTitle(find), find.sections)),
+          ),
+        },
+      ),
+      dimmed: false,
+    );
+  }
+
+  /// Fits [lines] into what an open sheet of this [height] leaves of the map.
+  void _showAbove(double height, List<List<GeoPoint>> lines) {
+    if (!mounted) return;
+    final belowMap = MediaQuery.sizeOf(context).height - _height;
+    _map.fit([
+      for (final line in lines) ...line,
+    ], padding: EdgeInsets.fromLTRB(48, 130, 48, math.max(0, height - belowMap)));
+  }
+
+  /// Marks a place, which has no line of its own.
+  static List<GeoPoint> _ringAround(GeoPoint p) {
+    const metres = 45.0, perDegree = 111320.0;
+    final wide = perDegree * math.cos(p.lat * math.pi / 180);
+    return [
+      for (var i = 0; i <= 24; i++)
+        GeoPoint(
+          p.lat + metres / perDegree * math.cos(i * math.pi / 12),
+          p.lon + metres / wide * math.sin(i * math.pi / 12),
+        ),
+    ];
   }
 
   Future<void> _onLongPress(GeoPoint at) async {
     if (!_services.group.view.value.inGroup) return showMessage(context, S.meetNeedsGroup);
-    setState(() => _highlight = null);
+    setState(() => _highlight = const []);
     await showSkiSheet<void>(context, (_) => MeetHereSheet(at: at, me: _ownPosition));
   }
 
@@ -483,7 +557,10 @@ class _TogetherTabState extends State<TogetherTab> {
                 nativeLocation: !demo && widget.issues.locationAllowed,
                 onTap: _onTap,
                 onLongPress: _onLongPress,
-                onMoved: _services.mapData.ensureAround,
+                onMoved: (center) {
+                  _center = center;
+                  unawaited(_services.mapData.ensureAround(center));
+                },
                 onPanned: _leaveMap,
                 scene: MapScene(
                   skiMap: mapData.map,
@@ -495,11 +572,12 @@ class _TogetherTabState extends State<TogetherTab> {
                   meColor: me.color,
                   meet: meet?.geo,
                   meetLabel: meet == null ? '' : meetTitle(meet.label),
-                  highlight: _highlight ?? forecast?.ahead,
+                  highlight: _highlight.isNotEmpty
+                      ? _highlight
+                      : [if (forecast != null && forecast.ahead.isNotEmpty) forecast.ahead],
                 ),
               ),
             ),
-            _aboveThePanel(context, mapData),
             Column(
               children: [
                 if (live.status != RecorderStatus.idle)
@@ -507,6 +585,7 @@ class _TogetherTabState extends State<TogetherTab> {
                 else
                   _StatusBarStrip(issues: widget.issues),
                 RecordingNotes(issues: widget.issues, live: live),
+                Expanded(child: _aboveThePanel(context, mapData)),
               ],
             ),
             NotificationListener<ScrollStartNotification>(
@@ -532,6 +611,11 @@ class _TogetherTabState extends State<TogetherTab> {
     },
   );
 
+  Future<void> _chooseLayers() async {
+    final picked = await showSkiSheet<PisteColoring>(context, (_) => LayersSheet(value: _coloring));
+    if (picked != null) setState(() => _coloring = picked);
+  }
+
   /// Buttons and map credits ride on the panel until it is half open, then give way.
   Widget _aboveThePanel(BuildContext context, MapDataView mapData) => LayoutBuilder(
     builder: (context, box) => ValueListenableBuilder(
@@ -544,7 +628,7 @@ class _TogetherTabState extends State<TogetherTab> {
             Positioned(
               left: 0,
               right: 0,
-              bottom: math.min(share, panelMiddle) * box.maxHeight,
+              bottom: math.min(share, panelMiddle) * _height,
               child: IgnorePointer(
                 ignoring: hidden,
                 child: AnimatedOpacity(
@@ -557,32 +641,15 @@ class _TogetherTabState extends State<TogetherTab> {
           ],
         );
       },
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Expanded(child: _MapNotes(mapData: mapData)),
-          Padding(
-            padding: const EdgeInsets.only(right: 14, bottom: 14),
-            child: MapButtons(
-              height: box.maxHeight * (1 - _rest) - _headerRoom - 14,
-              children: [
-                MapButton(
-                  icon: Icons.layers_outlined,
-                  label: S.layers,
-                  onPressed: () async {
-                    final picked = await showSkiSheet<PisteColoring>(
-                      context,
-                      (_) => LayersSheet(value: _coloring),
-                    );
-                    if (picked != null) setState(() => _coloring = picked);
-                  },
-                ),
-                if (_services.group.view.value.others.isNotEmpty)
-                  MapButton(icon: Icons.groups_outlined, label: S.fitAll, onPressed: _fitAll),
-                MapButton(icon: Icons.my_location_rounded, label: S.locateMe, onPressed: _locate),
-              ],
-            ),
-          ),
+      child: MapButtons(
+        height: box.maxHeight * (1 - _rest) - _headerRoom - 14,
+        notes: _MapNotes(mapData: mapData),
+        buttons: [
+          (icon: Icons.search_rounded, label: S.search, onPressed: _search),
+          (icon: Icons.layers_outlined, label: S.layers, onPressed: _chooseLayers),
+          if (_services.group.view.value.others.isNotEmpty)
+            (icon: Icons.groups_outlined, label: S.fitAll, onPressed: _fitAll),
+          (icon: Icons.my_location_rounded, label: S.locateMe, onPressed: _locate),
         ],
       ),
     ),

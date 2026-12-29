@@ -122,7 +122,7 @@ Iterable<Find> _pistes(SkiMap map) sync* {
   final lines = {
     for (final part in parts)
       if (!part.first.piste.isArea)
-        for (final s in part) ...[s.ref, s.name],
+        for (final s in part) ...[s.ref, s.name].nonNulls,
   };
   for (final part in parts) {
     final first = part.first;

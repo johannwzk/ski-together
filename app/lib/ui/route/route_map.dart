@@ -87,7 +87,7 @@ class RouteMap extends StatelessWidget {
                 meet: pin,
                 meetLabel: pinLabel,
                 tags: tags,
-                highlight: highlight,
+                highlight: [?highlight],
               ),
             ),
           ),
