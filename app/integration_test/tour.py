@@ -211,9 +211,12 @@ try:
     shoot("13-my-day")
     tap("Together")
     tap("^Back$", 8)
-    # The panel may rest lower than the button.
-    adb("shell", "input", "swipe", "540", "1700", "540", "500", "300")
-    time.sleep(1)
+    # The panel may rest lower than the button, and a slow emulator may lose a swipe.
+    for _ in range(3):
+        adb("shell", "input", "swipe", "540", "1700", "540", "500", "300")
+        time.sleep(1)
+        if find("Plan a route", 3):
+            break
     if tap("Plan a route"):
         time.sleep(3)
         shoot("13-plan-a-route")

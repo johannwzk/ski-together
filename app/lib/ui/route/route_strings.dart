@@ -19,6 +19,9 @@ class RouteTexts {
   String get startHere => 'Start where I am';
   String get start => 'Start';
   String get undo => 'Undo';
+
+  /// Takes the last piste or lift off the route: a narrow button with an arrow back.
+  String get undoStep => 'Undo';
   String get startOver => 'Start over';
   String get startedOver => 'Route cleared.';
   String get savedRoutes => 'Saved routes';

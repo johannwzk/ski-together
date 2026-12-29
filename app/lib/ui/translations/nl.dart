@@ -567,7 +567,8 @@ class TextsNl extends Texts {
     RecordingIssue.notificationPermission: 'Meldingen, zodat je ziet of de opname loopt',
     RecordingIssue.batteryOptimization:
         'Geen batterijbeperking, om door te gaan met het scherm uit',
-    RecordingIssue.backgroundLocation: 'Locatie altijd, om door te gaan als je telefoon de app sluit',
+    RecordingIssue.backgroundLocation:
+        'Locatie altijd, om door te gaan als je telefoon de app sluit',
   };
   String get allow => 'Toestaan';
 
@@ -654,6 +655,7 @@ class RouteTextsNl extends RouteTexts {
   String get startHere => 'Beginnen waar ik ben';
   String get start => 'Start';
   String get undo => 'Ongedaan maken';
+  String get undoStep => 'Terug';
   String get startOver => 'Opnieuw beginnen';
   String get startedOver => 'Route gewist.';
   String get savedRoutes => 'Opgeslagen routes';
