@@ -37,6 +37,9 @@ abstract class MapMover {
   Future<GeoPoint?> myLocation();
 }
 
+/// How far around a tap things still count as touched.
+const fingerPx = 26.0;
+
 /// The map with everything on it. Knows nothing about tabs or panels.
 class SkiMapView extends StatelessWidget {
   const SkiMapView({
@@ -46,6 +49,7 @@ class SkiMapView extends StatelessWidget {
     this.controller,
     this.padding = const EdgeInsets.all(40),
     this.onTap,
+    this.onTapAt,
     this.onLongPress,
     this.onMoved,
     this.onPanned,
@@ -59,6 +63,9 @@ class SkiMapView extends StatelessWidget {
   final SkiMapController? controller;
   final EdgeInsets padding;
   final void Function(MapHit? hit)? onTap;
+
+  /// Every tap: the place, and how many metres around it a finger covers.
+  final void Function(GeoPoint at, double reachM)? onTapAt;
   final void Function(GeoPoint at)? onLongPress;
 
   /// The map came to rest looking at this place.
@@ -215,7 +222,9 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
   void _tap(math.Point<double> _, LatLng at) {
     final camera = _map?.cameraPosition ?? _position(_initial);
     final here = MapCamera(GeoPoint(at.latitude, at.longitude), camera.zoom);
-    widget.view.onTap?.call(hitTest(widget.view.scene, here.center, here.metersPerPixel * 26));
+    final reachM = here.metersPerPixel * fingerPx;
+    widget.view.onTap?.call(hitTest(widget.view.scene, here.center, reachM));
+    widget.view.onTapAt?.call(here.center, reachM);
   }
 
   @override
@@ -230,7 +239,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
       androidView: const AndroidMapView(surface: AndroidMapSurface.textureView),
       onStyleLoadedCallback: _onStyleLoaded,
       trackCameraPosition: true,
-      onMapClick: view.onTap == null ? null : _tap,
+      onMapClick: view.onTap == null && view.onTapAt == null ? null : _tap,
       onMapLongClick: view.onLongPress == null
           ? null
           : (_, at) => view.onLongPress!(GeoPoint(at.latitude, at.longitude)),

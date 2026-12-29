@@ -53,9 +53,12 @@ class _PaintedMapState extends State<PaintedMap> implements MapMover {
       final view = widget.view;
       final camera = _camera ??= MapCamera.fit(view.initialFit, _size, padding: view.padding);
       return GestureDetector(
-        onTapUp: (d) => view.onTap?.call(
-          hitTest(view.scene, camera.unproject(d.localPosition, _size), camera.metersPerPixel * 26),
-        ),
+        onTapUp: (d) {
+          final at = camera.unproject(d.localPosition, _size);
+          final reachM = camera.metersPerPixel * fingerPx;
+          view.onTap?.call(hitTest(view.scene, at, reachM));
+          view.onTapAt?.call(at, reachM);
+        },
         onLongPressStart: (d) => view.onLongPress?.call(camera.unproject(d.localPosition, _size)),
         child: CustomPaint(
           size: _size,
