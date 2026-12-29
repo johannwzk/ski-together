@@ -63,8 +63,15 @@ class GroupClient implements GroupController {
     return m == null ? null : Invite(server: m.server, code: m.group.inviteCode);
   }
 
+  @override
+  final ValueNotifier<bool> showMeet = ValueNotifier(false);
+
   /// Handles a link that opened the app.
   void openLink(Uri link) {
+    if (link.scheme == 'skitogether' && link.host == 'meet') {
+      showMeet.value = true;
+      return;
+    }
     final opened = Invite.parse(link.toString());
     if (opened == null) return;
     final mine = invite;
@@ -81,6 +88,8 @@ class GroupClient implements GroupController {
     _foreground = foreground;
     if (foreground) {
       _failures = 0;
+      // The recorder may have heard of the group in the meantime.
+      _membership = StoredMembership.read(db);
       unawaited(_connect());
       unawaited(_sendPendingLeaves());
     } else {
@@ -108,7 +117,7 @@ class GroupClient implements GroupController {
       final api = _api(m.server, m.token);
       // Also tells apart "no reception" and "no longer a member", which a
       // refused WebSocket does not.
-      final state = GroupState.fromJson(await api.send('GET', '/api/group'));
+      final state = await api.group();
       if (attempt != _attempt) return;
       _onState(state, _view.value.link);
       checkAddress(m.server);

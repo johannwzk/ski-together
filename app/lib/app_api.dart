@@ -253,6 +253,10 @@ abstract class GroupController {
   /// Set back to null once handled.
   ValueNotifier<Invite?> get pendingInvite;
 
+  /// The notification about the meeting point was tapped. Set back to false once
+  /// it is on screen; by then the group may no longer have one.
+  ValueNotifier<bool> get showMeet;
+
   Future<ServerInfo> serverInfo(Uri server);
   Future<InvitePreview> preview(Invite invite);
   Future<void> create({

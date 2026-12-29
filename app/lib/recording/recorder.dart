@@ -183,6 +183,14 @@ class Recorder {
     _points.forEach(_segmenter.add);
   }
 
+  SkiMap get map => _map;
+
+  int rideSeconds(Lift lift) => estimateLiftRide(
+    lift,
+    ownSeconds: _ownSeconds[lift.id] ?? const [],
+    group: _groupTimes[lift.id],
+  ).seconds;
+
   /// Uses new map data. Earlier lifts of the day get their names as well.
   void setMap(SkiMap map) {
     _map = map;
@@ -452,11 +460,7 @@ class Recorder {
             lift,
             at.geo,
             now(),
-            rideSeconds: estimateLiftRide(
-              lift,
-              ownSeconds: _ownSeconds[lift.id] ?? const [],
-              group: _groupTimes[lift.id],
-            ).seconds,
+            rideSeconds: rideSeconds(lift),
           );
     return LiveSnapshot(
       status: _status,

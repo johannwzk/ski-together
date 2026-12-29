@@ -10,6 +10,7 @@ import '../data/database.dart';
 import '../data/settings_store.dart';
 import '../group/group_api.dart';
 import '../map/map_repository.dart';
+import 'group_news.dart';
 import 'live_message.dart';
 import 'position_sharer.dart';
 import 'position_source.dart';
@@ -51,6 +52,7 @@ class RecorderTask extends TaskHandler {
   late final AppDb _db;
   late final Recorder _recorder;
   late final PositionSharer _sharer;
+  late final GroupNews _news;
   late final MapRepository _maps;
   final _encoder = LiveEncoder();
   final _client = phoneClient();
@@ -82,6 +84,14 @@ class RecorderTask extends TaskHandler {
       recorder: _recorder,
       client: _client,
       battery: () => Battery().batteryLevel,
+      onSent: () => _news.onPositionSent(),
+    );
+    _news = GroupNews(
+      db: _db,
+      recorder: _recorder,
+      client: _client,
+      watched: () => _tick < _watchedUntil,
+      show: _notices.showMeet,
     );
     _ready = true;
     _units = readSettings(_db).units;
@@ -102,6 +112,7 @@ class RecorderTask extends TaskHandler {
     _recorder.tick();
     if (_recorder.status == RecorderStatus.idle) return;
     _sharer.tick();
+    _news.tick();
     _followMap();
     if (_tick < _watchedUntil) _publish();
     if (_tick >= _nextNotification) _notify();
@@ -209,6 +220,7 @@ class RecorderTask extends TaskHandler {
       case RecorderMessage.sync:
         _units = readSettings(_db).units;
         _sharer.reload();
+        _news.reload();
         _recorder.sync();
       case RecorderMessage.full:
         _encoder.reset();
