@@ -163,6 +163,22 @@ void main() {
     expect(_names(hut).last, isNull);
   });
 
+  test('walks through the village rather than over the mountain', () {
+    // Down in the valley, 600 m beside the lift the run leads back to.
+    final village = piste('village-run', [at(20, 1190), at(-300, 600), at(-600, 10)]);
+    final router = SkiRouter(_map(more: [village]), rideSeconds: (_) => 900);
+    final walk = router.route(at(0, 0), at(-600, 0), _anyone)!;
+    expect(_names(walk), [null]);
+    expect(walk.seconds, inInclusiveRange(8 * 60, 12 * 60));
+    // Most would rather ski than save a few minutes on foot.
+    final quick = SkiRouter(_map(more: [village]), rideSeconds: (_) => 60);
+    expect(_names(quick.route(at(0, 0), at(-600, 0), _anyone)), ['west', 'village-run']);
+    // Higher up there may be a gorge between the two.
+    final alm = lift('alm', [at(20, 600), at(20, 1190)]);
+    final high = SkiRouter(_map(more: [village], lifts: [alm]), rideSeconds: (_) => 900);
+    expect(_names(high.route(at(20, 600), at(-300, 600), _anyone)), ['alm', 'village-run']);
+  });
+
   test('gets out of deep snow below the pistes', () {
     // A gully between the two sides, 40 m higher than the valley.
     final route = router.route(at(550, 250, 1540), at(1000, 0), _anyone);

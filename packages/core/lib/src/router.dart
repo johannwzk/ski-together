@@ -138,6 +138,7 @@ class RouteReach {
   RouteLeg? _firstLeg;
   final _rides = <int, double>{};
 
+  late final _atBottom = _net.isAtBottom(_from);
   late final _withinLimit = _Search(this, keepLimit: true);
   late final _anyWay = _Search(this, keepLimit: false);
 
@@ -171,7 +172,17 @@ class RouteReach {
 
   double _accessSeconds(NetAccess a) => a.walkSeconds + a.skiSeconds / _skier.speedFactor;
 
-  _Arrival? _best(NetDestination to) => _withinLimit.best(to) ?? _anyWay.best(to);
+  _Arrival? _best(NetDestination to) {
+    final best = _withinLimit.best(to) ?? _anyWay.best(to);
+    if (best == null) return null;
+    // Nobody rides up the mountain to get to the other end of the village.
+    // Higher up, there may be a gorge between two places of the same height.
+    if (!_atBottom) return best;
+    final walk = _net.valleyWalkSeconds(_from, to.place);
+    return walk == null || walk > best.seconds / 2 || !_net.isAtBottom(to.place)
+        ? best
+        : _Arrival(best.search, walk, 0);
+  }
 
   RouteArrival? _arrival(NetDestination to) {
     final best = _best(to);

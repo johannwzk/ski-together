@@ -563,6 +563,17 @@ class SkiNetwork {
           ? null
           : _roughWalk(_grounded(from), to, leaving: true);
 
+  /// Whether [place] is as low as the lowest lifts around, as a village is.
+  bool isAtBottom(GeoPoint place) {
+    final ele = _grounded(place).ele;
+    if (ele == null) return false;
+    var lowest = double.infinity;
+    _stationGrid.visit(place, 4000, (s, _) {
+      lowest = math.min(lowest, _nodePlace[s].ele ?? double.infinity);
+    });
+    return lowest.isFinite && ele - lowest <= 40;
+  }
+
   Iterable<NetAccess> _onPiste(GeoPoint place, int sample,
       {required bool leaving, double? roughSeconds}) sync* {
     final piste = _piste[sample];
