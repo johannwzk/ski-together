@@ -10,7 +10,7 @@ import json, sys, time
 
 from phone import *
 
-server, token, code = open_group(PHONE)
+server, token, code, _ = open_group(PHONE)
 try:
     install()
     Skier().start()

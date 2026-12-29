@@ -1,15 +1,16 @@
-"""What tour.py and bad_reception.py share: an emulator used by tapping on it,
+"""What the scripts here share: an emulator used by tapping on it,
 moving like a skier, and a group with two friends on a local server.
 
-Both are called with: <apk> <server binary> <folder for pictures>
+All are called with: <apk> <server binary> <folder for pictures>
 """
-import json, os, re, subprocess, sys, tempfile, threading, time, urllib.request
+import asyncio, json, os, random, re, sqlite3, subprocess, sys, tempfile, threading, time, urllib.request
 import xml.etree.ElementTree as ET
 
 APK, SERVER, OUT = sys.argv[1:4]
 APP = "io.github.johannwzk.skitogether"
 HERE = "http://127.0.0.1:8770"
 PHONE = "http://10.0.2.2:8770"  # the same server, seen from the emulator
+PROXY = "http://10.0.2.2:8771"  # and through Network
 os.makedirs(OUT, exist_ok=True)
 
 # A gondola and the piste below it in See, Austria. © OpenStreetMap contributors (ODbL)
@@ -63,7 +64,9 @@ def nodes():
 
 
 def words(node):
-    return " ".join(filter(None, (node.get("text"), node.get("content-desc"), node.get("hint"))))
+    # Before Android 15 the label of an empty field is not listed.
+    field = "(field)" if node.get("class") == "android.widget.EditText" else None
+    return " ".join(filter(None, (node.get("text"), node.get("content-desc"), node.get("hint"), field)))
 
 
 def find(pattern, seconds=25):
@@ -162,7 +165,7 @@ def open_group(address):
     Friend(group["token"], {"kind": "skiing", "featureName": "11"}, TOP, BOTTOM, 200).start()
     Friend(lena["token"], {"kind": "lift", "featureId": "w51842448", "featureName": "Medrigjochbahn"},
            BOTTOM, TOP, 300).start()
-    return server, group["token"], code
+    return server, group["token"], code, lena["token"]
 
 
 def install():
@@ -181,7 +184,7 @@ def join(address, code):
     find("Join .Ski day", 30)
     shoot("02-join")
     for _ in range(4):  # a slow emulator loses what is typed before the keyboard is up
-        if not tap("Your name", needed=False):
+        if not tap("Your name|[(]field[)]", 5, needed=False):
             break
         time.sleep(2)
         adb("shell", "input", "text", "Alex")
@@ -208,3 +211,101 @@ def start_recording():
         shoot(f"05-getting-ready-{i:02}")
     if not find("Pause", 20):
         failed.append("not recording")
+
+
+class Network(threading.Thread):
+    """Lies between phone and server, counts the requests and spoils the connection."""
+
+    daemon = True
+    mode = "good"
+
+    def __init__(self):
+        super().__init__()
+        self.requests = []  # (time, method and path)
+        self.bytes = {}  # both ways, by the request before
+        self.live_at = 0  # when the phone last got something over the WebSocket
+
+    def run(self):
+        asyncio.run(self.serve())
+
+    async def serve(self):
+        async with await asyncio.start_server(self.connected, "0.0.0.0", 8771) as s:
+            await s.serve_forever()
+
+    async def connected(self, phone_in, phone_out):
+        lost, asked = [self.mode == "slow" and random.random() < 0.2], [""]
+        server_in, server_out = await asyncio.open_connection("127.0.0.1", 8770)
+        await asyncio.gather(self.pipe(phone_in, server_out, lost, asked, True), self.pipe(server_in, phone_out, lost, asked, False))
+
+    async def pipe(self, source, target, lost, asked, from_phone):
+        try:
+            while data := await source.read(4096):
+                if from_phone and (m := re.match(rb"(GET|POST|PATCH|PUT|DELETE) \S+", data)):
+                    asked[0] = m[0].decode()
+                    self.requests.append((time.time(), asked[0]))
+                self.bytes[asked[0]] = self.bytes.get(asked[0], 0) + len(data)
+                if self.mode == "silent":
+                    lost[0] = True  # and stays so, like a connection after a tunnel
+                if self.mode == "slow":
+                    await asyncio.sleep(random.uniform(0.5, 1.5) + len(data) / 4000)
+                if not lost[0]:
+                    target.write(data)
+                    await target.drain()
+                    if not from_phone and asked[0] == "GET /api/ws":
+                        self.live_at = time.time()
+        except OSError:
+            pass
+        finally:
+            target.close()
+
+    def since(self, begin):
+        return [r for t, r in self.requests if t >= begin]
+
+
+def check(what, ok, detail=""):
+    print("ok   " if ok else "FAIL ", what, detail, flush=True)
+    if not ok:
+        failed.append(what)
+
+
+def flight_mode(on):
+    adb("shell", "cmd", "connectivity", "airplane-mode", "enable" if on else "disable")
+
+
+def stored(query):
+    """One value from the app's database."""
+    row = rows("ski.db", query)
+    return row[0][0] if row else None
+
+
+def rows(file, query):
+    """Copying a database is not atomic, so it tries again."""
+    for _ in range(5):
+        with tempfile.TemporaryDirectory() as d:
+            for f in (file, f"{file}-wal"):
+                data = subprocess.run(["adb", "exec-out", "cat", f"/data/data/{APP}/files/{f}"], capture_output=True).stdout
+                with open(f"{d}/{f}", "wb") as out:
+                    out.write(data)
+            try:
+                return sqlite3.connect(f"{d}/{file}").execute(query).fetchall()
+            except sqlite3.Error:
+                time.sleep(1)
+    return []
+
+
+def wait_for_network():
+    end = time.time() + 60
+    while time.time() < end:
+        if "1 received" in adb("shell", "ping", "-c1", "-W1", "10.0.2.2"):
+            return time.time()
+    failed.append("the emulator's network did not come back")
+    return time.time()
+
+
+def become_root():
+    """Lets the app's own files be read. The connection may break just after booting."""
+    for _ in range(10):
+        adb("root")
+        time.sleep(3)
+        if adb("shell", "id", "-u").strip() == "0":
+            break
