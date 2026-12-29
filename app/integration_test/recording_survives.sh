@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Proves on an emulator that a recording survives what phones do to it: screen
-# off, deep sleep, swiping the app away, killing its process.
+# off, deep sleep, swiping the app away, killing its process, installing an update.
 # Usage: recording_survives.sh <apk built from recorder_probe.dart>
 set -euo pipefail
 
@@ -101,6 +101,15 @@ sleep 10
 check "nothing recorded was lost" at_least "$(points)" "$before"
 check "the service is back by itself" service_runs
 records_for 30 "records after the kill"
+
+step "Install an update while recording"
+before=$(points)
+adb install -r "$1"
+for _ in $(seq 40); do [ -n "$(pid)" ] && break; sleep 1; done
+sleep 10
+check "nothing recorded was lost" at_least "$(points)" "$before"
+check "the service is back by itself" service_runs
+records_for 30 "records after the update"
 
 step "Kill it without permission for background location"
 adb shell pm revoke $app android.permission.ACCESS_BACKGROUND_LOCATION; sleep 2
