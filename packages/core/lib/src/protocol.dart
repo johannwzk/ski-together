@@ -409,6 +409,17 @@ class GroupState {
   /// Whether the server passes on a [GroupMessage] and a [HelpCall]. Up to 0.2 it does not.
   final bool canMessage;
 
+  GroupState withMeet(MeetPoint? meet) => GroupState(
+    id: id,
+    name: name,
+    inviteCode: inviteCode,
+    expiresAt: expiresAt,
+    members: members,
+    meet: meet,
+    route: route,
+    canMessage: canMessage,
+  );
+
   Map<String, Object?> toJson() => _clean({
     'id': id,
     'name': name,

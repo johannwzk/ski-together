@@ -630,4 +630,19 @@ class Texts {
   String get noticeMeetTap => 'Tap to see it on the map';
   String get noticeMeetChannel => 'Meeting point';
   String get noticeMeetCancelled => 'Meeting point cancelled';
+
+  String noticeMessage(String by, MessageKind kind) => switch (kind) {
+    MessageKind.waiting => '$by is waiting for you',
+    MessageKind.onBreak => '$by is having a break',
+    MessageKind.goingOn => '$by is going on',
+    MessageKind.comeToMe => '$by: come to me',
+    MessageKind.onMyWay => '$by is on the way',
+  };
+  String get noticeMessageChannel => 'Messages from the group';
+  String noticeHelp(String by) => '$by needs help';
+  String get noticeHelpChannel => 'Calls for help';
+  String get noticeHelpNoPlace => 'The place is not known. Tap to see more.';
+  String noticeHelpOver(String by) => 'The call for help from $by is over';
+  String get noticeHelpOverChannel => 'Call for help is over';
+  String get noticeMemberTap => 'Tap to see where';
 }

@@ -37,5 +37,8 @@ Map<String, String> noticeTexts() => {
   'saved.channel': S.noticeSavedChannel,
   'meet.channel': S.noticeMeetChannel,
   'meetCancelled.channel': S.noticeMeetCancelled,
+  'message.channel': S.noticeMessageChannel,
+  'help.channel': S.noticeHelpChannel,
+  'helpOver.channel': S.noticeHelpOverChannel,
   'continue': S.resume,
 };

@@ -32,7 +32,18 @@ class RecorderNotices {
       ? _call('clearMeet')
       : _call(notice.loud ? 'meet' : 'meetCancelled', {'title': notice.title, 'text': notice.text});
 
+  void showMember(String memberId, MemberNoticeKind kind, MemberNotice? notice) =>
+      _call(notice == null ? 'clearMember' : 'member', {
+        'kind': kind.name,
+        'member': memberId,
+        if (notice != null) ...{
+          'title': notice.title,
+          'text': notice.text,
+          'at': notice.at.millisecondsSinceEpoch,
+        },
+      });
+
   /// Only Android has them, and recording must not depend on them.
-  void _call(String method, [Map<String, String>? texts]) =>
-      unawaited(_channel.invokeMethod<void>(method, texts).catchError((Object _) {}));
+  void _call(String method, [Map<String, Object>? arguments]) =>
+      unawaited(_channel.invokeMethod<void>(method, arguments).catchError((Object _) {}));
 }

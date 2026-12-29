@@ -9,6 +9,7 @@ import '../app_api.dart';
 import '../data/database.dart';
 import '../data/settings_store.dart';
 import '../group/group_api.dart';
+import '../group/help_outbox.dart';
 import '../map/map_repository.dart';
 import '../ui/format.dart';
 import '../ui/language.dart';
@@ -53,10 +54,14 @@ class RecorderTask extends TaskHandler {
   static const _watchSeconds = 15;
   static const _notifyEverySeconds = 20;
 
+  /// How often my call for help is tried again without reception.
+  static const _helpEverySeconds = 10;
+
   late final AppDb _db;
   late final Recorder _recorder;
   late final PositionSharer _sharer;
   late final GroupNews _news;
+  late final HelpOutbox _help;
   late final MapRepository _maps;
   final _encoder = LiveEncoder();
   final _client = phoneClient();
@@ -96,7 +101,9 @@ class RecorderTask extends TaskHandler {
       client: _client,
       watched: () => _tick < _watchedUntil,
       show: _notices.showMeet,
+      showMember: _notices.showMember,
     );
+    _help = HelpOutbox(db: _db, client: _client);
     _ready = true;
     _readSettings();
 
@@ -124,6 +131,7 @@ class RecorderTask extends TaskHandler {
     if (_recorder.status == RecorderStatus.idle) return;
     _sharer.tick();
     _news.tick();
+    if (_tick % _helpEverySeconds == 0 && _help.pending) unawaited(_help.deliver());
     _followMap();
     if (_tick < _watchedUntil) _publish();
     if (_tick >= _nextNotification) _notify();
