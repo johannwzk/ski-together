@@ -100,11 +100,21 @@ class RecorderException implements Exception {
 
 /// The daily times in which recording starts and ends by itself.
 class SkiTimes {
-  const SkiTimes({this.from = 9 * 60, this.to = 16 * 60, required this.lastDay});
+  const SkiTimes({
+    this.from = 9 * 60,
+    this.to = 16 * 60,
+    this.days = everyDay,
+    required this.lastDay,
+  });
+
+  static const everyDay = {1, 2, 3, 4, 5, 6, 7};
 
   /// Minutes after midnight, in local time; [from] is before [to].
   final int from;
   final int to;
+
+  /// Weekdays like [DateTime.weekday], never empty.
+  final Set<int> days;
 
   /// The last day on which it still starts.
   final DateTime lastDay;
@@ -120,6 +130,13 @@ abstract class SkiTimesController {
   /// Null switches it off. Within the times recording starts right away, unless
   /// it was already stopped by hand today.
   Future<void> save(SkiTimes? times);
+
+  /// The day on which it does not start (any more): skipped, or stopped by hand.
+  /// Local date, may be in the past.
+  ValueListenable<DateTime?> get skipped;
+
+  /// False takes it back; within the times recording then starts right away.
+  Future<void> skipToday(bool skip);
 
   /// What keeps recording from starting by itself, to be fixed with
   /// [RecorderController.fixIssue]. Until then a notification asks for a tap.

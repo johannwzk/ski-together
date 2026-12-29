@@ -16,8 +16,10 @@ import 'choice.dart';
 import 'color_picker.dart';
 import 'hardest_piste.dart';
 import 'how_page.dart';
+import 'issue_row.dart';
 import 'language_choice.dart';
 import 'offline_map_section.dart';
+import 'ski_times_page.dart';
 
 class SettingsButton extends StatelessWidget {
   const SettingsButton({super.key});
@@ -141,6 +143,7 @@ class _SettingsPageState extends State<SettingsPage> {
               type: MaterialType.transparency,
               child: Column(
                 children: [
+                  const SkiTimesTile(),
                   const LanguageTile(),
                   SwitchListTile(
                     value: s.keepScreenOn,
@@ -201,25 +204,7 @@ class _Reliability extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (open.isEmpty) Text(S.reliabilityOk, style: text.bodyLarge),
-            for (final issue in open)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 14),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(S.issueTitles[issue]!, style: text.titleSmall),
-                          Text(S.issueTexts[issue]!, style: text.bodySmall),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    OutlinedButton(onPressed: () => issues.fix(issue), child: Text(S.fix)),
-                  ],
-                ),
-              ),
+            for (final issue in open) IssueRow(issue, onFix: () => issues.fix(issue)),
             const SizedBox(height: 10),
             Text(S.samsungTitle, style: text.titleSmall),
             Text(S.samsungText, style: text.bodySmall),

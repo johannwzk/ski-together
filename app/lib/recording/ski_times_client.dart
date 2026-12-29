@@ -60,6 +60,13 @@ class SkiTimesClient implements SkiTimesController {
     unawaited(alarm.set(on));
   }
 
+  // Only until the recorder knows skipped days.
+  @override
+  final ValueNotifier<DateTime?> skipped = ValueNotifier(null);
+
+  @override
+  Future<void> skipToday(bool skip) async => skipped.value = skip ? now().toLocal() : null;
+
   @override
   Future<List<RecordingIssue>> missing() => permissions.check();
 }

@@ -43,13 +43,18 @@ class ShellState extends State<Shell> {
     _status = _services.recorder.live.value.status;
     _services.recorder.live.addListener(_onRecorder);
     _services.group.showMeet.addListener(_onMeet);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _onMeet());
+    _services.skiTimes?.showDay.addListener(_onShowDay);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _onMeet();
+      _onShowDay();
+    });
   }
 
   @override
   void dispose() {
     _services.recorder.live.removeListener(_onRecorder);
     _services.group.showMeet.removeListener(_onMeet);
+    _services.skiTimes?.showDay.removeListener(_onShowDay);
     _pages.dispose();
     super.dispose();
   }
@@ -61,6 +66,15 @@ class ShellState extends State<Shell> {
     if (!mounted || !_services.group.showMeet.value) return;
     Navigator.of(context).popUntil((route) => route.isFirst);
     showGroup();
+  }
+
+  /// The notification about a recording that started by itself was tapped.
+  void _onShowDay() {
+    final showDay = _services.skiTimes?.showDay;
+    if (!mounted || showDay == null || !showDay.value) return;
+    showDay.value = false;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    _show(_day);
   }
 
   /// Whoever starts a day alone wants to see its numbers. With friends or a
