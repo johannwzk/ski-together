@@ -8,6 +8,7 @@ import '../format.dart';
 import '../map/map_scene.dart';
 import '../map/ski_map_view.dart';
 import '../services.dart';
+import '../settings/hardest_piste.dart';
 import '../strings.dart';
 import 'route_lines.dart';
 import 'route_strings.dart';
@@ -62,12 +63,15 @@ class WayPage extends StatefulWidget {
   final WayGoal goal;
   final RouteWatch watch;
 
-  static Future<void> open(BuildContext context, RouteWatch watch, WayGoal goal) => Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (_) => WayPage(goal: goal, watch: watch),
-    ),
-  );
+  static Future<void> open(BuildContext context, RouteWatch watch, WayGoal goal) async {
+    final navigator = Navigator.of(context);
+    await askHardestPiste(context);
+    await navigator.push(
+      MaterialPageRoute<void>(
+        builder: (_) => WayPage(goal: goal, watch: watch),
+      ),
+    );
+  }
 
   @override
   State<WayPage> createState() => _WayPageState();

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 import 'package:skitogether/ui/demo/demo_map.dart';
+import 'package:skitogether/ui/demo/demo_services.dart';
 import 'package:skitogether/ui/route/route_strings.dart';
 import 'package:skitogether/ui/route/way_page.dart';
 import 'package:skitogether/ui/route/way_view.dart';
@@ -59,6 +60,21 @@ void main() {
       await tester.shoot('way-piste-$name');
     });
   }
+
+  testWidgets('the first way asks what one likes to ski, but not while recording', (tester) async {
+    void neverAsked(DemoWorld world) =>
+        world.settings.settings.value = world.settings.settings.value.copyWith(pisteAsked: false);
+    await tester.openApp(prepare: neverAsked);
+    await routeTo(tester, 'Versingalpe');
+    expect(find.byType(WayPage), findsOneWidget);
+    expect(find.text(S.askHardest), findsNothing);
+
+    await tester.openApp(recording: false, prepare: neverAsked);
+    await routeTo(tester, 'Versingalpe');
+    expect(find.text(S.askHardest), findsOneWidget);
+    await tester.tapText(S.upToPiste(Difficulty.easy));
+    expect(find.byType(WayPage), findsOneWidget);
+  });
 
   test('a piste in sections begins where no other section leads to', () {
     Piste section(String id, double from, double to) => Piste(
