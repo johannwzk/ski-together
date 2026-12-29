@@ -9,6 +9,8 @@ import '../data/database.dart';
 import '../data/settings_store.dart';
 import '../group/group_api.dart';
 import '../group/membership.dart';
+import '../ui/strings.dart';
+import '../ui/together/meet_title.dart';
 import 'recorder.dart';
 
 /// What a phone in a pocket has to say about the group's meeting point.
@@ -133,7 +135,7 @@ class GroupNews {
     if (before == null || _same(before.group.meet, meet)) return;
     final old = before.group.meet;
     if (meet == null) {
-      _show(MeetNotice('Meeting point cancelled', _name(old!) ?? '', loud: false));
+      _show(MeetNotice(S.noticeMeetCancelled, _name(old!) ?? '', loud: false));
     } else if (byMe) {
       _show(null);
     } else {
@@ -188,23 +190,15 @@ double? _secondsTo(_Way w) => SkiRouter(
 MeetNotice meetNotice(MeetPoint meet, String? by, {bool moved = false, Duration? way}) {
   final place = _name(meet);
   final minutes = way == null ? 0 : (way.inSeconds / 60).ceil();
-  return MeetNotice(
-    switch ((by, place)) {
-      (null, null) => moved ? 'The meeting point was moved' : 'New meeting point',
-      (null, _) => moved ? 'Now meet at $place' : 'Meet at $place',
-      (_, null) => moved ? '$by moved the meeting point' : '$by set a meeting point',
-      (_, _) => moved ? '$by: now meet at $place' : '$by: meet at $place',
-    },
-    switch (minutes) {
-      0 => 'Tap to see it on the map',
-      < 60 => 'About $minutes min for you',
-      _ => 'About ${minutes ~/ 60} h ${minutes % 60} min for you',
-    },
-  );
+  return MeetNotice(S.noticeMeet(by, place, moved: moved), switch (minutes) {
+    0 => S.noticeMeetTap,
+    < 60 => S.noticeMeetTime('$minutes min'),
+    _ => S.noticeMeetTime('${minutes ~/ 60} h ${minutes % 60} min'),
+  });
 }
 
 /// Null for places without a name of their own.
 String? _name(MeetPoint meet) => switch (meet.label.trim()) {
-  '' || 'Meeting point' => null,
-  final name => name,
+  final label when label.isEmpty || label == sentTexts.meetPoint => null,
+  final label => meetTitle(label),
 };
