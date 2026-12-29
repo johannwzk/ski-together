@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 
 import 'app_api.dart';
 import 'data/analysis.dart';
+import 'data/backup.dart';
 import 'data/database.dart';
 import 'data/route_store.dart';
 import 'data/session_store.dart';
@@ -26,6 +27,7 @@ Future<AppServices> createServices() async {
   final client = phoneClient();
   final maps = MapRepository(dir: await MapRepository.defaultDir(), client: client);
   final settings = DbSettingsStore(db);
+  final routes = DbRouteStore(db);
 
   late final CachedMapDataController mapData;
   late final RecorderClient recorder;
@@ -33,6 +35,8 @@ Future<AppServices> createServices() async {
     db: db,
     analyzer: SessionAnalyzer(db: db, maps: maps),
     onLiftRides: () => mapData.reloadLiftTimes(),
+    onExtras: (extras, {required firstDays}) =>
+        extras.takeOver(settings, routes, firstDays: firstDays),
   );
   recorder = RecorderClient(
     db: db,
@@ -78,7 +82,8 @@ Future<AppServices> createServices() async {
     group: group,
     mapData: mapData,
     settings: settings,
-    routes: DbRouteStore(db),
+    routes: routes,
+    backup: FileBackup(db),
     offlineMap: KeptMapController(
       db: db,
       regions: MapLibreRegions(),

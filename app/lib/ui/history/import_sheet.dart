@@ -24,12 +24,15 @@ Future<void> importDays(BuildContext context, SessionStore sessions) async {
   if (seen != null) return;
   String text;
   try {
-    text = S.importDone(await import.result);
+    text = _summary(await import.result);
   } catch (_) {
     text = S.importFailed;
   }
   if (context.mounted) showMessage(context, text);
 }
+
+String _summary(ImportResult r) =>
+    r.tooNew && r.imported + r.extended == 0 ? S.backupTooNew : S.importDone(r);
 
 class _ImportSheet extends StatelessWidget {
   const _ImportSheet({required this.import, required this.onSeen});
@@ -50,7 +53,7 @@ class _ImportSheet extends StatelessWidget {
           Semantics(
             liveRegion: true,
             child: SheetHeader(
-              snapshot.hasError ? S.importFailed : S.importDone(result),
+              snapshot.hasError ? S.importFailed : _summary(result),
               text: result.failed.isEmpty ? null : S.importUnreadable(result.failed),
             ),
           ),

@@ -145,6 +145,8 @@ class _Empty extends StatelessWidget {
             Text(S.historyEmptyText, style: text.bodyLarge),
             const SizedBox(height: 26),
             BusyButton(label: S.importGpx, onPressed: onImport),
+            const SizedBox(height: 12),
+            BusyButton(label: S.backupRestore, quiet: true, onPressed: onImport),
           ],
         ),
       ),

@@ -100,6 +100,7 @@ class DemoWorld {
     mapData: DemoMapData(),
     settings: settings,
     routes: DemoRoutes(),
+    backup: DemoBackup(),
     offlineMap: offlineMap,
   );
 
@@ -615,6 +616,20 @@ class DemoRoutes implements RouteStore {
 
   @override
   Future<void> update(RouteBook value) async => book.value = value;
+}
+
+class DemoBackup implements Backup {
+  @override
+  final ValueNotifier<DateTime?> lastSaved = ValueNotifier(null);
+
+  @override
+  Future<bool> save() async {
+    lastSaved.value = uiNow();
+    return true;
+  }
+
+  @override
+  Future<bool> saveGpx() async => true;
 }
 
 class DemoSessions implements SessionStore {

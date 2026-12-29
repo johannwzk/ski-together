@@ -11,6 +11,7 @@ import '../services.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
 import 'about_page.dart';
+import 'backup_section.dart';
 import 'choice.dart';
 import 'color_picker.dart';
 import 'hardest_piste.dart';
@@ -148,6 +149,7 @@ class _SettingsPageState extends State<SettingsPage> {
             child: _Reliability(issues: _issues!),
           ),
           const OfflineMapSection(),
+          const BackupSection(),
           Section(
             padding: const EdgeInsets.symmetric(vertical: 6),
             child: Material(

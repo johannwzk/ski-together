@@ -619,4 +619,18 @@ class Texts {
   String get noticeSaved => 'Your day was saved';
   String get noticeSavedText => 'Recording ended by itself.';
   String get noticeSavedChannel => 'Day saved';
+
+  // backup
+  String get backupTitle => 'Backup';
+  String get backupNever => 'No backup yet';
+  String backupSaved(String date) => 'Last backup: $date';
+  String get backupText =>
+      'All days, your settings and routes in one file. Keep it wherever you like. Restoring never removes a day.';
+  String get backupSave => 'Save backup';
+  String get backupRestore => 'Restore backup';
+  String get gpxSaveAll => 'Save all days as GPX';
+  String get backupDone => 'Backup saved.';
+  String get gpxSaved => 'Days saved as GPX.';
+  String get backupFailed => 'That did not work. Is there enough free space?';
+  String get backupTooNew => 'This backup is from a newer version. Update the app first.';
 }

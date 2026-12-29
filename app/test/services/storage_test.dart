@@ -108,20 +108,34 @@ void main() {
     });
   });
 
-  test('a database of the first version is brought up to date, with its sessions', () {
-    final path = '${dir.path}/old.db';
-    AppDb.open(path)
-      ..createSession(name: 'Old day', start: t0)
-      ..close();
-    sqlite3.open(path)
-      ..execute('ALTER TABLE sessions DROP COLUMN paces; PRAGMA user_version = 1;')
-      ..close();
-    for (var i = 0; i < 2; i++) {
-      final old = openDb(path);
-      expect(old.openSession()!.name, 'Old day');
-      expect(old.recentRunPaces(), isEmpty);
-    }
-  });
+  for (final (version, back) in [
+    (1, 'ALTER TABLE sessions DROP COLUMN paces;'),
+    // 0.2.x
+    (2, ''),
+  ]) {
+    test('a database of version $version is brought up to date, with its days', () {
+      final path = '${dir.path}/old.db';
+      final old = AppDb.open(path);
+      final day = old.createSession(name: 'Old day', start: t0);
+      old
+        ..addPoints(day.key, 0, skiRun(60))
+        ..finishSession(day.key)
+        ..close();
+      sqlite3.open(path)
+        ..execute(
+          'ALTER TABLE points DROP COLUMN hidden; ALTER TABLE sessions DROP COLUMN edited; '
+          '$back PRAGMA user_version = $version;',
+        )
+        ..close();
+      for (var i = 0; i < 2; i++) {
+        final now = openDb(path);
+        final row = now.finishedSessions().single;
+        expect((row.name, row.edited), ('Old day', false));
+        expect(now.points(row.key).length, 60);
+        expect(now.recentRunPaces(), isEmpty);
+      }
+    });
+  }
 
   test('the pace is learned from the runs on known pistes', () async {
     final day = skiRun(600);

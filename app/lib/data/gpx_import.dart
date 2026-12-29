@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import 'package:ski_core/ski_core.dart';
 
 import '../app_api.dart';
+import 'backup.dart';
 import 'database.dart';
 import 'same_recording.dart';
 
@@ -22,15 +23,24 @@ const _maxBytes = 300 * 1024 * 1024;
 
 /// What one import did, with what it takes to undo it.
 class ImportOutcome {
-  const ImportOutcome({required this.result, required this.added, required this.replaced});
+  const ImportOutcome({
+    required this.result,
+    required this.added,
+    required this.replaced,
+    this.extras,
+  });
 
   final ImportResult result;
 
   /// Ids of the new sessions, and of older ones that gave way to them.
   final List<String> added, replaced;
+
+  /// From a backup, when there was one among the files.
+  final BackupExtras? extras;
 }
 
-/// Reads all GPX files among [files], whatever they are called, also inside zip archives.
+/// Reads all backups and GPX files among [files], whatever they are called, also inside zips.
+/// Whatever is on the phone already stays.
 ImportOutcome importFiles(
   AppDb db,
   List<ImportFile> files, {
@@ -43,7 +53,17 @@ ImportOutcome importFiles(
     final import = _Import(db, failed);
     for (final (i, source) in sources.indexed) {
       onProgress?.call((done: i, total: sources.length));
-      import.read(source.name, source.read);
+      final backup = source.unpack;
+      if (backup == null) {
+        import.read(source.name, source.read);
+      } else {
+        import.readBackup(
+          source.name,
+          backup,
+          // A backup alone counts its days.
+          sources.length == 1 ? onProgress : null,
+        );
+      }
     }
     onProgress?.call((done: sources.length, total: sources.length));
     return import.outcome;
@@ -81,7 +101,8 @@ Future<ImportOutcome> _runImport(String dbPath, List<ImportFile> files, SendPort
       }
     });
 
-typedef _Source = ({String name, Uint8List Function() read});
+/// A file to read, or a backup to [unpack] into another file.
+typedef _Source = ({String name, Uint8List Function() read, void Function(String path)? unpack});
 
 /// The files in a zip, or the file itself. Nothing is unpacked before its turn comes.
 List<_Source> _sourcesOf(ImportFile file, List<InputFileStream> open, List<String> failed) {
@@ -89,19 +110,38 @@ List<_Source> _sourcesOf(ImportFile file, List<InputFileStream> open, List<Strin
     final head = File(file.path).openSync();
     final Uint8List start;
     try {
-      start = head.readSync(4);
+      start = head.readSync(16);
     } finally {
       head.closeSync();
     }
+    if (_isDatabase(start)) {
+      return [
+        (name: file.name, read: () => Uint8List(0), unpack: (to) => File(file.path).copySync(to)),
+      ];
+    }
     if (!_isZip(start)) {
-      return [(name: file.name, read: () => _checked(File(file.path)))];
+      return [(name: file.name, read: () => _checked(File(file.path)), unpack: null)];
     }
     final input = InputFileStream(file.path);
     open.add(input);
-    return _entriesOf(_whole(ZipDecoder().decodeStream(input)));
+    final archive = _whole(ZipDecoder().decodeStream(input));
+    if (archive.find(backupEntry) case final entry?) {
+      return [(name: file.name, read: () => Uint8List(0), unpack: (to) => _unpack(entry, to))];
+    }
+    return _entriesOf(archive);
   } catch (_) {
     failed.add(file.name);
     return const [];
+  }
+}
+
+/// Piece by piece, however big it is.
+void _unpack(ArchiveFile entry, String path) {
+  final out = OutputFileStream(path);
+  try {
+    entry.writeContent(out);
+  } finally {
+    out.closeSync();
   }
 }
 
@@ -126,8 +166,12 @@ List<_Source> _entriesOf(Archive archive) => [
           entry.clear();
           return bytes;
         },
+        unpack: null,
       ),
 ];
+
+/// Some file managers unpack a zip on their own, and leave the database of a backup.
+bool _isDatabase(List<int> b) => ascii.decode(b, allowInvalid: true).startsWith('SQLite format 3');
 
 bool _isZip(List<int> b) => b.length >= 4 && b[0] == 0x50 && b[1] == 0x4b && b[2] == 3 && b[3] == 4;
 
@@ -141,6 +185,8 @@ class _Import {
   final _added = <String, ({DateTime day, bool longer})>{};
   final _replaced = <String>[];
   int _duplicates = 0;
+  bool _tooNew = false;
+  BackupExtras? _extras;
 
   int _days({required bool longer}) => {
     for (final s in _added.values)
@@ -153,7 +199,9 @@ class _Import {
       extended: _days(longer: true),
       duplicates: _duplicates,
       failed: failed,
+      tooNew: _tooNew,
     ),
+    extras: _extras,
     added: _added.keys.toList(),
     replaced: _replaced,
   );
@@ -184,12 +232,57 @@ class _Import {
     }
   }
 
+  void readBackup(
+    String name,
+    void Function(String path) unpack,
+    void Function(ImportProgress progress)? onProgress,
+  ) {
+    final folder = Directory.systemTemp.createTempSync('restore');
+    try {
+      final path = p.join(folder.path, backupEntry);
+      unpack(path);
+      final backup = AppDb.open(path);
+      try {
+        if (backup.isNewer) {
+          _tooNew = true;
+          return;
+        }
+        final days = backup.finishedSessions();
+        _extras ??= BackupExtras.of(backup);
+        for (final (i, day) in days.indexed) {
+          onProgress?.call((done: i, total: days.length));
+          _restore(backup, day);
+        }
+        onProgress?.call((done: days.length, total: days.length));
+      } finally {
+        backup.close();
+      }
+    } catch (_) {
+      failed.add(name);
+    } finally {
+      folder.deleteSync(recursive: true);
+    }
+  }
+
+  void _restore(AppDb backup, SessionRow day) {
+    // The same recording, maybe cut or renamed here since.
+    if (db.session(day.id)?.state == SessionState.finished) {
+      _duplicates++;
+      return;
+    }
+    final track = backup.wholeTrack(day.key);
+    if (track.isEmpty) return;
+    _store(day.name, track, from: (backup: backup, day: day));
+  }
+
   /// Keeps each moment once: what is already there is left out, and an older import gives way to
-  /// a longer or better one. What this phone recorded itself always stays.
-  void _store(String name, List<TrackPoint> points) {
+  /// a longer or better one. What this phone recorded itself, or the person has edited, always stays.
+  ///
+  /// A day [from] a backup comes with everything known about it.
+  void _store(String name, List<TrackPoint> points, {({AppDb backup, SessionRow day})? from}) {
     final same = [
       for (final row in db.finishedBetween(points.first.time, points.last.time))
-        if (db.points(row.key) case final known
+        if (db.wholeTrack(row.key) case final known
             when known.isNotEmpty && sameRecording(known, points))
           (row: row, points: known),
     ];
@@ -198,11 +291,11 @@ class _Import {
         parts = [for (final part in parts) ...missingIn(known, part)];
 
     for (final s in same) {
-      if (!s.row.imported) leaveOut(s.points);
+      if (_stays(s.row)) leaveOut(s.points);
     }
     final within = <({SessionRow row, List<TrackPoint> points})>[];
     for (final s in same) {
-      if (!s.row.imported) continue;
+      if (_stays(s.row)) continue;
       missingIn(points, s.points).isEmpty ? within.add(s) : leaveOut(s.points);
     }
     // Older imports that lie within this one give way together, if that brings anything new.
@@ -217,6 +310,17 @@ class _Import {
       parts = whole;
       givingWay.addAll(within.map((s) => s.row));
     }
+    final complete = identical(parts.firstOrNull, points);
+    if (from != null && !complete) {
+      // What was cut off there is not brought back as a part.
+      final shown = {for (final p in from.backup.points(from.day.key)) p.time};
+      parts = [
+        for (final part in parts)
+          if (part.where((p) => shown.contains(p.time)).toList() case final rest
+              when rest.length > 1)
+            rest,
+      ];
+    }
     if (parts.isEmpty) {
       _duplicates++;
       return;
@@ -227,12 +331,21 @@ class _Import {
         if (!_added.containsKey(row.id)) row,
     ];
     final longer = givingWay.any((row) => _added[row.id]?.longer ?? true);
-    final ids = db.addFinishedSessions(
-      // The person knows the day by the name it has.
-      older.firstOrNull?.name ?? name,
-      parts,
-      insteadOf: [for (final row in givingWay) row.id],
-    );
+    final insteadOf = [for (final row in givingWay) row.id];
+    // The person knows the day by the name it has.
+    final known = older.firstOrNull?.name ?? name;
+    final List<String> ids;
+    if (from != null && complete) {
+      ids = [db.copySessionFrom(from.backup.path, from.day.key, insteadOf: insteadOf)];
+      if (known != name) db.renameSession(ids.single, known);
+    } else {
+      ids = db.addFinishedSessions(
+        known,
+        parts,
+        insteadOf: insteadOf,
+        imported: from?.day.imported ?? true,
+      );
+    }
     for (final row in givingWay) {
       if (_added.remove(row.id) != null) _duplicates++;
     }
@@ -243,6 +356,9 @@ class _Import {
     }
   }
 }
+
+/// Recorded here or changed by hand: worth more than any file.
+bool _stays(SessionRow row) => !row.imported || row.edited;
 
 /// Some programs write UTF-16, a byte order mark or stray bytes.
 String _text(Uint8List b) {

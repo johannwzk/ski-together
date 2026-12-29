@@ -619,6 +619,21 @@ class TextsDe extends Texts {
   String get noticeSaved => 'Dein Tag ist gespeichert';
   String get noticeSavedText => 'Die Aufzeichnung wurde von selbst beendet.';
   String get noticeSavedChannel => 'Tag gespeichert';
+
+  // backup
+  String get backupTitle => 'Backup';
+  String get backupNever => 'Noch kein Backup';
+  String backupSaved(String date) => 'Letztes Backup: $date';
+  String get backupText =>
+      'Alle Tage, deine Einstellungen und Routen in einer Datei. Speichere sie, wo du willst. Beim Wiederherstellen geht kein Tag verloren.';
+  String get backupSave => 'Backup speichern';
+  String get backupRestore => 'Backup wiederherstellen';
+  String get gpxSaveAll => 'Alle Tage als GPX speichern';
+  String get backupDone => 'Backup gespeichert.';
+  String get gpxSaved => 'Tage als GPX gespeichert.';
+  String get backupFailed => 'Das hat nicht geklappt. Ist genug Speicher frei?';
+  String get backupTooNew =>
+      'Dieses Backup ist von einer neueren Version. Aktualisiere zuerst die App.';
 }
 
 class RouteTextsDe extends RouteTexts {

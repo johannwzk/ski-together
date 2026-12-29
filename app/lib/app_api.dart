@@ -136,6 +136,7 @@ class ImportResult {
     this.extended = 0,
     this.duplicates = 0,
     this.failed = const [],
+    this.tooNew = false,
   });
 
   /// Days that are new.
@@ -149,6 +150,9 @@ class ImportResult {
 
   /// Names of files that could not be read.
   final List<String> failed;
+
+  /// Among the files was a backup from a newer version of the app.
+  final bool tooNew;
 }
 
 typedef ImportProgress = ({int done, int total});
@@ -527,6 +531,34 @@ abstract class RouteStore {
   Future<void> update(RouteBook book);
 }
 
+// ------------------------------------------------------------------- backup
+
+/// Files with all days, for the person to keep. A backup is read again by
+/// [SessionStore.importGpx].
+abstract class Backup {
+  /// When a backup was saved last, null for never.
+  ValueListenable<DateTime?> get lastSaved;
+
+  /// Lets the person save everything there is, but no group. Returns false when they did not.
+  Future<bool> save();
+
+  /// The same with one GPX file for each day, for other programs.
+  Future<bool> saveGpx();
+}
+
+class NoBackup implements Backup {
+  const NoBackup();
+
+  @override
+  ValueListenable<DateTime?> get lastSaved => const AlwaysStoppedAnimation(null);
+
+  @override
+  Future<bool> save() async => false;
+
+  @override
+  Future<bool> saveGpx() async => false;
+}
+
 // ------------------------------------------------------------------- bundle
 
 /// Everything a screen may need, handed down with an InheritedWidget.
@@ -538,6 +570,7 @@ class AppServices {
     required this.mapData,
     required this.settings,
     required this.routes,
+    this.backup = const NoBackup(),
     this.offlineMap = const NoOfflineMap(),
   });
 
@@ -547,5 +580,6 @@ class AppServices {
   final MapDataController mapData;
   final SettingsStore settings;
   final RouteStore routes;
+  final Backup backup;
   final OfflineMapController offlineMap;
 }

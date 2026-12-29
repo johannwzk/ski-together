@@ -8,9 +8,12 @@ import 'json_codec.dart';
 const _key = 'settings';
 
 /// Settings live in the database so that the recorder's isolate reads them too.
-AppSettings readSettings(AppDb db) {
-  final j = db.getJson(_key) as Json?;
-  if (j == null) return const AppSettings();
+AppSettings readSettings(AppDb db) => switch (db.getJson(_key)) {
+  final Json j => settingsFromJson(j),
+  _ => const AppSettings(),
+};
+
+AppSettings settingsFromJson(Json j) {
   const d = AppSettings();
   T choice<T extends Enum>(List<T> values, Object? name, T fallback) =>
       values.firstWhere((v) => v.name == name, orElse: () => fallback);
