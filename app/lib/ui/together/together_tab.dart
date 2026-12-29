@@ -416,8 +416,9 @@ class _TogetherTabState extends State<TogetherTab> {
 
   double _height = 0;
 
-  /// At least half of the height stays for the map.
-  double get _rest => (_restHeight / _height).clamp(0.2, 0.5);
+  /// On a low screen the panel leaves enough of the map for two buttons.
+  double get _rest =>
+      (_restHeight / _height).clamp(0.2, (1 - (_headerRoom + 170) / _height).clamp(0.2, 0.55));
 
   @override
   Widget build(BuildContext context) {
