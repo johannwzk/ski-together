@@ -120,4 +120,15 @@ void main() {
     await permissions.fix(RecordingIssue.locationPermission);
     expect(phone.settingsOpened, 0);
   });
+
+  test('opens the settings if the question closes by itself', () async {
+    // What Android always says about the location all the time.
+    phone.refusedOnce = true;
+    await permissions.fix(RecordingIssue.backgroundLocation);
+    expect(phone.settingsOpened, 1);
+    // Looked at and left without an answer.
+    phone.onAsked = () => Future.delayed(const Duration(milliseconds: 1200));
+    await permissions.fix(RecordingIssue.backgroundLocation);
+    expect(phone.settingsOpened, 1);
+  });
 }
