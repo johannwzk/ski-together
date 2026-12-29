@@ -96,12 +96,12 @@ void main() {
     expect(sent.length, 3);
   });
 
-  test('tries again within half a minute when reception comes back', () async {
+  test('tries again within a quarter of a minute when reception comes back', () async {
     answer = () => http.Response(jsonEncode({'error': 'internal'}), 500);
     await pass(300, speed: 8);
     sent.clear();
-    await pass(31, speed: 8);
-    expect(sent, isNotEmpty);
+    await pass(16, speed: 8);
+    expect(sent.length, 1);
   });
 
   test('takes over a new end of the group, and stops only when the server says so', () async {

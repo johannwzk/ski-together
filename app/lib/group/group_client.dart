@@ -102,20 +102,21 @@ class GroupClient implements GroupController {
     if (m == null || !_foreground) return;
     final attempt = _attempt;
     _profileChecked = false;
-    _show(GroupLink.connecting);
+    // Trying again stays "offline", or the notice about it would come and go.
+    if (_failures == 0) _show(GroupLink.connecting);
     try {
       final api = _api(m.server, m.token);
       // Also tells apart "no reception" and "no longer a member", which a
       // refused WebSocket does not.
       final state = GroupState.fromJson(await api.send('GET', '/api/group'));
       if (attempt != _attempt) return;
-      _onState(state, GroupLink.connecting);
+      _onState(state, _view.value.link);
       checkAddress(m.server);
       final http = api.url('/api/ws');
       final socket = await WebSocket.connect(
         http.replace(scheme: http.scheme == 'https' ? 'wss' : 'ws').toString(),
         headers: api.authHeaders,
-      ).timeout(const Duration(seconds: 15));
+      ).timeout(answerLimit);
       if (attempt != _attempt) {
         unawaited(socket.close());
         return;
@@ -142,7 +143,8 @@ class GroupClient implements GroupController {
   void _lost() {
     _socket = null;
     _show(GroupLink.offline);
-    final seconds = (1 << _failures.clamp(0, 5)).clamp(1, 30);
+    // With the wait for an answer this finds the group again within half a minute.
+    final seconds = (1 << _failures.clamp(0, 4)).clamp(1, 15);
     _failures++;
     _retry?.cancel();
     _retry = Timer(Duration(seconds: seconds), () => unawaited(_connect()));
@@ -295,7 +297,7 @@ class GroupClient implements GroupController {
         await _api(
           Uri.parse(l['server']! as String),
           l['token']! as String,
-        ).send('POST', '/api/leave', timeout: const Duration(seconds: 8));
+        ).send('POST', '/api/leave');
       } on GroupException catch (e) {
         if (e.code != 'unauthorized' && e.code != 'not_found') continue;
       }

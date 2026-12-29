@@ -2,13 +2,13 @@ import 'dart:async';
 
 import 'package:battery_plus/battery_plus.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
-import 'package:http/http.dart' as http;
 import 'package:sensors_plus/sensors_plus.dart';
 import 'package:ski_core/ski_core.dart';
 
 import '../app_api.dart';
 import '../data/database.dart';
 import '../data/settings_store.dart';
+import '../group/group_api.dart';
 import '../map/map_repository.dart';
 import 'live_message.dart';
 import 'position_sharer.dart';
@@ -53,7 +53,7 @@ class RecorderTask extends TaskHandler {
   late final PositionSharer _sharer;
   late final MapRepository _maps;
   final _encoder = LiveEncoder();
-  final _client = http.Client();
+  final _client = phoneClient();
   late final _notices = RecorderNotices(onContinue: () => _recorder.resume());
   Timer? _timer;
   StreamSubscription<BarometerEvent>? _barometer;

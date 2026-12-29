@@ -159,6 +159,19 @@ void main() {
     await until(anna.view, (v) => v.me!.paused);
   });
 
+  test('a request without an answer does not keep its connection', () async {
+    final silent = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(silent.close);
+    final closed = silent.first.then((s) => s.drain<void>().catchError((_) {}));
+    final api = GroupApi(
+      Uri.parse('http://127.0.0.1:${silent.port}'),
+      client: client,
+      patience: const Duration(milliseconds: 300),
+    );
+    await expectLater(api.info(), fails('offline'));
+    await closed.timeout(const Duration(seconds: 2));
+  });
+
   test('leaving without reception is made up for later', () async {
     final (anna, _, _) = await phone('Anna');
     await create(anna);

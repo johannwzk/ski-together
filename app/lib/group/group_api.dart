@@ -3,17 +3,26 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
+import 'package:http/io_client.dart';
 import 'package:ski_core/ski_core.dart';
 
 import '../app_api.dart';
 
+/// How long to wait for an answer. Slow reception needs seconds, but a request
+/// sent into nothing must not keep the next one waiting for long.
+const answerLimit = Duration(seconds: 12);
+
+/// Gives up connecting too, which cannot be aborted otherwise.
+http.Client phoneClient() => IOClient(HttpClient()..connectionTimeout = answerLimit);
+
 /// The calls of docs/PROTOCOL.md. Every failure is a [GroupException].
 class GroupApi {
-  GroupApi(this.server, {required this.client, this.token});
+  GroupApi(this.server, {required this.client, this.token, this.patience = answerLimit});
 
   final Uri server;
   final http.Client client;
   final String? token;
+  final Duration patience;
 
   Uri url(String path) => server.replace(path: '${server.path}$path');
 
@@ -25,12 +34,14 @@ class GroupApi {
     String method,
     String path, {
     Map<String, Object?>? body,
-    Duration timeout = const Duration(seconds: 15),
   }) async {
     checkAddress(server);
     final http.Response response;
+    // Closes the connection as well: after a gap in reception it is dead, and
+    // on a slow network given up requests would pile up.
+    final giveUp = Completer<void>();
     try {
-      final request = http.Request(method, url(path))
+      final request = http.AbortableRequest(method, url(path), abortTrigger: giveUp.future)
         // An invite must not lead the token to some other server.
         ..followRedirects = false
         ..headers.addAll(authHeaders);
@@ -38,10 +49,11 @@ class GroupApi {
         request.headers['content-type'] = 'application/json';
         request.bodyBytes = utf8.encode(jsonEncode(body));
       }
-      response = await client.send(request).then(http.Response.fromStream).timeout(timeout);
+      response = await client.send(request).then(http.Response.fromStream).timeout(patience);
     } on HandshakeException {
       throw const GroupException('not_a_server', 'The secure connection failed');
     } catch (_) {
+      giveUp.complete();
       throw const GroupException('offline');
     }
     Object? json;
@@ -74,12 +86,7 @@ class GroupApi {
 
   /// Returns when the group ends as of now; older servers don't say.
   Future<DateTime?> sendPosition(LivePosition position) async {
-    final j = await send(
-      'POST',
-      '/api/position',
-      body: position.toJson(),
-      timeout: const Duration(seconds: 8),
-    );
+    final j = await send('POST', '/api/position', body: position.toJson());
     final at = j['expiresAt'];
     return at is int ? DateTime.fromMillisecondsSinceEpoch(at, isUtc: true) : null;
   }
