@@ -1,9 +1,7 @@
 name: iOS
 # Builds the app for the iPhone, without signing, and uses it in a simulator like a
 # person would, with a real server and a made-up route. Keeps pictures of every step.
-on:
-  workflow_dispatch:
-  push: { branches: [ios-try] }
+on: workflow_dispatch
 concurrency: { group: "ios-${{ github.ref }}", cancel-in-progress: true }
 permissions: { contents: read }
 jobs:
