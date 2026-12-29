@@ -9,22 +9,24 @@ import 'friend_status.dart';
 
 /// One friend: who, doing what, how far away.
 class FriendTile extends StatelessWidget {
-  const FriendTile({super.key, required this.member, this.from, this.onTap});
+  const FriendTile({super.key, required this.member, this.from, this.onTap, this.onLongPress});
 
   final Member member;
 
   /// Own position, for the distance.
   final GeoPoint? from;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final p = member.position;
-    final faded = p == null || isOld(p) || member.away;
+    final faded = member.away || (p == null ? !member.follower : isOld(p));
     final battery = p?.battery;
     return InkWell(
       onTap: p == null ? null : onTap,
+      onLongPress: onLongPress,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
         child: Row(

@@ -10,6 +10,7 @@ import '../theme/colors.dart';
 import 'friend_status.dart';
 import 'friend_tile.dart';
 import 'group_sheet.dart';
+import 'member_sheet.dart';
 import 'tell_errors.dart';
 import 'invite_sheet.dart';
 import 'suggestions_sheet.dart';
@@ -50,10 +51,16 @@ class GroupPanel extends StatelessWidget {
     final friends = _friends;
     final status = context.services.recorder.live.value.status;
     final hidden = view.me?.paused ?? false;
+    final admin = view.me?.admin ?? false;
     final meet = view.group!.meet;
     final tiles = [
       for (final m in friends)
-        FriendTile(member: m, from: me, onTap: () => onShow(m.position!.geo)),
+        FriendTile(
+          member: m,
+          from: me,
+          onTap: () => onShow(m.position!.geo),
+          onLongPress: admin ? () => showMember(context, m.id) : null,
+        ),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

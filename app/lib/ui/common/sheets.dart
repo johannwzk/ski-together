@@ -23,11 +23,12 @@ Future<T?> showSkiSheet<T>(BuildContext context, WidgetBuilder builder, {bool di
 
 /// Title and optional explanation at the top of a sheet.
 class SheetHeader extends StatelessWidget {
-  const SheetHeader(this.title, {super.key, this.text, this.leading});
+  const SheetHeader(this.title, {super.key, this.text, this.leading, this.trailing});
 
   final String title;
   final String? text;
   final Widget? leading;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -54,6 +55,7 @@ class SheetHeader extends StatelessWidget {
               ],
             ),
           ),
+          ?trailing,
         ],
       ),
     );

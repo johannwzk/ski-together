@@ -97,6 +97,7 @@ class DemoWorld {
     group: group,
     mapData: DemoMapData(),
     settings: settings,
+    routes: DemoRoutes(),
   );
 
   /// Sets the clock of all screens and lets everybody move.
@@ -266,7 +267,13 @@ class _Friend {
   final DemoTrip trip;
   late final int startIndex;
 
-  Member member(DateTime start, int elapsed, {DateTime? awaySince}) {
+  Member member(
+    DateTime start,
+    int elapsed, {
+    required bool admin,
+    required bool follower,
+    DateTime? awaySince,
+  }) {
     final time = start.add(Duration(seconds: elapsed));
     final seen = lastSeen == null ? time : start.subtract(lastSeen!);
     final i = (startIndex + (lastSeen == null ? elapsed : 0)) % trip.points.length;
@@ -281,11 +288,13 @@ class _Friend {
       id: id,
       name: name,
       color: color,
-      paused: paused,
+      paused: paused && !follower,
       maxDifficulty: maxDifficulty,
+      admin: admin,
+      follower: follower,
       awaySince: awaySince,
       lastSeen: seen,
-      position: paused
+      position: paused || follower
           ? null
           : LivePosition(
               lat: p.lat,
@@ -315,8 +324,13 @@ class DemoGroup implements GroupController {
   bool _inGroup;
   bool _mePaused = false;
   String? _lostGroup;
+  late DateTime _expiresAt = demoExpiry(_world.start);
   final Map<String, DateTime> _awaySince = {};
+  final Set<String> _admins = {'me'};
+
+  final Set<String> _followers = {};
   MeetPoint? _meet;
+  SharedRoute? _route;
   String _groupName = 'See on Saturday';
   GroupLink link = GroupLink.online;
 
@@ -411,8 +425,9 @@ class DemoGroup implements GroupController {
         id: 'demo',
         name: _groupName,
         inviteCode: 'K7MQ2XHD',
-        expiresAt: demoExpiry(_world.start),
+        expiresAt: _expiresAt,
         meet: _meet,
+        route: _route,
         members: [
           Member(
             id: 'me',
@@ -420,6 +435,7 @@ class DemoGroup implements GroupController {
             color: me.color,
             paused: _mePaused,
             maxDifficulty: me.maxDifficulty,
+            admin: _admins.contains('me'),
             awaySince: _awaySince['me'],
             lastSeen: _world.now,
             position: last == null || _mePaused
@@ -435,10 +451,22 @@ class DemoGroup implements GroupController {
                   ),
           ),
           for (final f in _friends)
-            f.member(_world.start, _world.elapsed, awaySince: _awaySince[f.id]),
+            f.member(
+              _world.start,
+              _world.elapsed,
+              admin: _admins.contains(f.id),
+              follower: _followers.contains(f.id),
+              awaySince: _awaySince[f.id],
+            ),
         ],
       ),
     );
+  }
+
+  /// Lets a friend only watch in the browser.
+  void setFollower(String id) {
+    _followers.add(id);
+    _publish();
   }
 
   @override
@@ -460,6 +488,7 @@ class DemoGroup implements GroupController {
     String? createCode,
   }) async {
     _groupName = groupName;
+    _expiresAt = expiresAt;
     _setInGroup(true);
   }
 
@@ -473,6 +502,7 @@ class DemoGroup implements GroupController {
     _inGroup = value;
     _lostGroup = lost;
     _meet = null;
+    _route = null;
     _awaySince.clear();
     _publish();
   }
@@ -511,24 +541,45 @@ class DemoGroup implements GroupController {
     _publish();
   }
 
-  // Managing the group does nothing in the demo yet.
   @override
-  Future<void> updateGroup({String? name, DateTime? expiresAt}) async {}
+  Future<void> updateGroup({String? name, DateTime? expiresAt}) async {
+    _groupName = name ?? _groupName;
+    _expiresAt = expiresAt ?? _expiresAt;
+    _publish();
+  }
 
   @override
   Future<void> endGroup() async => _setInGroup(false, lost: _groupName);
 
   @override
-  Future<void> setAdmin(String memberId, bool admin) async {}
+  Future<void> setAdmin(String memberId, bool admin) async {
+    admin ? _admins.add(memberId) : _admins.remove(memberId);
+    _publish();
+  }
 
   @override
-  Future<void> removeMember(String memberId) async {}
+  Future<void> removeMember(String memberId) async {
+    _friends.removeWhere((f) => f.id == memberId);
+    _publish();
+  }
 
   @override
-  Future<void> setRoute(String name, List<RouteStop> stops, {DateTime? startAt}) async {}
+  Future<void> setRoute(String name, List<RouteStop> stops, {DateTime? startAt}) async {
+    _route = SharedRoute(
+      name: name,
+      stops: stops,
+      byMemberId: 'me',
+      setAt: _world.now,
+      startAt: startAt,
+    );
+    _publish();
+  }
 
   @override
-  Future<void> clearRoute() async {}
+  Future<void> clearRoute() async {
+    _route = null;
+    _publish();
+  }
 
   @override
   Invite? get invite =>
@@ -545,6 +596,14 @@ class DemoSettings implements SettingsStore {
 
   @override
   Future<void> update(AppSettings value) async => settings.value = value;
+}
+
+class DemoRoutes implements RouteStore {
+  @override
+  final ValueNotifier<RouteBook> book = ValueNotifier(const RouteBook());
+
+  @override
+  Future<void> update(RouteBook value) async => book.value = value;
 }
 
 class DemoSessions implements SessionStore {

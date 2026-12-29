@@ -88,6 +88,42 @@ void main() {
       await tester.shoot('group-$suffix');
     });
 
+    testWidgets('admin, $suffix', (tester) async {
+      final world = await open(tester, prepare: (w) => w.group.setFollower('mia'));
+      Iterable<String> names() => world.group.view.value.others.map((m) => m.name);
+      await tester.pullUpPanel();
+      await tester.shoot('follower-$suffix');
+      await tester.longPress(find.text('Tobi').hitTestable());
+      await tester.settle();
+      await tester.shoot('member-$suffix');
+      await tester.tapText(S.makeAdmin);
+      expect(world.group.view.value.others.where((m) => m.admin).single.name, 'Tobi');
+      await tester.longPress(find.text('Tobi').hitTestable());
+      await tester.settle();
+      await tester.tapText(S.removeMember);
+      await tester.shoot('remove-$suffix');
+      await tester.tapText(S.remove);
+      expect(names(), isNot(contains('Tobi')));
+      await tester.tap(find.byTooltip(S.more));
+      await tester.settle();
+      await tester.shoot('group-admin-$suffix');
+      await tester.tap(find.byTooltip(S.editGroup));
+      await tester.settle();
+      await tester.tap(find.byTooltip(S.dayLater));
+      await tester.enterText(find.byType(TextField), 'See 2026');
+      await tester.settle();
+      await tester.shoot('edit-group-$suffix');
+      await tester.tapText(S.save);
+      expect(world.group.view.value.group!.name, 'See 2026');
+      expect(world.group.view.value.group!.expiresAt, DateTime(2026, 12, 31, 4));
+      await tester.scrollTo(S.endGroup);
+      await tester.tapText(S.endGroup);
+      await tester.shoot('end-group-$suffix');
+      await tester.tap(find.text(S.endGroup).hitTestable().last);
+      await tester.settle();
+      expect(world.group.view.value.lostGroup, 'See 2026');
+    });
+
     testWidgets('sitting out, $suffix', (tester) async {
       final world = await open(tester);
       await world.group.setMemberAway('jonas', true);

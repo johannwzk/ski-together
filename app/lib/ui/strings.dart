@@ -215,7 +215,7 @@ abstract final class S {
   static const skiingOff = 'Skiing off piste';
   static const takingBreak = 'Taking a break';
   static String takingBreakSince(String min) => 'Break for $min';
-  static const seen = 'On the mountain';
+  static String seen(String ago) => 'Seen $ago';
   static String lastSeen(String ago) => 'Last seen $ago';
   static String lastSeenBattery(String ago, int percent) =>
       'Last seen $ago, battery was $percent %';
@@ -316,6 +316,27 @@ abstract final class S {
   static const sitOutText = 'Meeting points are planned without you. You stay on the map.';
   static const hideMe = 'Hide my position';
   static const hideMeText = 'Nobody sees where you are. Recording goes on.';
+  static const admin = 'Admin';
+  static const follower = 'Following in the browser';
+  static const leaveOut = 'Leave out for now';
+  static const leaveOutText = 'Meeting points are planned without them. They stay on the map.';
+  static const countIn = 'Count in again';
+  static const countInText = 'Meeting points are planned with them again.';
+  static const makeAdmin = 'Make admin';
+  static const dropAdmin = 'No longer admin';
+  static const removeMember = 'Remove from group';
+  static String removeTitle(String name) => 'Remove $name from the group?';
+  static const removeText =
+      'They no longer see anybody here. The invite link changes, so the old one stops working.';
+  static const remove = 'Remove';
+  static const memberGone = 'No longer in the group';
+  static const editGroup = 'Change group';
+  static const lastsUntil = 'How long it lasts';
+  static const dayEarlier = 'One day less';
+  static const dayLater = 'One day more';
+  static const endGroup = 'End group for everyone';
+  static String endTitle(String name) => 'End “$name” for everyone?';
+  static const endText = 'Nobody sees each other any more. Everybody keeps their own recordings.';
   static String groupEnds(String night) => 'Until $night';
   static String groupError(String code) => switch (code) {
     'offline' => 'No connection. Check your reception and try again.',
@@ -325,6 +346,7 @@ abstract final class S {
     'not_found' => 'This group does not exist any more. Ask for a new invite.',
     'group_full' => 'This group is full.',
     'too_many_requests' => 'Too many attempts. Wait a minute and try again.',
+    'member_gone' => 'They have already left the group.',
     'not_admin' => 'Only an admin of the group can do this.',
     'unauthorized' => 'You are no longer in this group. Join again with an invite.',
     'bad_request' => 'The server did not accept this. Check what you typed.',

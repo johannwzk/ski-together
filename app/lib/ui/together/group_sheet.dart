@@ -1,11 +1,16 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:ski_core/ski_core.dart';
 
+import '../common/avatar.dart';
 import '../common/sheets.dart';
 import '../services.dart';
 import '../strings.dart';
+import '../theme/colors.dart';
+import 'edit_group_sheet.dart';
+import 'member_sheet.dart';
 import 'tell_errors.dart';
 
-/// Sit out, hide from the group, or leave it.
+/// Sit out or hide, see who is in the group, leave it. Admins also manage it here.
 class GroupSheet extends StatelessWidget {
   const GroupSheet({super.key});
 
@@ -24,6 +29,20 @@ class GroupSheet extends StatelessWidget {
     if (context.mounted) Navigator.pop(context);
   }
 
+  Future<void> _end(BuildContext context, String name) async {
+    final group = context.services.group;
+    final sure = await confirm(
+      context,
+      title: S.endTitle(name),
+      text: S.endText,
+      action: S.endGroup,
+      keep: S.cancel,
+      dangerous: true,
+    );
+    if (!sure || !context.mounted) return;
+    if (await tellErrors(context, group.endGroup) && context.mounted) Navigator.pop(context);
+  }
+
   @override
   Widget build(BuildContext context) => ValueListenableBuilder(
     valueListenable: context.services.group.view,
@@ -31,12 +50,21 @@ class GroupSheet extends StatelessWidget {
       final group = view.group;
       if (group == null) return const SizedBox.shrink();
       final fmt = context.fmt;
+      final admin = view.me?.admin ?? false;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SheetHeader(
             group.name,
             text: [S.groupEnds(fmt.lastNight(group.expiresAt)), ?view.server?.host].join('\n'),
+            trailing: admin
+                ? IconButton(
+                    tooltip: S.editGroup,
+                    onPressed: () =>
+                        showSkiSheet<void>(context, (_) => EditGroupSheet(group: group)),
+                    icon: const Icon(Icons.edit_outlined),
+                  )
+                : null,
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
@@ -53,14 +81,53 @@ class GroupSheet extends StatelessWidget {
             title: const Text(S.hideMe),
             subtitle: const Text(S.hideMeText),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
+          for (final m in group.members)
+            _Person(
+              member: m,
+              me: m.id == view.myId,
+              onTap: admin && m.id != view.myId ? () => showMember(context, m.id) : null,
+            ),
+          const SizedBox(height: 18),
           OutlinedButton.icon(
             onPressed: () => _leave(context),
             icon: const Icon(Icons.logout_rounded),
             label: const Text(S.leaveGroup),
           ),
+          if (admin) ...[
+            const SizedBox(height: 6),
+            TextButton(
+              onPressed: () => _end(context, group.name),
+              style: TextButton.styleFrom(foregroundColor: context.colors.danger),
+              child: const Text(S.endGroup),
+            ),
+          ],
         ],
       );
     },
   );
+}
+
+class _Person extends StatelessWidget {
+  const _Person({required this.member, required this.me, required this.onTap});
+
+  final Member member;
+  final bool me;
+
+  /// Null for who cannot be managed.
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final role = memberRole(member);
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      minTileHeight: 56,
+      onTap: onTap,
+      leading: Avatar(name: member.name, color: member.color, faded: member.away, size: 38),
+      title: Text(me ? S.you : member.name),
+      subtitle: role == null ? null : Text(role),
+      trailing: onTap == null ? null : Icon(Icons.more_vert_rounded, color: context.colors.soft),
+    );
+  }
 }

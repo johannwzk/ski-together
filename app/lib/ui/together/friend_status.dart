@@ -17,6 +17,7 @@ bool isOld(LivePosition p) => uiNow().difference(p.time) > oldAfter;
 String friendStatus(Member member, MapDataController mapData, Fmt fmt) {
   final p = member.position;
   if (member.awaySince case final since?) return S.sittingOut(fmt.time(since));
+  if (member.follower && p == null) return S.follower;
   if (member.paused) return S.pausedSharing;
   if (p == null) return S.noPositionYet;
   if (isOld(p)) {
@@ -54,6 +55,6 @@ String activityText(
       final long = since == null ? Duration.zero : uiNow().difference(since);
       return long.inMinutes < 1 ? S.takingBreak : S.takingBreakSince(fmt.minutes(long));
     case ActivityKind.unknown || null:
-      return S.seen;
+      return S.seen(fmt.ago(time));
   }
 }
