@@ -95,6 +95,37 @@ Piste? convertRun(Json feature, Map<String, String> areaIds) {
   );
 }
 
+/// Somewhere to eat, rest or go to the toilet, from an object of `osmium export`.
+SkiPlace? convertPlace(Json feature) {
+  final p = feature['properties'] as Json;
+  if (p['access'] == 'private' || p['access'] == 'no') return null;
+  final kind = p['tourism'] == 'alpine_hut' ? PlaceKind.hut : _placeKinds[p['amenity']];
+  if (kind == null) return null;
+  return SkiPlace(
+    id: _exportedId(feature['id'] as String),
+    kind: kind,
+    point: _center(feature['geometry'] as Json),
+    name: _text(p['name']),
+  );
+}
+
+const _placeKinds = {
+  'restaurant': PlaceKind.restaurant,
+  'fast_food': PlaceKind.restaurant,
+  'cafe': PlaceKind.cafe,
+  'bar': PlaceKind.bar,
+  'pub': PlaceKind.bar,
+  'biergarten': PlaceKind.bar,
+  'toilets': PlaceKind.toilets,
+};
+
+/// Osmium numbers areas `a` with twice the way's id, or twice the relation's plus one.
+String _exportedId(String id) {
+  if (!id.startsWith('a')) return id;
+  final number = int.parse(id.substring(1));
+  return '${number.isEven ? 'w' : 'r'}${number ~/ 2}';
+}
+
 /// The OpenStreetMap id (`w123`, `r123`) or else the Skimap.org id (`s123`).
 ///
 /// OpenSkiMap's own ids are content hashes that change with every edit, but

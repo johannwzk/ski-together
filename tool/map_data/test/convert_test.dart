@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:map_data/build.dart';
 import 'package:map_data/convert.dart';
+import 'package:map_data/places.dart';
 import 'package:ski_core/ski_core.dart';
 import 'package:test/test.dart';
 
@@ -94,6 +95,64 @@ void main() {
     expect(id([]), 'hash');
   });
 
+  Json exported(String id, Json tags, List<double> at) => {
+    'type': 'Feature',
+    'id': id,
+    'geometry': {'type': 'Point', 'coordinates': at},
+    'properties': tags,
+  };
+
+  test('places get their kind and their OpenStreetMap id', () {
+    SkiPlace? place(Json tags, [String id = 'n1']) => convertPlace(exported(id, tags, [10.4, 47.0]));
+    expect(place({'tourism': 'alpine_hut', 'amenity': 'restaurant'})!.kind, PlaceKind.hut);
+    expect(place({'amenity': 'pub', 'name': 'Zum Lift'})!.kind, PlaceKind.bar);
+    expect(place({'amenity': 'toilets', 'access': 'private'}), isNull);
+    expect(place({'tourism': 'wilderness_hut'}), isNull);
+    expect(place({'amenity': 'cafe'}, 'a20')!.id, 'w10');
+    expect(place({'amenity': 'cafe'}, 'a21')!.id, 'r10');
+  });
+
+  group('of the places', () {
+    // A piste straight down the slope at 10.4° E; 0.001° are 111 m north and 76 m east.
+    final slope = Piste(
+        id: 'p', difficulty: Difficulty.easy, line: const [GeoPoint(47.05, 10.4, 1500), GeoPoint(47, 10.4, 1000)]);
+    SkiPlace place(String name, double lat, double lon, [PlaceKind kind = PlaceKind.restaurant]) =>
+        SkiPlace(id: name, kind: kind, point: GeoPoint(lat, lon), name: name);
+    List<SkiPlace> kept(List<SkiPlace> places, Piste piste) {
+      final layer = PlaceLayer();
+      for (final p in places) {
+        layer.add(p, '');
+      }
+      layer.seePiste(piste);
+      return [for (final k in layer.kept()) k.place];
+    }
+
+    test('those beside a piste stay, with its elevation', () {
+      final found = kept([place('near', 47.025, 10.4015), place('far', 47.025, 10.4025)], slope);
+      expect(found.single.name, 'near');
+      expect(found.single.point.ele, closeTo(1250, 1));
+    });
+
+    test('only those right at the piste stay in a village', () {
+      final village = [for (var i = 0; i < 8; i++) place('v$i', 47.0 + i * 0.0001, 10.401)];
+      final found = kept([...village, place('at the piste', 47.0002, 10.4002)], slope);
+      expect(found.single.name, 'at the piste');
+    });
+
+    test('touring routes only count for huts', () {
+      final tour = Piste(id: 't', difficulty: Difficulty.freeride, line: slope.line);
+      final found = kept([
+        place('hut', 47.025, 10.4, PlaceKind.hut),
+        place('village inn', 47.001, 10.4),
+      ], tour);
+      expect(found.single.name, 'hut');
+    });
+
+    test('one that is mapped twice stays once', () {
+      expect(kept([place('Alm', 47.02, 10.4), place('Alm', 47.0201, 10.4)], slope), hasLength(1));
+    });
+  });
+
   test('a build writes cells, areas and meta data', () async {
     final dir = await Directory.systemTemp.createTemp('map_data_test');
     addTearDown(() => dir.delete(recursive: true));
@@ -119,6 +178,10 @@ void main() {
       feature({'uses': ['downhill']}, down),
     ]);
 
+    final hut = jsonEncode(exported('n5', {'tourism': 'alpine_hut', 'name': 'Alm'}, [10.4501, 47.12]));
+    final inn = jsonEncode(exported('n6', {'amenity': 'pub', 'name': 'Inn'}, [10.48, 47.12]));
+    final places = File('${dir.path}/places.geojsonseq')..writeAsStringSync('$hut\n$inn\n');
+
     final out = Directory('${dir.path}/out');
     final report = await buildMapData(dir, out);
     expect(report.cells, 2);
@@ -126,8 +189,16 @@ void main() {
         jsonDecode(File('${out.path}/cells/$key.json').readAsStringSync()) as Map<String, Object?>);
     expect(cell('470_104').pistes.map((p) => p.id), unorderedEquals(['w7', 'w7-2']));
     expect(cell('471_104').pistes.single.id, 'w7-2');
+    expect(cell('471_104').places.single.name, 'Alm');
+    expect(cell('470_104').places, isEmpty);
+    expect(File('${out.path}/places.geojsonseq').readAsStringSync(), '$hut\n');
     expect(cell('470_104').areas.single.name, 'Berg');
     final areas = jsonDecode(File('${out.path}/areas.json').readAsStringSync()) as Map<String, Object?>;
     expect(decodeSkiAreas(areas).single.id, 'w7');
+
+    places.deleteSync();
+    expect((await buildMapData(dir, out)).cells, 2);
+    expect(cell('471_104').places, isEmpty);
+    expect(cell('471_104').pistes, isNotEmpty);
   });
 }

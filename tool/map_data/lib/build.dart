@@ -4,23 +4,25 @@ import 'dart:io';
 import 'package:ski_core/ski_core.dart';
 
 import 'convert.dart';
+import 'places.dart';
 
 const attribution = '© OpenStreetMap contributors, OpenSkiMap.org / OpenSkiData, Skimap.org, '
     "Who's On First, © Mapterhorn";
 
 /// Numbers worth looking at after a build.
 class BuildReport {
-  int areas = 0, lifts = 0, pistes = 0, cells = 0, bytes = 0, largestBytes = 0;
+  int areas = 0, lifts = 0, pistes = 0, places = 0, cells = 0, bytes = 0, largestBytes = 0;
   String largestCell = '';
 
   @override
-  String toString() => '$areas areas, $lifts lifts, $pistes pistes in $cells cells\n'
+  String toString() => '$areas areas, $lifts lifts, $pistes pistes, $places places in $cells cells\n'
       'total ${(bytes / 1e6).toStringAsFixed(1)} MB, '
       'largest cell $largestCell with ${(largestBytes / 1e3).round()} kB';
 }
 
 /// Reads `ski_areas.geojson`, `lifts.geojson` and `runs.geojson` from [input]
-/// and writes the files the app downloads to [output].
+/// and writes the files the app downloads to [output]. Also puts in the huts of
+/// `places.geojsonseq` if that file is there.
 ///
 /// The input is read line by line; only the compact result is kept in memory.
 Future<BuildReport> buildMapData(Directory input, Directory output) async {
@@ -33,22 +35,39 @@ Future<BuildReport> buildMapData(Directory input, Directory output) async {
     areaIds[converted.sourceId] = converted.area.id;
   }
 
+  final places = PlaceLayer();
+  final placesFile = File('${input.path}/places.geojsonseq');
+  if (placesFile.existsSync()) {
+    await for (final line in _lines(placesFile)) {
+      final place = convertPlace(jsonDecode(line) as Json);
+      if (place != null) places.add(place, line);
+    }
+  }
+
   final lifts = _Layer(), pistes = _Layer();
   await for (final feature in _features(File('${input.path}/lifts.geojson'))) {
     final lift = convertLift(feature, areaIds);
-    if (lift != null) lifts.add(lift.id, lift.line, lift.areaIds, encodeLift(lift));
+    if (lift == null) continue;
+    lifts.add(lift.id, lift.line, lift.areaIds, encodeLift(lift));
+    if (lift.areaIds.isNotEmpty) places.seeLift(lift);
   }
   await for (final feature in _features(File('${input.path}/runs.geojson'))) {
     final piste = convertRun(feature, areaIds);
-    if (piste != null) {
-      pistes.add(piste.id, piste.line, piste.areaIds, encodePiste(piste));
-    }
+    if (piste == null) continue;
+    pistes.add(piste.id, piste.line, piste.areaIds, encodePiste(piste));
+    places.seePiste(piste);
   }
   final cellLifts = lifts.byCell(), cellPistes = pistes.byCell();
+  final kept = places.kept().toList();
+  final cellPlaces = <String, List<SkiPlace>>{};
+  for (final (:place, source: _) in kept) {
+    (cellPlaces[mapCellKey(place.point.lat, place.point.lon)] ??= []).add(place);
+  }
   final report = BuildReport()
     ..areas = areas.length
     ..lifts = lifts.items.length
-    ..pistes = pistes.items.length;
+    ..pistes = pistes.items.length
+    ..places = kept.length;
 
   Future<int> write(String name, Object text) async {
     final bytes = utf8.encode(text is String ? text : jsonEncode(text));
@@ -58,15 +77,17 @@ Future<BuildReport> buildMapData(Directory input, Directory output) async {
   }
 
   await Directory('${output.path}/cells').create(recursive: true);
-  for (final key in {...cellLifts.keys, ...cellPistes.keys}) {
+  for (final key in {...cellLifts.keys, ...cellPistes.keys, ...cellPlaces.keys}) {
     final l = cellLifts[key] ?? const [], p = cellPistes[key] ?? const [];
+    final huts = cellPlaces[key] ?? const [];
     final ids = {for (final item in [...l, ...p]) ...item.areaIds};
     // Cable cars in cities and other lifts far from any skiing.
-    if (p.isEmpty && ids.isEmpty) continue;
+    if (p.isEmpty && ids.isEmpty && huts.isEmpty) continue;
     final size = await write(
       'cells/$key.json',
       '{"v":$mapFormatVersion,"areas":${jsonEncode([for (final id in ids) encodeSkiArea(areas[id]!)])},'
-          '"lifts":[${l.map((i) => i.json).join(',')}],"pistes":[${p.map((i) => i.json).join(',')}]}',
+          '"lifts":[${l.map((i) => i.json).join(',')}],"pistes":[${p.map((i) => i.json).join(',')}]'
+          '${huts.isEmpty ? '' : ',"places":${jsonEncode([for (final h in huts) encodePlace(h)])}'}}',
     );
     report.cells++;
     if (size > report.largestBytes) {
@@ -80,6 +101,8 @@ Future<BuildReport> buildMapData(Directory input, Directory output) async {
     'v': mapFormatVersion,
     'areas': [for (final a in sorted) encodeSkiArea(a)],
   });
+  // Next week's build falls back on this when the source is not available.
+  await write('places.geojsonseq', kept.map((p) => '${p.source}\n').join());
   await write('meta.json', {
     'v': mapFormatVersion,
     'date': DateTime.now().toUtc().toIso8601String().substring(0, 10),
@@ -88,6 +111,7 @@ Future<BuildReport> buildMapData(Directory input, Directory output) async {
     'areas': report.areas,
     'lifts': report.lifts,
     'pistes': report.pistes,
+    'places': report.places,
     'attribution': attribution,
     'licence': 'ODbL-1.0',
   });
@@ -141,10 +165,10 @@ class _Layer {
   }
 }
 
+Stream<String> _lines(File file) =>
+    file.openRead().transform(utf8.decoder).transform(const LineSplitter());
+
 /// The features of a GeoJSON file that has one feature per line.
-Stream<Json> _features(File file) => file
-    .openRead()
-    .transform(utf8.decoder)
-    .transform(const LineSplitter())
+Stream<Json> _features(File file) => _lines(file)
     .where((line) => line.startsWith('{"geometry"'))
     .map((line) => jsonDecode(line.endsWith(',') ? line.substring(0, line.length - 1) : line) as Json);

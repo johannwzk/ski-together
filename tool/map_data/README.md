@@ -8,9 +8,10 @@ does this every Monday and publishes them on GitHub Pages:
 
 | File | Content |
 |---|---|
-| `cells/<key>.json` | Lifts, pistes and areas of a 0.1° cell; key from `mapCellKey`. 404 means: no pistes there |
+| `cells/<key>.json` | Lifts, pistes, areas and places (huts, restaurants, toilets) of a 0.1° cell; key from `mapCellKey`. 404 means: nothing there |
 | `areas.json` | All named downhill areas: id, name, centre, country |
 | `meta.json` | Date, format version, counts, attribution |
+| `places.geojsonseq` | The places again, as they came from OpenStreetMap. Next week's build uses it when their source fails |
 
 The format is defined by [`map_data.dart`](../../packages/core/lib/src/map_data.dart) in the
 core package, which writes and reads it.
@@ -22,7 +23,9 @@ mkdir -p in && cd in
 for f in ski_areas lifts runs; do
   curl --compressed -fO "https://tiles.openskimap.org/geojson/$f.geojson"   # about 1 GB
 done
-cd .. && dart pub get && dart run bin/build_map.dart in out
+cd ..
+./fetch_places.sh in   # huts; 2.4 GB, needs osmium-tool; may be left out
+dart pub get && dart run bin/build_map.dart in out
 ```
 
 Takes about half a minute and 450 MB of memory. December 2026: 6,400 cells, 38 MB in total,
@@ -39,8 +42,14 @@ largest cell 220 kB (before gzip).
 - Ids are OpenStreetMap ids (`w123` way, `r123` relation; `-2`, `-3` when one object became several
   features). OpenSkiData's own ids are content hashes and change with every edit, which would break
   recorded days and learned lift times.
+- Staffed huts, restaurants, cafés, bars and toilets of the **Alps and Andorra**, at most 150 m from a
+  piste or lift station. Where more than six places to eat are that close together it is a village, and
+  only those within 40 m stay. Touring routes count for huts only. Rules in
+  [`places.dart`](lib/places.dart). Other regions: add their Geofabrik extract to
+  [`fetch_places.sh`](fetch_places.sh).
+- No opening hours: few places have them, and often those of the summer.
 
-## Terms of the source
+## Terms of the sources
 
 Checked on 2026-12-29 at [openskidata.org](https://openskidata.org):
 
@@ -51,3 +60,7 @@ Checked on 2026-12-29 at [openskidata.org](https://openskidata.org):
 - Licence: ODbL 1.0. Derived databases like ours must stay under the ODbL. To be credited wherever the
   data is shown: OpenSkiData / OpenSkiMap.org, © OpenStreetMap contributors, Skimap.org,
   Who's On First, © Mapterhorn (elevation).
+
+The places come from the OpenStreetMap extracts of [Geofabrik](https://download.geofabrik.de), also
+ODbL, one download per week. We do not ask Overpass, whose public servers are meant for small queries
+and which itself points to extracts for regular ones.

@@ -1,6 +1,6 @@
 name: Map data
-# Once a week: download OpenSkiData's files, cut them into small cells and
-# publish them on GitHub Pages. See tool/map_data/README.md for the terms.
+# Once a week: download OpenSkiData's files and the huts from OpenStreetMap, cut
+# them into small cells and publish them on GitHub Pages. See tool/map_data/README.md for the terms.
 on:
   schedule: [{ cron: "17 9 * * 1" }]
   workflow_dispatch:
@@ -25,6 +25,22 @@ jobs:
               -O "https://tiles.openskimap.org/geojson/$f.geojson"
           done
           ls -l
+      # Pistes and lifts matter more than huts: go on without them, or with last week's.
+      - name: Download huts
+        id: huts
+        continue-on-error: true
+        timeout-minutes: 12
+        run: |
+          sudo apt-get update -q && sudo apt-get install -qy osmium-tool
+          ./fetch_places.sh "$RUNNER_TEMP/in"
+          wc -l "$RUNNER_TEMP/in/places.geojsonseq"
+      - name: Use the huts of last week
+        if: steps.huts.outcome != 'success'
+        continue-on-error: true
+        run: |
+          cd "$RUNNER_TEMP/in"
+          curl -fsS --retry 3 -o places.tmp https://johannwzk.github.io/ski-together/places.geojsonseq
+          mv places.tmp places.geojsonseq
       - name: Convert
         run: |
           dart run bin/build_map.dart "$RUNNER_TEMP/in" "$RUNNER_TEMP/site" | tee -a "$GITHUB_STEP_SUMMARY"

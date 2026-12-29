@@ -39,8 +39,9 @@
 | `lib/ui/` | Theme, three tabs, sheets, screens |
 
 `server`: one Dart program behind a reverse proxy. Groups in a JSON snapshot, positions only in memory.
+`server/web`: the page for following in the browser, Dart compiled to JavaScript and packed into the server.
 
-`tool/map_data`: turns OpenSkiMap's worldwide files into small cell files, run weekly by
+`tool/map_data`: turns OpenSkiMap's worldwide files, and huts from OpenStreetMap, into small cell files, run weekly by
 GitHub Actions and served from GitHub Pages. Phones only download the cells around them.
 
 ## Two isolates on the phone
