@@ -3,6 +3,7 @@ import 'package:ski_core/ski_core.dart';
 
 import '../../app_api.dart';
 import '../common/avatar.dart';
+import '../format.dart';
 import '../services.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
@@ -53,7 +54,7 @@ class _Arrival extends StatelessWidget {
           children: [
             Text(time, style: text.titleSmall!.copyWith(height: 1.15)),
             Text(
-              me ? S.you : member.name,
+              me ? S.you : shortName(member.name),
               style: text.labelSmall!.copyWith(color: context.colors.soft, height: 1.2),
             ),
           ],

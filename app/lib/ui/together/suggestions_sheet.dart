@@ -4,6 +4,7 @@ import 'package:ski_core/ski_core.dart';
 import '../../app_api.dart';
 import '../common/busy_button.dart';
 import '../common/sheets.dart';
+import '../format.dart';
 import '../services.dart';
 import '../settings/hardest_piste.dart';
 import '../strings.dart';
@@ -52,7 +53,7 @@ class _SuggestionsSheetState extends State<SuggestionsSheet> {
   List<String> get _missing => [
     for (final m in _members)
       if (!_everybody.includes(m.id) && !m.away && !m.follower)
-        m.id == _view.myId ? S.youObject : m.name,
+        m.id == _view.myId ? S.youObject : shortName(m.name),
   ];
 
   void _toggle(Member m, bool coming) => setState(() {
@@ -89,7 +90,7 @@ class _SuggestionsSheetState extends State<SuggestionsSheet> {
             for (final m in _members)
               if (_everybody.includes(m.id))
                 FilterChip(
-                  label: Text(m.id == _view.myId ? S.you : m.name),
+                  label: Text(m.id == _view.myId ? S.you : shortName(m.name)),
                   selected: _coming.contains(m.id),
                   onSelected: (coming) => _toggle(m, coming),
                 ),

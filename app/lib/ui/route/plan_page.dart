@@ -15,6 +15,7 @@ import '../map/ski_map_view.dart';
 import '../services.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
+import '../theme/theme.dart';
 import '../together/map_buttons.dart';
 import 'option_tags.dart';
 import 'plan_panel.dart';
@@ -435,9 +436,7 @@ class _TopBar extends StatelessWidget {
   final VoidCallback? onStartOver;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: context.colors.surface,
-    elevation: 2,
+  Widget build(BuildContext context) => HeaderBlock(
     child: SafeArea(
       bottom: false,
       child: Padding(
@@ -449,7 +448,9 @@ class _TopBar extends StatelessWidget {
             Expanded(
               child: Semantics(
                 liveRegion: true,
-                child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+                child: Builder(
+                  builder: (context) => Text(title, style: Theme.of(context).textTheme.titleLarge),
+                ),
               ),
             ),
             if (onStartOver != null)

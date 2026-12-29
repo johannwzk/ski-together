@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:ski_core/ski_core.dart';
 
+import 'texts.dart';
+
 final escapeHtml = const HtmlEscape(
   HtmlEscapeMode(escapeLtGt: true, escapeQuot: true, escapeApos: true),
 ).convert;
@@ -39,10 +41,14 @@ final pageHeaders = {
   'x-content-type-options': 'nosniff',
 };
 
-String _page(String title, String body) =>
+/// What is between asterisks in a text is bold.
+String _rich(String text) =>
+    escapeHtml(text).replaceAllMapped(RegExp(r'\*([^*]+)\*'), (bold) => '<b>${bold[1]}</b>');
+
+String _page(Texts t, String title, String body) =>
     '''
 <!DOCTYPE html>
-<html lang="en">
+<html lang="${t.language}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -96,54 +102,57 @@ String _copy(Invite invite) => 'data-copy="${escapeHtml(invite.link.toString())}
 
 /// The way into the app. With [follow] there is a link for following in the browser
 /// instead, and those who did that before go there at once.
-String invitePage({required GroupState group, required Invite invite, bool follow = false}) =>
-    _page('Join ${group.name}', '''
-<h1>Join ${escapeHtml(group.name)}</h1>
-<p>See where your friends are on the slopes, and meet up without phoning around.</p>
-<a class="button" ${_copy(invite)} href="${escapeHtml(_joinLink(invite))}">Join</a>
-<a class="button second" href="?get">I don't have the app yet</a>
+String invitePage(
+  Texts t, {
+  required GroupState group,
+  required Invite invite,
+  bool follow = false,
+}) => _page(t, t.join(group.name), '''
+<h1>${escapeHtml(t.join(group.name))}</h1>
+<p>${escapeHtml(t.joinWhy)}</p>
+<a class="button" ${_copy(invite)} href="${escapeHtml(_joinLink(invite))}">${escapeHtml(t.joinButton)}</a>
+<a class="button second" href="?get">${escapeHtml(t.noAppYet)}</a>
 ${follow ? '''
-<p class="small">Only want to watch?
-<a class="plain" href="/f/${invite.code}" data-follow="${invite.code}">Follow in the browser</a></p>
+<p class="small">${escapeHtml(t.onlyWatch)}
+<a class="plain" href="/f/${invite.code}" data-follow="${invite.code}">${escapeHtml(t.followInBrowser)}</a></p>
 ''' : ''}<script>$_script</script>
 ''');
 
 /// For those without the app: what will happen, step by step.
-String getAppPage({required GroupState group, required Invite invite, required String appUrl}) =>
-    _page('Get the app', '''
-<h1>Get the app</h1>
-<p>Three steps to ${escapeHtml(group.name)}. Free, no account.</p>
+String getAppPage(
+  Texts t, {
+  required GroupState group,
+  required Invite invite,
+  required String appUrl,
+}) => _page(t, t.getApp, '''
+<h1>${escapeHtml(t.getApp)}</h1>
+<p>${escapeHtml(t.threeSteps(group.name))}</p>
 <ol>
-<li><h2>Download Ski Together</h2>
-<a class="button" ${_copy(invite)} href="${escapeHtml(appUrl)}">Download</a>
-<p class="note">Your browser may warn you, as it does with apps from outside the Play Store. Tap
-<b>Download anyway</b>.</p></li>
-<li><h2>Open the download</h2>
-<p>If your phone asks, allow your browser to install apps. Then tap <b>Install</b>.</p></li>
-<li><h2>Open Ski Together</h2>
-<p>It asks you to join ${escapeHtml(group.name)}. If not, tap the invite link again.</p></li>
+<li><h2>${escapeHtml(t.downloadTitle)}</h2>
+<a class="button" ${_copy(invite)} href="${escapeHtml(appUrl)}">${escapeHtml(t.download)}</a>
+<p class="note">${_rich(t.downloadWarning)}</p></li>
+<li><h2>${escapeHtml(t.openDownloadTitle)}</h2>
+<p>${_rich(t.openDownload)}</p></li>
+<li><h2>${escapeHtml(t.openAppTitle)}</h2>
+<p>${escapeHtml(t.openApp(group.name))}</p></li>
 </ol>
-<details><summary>Can't find the download?</summary>
-<p>Swipe down from the top of the screen and tap <b>ski-together.apk</b>. It is also in the
-<b>Downloads</b> folder of your phone.</p>
-<p>Nothing there? Tap Download again, or open the invite link in another browser, such as
-Chrome.</p></details>
-<details><summary>Your phone blocks it?</summary>
-<p>On Samsung phones, open Settings, <b>Security and privacy</b>, <b>Auto Blocker</b> and turn it
-off. Install the app, then turn it on again.</p></details>
-<p class="small">Already installed?
-<a class="plain" ${_copy(invite)} href="${escapeHtml(invite.appLink.toString())}">Join</a></p>
+<details><summary>${escapeHtml(t.noDownload)}</summary>
+<p>${_rich(t.noDownloadLook)}</p>
+<p>${escapeHtml(t.noDownloadAgain)}</p></details>
+<details><summary>${escapeHtml(t.blocked)}</summary>
+<p>${_rich(t.blockedHelp)}</p></details>
+<p class="small">${escapeHtml(t.installed)}
+<a class="plain" ${_copy(invite)} href="${escapeHtml(invite.appLink.toString())}">${escapeHtml(t.joinButton)}</a></p>
 <script>$_script</script>
 ''');
 
-String invalidInvitePage() => _page('Invite not valid', '''
-<h1>This invite is not valid any more</h1>
-<p>The group has ended or the link is incomplete. Ask your friends for a new one.</p>
+String invalidInvitePage(Texts t) => _page(t, t.inviteOver, '''
+<h1>${escapeHtml(t.inviteOver)}</h1>
+<p>${escapeHtml(t.inviteOverWhy)}</p>
 ''');
 
-String homePage(String serverName) => _page(serverName, '''
+String homePage(Texts t, String serverName) => _page(t, serverName, '''
 <h1>${escapeHtml(serverName)}</h1>
-<p>This is a group server for Ski Together, an open-source ski tracker. Type this page's
-address into the app to create a group here.</p>
-<p><a class="plain" href="https://github.com/johannwzk/ski-together">About the project</a></p>
+<p>${escapeHtml(t.aboutServer)}</p>
+<p><a class="plain" href="https://github.com/johannwzk/ski-together">${escapeHtml(t.aboutProject)}</a></p>
 ''');

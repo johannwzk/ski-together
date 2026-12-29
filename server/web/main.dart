@@ -10,6 +10,7 @@ import 'package:ski_core/ski_core.dart';
 import 'package:web/web.dart' as web;
 
 import 'api.dart';
+import 'dom.dart';
 import 'follow.dart';
 
 final _page = web.document.documentElement! as web.HTMLElement;
@@ -53,7 +54,7 @@ void main() {
 
 Future<void> _join(Future<Parts> parts, web.HTMLInputElement field) async {
   final name = field.value.trim();
-  if (name.isEmpty) return _say('Please type your name.');
+  if (name.isEmpty) return _say(t.nameMissing);
   _say(null);
   try {
     final membership = Membership.fromJson(
@@ -73,7 +74,7 @@ Future<void> _join(Future<Parts> parts, web.HTMLInputElement field) async {
     field.blur();
     _follow(parts, membership.memberId, membership.token, membership.group);
   } on ApiFailure catch (e) {
-    _say(e.message);
+    _say(t.failure(e.code));
   }
 }
 

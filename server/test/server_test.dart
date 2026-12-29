@@ -331,6 +331,26 @@ void main() {
     expect((await raw('GET', '/j/NOPE?get')).$1, 404);
   });
 
+  test('pages speak the language of the visitor, and names stay escaped', () async {
+    final path = '/j/${(await create()).group.inviteCode}';
+    for (final (language, join, steps) in [
+      ('de', 'Powder &lt;b&gt;crew&lt;/b&gt; beitreten', '<b>Trotzdem herunterladen</b>'),
+      ('fr', 'Rejoindre Powder &lt;b&gt;crew&lt;/b&gt;', '<b>Télécharger quand même</b>'),
+      ('it', 'Unisciti a Powder &lt;b&gt;crew&lt;/b&gt;', '<b>Scarica comunque</b>'),
+      ('nl', 'Meedoen met Powder &lt;b&gt;crew&lt;/b&gt;', '<b>Toch downloaden</b>'),
+      ('sv', 'Join Powder &lt;b&gt;crew&lt;/b&gt;', '<b>Download anyway</b>'),
+    ]) {
+      final headers = {'accept-language': '$language-XX,$language;q=0.9,en;q=0.5'};
+      final (_, page) = await raw('GET', path, headers: headers);
+      expect(page, contains('<h1>$join</h1>'));
+      expect(page, contains('<html lang="${language == 'sv' ? 'en' : language}">'));
+      final (_, help) = await raw('GET', '$path?get', headers: headers);
+      expect(help, contains(steps));
+      expect(help, isNot(contains('*')));
+      expect(help, isNot(contains('<b>crew')));
+    }
+  });
+
   group('following in the browser', () {
     const iPhone = {'user-agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)'};
     const android = {'user-agent': 'Mozilla/5.0 (Linux; Android 15; Pixel 9)'};
@@ -354,6 +374,14 @@ void main() {
       expect(app, contains('href="/f/$code"'));
       expect((await raw('GET', '/f/$code', headers: android)).$2, page);
       expect((await raw('GET', '/j/$code?get', headers: iPhone)).$2, contains('Get the app'));
+
+      final (_, german) = await raw(
+        'GET',
+        '/j/$code',
+        headers: {...iPhone, 'accept-language': 'de-DE,de;q=0.9'},
+      );
+      expect(german, contains('<html lang="de" data-code="$code"'));
+      expect(german, contains('Im Browser folgen</button>'));
     });
 
     test('a follower may share a position and take it back', () async {

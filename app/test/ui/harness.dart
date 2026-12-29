@@ -13,6 +13,7 @@ import 'package:skitogether/ui/demo/demo_services.dart';
 import 'package:skitogether/ui/language.dart';
 import 'package:skitogether/ui/map/ski_map_view.dart';
 import 'package:skitogether/ui/recording/record_controls.dart';
+import 'package:skitogether/ui/strings.dart';
 import 'package:skitogether/ui/together/meeting.dart';
 
 import 'painted_map.dart';
@@ -62,12 +63,15 @@ void setUpUi() {
 }
 
 extension UiTester on WidgetTester {
-  /// Shows the app on a phone and returns the world behind it.
+  /// Shows the app on a phone and returns the world behind it. It opens on
+  /// "My day"; most tests are about the map and go on there, see [onMap].
   Future<DemoWorld> openApp({
     bool dark = false,
     bool inGroup = true,
     bool recording = true,
     double textScale = 1,
+    bool onMap = true,
+    bool use24h = true,
     Size size = phone,
     Language speaks = Language.en,
     DateTime? now,
@@ -80,7 +84,7 @@ extension UiTester on WidgetTester {
       ..viewPadding = _bars;
     platformDispatcher
       // First, since only the other two tell the app that something changed.
-      ..alwaysUse24HourFormatTestValue = true
+      ..alwaysUse24HourFormatTestValue = use24h
       ..localesTestValue = [Locale(_shotLanguage ?? speaks.name)]
       ..platformBrightnessTestValue = dark ? Brightness.dark : Brightness.light
       ..textScaleFactorTestValue = textScale;
@@ -103,6 +107,7 @@ extension UiTester on WidgetTester {
     );
     addTearDown(() async => pumpWidget(const SizedBox()));
     await settle();
+    if (onMap && find.text(S.tabTogether).evaluate().isNotEmpty) await tapText(S.tabTogether);
     return world;
   }
 

@@ -13,6 +13,7 @@ import 'lift_times.dart';
 import 'live_socket.dart';
 import 'rate_limit.dart';
 import 'store.dart';
+import 'texts.dart';
 import 'web_files.dart';
 
 const serverVersion = String.fromEnvironment('SKI_VERSION', defaultValue: 'dev');
@@ -122,7 +123,7 @@ class SkiServer {
     final path = r.uri.pathSegments.where((s) => s.isNotEmpty).toList();
     switch ((r.method, path)) {
       case ('GET', []):
-        return _html(r, 200, homePage(config.name));
+        return _html(r, 200, homePage(_texts(r), config.name));
       case ('GET', ['healthz']):
         return _send(r, 200, {'ok': true});
       case ('GET', ['j', final code]):
@@ -317,11 +318,11 @@ class SkiServer {
     if (!web.isEmpty && !android && !getApp) return _followPage(r, code);
     _limitGuesses(r);
     final group = _preview(code);
-    if (group == null) return _html(r, 404, invalidInvitePage());
+    if (group == null) return _html(r, 404, invalidInvitePage(_texts(r)));
     final invite = Invite(server: _publicUrl(r), code: group.inviteCode);
     final page = getApp
-        ? getAppPage(group: group, invite: invite, appUrl: config.appUrl)
-        : invitePage(group: group, invite: invite, follow: !web.isEmpty);
+        ? getAppPage(_texts(r), group: group, invite: invite, appUrl: config.appUrl)
+        : invitePage(_texts(r), group: group, invite: invite, follow: !web.isEmpty);
     return _html(r, 200, page);
   }
 
@@ -329,12 +330,16 @@ class SkiServer {
     _limitGuesses(r);
     final group = _preview(code);
     final page = followPage(
+      _texts(r),
       code: group?.inviteCode ?? code.trim().toUpperCase(),
       files: web,
       group: group,
     );
     return _write(r, group == null ? 404 : 200, ContentType.html, page, followHeaders);
   }
+
+  /// In the language of whoever opens the page.
+  static Texts _texts(HttpRequest r) => Texts.accepted(r.headers['accept-language']?.join(','));
 
   GroupState? _preview(String code) {
     try {
