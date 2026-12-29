@@ -164,11 +164,9 @@ try:
         adb("shell", "input", "text", "Alex")
         adb("shell", "input", "keyevent", "KEYCODE_BACK")
     tap("^Join$")
-    find("Start")
+    find("Get ready")
     time.sleep(8)
     shoot("03-joined")
-    tap("^Start$")
-    shoot("04-after-start")
     # The app asks for everything on one page; Android's own pages follow and
     # differ between versions.
     for i in range(14):
