@@ -14,6 +14,10 @@ import 'no_group_panel.dart';
 const panelMiddle = 0.55;
 const _panelMax = 0.88;
 
+/// Constant, because the sheet takes any other list for a change and then lets
+/// go of the finger that is dragging it.
+const _stops = [panelMiddle], _noStops = <double>[];
+
 /// Pulled up from the bottom of the map. The recording buttons stay on top of
 /// it, wherever it is. At rest it is just as high as what matters most: the
 /// buttons, the group and the first friends, never cut through the middle.
@@ -92,7 +96,7 @@ class _TogetherPanelState extends State<TogetherPanel> {
       maxChildSize: full,
       snap: true,
       // Not a second stop right beside the first or the last one.
-      snapSizes: [if (panelMiddle - widget.rest > 0.1 && full - panelMiddle > 0.1) panelMiddle],
+      snapSizes: panelMiddle - widget.rest > 0.1 && full - panelMiddle > 0.1 ? _stops : _noStops,
       builder: (context, scroll) {
         _scroll = scroll;
         return Material(

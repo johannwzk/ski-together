@@ -66,6 +66,9 @@ class _TogetherTabState extends State<TogetherTab> {
   String? _followed;
   bool _goAlong = false;
 
+  /// The panel is about to go to its rest, unless a finger moves it before.
+  bool _settling = false;
+
   /// The map goes to my position once it is known.
   bool _seekMe = false;
   late RecorderStatus _status;
@@ -132,6 +135,7 @@ class _TogetherTabState extends State<TogetherTab> {
     setState(() => _followed = id);
     _clock.cancel();
     _startClock();
+    _settling = true;
     unawaited(_settle(id));
   }
 
@@ -141,7 +145,7 @@ class _TogetherTabState extends State<TogetherTab> {
       await SchedulerBinding.instance.endOfFrame;
     }
     if (!mounted || id != _followed) return;
-    if (_panel.isAttached) {
+    if (_settling && _panel.isAttached) {
       unawaited(
         _panel.animateTo(_rest, duration: const Duration(milliseconds: 220), curve: Curves.easeOut),
       );
@@ -471,15 +475,21 @@ class _TogetherTabState extends State<TogetherTab> {
                 RecordingNotes(issues: widget.issues, live: live),
               ],
             ),
-            TogetherPanel(
-              controller: _panel,
-              rest: _rest,
-              onRestHeight: (height) => setState(() => _restHeight = height),
-              issues: widget.issues,
-              me: _ownPosition,
-              followed: followed,
-              onFollow: _follow,
-              onMeet: _openMeet,
+            NotificationListener<ScrollStartNotification>(
+              onNotification: (start) {
+                if (start.dragDetails != null) _settling = false;
+                return false;
+              },
+              child: TogetherPanel(
+                controller: _panel,
+                rest: _rest,
+                onRestHeight: (height) => setState(() => _restHeight = height),
+                issues: widget.issues,
+                me: _ownPosition,
+                followed: followed,
+                onFollow: _follow,
+                onMeet: _openMeet,
+              ),
             ),
           ],
         ),

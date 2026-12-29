@@ -139,13 +139,13 @@ class _Tile extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 12, 9),
+      padding: const EdgeInsets.fromLTRB(16, 6, 12, 7),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(label, style: text.titleSmall!.copyWith(color: context.colors.soft)),
           MeasureText(value, size: 46),
-          const SizedBox(height: 4),
+          const SizedBox(height: 2),
           for (final (name, v) in notes)
             Padding(
               padding: const EdgeInsets.only(top: 1),

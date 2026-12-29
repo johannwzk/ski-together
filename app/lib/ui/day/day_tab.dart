@@ -62,7 +62,7 @@ class DayTab extends StatelessWidget {
               color: context.colors.surface,
               border: Border(top: BorderSide(color: context.colors.line)),
             ),
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: RecordControls(issues: issues),
           ),
         );
@@ -81,7 +81,7 @@ class _Timeline extends StatelessWidget {
     final segments = live.segments;
     return Section(
       title: S.dayTimeline,
-      padding: const EdgeInsets.fromLTRB(0, 12, 0, 8),
+      padding: const EdgeInsets.fromLTRB(0, 10, 0, 8),
       child: segments.isEmpty
           ? Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: Text(S.dayEmpty))
           : Column(
