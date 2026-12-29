@@ -49,8 +49,11 @@ def tap_notice(place, what):
     adb("shell", "wm", "dismiss-keyguard")
     time.sleep(3)
     adb("shell", "input", "keyevent", "KEYCODE_HOME")
-    adb("shell", "cmd", "statusbar", "expand-notifications")
-    time.sleep(2)
+    for _ in range(3):  # going home may close it again
+        time.sleep(3)
+        adb("shell", "cmd", "statusbar", "expand-notifications")
+        if find(f"meet at {place}", 5):
+            break
     shoot(f"30-notice-{place}")
     tap(f"Lena: .*meet at {place}")
     time.sleep(4)
