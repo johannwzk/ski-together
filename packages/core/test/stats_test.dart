@@ -51,6 +51,21 @@ void main() {
     expect(stats.skiTime.inSeconds, closeTo(261, 25));
   });
 
+  test('at a steady speed on a steep piste the average is not above the maximum', () {
+    final steep = DayBuilder()
+      ..rest(60)
+      ..ski(1500, 700)
+      ..rest(60);
+    final points = [
+      for (final p in record(steep, Recorder.everySecond)) moved(p, 0, speed: p.speed! < 3 ? 0 : 9),
+    ];
+    final segments = segmentTrack(points);
+    final run = segments.singleWhere((s) => s.kind == SegmentKind.run);
+    expect(run.avgSpeed, lessThanOrEqualTo(run.maxSpeed!));
+    final stats = computeStats(points, segments);
+    expect(stats.avgSkiSpeed, lessThanOrEqualTo(stats.maxSpeed!));
+  });
+
   test('nothing in, nothing out', () {
     final stats = computeStats(const [], const []);
     expect((stats.runCount, stats.maxSpeed, stats.maxEle), (0, null, null));
