@@ -2,8 +2,21 @@ name: Ski times
 # Checks on a real Android that recording starts and ends by itself.
 on:
   workflow_dispatch:
+  push: { branches: [ski-times-3] }
 permissions: { contents: read }
 jobs:
+  unit:
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { part: [0, 1, 2, 3] } }
+    defaults: { run: { working-directory: app } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, flutter-version: 3.50.4, cache: true }
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: dart format -l 100 --output none --show changed .
+      - run: flutter test --total-shards 4 --shard-index ${{ matrix.part }}
   build:
     runs-on: ubuntu-latest
     steps:
