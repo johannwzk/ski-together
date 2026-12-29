@@ -7,6 +7,7 @@ permissions: { contents: read }
 jobs:
   unit:
     runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { part: [0, 1, 2, 3] } }
     defaults: { run: { working-directory: app } }
     steps:
       - uses: actions/checkout@v4
@@ -16,7 +17,7 @@ jobs:
       - run: flutter analyze
         continue-on-error: true
       - run: dart format -l 100 --output none --show changed .
-      - run: flutter test
+      - run: flutter test --total-shards 4 --shard-index ${{ matrix.part }}
   build:
     runs-on: ubuntu-latest
     steps:
