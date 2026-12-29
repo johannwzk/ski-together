@@ -28,6 +28,9 @@ class _JoinInviteState extends State<JoinInvite> {
   InvitePreview? _preview;
   String? _nameError;
   String? _error;
+
+  /// The group has ended, or the link is not complete.
+  bool _over = false;
   bool _started = false;
 
   @override
@@ -49,7 +52,8 @@ class _JoinInviteState extends State<JoinInvite> {
       final preview = await context.services.group.preview(widget.invite);
       if (mounted) setState(() => _preview = preview);
     } on GroupException catch (e) {
-      if (mounted) setState(() => _error = S.groupError(e.code));
+      if (!mounted) return;
+      setState(() => e.code == 'not_found' ? _over = true : _error = S.groupError(e.code));
     }
   }
 
@@ -76,6 +80,16 @@ class _JoinInviteState extends State<JoinInvite> {
 
   @override
   Widget build(BuildContext context) {
+    if (_over) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SheetHeader(S.inviteOver, text: S.inviteOverText),
+          FilledButton(onPressed: () => widget.onDone(false), child: Text(S.close)),
+        ],
+      );
+    }
     final fmt = context.fmt;
     final preview = _preview;
     final old = context.services.group.view.value.group;

@@ -71,6 +71,7 @@ class _Root extends StatefulWidget {
 
 class _RootState extends State<_Root> {
   final _navigator = GlobalKey<NavigatorState>();
+  final _shell = GlobalKey<ShellState>();
   late final _issues = RecordingIssues(_services);
   late final AppLifecycleListener _lifecycle;
   late final bool _firstTime;
@@ -116,17 +117,38 @@ class _RootState extends State<_Root> {
     final pending = _services.group.pendingInvite;
     final invite = pending.value;
     final context = _navigator.currentContext;
-    if (invite == null || _asking || context == null) return;
+    if (invite == null || context == null) return;
     if (!_services.settings.settings.value.onboardingDone) return;
+    final mine = _services.group.invite;
+    if (mine != null && mine.link == invite.link) {
+      pending.value = null;
+      return _showGroup();
+    }
+    if (_asking) return;
     _asking = true;
+    // Another link replaces the question on the screen.
     final joined = await showSkiSheet<bool>(
       context,
-      (context) => JoinInvite(invite: invite, onDone: (yes) => Navigator.pop(context, yes)),
+      (context) => ValueListenableBuilder(
+        valueListenable: pending,
+        builder: (context, newer, _) => JoinInvite(
+          key: ValueKey((newer ?? invite).link),
+          invite: newer ?? invite,
+          onDone: (yes) => Navigator.pop(context, yes),
+        ),
+      ),
     );
     _asking = false;
-    if (pending.value != invite) return _askInvite();
     pending.value = null;
-    if (joined == true && context.mounted) await offerPrepare(context, _issues);
+    if (joined != true) return;
+    _showGroup();
+    if (context.mounted) await offerPrepare(context, _issues);
+  }
+
+  /// Whoever comes with an invite wants to see the friends, wherever the app was.
+  void _showGroup() {
+    _navigator.currentState?.popUntil((route) => route.isFirst);
+    _shell.currentState?.showGroup();
   }
 
   @override
@@ -147,11 +169,15 @@ class _RootState extends State<_Root> {
         },
         // Headers have light signs in the status bar, everything else follows the theme.
         builder: (context, child) => AnnotatedRegion(
-          value: statusBar(Theme.of(context).brightness),
+          value: systemBars(Theme.of(context).brightness),
           child: widget.demo ? _DemoBadge(child: child!) : child!,
         ),
         home: settings.onboardingDone || widget.demo
-            ? Shell(issues: _issues, withFriends: _firstTime && _services.group.view.value.inGroup)
+            ? Shell(
+                key: _shell,
+                issues: _issues,
+                withFriends: _firstTime && _services.group.view.value.inGroup,
+              )
             : WelcomePage(issues: _issues),
       ),
     ),

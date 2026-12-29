@@ -59,7 +59,9 @@ class Texts {
       '${weekdays[day.weekday - 1]}, ${day.day} ${months[day.month - 1]}${withYear ? ' ${day.year}' : ''}';
   String get decimalPoint => '.';
   String daysAgo(int n) => ago(dayCount(n));
-  String listOf(List<String> names) => names.join(' and ');
+  String listOf(List<String> names) => names.length < 2
+      ? names.join()
+      : '${names.sublist(0, names.length - 1).join(', ')} and ${names.last}';
   String get tonight => 'tonight';
   String get tomorrowNight => 'tomorrow night';
   String weekdayNight(int weekday) =>
@@ -369,6 +371,8 @@ class Texts {
       'The camera is not allowed. Allow it in the phone settings, or paste the link.';
   String joinNamed(String group) => 'Join “$group”?';
   String get joinConfirmTitle => 'Join this group?';
+  String get inviteOver => 'This invite is not valid any more';
+  String get inviteOverText => 'Ask your friends for a new one.';
   String joinConfirmText(int members, String night) =>
       '${members == 1 ? '1 person' : '$members people'}, until $night';
   String get joinConfirmNote => 'They see where you are while you record.';

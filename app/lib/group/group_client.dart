@@ -74,10 +74,7 @@ class GroupClient implements GroupController {
       return;
     }
     final opened = Invite.parse(link.toString());
-    if (opened == null) return;
-    final mine = invite;
-    if (mine != null && mine.code == opened.code && mine.server == opened.server) return;
-    pendingInvite.value = opened;
+    if (opened != null) pendingInvite.value = opened;
   }
 
   GroupApi _api(Uri server, [String? token]) => GroupApi(server, client: client, token: token);

@@ -59,8 +59,11 @@ Future<AppServices> createServices() async {
   );
   group.setForeground(true);
   AppLinks().uriLinkStream.listen(group.openLink, onError: (_) {});
+  group.pendingInvite.addListener(() {
+    if (group.pendingInvite.value == null) copiedInviteAnswered(db);
+  });
   unawaited(
-    copiedInviteOnFirstStart(db).then((invite) {
+    copiedInvite(db).then((invite) {
       if (invite != null && group.pendingInvite.value == null) group.openLink(invite.link);
     }, onError: (_) {}),
   );

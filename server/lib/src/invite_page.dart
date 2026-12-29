@@ -61,8 +61,11 @@ li::before { content: counter(step); position: absolute; left: 0; top: -.1rem; w
   border-radius: 1rem; text-align: center; font-weight: 700; background: var(--fg); color: var(--bg); }
 h2 { font-size: 1.15rem; margin: 0 0 .2rem; }
 li p { margin: 0; }
+li p.note { margin-top: .6rem; }
 li a.button { margin-top: .7rem; }
-details { margin: 0 0 1.5rem; }
+details { margin: 0; }
+details p { margin: 0 0 1rem; }
+details + p.small { margin-top: 1.5rem; }
 summary { padding: .6rem 0; font-weight: 600; cursor: pointer; }
 p.small { font-size: .95rem; }
 a.button { display: block; padding: 1.1rem; font-size: 1.25rem; border-radius: .75rem; text-align: center;
@@ -112,13 +115,20 @@ String getAppPage({required GroupState group, required Invite invite, required S
 <p>Three steps to ${escapeHtml(group.name)}. Free, no account.</p>
 <ol>
 <li><h2>Download Ski Together</h2>
-<a class="button" ${_copy(invite)} href="${escapeHtml(appUrl)}">Get the app</a></li>
+<a class="button" ${_copy(invite)} href="${escapeHtml(appUrl)}">Download</a>
+<p class="note">Your browser may warn you, as it does with apps from outside the Play Store. Tap
+<b>Download anyway</b>.</p></li>
 <li><h2>Open the download</h2>
-<p>Your browser asks if it may install apps. Allow it.</p></li>
+<p>If your phone asks, allow your browser to install apps. Then tap <b>Install</b>.</p></li>
 <li><h2>Open Ski Together</h2>
-<p>It finds the invite by itself.</p></li>
+<p>It asks you to join ${escapeHtml(group.name)}. If not, tap the invite link again.</p></li>
 </ol>
-<details><summary>Android blocks it?</summary>
+<details><summary>Can't find the download?</summary>
+<p>Swipe down from the top of the screen and tap <b>ski-together.apk</b>. It is also in the
+<b>Downloads</b> folder of your phone.</p>
+<p>Nothing there? Tap Download again, or open the invite link in another browser, such as
+Chrome.</p></details>
+<details><summary>Your phone blocks it?</summary>
 <p>On Samsung phones, open Settings, <b>Security and privacy</b>, <b>Auto Blocker</b> and turn it
 off. Install the app, then turn it on again.</p></details>
 <p class="small">Already installed?
