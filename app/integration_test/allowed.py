@@ -185,6 +185,37 @@ def first_start():
     phone.shoot("all-allowed")
 
 
+def refused():
+    """No is an answer: the app does not push somebody on into the settings."""
+    print("--- refused", flush=True)
+    if API >= 33:
+        no_notifications()
+        come_back()
+        for time_ in ("first", "second"):
+            phone.tap("^Fix$")
+            phone.tap("(?i)^don.t allow$", 10)
+            left_alone("Notifications are off", f"{time_} no")
+        allow_all()
+    forget("ACCESS_BACKGROUND_LOCATION")
+    come_back()
+    phone.tap("^Fix$")
+    phone.expect("(?i)allow all the time", "no page to refuse on", 8)
+    phone.shoot("no-page")
+    phone.back()
+    left_alone("not allowed all the time", "left the page")
+    allow_all()
+    come_back()
+
+
+def left_alone(warning, what):
+    time.sleep(3)
+    phone.shoot(what.replace(" ", "-"))
+    if phone.front() != APP:
+        phone.failed.append(f"{what}: sent on into the settings")
+        come_back()
+    phone.expect(warning, f"{what}: the warning is gone", 8)
+
+
 def refused_for_good():
     """Android asks no more, so only its settings are left."""
     print("--- refused for good", flush=True)
@@ -235,6 +266,7 @@ try:
     allow_all()
     come_back()
     list_with_ticks()
+    refused()
     if API >= 33:
         refused_for_good()
     one_by_one("before")
