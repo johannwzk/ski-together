@@ -12,11 +12,35 @@ import android.os.Build
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 
+/**
+ * The texts in the language of the app, as Dart sent them last. Kept, because
+ * some notices are shown while no Dart runs. The English ones in the code are
+ * for the time before the first recording.
+ */
+object NoticeTexts {
+    private fun kept(context: Context) = context.getSharedPreferences("notices", Context.MODE_PRIVATE)
+
+    fun get(context: Context, key: String, english: String) =
+        kept(context).getString(key, null) ?: english
+
+    fun keep(context: Context, texts: Map<String, String>) {
+        kept(context).edit().apply { texts.forEach { (key, text) -> putString(key, text) } }.apply()
+        if (Build.VERSION.SDK_INT < 26) return
+        val manager = context.getSystemService(NotificationManager::class.java)
+        for (channel in manager.notificationChannels) {
+            channel.name = texts["${channel.id}.channel"] ?: continue
+            texts["${channel.id}.channelText"]?.let { channel.description = it }
+            // For one that exists this changes the name and nothing else.
+            manager.createNotificationChannel(channel)
+        }
+    }
+}
+
 /** Notifications besides the one that shows that the recorder runs. */
 enum class Notice(
     val id: Int,
-    val title: String,
-    val text: String,
+    private val title: String,
+    private val text: String,
     private val channel: String,
     private val channelName: String,
     private val loud: Boolean,
@@ -31,10 +55,11 @@ enum class Notice(
     // Takes the place of the one above, without a sound.
     MEET_CANCELLED(7354, "Meeting point cancelled", "", "meetCancelled", "Meeting point cancelled", false);
 
-    fun show(context: Context, title: String = this.title, text: String = this.text) {
+    fun show(context: Context, title: String? = null, text: String? = null) {
+        fun own(key: String, english: String) = NoticeTexts.get(context, "$channel.$key", english)
         val manager = context.getSystemService(NotificationManager::class.java)
         val builder = if (Build.VERSION.SDK_INT >= 26) {
-            manager.createNotificationChannel(NotificationChannel(channel, channelName,
+            manager.createNotificationChannel(NotificationChannel(channel, own("channel", channelName),
                 if (loud) NotificationManager.IMPORTANCE_HIGH else NotificationManager.IMPORTANCE_LOW)
                 .apply { enableVibration(loud) })
             Notification.Builder(context, channel)
@@ -47,8 +72,8 @@ enum class Notice(
         val open = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (id == MEET.id) open.setData(Uri.parse("skitogether://meet"))
         builder.setSmallIcon(R.drawable.ic_recording)
-            .setContentTitle(title)
-            .setContentText(text)
+            .setContentTitle(title ?: own("title", this.title))
+            .setContentText(text ?: own("text", this.text))
             .setShowWhen(true)
             .setContentIntent(PendingIntent.getActivity(
                 context, 0, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
@@ -58,7 +83,8 @@ enum class Notice(
                 context, id, Intent(context, ContinueReceiver::class.java),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             @Suppress("DEPRECATION") // The other constructor wants an Icon object, for no gain.
-            builder.addAction(Notification.Action.Builder(0, "Continue", resume).build())
+            builder.addAction(Notification.Action.Builder(
+                0, NoticeTexts.get(context, "continue", "Continue"), resume).build())
         }
         manager.notify(id, builder.build())
     }
@@ -74,11 +100,12 @@ class NoticeChannel(private val context: Context, messenger: BinaryMessenger) {
     init {
         channel.setMethodCallHandler { call, result ->
             when (call.method) {
+                "texts" -> NoticeTexts.keep(context, call.arguments<Map<String, String>>()!!)
                 "stillPaused" -> Notice.STILL_PAUSED.show(context)
                 "saved" -> Notice.SAVED.show(context)
                 "meet", "meetCancelled" ->
                     (if (call.method == "meet") Notice.MEET else Notice.MEET_CANCELLED)
-                        .show(context, call.argument("title")!!, call.argument("text")!!)
+                        .show(context, call.argument<String>("title"), call.argument<String>("text"))
                 "clearMeet" -> Notice.MEET.clear(context)
                 "clearPaused" -> Notice.STILL_PAUSED.clear(context)
                 else -> return@setMethodCallHandler result.notImplemented()

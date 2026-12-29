@@ -7,6 +7,7 @@ import '../services.dart';
 import '../strings.dart';
 import 'arrivals.dart';
 import 'meet_button.dart';
+import 'meet_title.dart';
 import 'meeting.dart';
 
 /// A hut that was tapped: how long it takes to get there, and "Meet here".
@@ -60,7 +61,10 @@ class _PlaceSheetState extends State<PlaceSheet> {
         ),
         if (group.inGroup && place.kind != PlaceKind.toilets) ...[
           const SizedBox(height: 20),
-          MeetButton(at: place.point, label: () => placeTitle(place)),
+          MeetButton(
+            at: place.point,
+            label: () => placeTitle(place, texts: sentTexts),
+          ),
         ],
       ],
     );

@@ -1,0 +1,37 @@
+import 'dart:ui';
+
+import '../data/database.dart';
+import '../data/settings_store.dart';
+import '../ui/language.dart';
+import '../ui/strings.dart';
+
+const _key = 'phoneLanguage';
+
+/// To be called by the screens, which are told when the phone's language changes.
+void rememberPhoneLanguage(AppDb db) =>
+    db.putJson(_key, Language.ofPhone(PlatformDispatcher.instance.locales).name);
+
+/// The language of the notifications. The recorder has its own isolate and no
+/// screen, and Android may start it again by itself.
+Language recorderLanguage(AppDb db) =>
+    Language.ofCode(readSettings(db).language) ??
+    Language.ofCode(db.getJson(_key) as String?) ??
+    Language.ofPhone(PlatformDispatcher.instance.locales);
+
+/// The texts that Android shows without asking Dart; see `RecorderNotices.kt`.
+Map<String, String> noticeTexts() => {
+  'recording.channel': S.noticeChannel,
+  'recording.channelText': S.noticeChannelText,
+  'interrupted.title': S.noticeInterrupted,
+  'interrupted.text': S.noticeInterruptedText,
+  'interrupted.channel': S.noticeInterruptedChannel,
+  'paused.title': S.noticeStillPaused,
+  'paused.text': S.noticeStillPausedText,
+  'paused.channel': S.noticeStillPausedChannel,
+  'saved.title': S.noticeSaved,
+  'saved.text': S.noticeSavedText,
+  'saved.channel': S.noticeSavedChannel,
+  'meet.channel': S.noticeMeetChannel,
+  'meetCancelled.channel': S.noticeMeetCancelled,
+  'continue': S.resume,
+};

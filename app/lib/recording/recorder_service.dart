@@ -10,12 +10,16 @@ import '../data/database.dart';
 import '../data/settings_store.dart';
 import '../group/group_api.dart';
 import '../map/map_repository.dart';
+import '../ui/format.dart';
+import '../ui/language.dart';
+import '../ui/strings.dart';
 import 'group_news.dart';
 import 'live_message.dart';
 import 'position_sharer.dart';
 import 'position_source.dart';
 import 'recorder.dart';
 import 'recorder_notices.dart';
+import 'recorder_texts.dart';
 
 /// Messages from the screens to the recorder.
 abstract final class RecorderMessage {
@@ -43,8 +47,8 @@ class RecorderTask extends TaskHandler {
 
   /// There is no "Stop": too easy to hit in a pocket, and it cannot be undone.
   static NotificationButton button({required bool paused}) => paused
-      ? const NotificationButton(id: _resumeButton, text: 'Continue')
-      : const NotificationButton(id: _pauseButton, text: 'Pause');
+      ? NotificationButton(id: _resumeButton, text: S.resume)
+      : NotificationButton(id: _pauseButton, text: S.pause);
 
   static const _watchSeconds = 15;
   static const _notifyEverySeconds = 20;
@@ -94,7 +98,7 @@ class RecorderTask extends TaskHandler {
       show: _notices.showMeet,
     );
     _ready = true;
-    _units = readSettings(_db).units;
+    _readSettings();
 
     final open = _db.openSession();
     if (open == null || starter == TaskStarter.system && Recorder.isStale(_db, open, timestamp)) {
@@ -105,6 +109,13 @@ class RecorderTask extends TaskHandler {
     _recorder.sync();
     _listenToBarometer();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => _onTick());
+  }
+
+  void _readSettings() {
+    _units = readSettings(_db).units;
+    language = recorderLanguage(_db);
+    _notices.setTexts();
+    _nextNotification = 0;
   }
 
   void _onTick() {
@@ -139,15 +150,16 @@ class RecorderTask extends TaskHandler {
     final live = _recorder.snapshot();
     final paused = live.status == RecorderStatus.paused;
     final title = _recorder.storageError != null
-        ? 'Cannot save: free up storage'
+        ? S.noticeSaveFailed
         : paused
-        ? 'Recording paused'
+        ? S.noticePaused
         : live.gpsOk
-        ? 'Recording'
-        : 'Recording, waiting for GPS';
+        ? S.recording
+        : S.noticeNoGps;
     final text = notificationText(live.stats, _units);
-    if ('$title$text' == _shownText) return;
-    _shownText = '$title$text';
+    final shown = '$language$title$text';
+    if (shown == _shownText) return;
+    _shownText = shown;
     unawaited(
       FlutterForegroundTask.updateService(
         notificationTitle: title,
@@ -218,7 +230,7 @@ class RecorderTask extends TaskHandler {
     if (!_ready) return;
     switch (data) {
       case RecorderMessage.sync:
-        _units = readSettings(_db).units;
+        _readSettings();
         _sharer.reload();
         _news.reload();
         _recorder.sync();
@@ -250,14 +262,11 @@ class RecorderTask extends TaskHandler {
 }
 
 String notificationText(TrackStats s, Units units) {
-  final metric = units == Units.metric;
-  final speed = (s.maxSpeed ?? 0) * (metric ? 3.6 : 2.236936);
-  final distance = s.skiDistanceM / (metric ? 1000 : 1609.344);
-  final down = s.descentM * (metric ? 1 : 3.28084);
-  return [
-    '${s.runCount} ${s.runCount == 1 ? 'run' : 'runs'}',
-    '${distance.toStringAsFixed(1)} ${metric ? 'km' : 'mi'}',
-    '${down.round()} ${metric ? 'm' : 'ft'} down',
-    if (s.maxSpeed != null) 'max ${speed.round()} ${metric ? 'km/h' : 'mph'}',
-  ].join(' · ');
+  final fmt = Fmt(units);
+  return S.noticeNumbers(
+    s.runCount,
+    '${fmt.far(s.skiDistanceM)}',
+    '${fmt.ele(s.descentM)}',
+    s.maxSpeed == null ? null : '${fmt.speed(s.maxSpeed)}',
+  );
 }

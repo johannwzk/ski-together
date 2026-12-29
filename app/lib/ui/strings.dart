@@ -313,7 +313,6 @@ class Texts {
   String get meetByYou => 'Set by you';
   String get meetClear => 'Remove';
   String get meetOwnName => 'Name of the place';
-  String get meetOwnDefault => 'Meeting point';
   String meetWait(String time) => 'Longest wait $time';
   Map<PlaceKind, String> get placeKinds => const {
     PlaceKind.hut: 'Hut',
@@ -619,4 +618,16 @@ class Texts {
   String get noticeSaved => 'Your day was saved';
   String get noticeSavedText => 'Recording ended by itself.';
   String get noticeSavedChannel => 'Day saved';
+
+  /// [by] and [place] are null when they are not known.
+  String noticeMeet(String? by, String? place, {required bool moved}) => switch ((by, place)) {
+    (null, null) => moved ? 'The meeting point was moved' : 'New meeting point',
+    (null, _) => moved ? 'Now meet at $place' : 'Meet at $place',
+    (_, null) => moved ? '$by moved the meeting point' : '$by set a meeting point',
+    (_, _) => moved ? '$by: now meet at $place' : '$by: meet at $place',
+  };
+  String noticeMeetTime(String time) => 'About $time for you';
+  String get noticeMeetTap => 'Tap to see it on the map';
+  String get noticeMeetChannel => 'Meeting point';
+  String get noticeMeetCancelled => 'Meeting point cancelled';
 }

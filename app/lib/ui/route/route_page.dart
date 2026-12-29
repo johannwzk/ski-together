@@ -155,10 +155,13 @@ class _RoutePageState extends State<RoutePage> {
           style: Theme.of(context).textTheme.bodyMedium!.copyWith(color: context.colors.soft),
         ),
       ),
-      for (final stop in route.stops)
+      for (final (i, stop) in route.stops.indexed)
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-          child: Text(stop.label, style: Theme.of(context).textTheme.titleMedium),
+          child: Text(
+            i == 0 ? RouteS.start : stop.label,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
         ),
     ],
   );
