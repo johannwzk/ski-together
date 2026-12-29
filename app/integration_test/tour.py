@@ -169,23 +169,19 @@ try:
     shoot("03-joined")
     tap("^Start$")
     shoot("04-after-start")
-    tap("^Continue$")
-    shoot("05-android-asks-location")
-    tap("(?i)while using the app")
-    shoot("06-keep-recording")
-    tap("^Allow$")
-    shoot("07-android-asks-notification")
-    tap("^Allow$", 8, needed=False)
-    shoot("08-android-asks-more")
-    for i in range(4):  # battery and background pages differ between Android versions
-        if find("Pause", 4):
+    # The app asks for everything on one page; Android's own pages follow and
+    # differ between versions.
+    for i in range(14):
+        seen = " | ".join(words(n) for n in nodes())
+        if re.search("Pause", seen):
             break
-        if find("Location permission|(?i)allow all the time", 1):
-            tap("(?i)allow all the time", 1, needed=False)
+        if re.search("Location permission", seen):
+            tap("(?i)allow all the time", 2, needed=False)
             adb("shell", "input", "keyevent", "KEYCODE_BACK")
-        elif not tap("(?i)^allow$", 3, needed=False):
-            adb("shell", "input", "keyevent", "KEYCODE_BACK")
-        shoot(f"09-android-{i}")
+        elif not (tap("(?i)^while using the app$", 0, needed=False) or tap("(?i)^allow$", 0, needed=False)
+                  or tap("^Start$", 0, needed=False)):
+            time.sleep(3)
+        shoot(f"05-getting-ready-{i:02}")
     if not find("Pause", 20):
         failed.append("not recording")
     time.sleep(45)
