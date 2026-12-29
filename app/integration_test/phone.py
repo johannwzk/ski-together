@@ -54,6 +54,13 @@ class Phone:
                 if words(n) == ("Close app" if "Launcher" in hung[0] else "Wait"):
                     self.touch(n)
             return []
+        # Google's own message, now and then, when location is switched off.
+        if any(words(n) == "No location access" for n in seen):
+            print("closed: No location access", flush=True)
+            for n in seen:
+                if words(n) == "Close":
+                    self.touch(n)
+            return []
         return seen
 
     def screen(self):
