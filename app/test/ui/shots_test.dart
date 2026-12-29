@@ -7,6 +7,7 @@ import 'package:skitogether/app_api.dart';
 import 'package:skitogether/ui/demo/demo_map.dart';
 import 'package:skitogether/ui/demo/demo_services.dart';
 import 'package:skitogether/ui/format.dart';
+import 'package:skitogether/ui/history/track_slider.dart';
 import 'package:skitogether/ui/language.dart';
 import 'package:skitogether/ui/map/map_hit.dart';
 import 'package:skitogether/ui/map/ski_map_view.dart';
@@ -186,6 +187,10 @@ void main() {
       await tester.shoot('history-$suffix');
       await tester.tapText('See');
       await tester.shoot('session-$suffix');
+      final slider = tester.getRect(find.byType(TrackSlider));
+      await tester.tapAt(Offset(slider.width * 0.47, slider.bottom - 24));
+      await tester.settle();
+      await tester.shoot('session-moved-$suffix');
       await tester.scrollTo(S.chartTitle);
       await tester.shoot('session-chart-$suffix');
       await tester.drag(find.text(S.chartTitle).hitTestable().first, const Offset(0, -260));
@@ -200,6 +205,13 @@ void main() {
       await tester.tap(find.byTooltip(S.largerMap).hitTestable());
       await tester.settle();
       await tester.shoot('run-map-$suffix');
+      await tester.tap(find.byTooltip(S.smallerMap).hitTestable());
+      await tester.settle();
+      await tester.closeSheet();
+      await tester.scrollTo(S.segmentWait);
+      await tester.shoot('session-wait-$suffix');
+      await tester.tapText(S.segmentWait);
+      await tester.shoot('wait-$suffix');
     });
 
     testWidgets('import, $suffix', (tester) async {
