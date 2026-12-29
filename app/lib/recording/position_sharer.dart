@@ -28,7 +28,9 @@ class PositionSharer {
   static const _setOffM = 30;
   static const _setOffSpeed = 2;
   static const _setOffFixes = 3;
-  static const _maxBackoff = 30;
+
+  /// Short, so that friends see somebody soon after a valley without reception.
+  static const _maxBackoff = 15;
 
   /// With little battery left, being found matters more than being followed.
   static const _lowBattery = 15;
