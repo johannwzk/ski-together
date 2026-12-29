@@ -302,8 +302,12 @@ class _RunLines {
   /// Pieces closer than this belong together, OSM often leaves small gaps.
   static const _gapM = 60.0;
 
-  /// How far a lift may lie off or below a run to count as reached by it.
-  static const _detourM = 600.0;
+  /// How far below its end a run goes on when there is only one way to a lift.
+  static const _tailM = 600.0;
+
+  /// How far over other pistes a lift may lie to be listed as one of the next.
+  /// People often ski on past the first lift.
+  static const _detourM = 1500.0;
 
   /// "Zeiniseck, Waldabfahrt" 13, 11 is a stretch shared by two runs.
   static Set<String> _namesOf(Piste piste) => {
@@ -426,7 +430,7 @@ class _RunLines {
     var shortest = const <_Piece>[];
     String? liftId;
     for (final next in _waysFrom(end, used)) {
-      final way = _toLift(next, used, _detourM);
+      final way = _toLift(next, used, _tailM);
       if (way == null) {
         // Stubs do not count as a choice.
         if (lineLengthM(next.line) > 150) return const [];
