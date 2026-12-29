@@ -5,6 +5,7 @@ import 'package:map_data/build.dart';
 import 'package:map_data/convert.dart';
 import 'package:map_data/places.dart';
 import 'package:map_data/rails.dart';
+import 'package:map_data/sections.dart';
 import 'package:ski_core/ski_core.dart';
 import 'package:test/test.dart';
 
@@ -92,6 +93,31 @@ void main() {
       ];
       expect(joinRails(pieces).map((l) => l.id), unorderedEquals(['w1', 'w2', 'w3']));
     });
+  });
+
+  test('sections of a gondola share the time for the whole way', () {
+    // From one height to another in thousandths of a degree north, 111 m each.
+    Lift section(int from, int to, int? seconds) => convertLift(
+        feature({
+          'liftType': 'gondola',
+          'occupancy': 8,
+          'duration': seconds,
+          'sources': [source('way/$from')],
+        }, [
+          for (final lat in [from, to]) [10, 47 + lat / 1000, 1000 + 20 * lat],
+        ]),
+        areaIds)!;
+    List<int?> times(List<Lift> lifts) => [for (final l in shareRideTimes(lifts)) l.durationS];
+
+    final [lower!, upper!] = times([section(0, 15, 900), section(16, 34, 900)]);
+    expect(lower + upper, closeTo(900, 1));
+    expect(lower, inInclusiveRange(390, 430));
+    expect(times([section(0, 15, 330), section(16, 34, 330)]), [330, 330],
+        reason: 'as fast as usual, each on its own');
+    expect(times([section(0, 15, 900), section(18, 34, 900)]), [900, 900],
+        reason: 'the next one starts elsewhere');
+    expect(times([section(0, 15, 900), section(16, 34, 600), section(34, 40, null)]),
+        [900, 600, null]);
   });
 
   test('impossible ride times are dropped', () {

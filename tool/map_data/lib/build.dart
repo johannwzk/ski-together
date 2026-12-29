@@ -6,6 +6,7 @@ import 'package:ski_core/ski_core.dart';
 import 'convert.dart';
 import 'places.dart';
 import 'rails.dart';
+import 'sections.dart';
 
 const attribution = '© OpenStreetMap contributors, OpenSkiMap.org / OpenSkiData, Skimap.org, '
     "Who's On First, © Mapterhorn";
@@ -45,7 +46,7 @@ Future<BuildReport> buildMapData(Directory input, Directory output) async {
     }
   }
 
-  final lifts = _Layer(), pistes = _Layer(), rails = <Lift>[];
+  final lifts = _Layer(), pistes = _Layer(), rails = <Lift>[], gondolas = <Lift>[];
   void addLift(Lift lift) {
     lifts.add(lift.id, lift.line, lift.areaIds, encodeLift(lift));
     if (lift.areaIds.isNotEmpty) places.seeLift(lift);
@@ -54,10 +55,17 @@ Future<BuildReport> buildMapData(Directory input, Directory output) async {
   await for (final feature in _features(File('${input.path}/lifts.geojson'))) {
     final lift = convertLift(feature, areaIds);
     if (lift == null) continue;
-    final isRail = lift.type == LiftType.funicular || lift.type == LiftType.railway;
-    isRail ? rails.add(lift) : addLift(lift);
+    switch (lift.type) {
+      case LiftType.funicular || LiftType.railway:
+        rails.add(lift);
+      case LiftType.gondola:
+        gondolas.add(lift);
+      case _:
+        addLift(lift);
+    }
   }
   joinRails(rails).forEach(addLift);
+  shareRideTimes(gondolas).forEach(addLift);
   await for (final feature in _features(File('${input.path}/runs.geojson'))) {
     final piste = convertRun(feature, areaIds);
     if (piste == null) continue;
