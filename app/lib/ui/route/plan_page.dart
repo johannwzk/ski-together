@@ -13,6 +13,7 @@ import '../map/map_scene.dart';
 import '../map/map_tag.dart';
 import '../map/ski_map_view.dart';
 import '../services.dart';
+import '../settings/hardest_piste.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
 import '../theme/theme.dart';
@@ -37,13 +38,15 @@ class PlanPage extends StatefulWidget {
   /// A route to go on with. Without it, the plan left unfinished last time.
   final SharedRoute? change;
 
-  static Future<void> open(BuildContext context, RouteWatch watch, {SharedRoute? change}) =>
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => PlanPage(watch: watch, change: change),
-        ),
-      );
+  static Future<void> open(BuildContext context, RouteWatch watch, {SharedRoute? change}) async {
+    final navigator = Navigator.of(context);
+    await askHardestPiste(context);
+    await navigator.push(
+      MaterialPageRoute<void>(
+        builder: (_) => PlanPage(watch: watch, change: change),
+      ),
+    );
+  }
 
   @override
   State<PlanPage> createState() => _PlanPageState();

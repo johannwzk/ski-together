@@ -441,6 +441,7 @@ class AppSettings {
     this.name = '',
     this.color = 0x1E88E5,
     this.maxDifficulty = Difficulty.advanced,
+    this.pisteAsked = false,
     this.theme = ThemeChoice.system,
     this.units = Units.metric,
     this.language = '',
@@ -449,11 +450,15 @@ class AppSettings {
     this.shareLiftTimes = true,
     this.keepScreenOn = false,
     this.onboardingDone = false,
+    this.refused = const {},
   });
 
   final String name;
   final int color;
   final Difficulty maxDifficulty;
+
+  /// The question about it was on the screen once, or it was chosen by hand.
+  final bool pisteAsked;
   final ThemeChoice theme;
   final Units units;
 
@@ -470,10 +475,14 @@ class AppSettings {
   final bool keepScreenOn;
   final bool onboardingDone;
 
+  /// What somebody chose not to allow. Still shown, but small.
+  final Set<RecordingIssue> refused;
+
   AppSettings copyWith({
     String? name,
     int? color,
     Difficulty? maxDifficulty,
+    bool? pisteAsked,
     ThemeChoice? theme,
     Units? units,
     String? language,
@@ -482,10 +491,12 @@ class AppSettings {
     bool? shareLiftTimes,
     bool? keepScreenOn,
     bool? onboardingDone,
+    Set<RecordingIssue>? refused,
   }) => AppSettings(
     name: name ?? this.name,
     color: color ?? this.color,
     maxDifficulty: maxDifficulty ?? this.maxDifficulty,
+    pisteAsked: pisteAsked ?? this.pisteAsked,
     theme: theme ?? this.theme,
     units: units ?? this.units,
     language: language ?? this.language,
@@ -494,6 +505,7 @@ class AppSettings {
     shareLiftTimes: shareLiftTimes ?? this.shareLiftTimes,
     keepScreenOn: keepScreenOn ?? this.keepScreenOn,
     onboardingDone: onboardingDone ?? this.onboardingDone,
+    refused: refused ?? this.refused,
   );
 }
 

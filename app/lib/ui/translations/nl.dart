@@ -87,7 +87,6 @@ class TextsNl extends Texts {
   String get saveFailed => 'Je dag kan niet worden opgeslagen';
   String get saveFailedText =>
       'De opslag van je telefoon is waarschijnlijk vol. Verwijder iets, de app blijft het proberen.';
-  String get mayStop => 'Je telefoon kan de opname stoppen';
   String get noGps => 'Wachten op gps';
   String recordingSince(String time) => 'Opname sinds $time';
 

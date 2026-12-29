@@ -20,6 +20,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with: { channel: stable, flutter-version: 3.50.4, cache: true }
       - uses: gradle/actions/setup-gradle@v4
+      - uses: ./.github/actions/ndk
       - name: Prepare signing key
         env: { KEYSTORE: "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" }
         run: |

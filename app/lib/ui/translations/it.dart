@@ -87,7 +87,6 @@ class TextsIt extends Texts {
   String get saveFailed => 'Impossibile salvare la tua giornata';
   String get saveFailedText =>
       'La memoria del telefono è probabilmente piena. Elimina qualcosa, l’app continua a provare.';
-  String get mayStop => 'Il telefono potrebbe fermare la registrazione';
   String get noGps => 'In attesa del GPS';
   String recordingSince(String time) => 'Registrazione dalle $time';
 

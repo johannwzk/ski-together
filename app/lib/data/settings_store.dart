@@ -14,10 +14,13 @@ AppSettings readSettings(AppDb db) {
   const d = AppSettings();
   T choice<T extends Enum>(List<T> values, Object? name, T fallback) =>
       values.firstWhere((v) => v.name == name, orElse: () => fallback);
+  final maxDifficulty = choice(Difficulty.values, j['maxDifficulty'], d.maxDifficulty);
   return AppSettings(
     name: j['name'] as String? ?? d.name,
     color: j['color'] as int? ?? d.color,
-    maxDifficulty: choice(Difficulty.values, j['maxDifficulty'], d.maxDifficulty),
+    maxDifficulty: maxDifficulty,
+    // Up to 0.2.1 nobody was asked, but some have chosen in the settings.
+    pisteAsked: j['pisteAsked'] as bool? ?? maxDifficulty != d.maxDifficulty,
     theme: choice(ThemeChoice.values, j['theme'], d.theme),
     units: choice(Units.values, j['units'], d.units),
     language: j['language'] as String? ?? d.language,
@@ -26,6 +29,10 @@ AppSettings readSettings(AppDb db) {
     shareLiftTimes: j['shareLiftTimes'] as bool? ?? d.shareLiftTimes,
     keepScreenOn: j['keepScreenOn'] as bool? ?? d.keepScreenOn,
     onboardingDone: j['onboardingDone'] as bool? ?? d.onboardingDone,
+    refused: {
+      for (final name in j['refused'] as List? ?? const [])
+        ?RecordingIssue.values.where((i) => i.name == name).firstOrNull,
+    },
   );
 }
 
@@ -44,6 +51,7 @@ class DbSettingsStore implements SettingsStore {
       'name': s.name,
       'color': s.color,
       'maxDifficulty': s.maxDifficulty.name,
+      'pisteAsked': s.pisteAsked,
       'theme': s.theme.name,
       'units': s.units.name,
       'language': s.language,
@@ -52,6 +60,7 @@ class DbSettingsStore implements SettingsStore {
       'shareLiftTimes': s.shareLiftTimes,
       'keepScreenOn': s.keepScreenOn,
       'onboardingDone': s.onboardingDone,
+      'refused': [for (final i in s.refused) i.name],
     });
     _settings.value = s;
   }

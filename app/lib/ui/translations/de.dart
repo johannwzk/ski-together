@@ -74,7 +74,6 @@ class TextsDe extends Texts {
   String get saveFailed => 'Dein Tag kann nicht gespeichert werden';
   String get saveFailedText =>
       'Der Speicher des Handys ist wahrscheinlich voll. Lösche etwas, die App versucht es weiter.';
-  String get mayStop => 'Dein Handy könnte die Aufzeichnung stoppen';
   String get noGps => 'Warte auf GPS';
   String recordingSince(String time) => 'Aufzeichnung seit $time';
 
@@ -87,18 +86,20 @@ class TextsDe extends Texts {
     RecordingIssue.locationServiceOff: 'Standort ist ausgeschaltet',
     RecordingIssue.notificationPermission: 'Benachrichtigungen sind aus',
     RecordingIssue.batteryOptimization: 'Akkusparen kann die Aufzeichnung stoppen',
-    RecordingIssue.backgroundLocation: 'Aufzeichnung kann nicht von selbst neu starten',
+    RecordingIssue.backgroundLocation: 'Standort ist nicht immer erlaubt',
   };
+  String get notAllAllowed => 'Noch ist nicht alles erlaubt';
   Map<RecordingIssue, String> get issueTexts => const {
-    RecordingIssue.locationPermission: 'Ohne ihn kann nichts aufgezeichnet werden.',
+    RecordingIssue.locationPermission: 'Ohne deinen Standort kann nichts aufgezeichnet werden.',
     RecordingIssue.preciseLocation:
-        'Erlaube den genauen Standort, sonst sind Lifte und Pisten nicht zu unterscheiden.',
-    RecordingIssue.locationServiceOff: 'Schalte den Standort in den Einstellungen des Handys ein.',
+        'So lässt sich dein Tag nicht aufzeichnen. Der Standort liegt um Kilometer daneben.',
+    RecordingIssue.locationServiceOff: 'Solange der Standort aus ist, wird nichts aufgezeichnet.',
     RecordingIssue.notificationPermission:
-        'Die Benachrichtigung zeigt, dass bei ausgeschaltetem Display aufgezeichnet wird.',
+        'Du siehst weder, dass aufgezeichnet wird, noch einen neuen Treffpunkt.',
     RecordingIssue.batteryOptimization:
-        'Erlaube der App, ohne Einschränkung im Hintergrund zu laufen.',
-    RecordingIssue.backgroundLocation: 'Erlaube den Standort immer. Nur dann geht die Aufzeichnung von selbst weiter, falls Android die App schließt.',
+        'Bei ausgeschaltetem Display kann ein Teil deines Tages fehlen.',
+    RecordingIssue.backgroundLocation:
+        'Schließt dein Handy die App, geht die Aufzeichnung nicht von selbst weiter.',
   };
 
   // live numbers
@@ -484,6 +485,9 @@ class TextsDe extends Texts {
   String colorNumber(int n) => 'Farbe $n';
   String get hardestPiste => 'Schwerste Piste, die du fährst';
   String get hardestPisteText => 'Treffpunkte nutzen nur Pisten bis zu dieser.';
+  String get askHardest => 'Was fährst du gerne?';
+  String get askHardestText => 'Für Routen und Treffpunkte. Du kannst es später ändern.';
+  String upToPiste(Difficulty hardest) => 'Bis ${difficultyColors[hardest]}';
   String get appearance => 'Aussehen';
   Map<ThemeChoice, String> get themes => const {
     ThemeChoice.system: 'Handy',
@@ -544,7 +548,8 @@ class TextsDe extends Texts {
   Map<RecordingIssue, String> get askTexts => const {
     RecordingIssue.locationPermission:
         'Er bleibt auf diesem Handy. Nur eine Gruppe, der du beitrittst, sieht, wo du bist.',
-    RecordingIssue.preciseLocation: 'Mit dem ungefähren sehen ein Lift und eine Piste gleich aus.',
+    RecordingIssue.preciseLocation:
+        'Der ungefähre liegt um Kilometer daneben, damit lässt sich dein Tag nicht aufzeichnen.',
     RecordingIssue.locationServiceOff: 'Schalte ihn für dieses Handy ein, um aufzuzeichnen.',
   };
   String get keepTitle => 'Auch bei ausgeschaltetem Display aufzeichnen';
