@@ -38,6 +38,8 @@ largest cell 220 kB (before gzip).
 - Runs with the use downhill, skitour, snow park or connection.
 - Lines point uphill for lifts and downhill for pistes, checked with the elevations. A lift tagged
   `oneway=yes` keeps the direction it is drawn in, since a few really carry people down.
+- Funiculars and railways are cut into pieces in OpenStreetMap; pieces of the same name and number
+  that touch are one lift here.
 - Touring routes without a difficulty count as `freeride`.
 - Ids are OpenStreetMap ids (`w123` way, `r123` relation; `-2`, `-3` when one object became several
   features). OpenSkiData's own ids are content hashes and change with every edit, which would break

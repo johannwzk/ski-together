@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:map_data/build.dart';
 import 'package:map_data/convert.dart';
 import 'package:map_data/places.dart';
+import 'package:map_data/rails.dart';
 import 'package:ski_core/ski_core.dart';
 import 'package:test/test.dart';
 
@@ -51,6 +52,46 @@ void main() {
     expect(lift({'access': 'private'}), isNull);
     expect(lift({'skiAreas': [skiArea('x', ['nordic'])]}), isNull);
     expect(lift({'skiAreas': []}), isNotNull);
+  });
+
+  group('rails', () {
+    // Points in thousandths of a degree north and east, 20 m up for each to the north.
+    Lift piece(int id, List<(int, int)> points, {String name = 'Bahn', int? seconds}) => convertLift(
+        feature({
+          'liftType': 'funicular',
+          'name': name,
+          'sources': [source('way/$id')],
+          'duration': seconds,
+        }, [
+          for (final (lat, lon) in points) [10 + lon / 1000, 47 + lat / 1000, 1000 + 20 * lat],
+        ]),
+        areaIds)!;
+
+    test('pieces of one railway become one lift, without loops and sidings', () {
+      final joined = joinRails([
+        piece(9, [(4, 0), (5, 1), (6, 0)]),
+        piece(8, [(6, 0), (5, 0), (4, 0)], seconds: 300),
+        piece(5, [(2, 0), (0, 0)]),
+        piece(7, [(2, 0), (4, 0)], seconds: 300),
+        piece(6, [(10, 0), (6, 0)], seconds: 300),
+        piece(4, [(6, 0), (6, 1)]),
+      ]);
+      final lift = joined.single;
+      expect(lift.id, 'w4');
+      expect([for (final p in lift.line) ((p.lat - 47) * 1000).round()], [0, 2, 4, 5, 6, 10]);
+      expect(lift.line.every((p) => p.lon == 10), isTrue);
+      expect(lift.durationS, 300);
+      expect(lift.twoWay, isTrue);
+    });
+
+    test('another name or no contact means another railway', () {
+      final pieces = [
+        piece(1, [(0, 0), (2, 0)]),
+        piece(2, [(2, 0), (4, 0)], name: 'Upper'),
+        piece(3, [(5, 0), (7, 0)]),
+      ];
+      expect(joinRails(pieces).map((l) => l.id), unorderedEquals(['w1', 'w2', 'w3']));
+    });
   });
 
   test('impossible ride times are dropped', () {

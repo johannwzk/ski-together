@@ -46,7 +46,7 @@ Lift? convertLift(Json feature, Map<String, String> areaIds) {
     line: line,
     name: _text(p['name']),
     ref: _text(p['ref']),
-    durationS: _plausibleDuration(p['duration'] as num?, line),
+    durationS: plausibleDuration(p['duration'] as num?, line),
     capacityPerHour: (p['capacity'] as num?)?.round(),
     occupancy: (p['occupancy'] as num?)?.round(),
     twoWay: oneway == false || (oneway == null && _usuallyTwoWay.contains(type)),
@@ -175,7 +175,7 @@ List<String> _areas(Json properties, Map<String, String> areaIds) =>
 
 /// Drops ride times that cannot be true: a tagging mistake, for example minutes
 /// entered as seconds, would spoil every arrival estimate.
-int? _plausibleDuration(num? seconds, List<GeoPoint> line) {
+int? plausibleDuration(num? seconds, List<GeoPoint> line) {
   if (seconds == null || seconds <= 0) return null;
   final speed = lineLengthM(line) / seconds;
   return speed < 0.3 || speed > 13 ? null : seconds.round();
