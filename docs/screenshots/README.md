@@ -16,5 +16,7 @@ the map; the first row shows the real map style. To take them all again:
 | <img src="lift-light.webp" width="240" alt="lift, light"> | <img src="lift-dark.webp" width="240" alt="lift, dark"> |
 | <img src="piste-light.webp" width="240" alt="piste, light"> | <img src="piste-dark.webp" width="240" alt="piste, dark"> |
 | <img src="day-light.webp" width="240" alt="day, light"> | <img src="day-dark.webp" width="240" alt="day, dark"> |
+| <img src="day-ahead-light.webp" width="240" alt="a day that starts by itself, light"> | <img src="day-ahead-dark.webp" width="240" alt="a day that starts by itself, dark"> |
+| <img src="ski-times-light.webp" width="240" alt="record by itself, light"> | <img src="ski-times-dark.webp" width="240" alt="record by itself, dark"> |
 | <img src="history-light.webp" width="240" alt="history, light"> | <img src="history-dark.webp" width="240" alt="history, dark"> |
 | <img src="session-light.webp" width="240" alt="session, light"> | <img src="session-dark.webp" width="240" alt="session, dark"> |
