@@ -328,6 +328,9 @@ class GroupClient implements GroupController {
     }
   }
 
+  @override
+  Future<void> setAway(bool away) => _change('PATCH', '/api/me', {'away': away});
+
   void _onSettings() {
     final m = _membership;
     final me = _view.value.me;
@@ -380,6 +383,10 @@ class GroupClient implements GroupController {
   @override
   Future<void> setAdmin(String memberId, bool admin) =>
       _change('PATCH', '/api/members/${_segment(memberId)}', {'admin': admin});
+
+  @override
+  Future<void> setMemberAway(String memberId, bool away) =>
+      _change('PATCH', '/api/members/${_segment(memberId)}', {'away': away});
 
   @override
   Future<void> removeMember(String memberId) =>

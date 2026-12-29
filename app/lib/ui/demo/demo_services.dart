@@ -264,7 +264,7 @@ class _Friend {
   final DemoTrip trip;
   late final int startIndex;
 
-  Member member(DateTime start, int elapsed) {
+  Member member(DateTime start, int elapsed, {DateTime? awaySince}) {
     final time = start.add(Duration(seconds: elapsed));
     final seen = lastSeen == null ? time : start.subtract(lastSeen!);
     final i = (startIndex + (lastSeen == null ? elapsed : 0)) % trip.points.length;
@@ -281,6 +281,7 @@ class _Friend {
       color: color,
       paused: paused,
       maxDifficulty: maxDifficulty,
+      awaySince: awaySince,
       lastSeen: seen,
       position: paused
           ? null
@@ -311,6 +312,7 @@ class DemoGroup implements GroupController {
   final DemoWorld _world;
   bool _inGroup;
   bool _mePaused = false;
+  final Map<String, DateTime> _awaySince = {};
   MeetPoint? _meet;
   String _groupName = 'See on Saturday';
   GroupLink link = GroupLink.online;
@@ -415,6 +417,7 @@ class DemoGroup implements GroupController {
             color: me.color,
             paused: _mePaused,
             maxDifficulty: me.maxDifficulty,
+            awaySince: _awaySince['me'],
             lastSeen: _world.now,
             position: last == null || _mePaused
                 ? null
@@ -428,7 +431,8 @@ class DemoGroup implements GroupController {
                     activity: live.activity,
                   ),
           ),
-          for (final f in _friends) f.member(_world.start, _world.elapsed),
+          for (final f in _friends)
+            f.member(_world.start, _world.elapsed, awaySince: _awaySince[f.id]),
         ],
       ),
     );
@@ -465,12 +469,22 @@ class DemoGroup implements GroupController {
   void _setInGroup(bool value) {
     _inGroup = value;
     _meet = null;
+    _awaySince.clear();
     _publish();
   }
 
   @override
   Future<void> setSharingPaused(bool paused) async {
     _mePaused = paused;
+    _publish();
+  }
+
+  @override
+  Future<void> setAway(bool away) => setMemberAway('me', away);
+
+  @override
+  Future<void> setMemberAway(String memberId, bool away) async {
+    away ? _awaySince.putIfAbsent(memberId, () => _world.now) : _awaySince.remove(memberId);
     _publish();
   }
 

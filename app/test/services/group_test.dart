@@ -117,6 +117,22 @@ void main() {
     await until(ben.view, (v) => v.lostGroup == 'Ours');
   });
 
+  test('sits out for a while, by oneself or set by an admin', () async {
+    final (anna, _, _) = await phone('Anna');
+    await create(anna);
+    final (ben, _, _) = await phone('Ben');
+    await ben.join(anna.invite!);
+    await until(ben.view, (v) => v.link == GroupLink.online);
+    await expectLater(ben.setMemberAway(anna.view.value.myId!, true), fails('not_admin'));
+
+    await anna.setMemberAway(ben.view.value.myId!, true);
+    await until(ben.view, (v) => v.me!.away);
+    await ben.setAway(false);
+    expect(ben.view.value.me!.away, isFalse);
+    await ben.setAway(true);
+    await until(anna.view, (v) => v.group!.members.any((m) => m.name == 'Ben' && m.away));
+  });
+
   test('shows the last state without reception and comes back by itself', () async {
     final (anna, db, settings) = await phone('Anna');
     await create(anna);

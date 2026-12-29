@@ -240,6 +240,9 @@ abstract class GroupController {
 
   /// Hides my position from the group without stopping the recording.
   Future<void> setSharingPaused(bool paused);
+
+  /// Sits out for a while, or is back. My position is still shared.
+  Future<void> setAway(bool away);
   Future<void> setMeet(GeoPoint where, String label, {DateTime? at});
   Future<void> clearMeet();
 
@@ -249,6 +252,7 @@ abstract class GroupController {
   /// Ends the group for everyone.
   Future<void> endGroup();
   Future<void> setAdmin(String memberId, bool admin);
+  Future<void> setMemberAway(String memberId, bool away);
 
   /// Also makes a new invite code, so that the old invite does not let them back in.
   Future<void> removeMember(String memberId);
