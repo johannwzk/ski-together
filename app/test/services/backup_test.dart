@@ -175,7 +175,14 @@ void main() {
       setAt: t0.add(Duration(days: day)),
     );
     await DbSettingsStore(old).update(
-      const AppSettings(name: 'Mia', color: 0x123456, units: Units.imperial, onboardingDone: true),
+      const AppSettings(
+        name: 'Mia',
+        color: 0x123456,
+        units: Units.imperial,
+        onboardingDone: true,
+        pisteAsked: true,
+        refused: {RecordingIssue.batteryOptimization},
+      ),
     );
     await DbRouteStore(old).update(RouteBook(saved: [route('Far', 2), route('Near', 1)]));
     record(old, way(0, 60));
@@ -188,6 +195,8 @@ void main() {
     final now = readSettings(fresh);
     expect((now.name, now.color, now.units), ('Mia', 0x123456, Units.imperial));
     expect(now.onboardingDone, isFalse);
+    expect(now.pisteAsked, isTrue);
+    expect(now.refused, isEmpty, reason: 'permissions belong to the phone');
     expect(DbRouteStore(fresh).book.value.saved.map((r) => r.name), ['Far', 'Near']);
     await undo();
     expect(readSettings(fresh).name, '');
