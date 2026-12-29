@@ -15,12 +15,15 @@ class PaintedMap extends StatefulWidget {
   final SkiMapView view;
 
   @override
-  State<PaintedMap> createState() => _PaintedMapState();
+  State<PaintedMap> createState() => PaintedMapState();
 }
 
-class _PaintedMapState extends State<PaintedMap> implements MapMover {
+class PaintedMapState extends State<PaintedMap> implements MapMover {
   MapCamera? _camera;
   Size _size = Size.zero;
+
+  /// Where on the screen a place is drawn.
+  Offset whereIs(GeoPoint at) => _camera!.project(at, _size);
 
   @override
   void initState() {

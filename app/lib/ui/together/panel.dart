@@ -1,3 +1,4 @@
+import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
@@ -11,10 +12,12 @@ import 'group_panel.dart';
 import 'no_group_panel.dart';
 
 const panelMiddle = 0.55;
+const _panelMax = 0.88;
 
 /// Pulled up from the bottom of the map. The recording buttons stay on top of
 /// it, wherever it is. At rest it is just as high as what matters most: the
 /// buttons, the group and the first friends, never cut through the middle.
+/// Pulled up it ends with its content, so that the map stays in sight.
 class TogetherPanel extends StatefulWidget {
   const TogetherPanel({
     super.key,
@@ -50,6 +53,18 @@ class TogetherPanel extends StatefulWidget {
 class _TogetherPanelState extends State<TogetherPanel> {
   double _buttons = 0;
   double _first = 0;
+  double _content = 0;
+  ScrollController? _scroll;
+
+  /// Somebody else in the panel is read from the top.
+  @override
+  void didUpdateWidget(TogetherPanel old) {
+    super.didUpdateWidget(old);
+    if (old.followed?.id == widget.followed?.id) return;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (mounted && (_scroll?.hasClients ?? false)) _scroll!.jumpTo(0);
+    });
+  }
 
   void _measured({double? buttons, double? first}) {
     _buttons = buttons ?? _buttons;
@@ -59,78 +74,92 @@ class _TogetherPanelState extends State<TogetherPanel> {
 
   void _firstMeasured(double height) => _measured(first: height);
 
+  /// Share of [height] at which everything in the panel can be seen.
+  double _full(double height) =>
+      _content == 0 ? _panelMax : ((_buttons + _content) / height).clamp(widget.rest, _panelMax);
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      LayoutBuilder(builder: (context, box) => _sheet(context, _full(box.maxHeight)));
+
+  Widget _sheet(BuildContext context, double full) {
     final c = context.colors;
     final view = context.services.group.view.value;
     return DraggableScrollableSheet(
       controller: widget.controller,
       initialChildSize: widget.rest,
       minChildSize: widget.rest,
-      maxChildSize: 0.88,
+      maxChildSize: full,
       snap: true,
-      snapSizes: const [panelMiddle],
-      builder: (context, scroll) => Material(
-        color: c.surface,
-        elevation: 8,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-        clipBehavior: Clip.antiAlias,
-        child: CustomScrollView(
-          controller: scroll,
-          slivers: [
-            PinnedHeaderSliver(
-              child: HeightReporter(
-                onHeight: (height) => _measured(buttons: height),
-                child: ColoredBox(
-                  color: c.surface,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 44,
-                        height: 5,
-                        margin: const EdgeInsets.symmetric(vertical: 9),
-                        decoration: BoxDecoration(
-                          color: c.soft,
-                          borderRadius: BorderRadius.circular(3),
+      // Not a second stop right beside the first or the last one.
+      snapSizes: [if (panelMiddle - widget.rest > 0.1 && full - panelMiddle > 0.1) panelMiddle],
+      builder: (context, scroll) {
+        _scroll = scroll;
+        return Material(
+          color: c.surface,
+          elevation: 8,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          clipBehavior: Clip.antiAlias,
+          child: CustomScrollView(
+            controller: scroll,
+            slivers: [
+              PinnedHeaderSliver(
+                child: HeightReporter(
+                  onHeight: (height) => _measured(buttons: height),
+                  child: ColoredBox(
+                    color: c.surface,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 5,
+                          margin: const EdgeInsets.symmetric(vertical: 9),
+                          decoration: BoxDecoration(
+                            color: c.soft,
+                            borderRadius: BorderRadius.circular(3),
+                          ),
                         ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                        child: RecordControls(issues: widget.issues),
-                      ),
-                    ],
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                          child: RecordControls(issues: widget.issues),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-            SliverToBoxAdapter(
-              child: widget.followed != null
-                  ? FriendPanel(
-                      key: ValueKey(widget.followed!.id),
-                      member: widget.followed!,
-                      me: widget.me,
-                      admin: view.me?.admin ?? false,
-                      onBack: () => widget.onFollow(null),
-                      onFirstHeight: _firstMeasured,
-                    )
-                  : view.inGroup
-                  ? GroupPanel(
-                      view: view,
-                      me: widget.me,
-                      onFollow: widget.onFollow,
-                      onMeet: widget.onMeet,
-                      onFirstHeight: _firstMeasured,
-                    )
-                  : NoGroupPanel(
-                      issues: widget.issues,
-                      lostGroup: view.lostGroup,
-                      onFirstHeight: _firstMeasured,
-                    ),
-            ),
-          ],
-        ),
-      ),
+              SliverToBoxAdapter(
+                child: HeightReporter(
+                  onHeight: (height) => setState(() => _content = height),
+                  child: widget.followed != null
+                      ? FriendPanel(
+                          key: ValueKey(widget.followed!.id),
+                          member: widget.followed!,
+                          me: widget.me,
+                          admin: view.me?.admin ?? false,
+                          onBack: () => widget.onFollow(null),
+                          onFirstHeight: _firstMeasured,
+                        )
+                      : view.inGroup
+                      ? GroupPanel(
+                          view: view,
+                          me: widget.me,
+                          onFollow: widget.onFollow,
+                          onMeet: widget.onMeet,
+                          onFirstHeight: _firstMeasured,
+                        )
+                      : NoGroupPanel(
+                          issues: widget.issues,
+                          lostGroup: view.lostGroup,
+                          onFirstHeight: _firstMeasured,
+                        ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

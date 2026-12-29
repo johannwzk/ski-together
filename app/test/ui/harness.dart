@@ -102,7 +102,7 @@ extension UiTester on WidgetTester {
   }
 
   Future<void> pullUpPanel() async {
-    await drag(find.byType(BigButton).hitTestable().first, const Offset(0, -500));
+    await drag(find.byType(BigButton).hitTestable().first, const Offset(0, -360));
     await settle();
   }
 

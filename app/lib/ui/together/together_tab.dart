@@ -458,18 +458,27 @@ class _TogetherTabState extends State<TogetherTab> {
     },
   );
 
-  /// Buttons and map credits ride on the panel until it is half open.
+  /// Buttons and map credits ride on the panel until it is half open, then give way.
   Widget _aboveThePanel(BuildContext context, MapDataView mapData) => LayoutBuilder(
     builder: (context, box) => ValueListenableBuilder(
       valueListenable: _covered,
       builder: (context, covered, child) {
+        final share = covered ?? _rest;
+        final hidden = share > panelMiddle + 0.01;
         return Stack(
           children: [
             Positioned(
               left: 0,
               right: 0,
-              bottom: math.min(covered ?? _rest, panelMiddle) * box.maxHeight,
-              child: child!,
+              bottom: math.min(share, panelMiddle) * box.maxHeight,
+              child: IgnorePointer(
+                ignoring: hidden,
+                child: AnimatedOpacity(
+                  opacity: hidden ? 0 : 1,
+                  duration: const Duration(milliseconds: 150),
+                  child: child,
+                ),
+              ),
             ),
           ],
         );
