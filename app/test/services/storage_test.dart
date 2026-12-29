@@ -14,6 +14,7 @@ import 'package:skitogether/map/map_repository.dart';
 import 'package:sqlite3/sqlite3.dart' show sqlite3;
 
 import 'helpers.dart';
+import 'old_schema.dart';
 
 void main() {
   late Directory dir;
@@ -108,32 +109,37 @@ void main() {
     });
   });
 
-  for (final (version, back) in [
-    (1, 'ALTER TABLE sessions DROP COLUMN paces;'),
-    // 0.2.x
-    (2, ''),
-  ]) {
-    test('a database of version $version is brought up to date, with its days', () {
+  // Version 1 is 0.1.0 and 0.2.0, version 2 is 0.2.1.
+  for (final version in [1, 2]) {
+    test('a database of version $version is brought up to date and loses nothing', () {
       final path = '${dir.path}/old.db';
-      final old = AppDb.open(path);
-      final day = old.createSession(name: 'Old day', start: t0);
-      old
-        ..addPoints(day.key, 0, skiRun(60))
-        ..finishSession(day.key)
-        ..close();
-      sqlite3.open(path)
-        ..execute(
-          'ALTER TABLE points DROP COLUMN hidden; ALTER TABLE sessions DROP COLUMN edited; '
-          '$back PRAGMA user_version = $version;',
-        )
-        ..close();
+      writeOldDb(path, version: version, running: true);
       for (var i = 0; i < 2; i++) {
         final now = openDb(path);
-        final row = now.finishedSessions().single;
-        expect((row.name, row.edited), ('Old day', false));
-        expect(now.points(row.key).length, 60);
+        expect(
+          [for (final s in now.finishedSessions()) (s.name, s.imported, s.edited, s.note)],
+          [('From a file', true, false, ''), ('Old day', false, false, '')],
+        );
+        for (final row in [...now.finishedSessions(), now.openSession()!]) {
+          expect(now.points(row.key).length, 60, reason: row.name);
+          expect(now.points(row.key).last.speed, 8.5);
+        }
+        expect(now.openSession()!.name, 'Today');
+        expect(now.getJson('settings'), {'name': 'Mia'});
         expect(now.recentRunPaces(), isEmpty);
+        expect(now.photoIds(), isEmpty);
       }
+      // The recording goes on after the update.
+      final now = openDb(path);
+      final today = now.openSession()!;
+      now
+        ..addPoints(today.key, 60, [
+          for (final p in skiRun(10))
+            TrackPoint(time: today.start.add(Duration(minutes: 2)), lat: p.lat, lon: p.lon),
+        ])
+        ..finishSession(today.key);
+      expect(now.points(today.key).length, 70);
+      expect(now.finishedSessions(), hasLength(3));
     });
   }
 

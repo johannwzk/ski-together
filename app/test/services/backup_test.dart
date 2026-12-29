@@ -14,6 +14,7 @@ import 'package:sqlite3/sqlite3.dart' show sqlite3;
 
 import 'helpers.dart';
 import 'import_test.dart' show way;
+import 'old_schema.dart';
 
 void main() {
   late Directory dir;
@@ -140,15 +141,10 @@ void main() {
   });
 
   test('is read whatever its age, but not from the future', () {
-    record(old, way(0, 60));
-    final plain = '${dir.path}/plain.db';
-    old.copyDaysTo(plain, values: const []);
-    sqlite3.open(plain)
-      ..execute('ALTER TABLE points DROP COLUMN hidden; ALTER TABLE sessions DROP COLUMN edited;')
-      ..execute('ALTER TABLE sessions DROP COLUMN paces; PRAGMA user_version = 1;')
-      ..close();
     // The bare database, as some file managers unpack it.
-    expect(counts(restore(fresh, plain)), (1, 0, 0));
+    final plain = '${dir.path}/plain.db';
+    writeOldDb(plain, version: 1);
+    expect(counts(restore(fresh, plain)), (2, 0, 0));
 
     sqlite3.open(plain)
       ..execute('PRAGMA user_version = 99')
