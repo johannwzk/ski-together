@@ -3,22 +3,22 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="66"
-    android:viewportHeight="66">
+    android:viewportWidth="56"
+    android:viewportHeight="56">
     <group
-        android:translateX="-20.5"
-        android:translateY="-21">
+        android:translateX="-26"
+        android:translateY="-26">
         <path
-            android:pathData="M51 27 C51 43 34 42 34 56 C34 69 51 68 51 81"
+            android:pathData="M36 34 C36 54 52 52 52 74"
             android:strokeColor="#FFFFFFFF"
             android:strokeWidth="10"
             android:strokeLineCap="round" />
     </group>
     <group
-        android:translateX="-20.5"
-        android:translateY="-21">
+        android:translateX="-26"
+        android:translateY="-26">
         <path
-            android:pathData="M73 27 C73 43 56 42 56 56 C56 69 73 68 73 81"
+            android:pathData="M56 34 C56 54 72 52 72 74"
             android:strokeColor="#FFFFFFFF"
             android:strokeWidth="10"
             android:strokeLineCap="round" />

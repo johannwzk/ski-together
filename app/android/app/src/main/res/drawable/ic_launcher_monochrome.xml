@@ -7,16 +7,16 @@
     android:viewportHeight="108">
     <group>
         <path
-            android:pathData="M51 27 C51 43 34 42 34 56 C34 69 51 68 51 81"
+            android:pathData="M36 34 C36 54 52 52 52 74"
             android:strokeColor="#FFFFFFFF"
-            android:strokeWidth="9"
+            android:strokeWidth="8.4"
             android:strokeLineCap="round" />
     </group>
     <group>
         <path
-            android:pathData="M73 27 C73 43 56 42 56 56 C56 69 73 68 73 81"
+            android:pathData="M56 34 C56 54 72 52 72 74"
             android:strokeColor="#FFFFFFFF"
-            android:strokeWidth="9"
+            android:strokeWidth="8.4"
             android:strokeLineCap="round" />
     </group>
 </vector>
