@@ -582,7 +582,8 @@ class TextsIt extends Texts {
     RecordingIssue.notificationPermission: 'Notifiche, così vedi se sta registrando',
     RecordingIssue.batteryOptimization:
         'Nessun limite di batteria, per continuare a schermo spento',
-    RecordingIssue.backgroundLocation: 'Posizione sempre, per continuare se il telefono chiude l’app',
+    RecordingIssue.backgroundLocation:
+        'Posizione sempre, per continuare se il telefono chiude l’app',
   };
   String get allow => 'Consenti';
 
@@ -672,6 +673,7 @@ class RouteTextsIt extends RouteTexts {
   String get startHere => 'Parti da dove sono';
   String get start => 'Partenza';
   String get undo => 'Annulla';
+  String get undoStep => 'Annulla';
   String get startOver => 'Ricomincia';
   String get startedOver => 'Percorso cancellato.';
   String get savedRoutes => 'Percorsi salvati';

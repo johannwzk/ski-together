@@ -81,7 +81,7 @@ class SegmentTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(segmentTitle(s, map), style: text.titleSmall),
-                    Text([fmt.time(s.start), ...details].join('  ·  '), style: text.bodySmall),
+                    Text(facts([fmt.time(s.start), ...details]), style: text.bodySmall),
                   ],
                 ),
               ),
