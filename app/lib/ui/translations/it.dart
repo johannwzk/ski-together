@@ -719,6 +719,7 @@ class RouteTextsIt extends RouteTexts {
   String get startHere => 'Parti da dove sono';
   String get start => 'Partenza';
   String get undo => 'Annulla';
+  String get undoStep => 'Annulla';
   String get startOver => 'Ricomincia';
   String get startedOver => 'Percorso cancellato.';
   String get savedRoutes => 'Percorsi salvati';

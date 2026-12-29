@@ -154,12 +154,12 @@ class _DayTile extends StatelessWidget {
                   _Bar(share: mostDescentM == 0 ? 0 : s.descentM / mostDescentM),
                   const SizedBox(height: 7),
                   Text(
-                    [
+                    facts([
                       if (day.areaName case final area? when area != title) area,
                       S.runCount(s.runCount),
-                      '${fmt.far(s.skiDistanceM)}',
-                      '${fmt.speed(s.maxSpeed)}',
-                    ].join('  ·  '),
+                      fmt.far(s.skiDistanceM),
+                      fmt.speed(s.maxSpeed),
+                    ]),
                     style: text.bodySmall,
                   ),
                 ],
