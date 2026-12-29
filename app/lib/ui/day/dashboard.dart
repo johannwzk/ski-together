@@ -30,7 +30,7 @@ class Dashboard extends StatelessWidget {
                   label: S.speed,
                   value: fmt.speed(last?.speed),
                   notes: [
-                    (S.maxSpeed, fmt.speed(s.maxSpeed)),
+                    (S.fastest, fmt.speed(s.maxSpeed)),
                     (S.avgSpeed, fmt.speed(s.avgSkiSpeed)),
                   ],
                 )
@@ -160,6 +160,7 @@ class _Tile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
+                  const SizedBox(width: 6),
                   Text('$v', style: text.titleSmall),
                 ],
               ),

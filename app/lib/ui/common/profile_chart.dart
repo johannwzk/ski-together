@@ -10,21 +10,22 @@ import '../theme/map_colors.dart';
 /// Height over distance of a lift or piste. Pistes are filled by steepness, so
 /// one look shows where the steep part is.
 class ProfileChart extends StatelessWidget {
-  const ProfileChart({super.key, required this.heights, required this.stepM, this.stepsDeg});
+  const ProfileChart({super.key, required this.heights, required this.lengthM, this.stepsDeg});
 
-  /// Heights every [stepM] metres.
+  /// Heights at equal distances.
   final List<double> heights;
-  final double stepM;
+  final double lengthM;
 
   /// Steepness of each step; null draws a plain profile.
   final List<double>? stepsDeg;
 
   factory ProfileChart.ofLine(List<GeoPoint> line) {
     final length = lineLengthM(line);
-    final step = math.max(10.0, length / 60);
+    final steps = (length / 10).ceil().clamp(1, 60);
     final heights = <double>[];
     var along = 0.0, i = 0;
-    for (var d = 0.0; d <= length; d += step) {
+    for (var s = 0; s <= steps; s++) {
+      final d = length * s / steps;
       while (i + 2 < line.length && along + distanceM(line[i], line[i + 1]) < d) {
         along += distanceM(line[i], line[i + 1]);
         i++;
@@ -33,7 +34,7 @@ class ProfileChart extends StatelessWidget {
       final t = ((d - along) / len).clamp(0.0, 1.0);
       heights.add(line[i].ele! + (line[i + 1].ele! - line[i].ele!) * t);
     }
-    return ProfileChart(heights: heights, stepM: step);
+    return ProfileChart(heights: heights, lengthM: length);
   }
 
   @override
@@ -82,7 +83,7 @@ class ProfileChart extends StatelessWidget {
         const SizedBox(height: 4),
         Align(
           alignment: Alignment.centerRight,
-          child: Text('${fmt.distance((heights.length - 1) * stepM)}', style: label),
+          child: Text('${fmt.distance(lengthM)}', style: label),
         ),
       ],
     );

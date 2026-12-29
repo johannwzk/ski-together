@@ -101,9 +101,13 @@ class _BackPageState extends State<BackPage> {
       final lift = liftTitle(step.lift!);
       return to.atEnd != step.down ? S.liftTop(lift) : S.liftBottom(lift);
     }
+    final next = steps.elementAtOrNull(to.step + 1);
+    final amid = to.atEnd
+        ? next?.goesOnFrom(step) ?? false
+        : to.step > 0 && step.goesOnFrom(steps[to.step - 1]);
+    if (amid) return RouteS.onPiste(pisteTitle(piste));
     if (!to.atEnd) return RouteS.pisteStart(pisteTitle(piste));
     // A lift is easier to find than the end of a piste.
-    final next = steps.elementAtOrNull(to.step + 1);
     return next?.lift != null && next!.filledIn.isEmpty && !next.down
         ? S.liftBottom(liftTitle(next.lift!))
         : RouteS.pisteEnd(pisteTitle(piste));

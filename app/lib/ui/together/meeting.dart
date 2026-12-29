@@ -27,6 +27,18 @@ class Meeting {
     final settings = services.settings.settings.value;
     final live = services.recorder.live.value;
     String? liftOf(Activity? a) => a?.kind == ActivityKind.lift ? a!.featureId : null;
+    bool ridingDown(Activity? a, GeoPoint at, DateTime? time) {
+      final lift = map.liftById[liftOf(a)];
+      final since = a?.since;
+      return lift != null &&
+          ridesDown(
+            lift,
+            at,
+            since == null ? null : time?.difference(since),
+            rideSeconds: mapData.liftEstimate(lift).seconds,
+          );
+    }
+
     return Meeting._(
       map,
       {for (final l in map.lifts) l.id: mapData.liftEstimate(l).seconds},
@@ -40,6 +52,7 @@ class Meeting {
               speedFactor: services.sessions.pace,
             ),
             onLiftId: liftOf(live.activity),
+            down: ridingDown(live.activity, me, live.last?.time),
           ),
         for (final m in view.others)
           if (m.position case final p? when !m.paused && !isOld(p) && (withAway || !m.away))
@@ -48,6 +61,7 @@ class Meeting {
               position: p.geo,
               profile: SkierProfile(maxDifficulty: m.maxDifficulty, speedFactor: p.pace ?? 1),
               onLiftId: liftOf(p.activity),
+              down: ridingDown(p.activity, p.geo, p.time),
             ),
       ],
       view.myId ?? '',
@@ -86,15 +100,17 @@ Map<String, double?> _arrive((Meeting, GeoPoint) input) {
   final router = m._router();
   return {
     for (final p in m._members)
-      p.id: router.reachFrom(p.position, p.profile, onLiftId: p.onLiftId).secondsTo(place),
+      p.id: router
+          .reachFrom(p.position, p.profile, onLiftId: p.onLiftId, down: p.down)
+          .secondsTo(place),
   };
 }
 
 Map<GeoPoint, double?> _reach((Meeting, List<GeoPoint>) input) {
   final (m, places) = input;
   if (m._members.isEmpty) return const {};
-  final MeetMember(:position, :profile, :onLiftId) = m._members.single;
-  final reach = m._router().reachFrom(position, profile, onLiftId: onLiftId);
+  final MeetMember(:position, :profile, :onLiftId, :down) = m._members.single;
+  final reach = m._router().reachFrom(position, profile, onLiftId: onLiftId, down: down);
   return {for (final p in places) p: reach.secondsTo(p)};
 }
 

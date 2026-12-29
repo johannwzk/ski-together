@@ -6,9 +6,8 @@ import '../common/busy_button.dart';
 import '../common/sheets.dart';
 import '../services.dart';
 import '../strings.dart';
-import '../theme/colors.dart';
-import 'arrivals.dart';
 import 'meeting.dart';
+import 'suggested_place.dart';
 
 /// Two or three good places with everybody's arrival time. One tap sets the pin.
 class SuggestionsSheet extends StatefulWidget {
@@ -119,79 +118,11 @@ class _SuggestionsSheetState extends State<SuggestionsSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final (i, s) in places.indexed)
-          _Place(suggestion: s, view: _view, best: i == 0, onPressed: () => _set(s)),
+          SuggestedPlace(suggestion: s, view: _view, best: i == 0, onPressed: () => _set(s)),
         const SizedBox(height: 4),
         ErrorNote(_error),
         Text(S.meetNote, style: text.bodySmall),
       ],
     );
-  }
-}
-
-class _Place extends StatelessWidget {
-  const _Place({
-    required this.suggestion,
-    required this.view,
-    required this.best,
-    required this.onPressed,
-  });
-
-  final MeetSuggestion suggestion;
-  final GroupView view;
-  final bool best;
-  final Future<void> Function() onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    // Long names need the whole width then.
-    final largeText = MediaQuery.textScalerOf(context).scale(10) > 11.5;
-    final name = Text(suggestion.label, style: text.titleMedium);
-    final button = BusyButton(label: S.meetHere, onPressed: onPressed, quiet: !best);
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: context.colors.line)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (largeText)
-            name
-          else
-            Row(
-              children: [
-                Expanded(child: name),
-                const SizedBox(width: 12),
-                button,
-              ],
-            ),
-          const SizedBox(height: 12),
-          Arrivals(
-            view: view,
-            seconds: {
-              ...suggestion.arrivalSeconds,
-              for (final id in suggestion.leftOut.keys) id: null,
-            },
-          ),
-          for (final MapEntry(key: id, value: above) in suggestion.aboveLimitM.entries)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(_beyond(context, id, above), style: text.bodySmall),
-            ),
-          if (largeText) Padding(padding: const EdgeInsets.only(top: 14), child: button),
-        ],
-      ),
-    );
-  }
-
-  /// Somebody has to ski something harder than they like.
-  String _beyond(BuildContext context, String id, Map<Difficulty, double> above) {
-    final hardest = above.keys.reduce((a, b) => a.index > b.index ? a : b);
-    final distance = '${context.fmt.distance(above[hardest]!)}';
-    final color = S.difficultyColors[hardest]!.toLowerCase();
-    if (id == view.myId) return S.meetHardPisteYou(distance, color);
-    final name = view.group!.members.firstWhere((m) => m.id == id).name;
-    return S.meetHardPiste(name, distance, color);
   }
 }

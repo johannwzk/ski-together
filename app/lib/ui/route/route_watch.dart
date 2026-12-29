@@ -88,7 +88,7 @@ class RouteWatch extends ChangeNotifier {
   /// group, else the plan.
   RouteForecast? get forecast {
     if (_track == null) return null;
-    if (_mine case final mine? when mine.hasStarted && mine.isOnRoute && !isStray) {
+    if (_mine case final mine? when mine.hasStarted && mine.isOnRoute && !isApart) {
       return _forecast(mine, _myPace);
     }
     return groupForecast ?? _forecast(null, _myPace);
@@ -102,15 +102,19 @@ class RouteWatch extends ChangeNotifier {
     startAt: _route!.startAt,
   );
 
-  /// Whether I have lost the others or the route, and need a way back.
+  /// Whether the group is on its way without me.
+  bool get isApart {
+    final group = this.group;
+    return _mine != null && group != null && !group.memberIds.contains(_group.myId);
+  }
+
+  /// Whether I set off with the others and have lost them, or the route.
   bool get isStray {
     final mine = _mine;
-    if (_track == null || mine == null) return false;
-    if (group case final group?) return !group.memberIds.contains(_group.myId);
+    if (mine == null || !mine.hasStarted || mine.isDone) return false;
+    if (group != null) return isApart && !(_group.me?.away ?? false);
     final since = mine.offSince;
-    return mine.hasStarted &&
-        !mine.isDone &&
-        since != null &&
+    return since != null &&
         mine.offRouteM > 300 &&
         uiNow().difference(since) > const Duration(minutes: 2);
   }

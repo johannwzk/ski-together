@@ -24,8 +24,11 @@ step() { echo "- $*"; }
 command -v systemctl >/dev/null || fail "this needs a Linux system with systemd."
 command -v curl >/dev/null || fail "please install curl first."
 
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+
 reload_caddy() {
-  caddy validate --config "$CADDYFILE" --adapter caddyfile >/dev/null 2>/tmp/ski-caddy.log &&
+  caddy validate --config "$CADDYFILE" --adapter caddyfile >/dev/null 2>"$TMP/caddy.log" &&
     systemctl reload-or-restart caddy
 }
 
@@ -34,7 +37,7 @@ if [ "${1:-}" = --uninstall ]; then
   if [ -f "$SITE" ]; then
     sed -i '\|^import /etc/caddy/ski-together.caddy$|d' "$CADDYFILE"
     rm -f "$SITE"
-    reload_caddy || echo "Caddy could not be reloaded, see /tmp/ski-caddy.log"
+    reload_caddy || { cat "$TMP/caddy.log" >&2; echo "Caddy could not be reloaded."; }
   fi
   rm -rf "$BIN_DIR" "$ENV_FILE" "$UNIT" /var/lib/ski-together
   systemctl daemon-reload
@@ -59,8 +62,6 @@ if ! systemctl is-active -q ski-together && ss -ltnH "sport = :$PORT" | grep -q 
 fi
 
 # --- program -----------------------------------------------------------------
-TMP=$(mktemp -d)
-trap 'rm -rf "$TMP"' EXIT
 FILE=ski-together-server-linux-$ARCH
 if [ -n "${SKI_LOCAL_BINARY:-}" ]; then
   cp "$SKI_LOCAL_BINARY" "$TMP/$FILE"
@@ -116,6 +117,9 @@ Restart=always
 RestartSec=3
 MemoryMax=300M
 TasksMax=64
+LimitNOFILE=65536
+# Other services on this machine come first when it gets busy.
+CPUWeight=50
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
@@ -124,6 +128,13 @@ PrivateDevices=yes
 ProtectKernelTunables=yes
 ProtectKernelModules=yes
 ProtectControlGroups=yes
+ProtectKernelLogs=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 CapabilityBoundingSet=
 
@@ -163,7 +174,7 @@ EOF
   else
     cp -p "$BACKUP" "$CADDYFILE"
     if [ -n "$OLD_SITE" ]; then cp -p "$TMP/site" "$SITE"; else rm -f "$SITE"; fi
-    cat /tmp/ski-caddy.log >&2
+    cat "$TMP/caddy.log" >&2
     fail "Caddy did not accept the change. Its old configuration is back in place."
   fi
 else
@@ -178,4 +189,10 @@ echo "Done. Type this server address in the app:  $DOMAIN"
 if [ -n "$CODE" ]; then
   echo "Code for creating groups:                  $CODE"
   echo "(Friends who join only need your invite, not this code.)"
+  [ "$MODE" != --open ] ||
+    echo "It was installed with this code before. To let anyone create groups, empty SKI_CREATE_CODE in $ENV_FILE and run: systemctl restart ski-together"
+else
+  echo "Anyone who knows the address can create groups."
 fi
+grep -qx "SKI_PUBLIC_URL=https://$DOMAIN" "$ENV_FILE" ||
+  echo "Invite links still use another address: change SKI_PUBLIC_URL in $ENV_FILE, then run: systemctl restart ski-together"

@@ -46,7 +46,7 @@ void main() {
       await tester.shoot('together-$suffix');
       await tester.tapText(S.tabDay);
       await tester.shoot('day-$suffix');
-      await tester.drag(find.text(S.maxSpeed).hitTestable(), const Offset(0, -700));
+      await tester.drag(find.text(S.fastest).hitTestable(), const Offset(0, -700));
       await tester.settle();
       await tester.shoot('day-list-$suffix');
       await tester.tap(find.text(S.segmentRest).hitTestable().first, warnIfMissed: false);

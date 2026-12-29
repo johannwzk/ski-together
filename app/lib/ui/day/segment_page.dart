@@ -141,7 +141,7 @@ class _SegmentPageState extends State<SegmentPage> {
         else
           StatRow([Stat(S.time, fmt.duration(s.duration)), Stat(S.altitude, fmt.ele(s.startEle))]),
         if (s.kind == SegmentKind.run && heights.length > 2)
-          ProfileChart(heights: heights, stepM: s.distanceM / (heights.length - 1)),
+          ProfileChart(heights: heights, lengthM: s.distanceM),
       ],
     );
   }

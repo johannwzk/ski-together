@@ -10,6 +10,7 @@ import 'follow_page.dart';
 import 'groups.dart';
 import 'invite_page.dart';
 import 'lift_times.dart';
+import 'live_socket.dart';
 import 'rate_limit.dart';
 import 'store.dart';
 import 'web_files.dart';
@@ -27,6 +28,12 @@ class SkiServer {
 
   static const _maxBody = 64 * 1024;
 
+  /// Time for a whole request, so that connections that never finish don't pile up.
+  static const _requestTime = Duration(minutes: 1);
+
+  /// Each open one takes about 250 KB. A whole hotel may share one address.
+  static const _maxSockets = 500, _maxSocketsPerAddress = 100, _maxSocketsPerMember = 3;
+
   final ServerConfig config;
   final WebFiles web;
   final GroupRegistry groups;
@@ -37,22 +44,23 @@ class SkiServer {
   late final HttpServer _http;
   late final Timer _sweeper;
 
-  /// By group; the value says whose it is.
-  final Map<String, Map<WebSocket, String>> _sockets = {};
+  /// By group, oldest first.
+  final Map<String, Set<LiveSocket>> _sockets = {};
   final Map<String, Timer> _broadcasts = {};
 
   /// Guessing invite or create codes has to stay slow; normal use never gets here.
   final _guesses = RateLimiter(burst: 20, refill: const Duration(seconds: 10));
   final _requests = RateLimiter(burst: 200, refill: const Duration(milliseconds: 200));
 
+  /// Without a code, so that nobody can take up the room for all groups alone.
+  final _creations = RateLimiter(burst: 10, refill: const Duration(hours: 1));
+
   int get port => _http.port;
 
   Future<void> start() async {
     Directory(config.dataDir).createSync(recursive: true);
-    final savedGroups = _groupFile.read();
-    if (savedGroups != null) groups.load((savedGroups as Map).cast());
-    final savedTimes = _liftFile.read();
-    if (savedTimes != null) liftTimes.load((savedTimes as Map).cast());
+    _groupFile.load(groups.load);
+    _liftFile.load(liftTimes.load);
 
     groups
       ..onSave = (() => _groupFile.save(groups.toJson))
@@ -69,6 +77,7 @@ class SkiServer {
       groups.sweep();
       _guesses.sweep();
       _requests.sweep();
+      _creations.sweep();
     });
   }
 
@@ -77,8 +86,8 @@ class SkiServer {
     for (final t in _broadcasts.values) {
       t.cancel();
     }
-    for (final s in _sockets.values.expand((s) => s.keys).toList()) {
-      unawaited(s.close(WebSocketStatus.goingAway));
+    for (final s in _sockets.values.expand((s) => s).toList()) {
+      s.end(null, WebSocketStatus.goingAway);
     }
     await _http.close(force: true);
     _groupFile.close();
@@ -88,11 +97,17 @@ class SkiServer {
   // ------------------------------------------------------------- requests
 
   Future<void> _handle(HttpRequest request) async {
+    request.response.deadline = _requestTime;
     try {
       if (!_requests.allow(_clientOf(request))) throw _tooMany;
       await _route(request);
     } on ApiError catch (e) {
       await _send(request, e.status, {'error': e.code, 'message': e.message});
+    } on FormatException {
+      // For example a path like /j/%ff.
+      await _send(request, 400, {'error': 'bad_request', 'message': 'The request is not valid.'});
+    } on IOException {
+      // The connection broke before the request was complete.
     } catch (e, stack) {
       // The path may hold an invite code, so only the kind of failure is logged.
       stderr.writeln('Internal error (${request.method}): ${e.runtimeType}\n$stack');
@@ -157,22 +172,18 @@ class SkiServer {
         );
         return _send(r, 200, m.toJson());
       case ('PATCH', ['api', 'group']):
-        final caller = _caller(r);
-        final body = await _body(r);
-        final until = body['expiresAt'];
-        if (until != null && until is! int) throw _bad('expiresAt must be a number.');
+        final (caller, body) = await _callerAndBody(r);
         final state = groups.updateGroup(
           caller,
           name: body.containsKey('name') ? _string(body, 'name') : null,
-          expiresAt: until is int ? DateTime.fromMillisecondsSinceEpoch(until, isUtc: true) : null,
+          expiresAt: _time(body, 'expiresAt'),
         );
         return _send(r, 200, state.toJson());
       case ('DELETE', ['api', 'group']):
         groups.endGroup(_caller(r));
         return _send(r, 200, {});
       case ('PATCH', ['api', 'members', final id]):
-        final caller = _caller(r);
-        final body = await _body(r);
+        final (caller, body) = await _callerAndBody(r);
         final admin = body['admin'], away = body['away'];
         if (admin is! bool && away is! bool) throw _bad('admin or away is missing.');
         if (admin is bool) groups.setAdmin(caller, id, admin);
@@ -181,29 +192,17 @@ class SkiServer {
       case ('DELETE', ['api', 'members', final id]):
         return _send(r, 200, groups.removeMember(_caller(r), id).toJson());
       case ('PUT', ['api', 'route']):
-        final caller = _caller(r);
-        final body = await _body(r);
+        final (caller, body) = await _callerAndBody(r);
         final name = _string(body, 'name', max: 80, allowEmpty: true);
-        final startAt = body['startAt'];
-        if (startAt != null && (startAt is! int || startAt.abs() > _lastMillis)) {
-          throw _bad('startAt is not valid.');
-        }
-        final state = groups.setRoute(
-          caller,
-          name,
-          _stops(body),
-          startAt: startAt is int
-              ? DateTime.fromMillisecondsSinceEpoch(startAt, isUtc: true)
-              : null,
-        );
+        final startAt = _time(body, 'startAt');
+        final state = groups.setRoute(caller, name, _stops(body), startAt: startAt);
         return _send(r, 200, state.toJson());
       case ('DELETE', ['api', 'route']):
         return _send(r, 200, groups.clearRoute(_caller(r)).toJson());
       case ('GET', ['api', 'group']):
         return _send(r, 200, groups.state(_caller(r)).toJson());
       case ('PATCH', ['api', 'me']):
-        final caller = _caller(r);
-        final body = await _body(r);
+        final (caller, body) = await _callerAndBody(r);
         final state = groups.updateMe(
           caller,
           name: body.containsKey('name') ? _string(body, 'name') : null,
@@ -214,21 +213,19 @@ class SkiServer {
         );
         return _send(r, 200, state.toJson());
       case ('POST', ['api', 'position']):
-        final caller = _caller(r);
-        groups.setPosition(caller, _position(await _body(r)));
+        final (caller, body) = await _callerAndBody(r);
+        groups.setPosition(caller, _position(body));
         final expiresAt = groups.state(caller).expiresAt;
         return _send(r, 200, {'expiresAt': expiresAt.millisecondsSinceEpoch});
       case ('PUT', ['api', 'meet']):
-        final caller = _caller(r);
-        final body = await _body(r);
+        final (caller, body) = await _callerAndBody(r);
         final (lat, lon) = _latLon(body);
-        final at = body['at'];
         final state = groups.setMeet(
           caller,
           lat,
           lon,
           _string(body, 'label', max: 80, allowEmpty: true),
-          at is int ? DateTime.fromMillisecondsSinceEpoch(at, isUtc: true) : null,
+          _time(body, 'at'),
         );
         return _send(r, 200, state.toJson());
       case ('DELETE', ['api', 'meet']):
@@ -237,8 +234,8 @@ class SkiServer {
         groups.leave(_caller(r));
         return _send(r, 200, {});
       case ('POST', ['api', 'lift-times']):
-        _caller(r);
-        return _addLiftTimes(r, await _body(r));
+        final (_, body) = await _callerAndBody(r);
+        return _addLiftTimes(r, body);
       case ('POST', ['api', 'lift-times', 'query']):
         final ids = (await _body(r))['liftIds'];
         if (ids is! List || ids.length > 1000) throw _bad('liftIds must be a list of up to 1000.');
@@ -265,11 +262,11 @@ class SkiServer {
         'Creating groups here needs the code of the server owner.',
       );
     }
-    final expiresAt = body['expiresAt'];
-    if (expiresAt is! int) throw _bad('expiresAt is missing.');
+    final expiresAt = _time(body, 'expiresAt') ?? (throw _bad('expiresAt is missing.'));
+    if (config.createCode.isEmpty && !_creations.allow(_clientOf(r))) throw _tooMany;
     final m = groups.create(
       groupName: _string(body, 'groupName'),
-      expiresAt: DateTime.fromMillisecondsSinceEpoch(expiresAt, isUtc: true),
+      expiresAt: expiresAt,
       memberName: _string(body, 'memberName'),
       color: _color(body)!,
       maxDifficulty: _difficulty(body) ?? Difficulty.advanced,
@@ -337,19 +334,35 @@ class SkiServer {
   // ----------------------------------------------------------- websockets
 
   Future<void> _openSocket(HttpRequest r) async {
-    final caller = _caller(r);
+    final address = _clientOf(r);
+    final memberId = _caller(r).memberId;
     if (!WebSocketTransformer.isUpgradeRequest(r)) throw _bad('Expected a WebSocket.');
-    final socket = await WebSocketTransformer.upgrade(r)
-      ..pingInterval = const Duration(seconds: 25);
-    final all = _sockets.putIfAbsent(caller.groupId, () => {})..[socket] = caller.memberId;
-    socket.add(_groupMessage(groups.state(caller)));
+    final open = _sockets.values.expand((s) => s);
+    if (open.length >= _maxSockets ||
+        open.where((s) => s.address == address).length >= _maxSocketsPerAddress) {
+      throw _tooMany;
+    }
+    final socket = await LiveSocket.upgrade(r, memberId: memberId, address: address);
+    final caller = _knownCaller(r);
+    if (caller == null) return socket.end(_ended);
+
+    final all = _sockets.putIfAbsent(caller.groupId, () => {});
     void remove() {
       all.remove(socket);
-      if (all.isEmpty) _sockets.remove(caller.groupId);
+      if (all.isEmpty && identical(_sockets[caller.groupId], all)) _sockets.remove(caller.groupId);
     }
 
-    socket.listen((_) {}, onDone: remove, onError: (_) => remove(), cancelOnError: true);
+    socket.listen(onDone: remove);
+    final own = all.where((s) => s.memberId == memberId).toList();
+    if (own.length >= _maxSocketsPerMember) {
+      all.remove(own.first);
+      own.first.end();
+    }
+    all.add(socket);
+    socket.send(_groupMessage(groups.state(caller)));
   }
+
+  static final _ended = jsonEncode({'type': 'ended'});
 
   static String _groupMessage(GroupState g) => jsonEncode({'type': 'group', 'group': g.toJson()});
 
@@ -361,41 +374,45 @@ class SkiServer {
       final state = groups.stateOf(groupId);
       if (state == null) return;
       final message = _groupMessage(state);
-      for (final s in _sockets[groupId]?.keys ?? const <WebSocket>[]) {
-        s.add(message);
+      for (final s in _sockets[groupId] ?? const <LiveSocket>{}) {
+        s.send(message);
       }
     });
   }
 
   void _endSockets(String groupId) {
     _broadcasts.remove(groupId)?.cancel();
-    _sockets.remove(groupId)?.keys.toList().forEach(_sayGoodbye);
+    for (final s in _sockets.remove(groupId) ?? const <LiveSocket>{}) {
+      s.end(_ended);
+    }
   }
 
   void _endSocketsOf(String groupId, String memberId) {
     final all = _sockets[groupId];
     if (all == null) return;
-    for (final s in [
-      for (final e in all.entries)
-        if (e.value == memberId) e.key,
-    ]) {
+    for (final s in all.where((s) => s.memberId == memberId).toList()) {
       all.remove(s);
-      _sayGoodbye(s);
+      s.end(_ended);
     }
-  }
-
-  static void _sayGoodbye(WebSocket s) {
-    s.add(jsonEncode({'type': 'ended'}));
-    unawaited(s.close(WebSocketStatus.normalClosure));
   }
 
   // -------------------------------------------------------------- helpers
 
-  Caller _caller(HttpRequest r) {
+  Caller? _knownCaller(HttpRequest r) {
     final header = r.headers.value('authorization') ?? '';
-    final caller = header.startsWith('Bearer ') ? groups.authenticate(header.substring(7)) : null;
-    return caller ??
-        (throw const ApiError(401, 'unauthorized', 'You are not in this group any more.'));
+    return header.startsWith('Bearer ') ? groups.authenticate(header.substring(7)) : null;
+  }
+
+  Caller _caller(HttpRequest r) =>
+      _knownCaller(r) ??
+      (throw const ApiError(401, 'unauthorized', 'You are not in this group any more.'));
+
+  /// Asks who it is again after the body, which may arrive slowly: until then the person can
+  /// have been removed from the group.
+  Future<(Caller, _Json)> _callerAndBody(HttpRequest r) async {
+    _caller(r);
+    final body = await _body(r);
+    return (_caller(r), body);
   }
 
   void _limitGuesses(HttpRequest r) {
@@ -408,9 +425,9 @@ class SkiServer {
     final peer = r.connectionInfo?.remoteAddress;
     final forwarded = r.headers['x-forwarded-for']?.join(',');
     if (peer != null && peer.isLoopback && forwarded != null) {
-      return forwarded.split(',').last.trim();
+      return clientKey(forwarded.split(',').last.trim());
     }
-    return peer?.address ?? '';
+    return clientKey(peer?.address ?? '');
   }
 
   static ApiError _bad(String message) => ApiError(400, 'bad_request', message);
@@ -419,12 +436,17 @@ class SkiServer {
     const tooLarge = ApiError(413, 'too_large', 'The request is too large.');
     if (r.contentLength > _maxBody) throw tooLarge;
     final bytes = BytesBuilder(copy: false);
-    await for (final chunk in r.timeout(const Duration(seconds: 20))) {
+    await for (final chunk in r) {
       bytes.add(chunk);
       if (bytes.length > _maxBody) throw tooLarge;
     }
     try {
-      return (jsonDecode(utf8.decode(bytes.takeBytes())) as Map).cast<String, Object?>();
+      // 1e999 is valid JSON, but becomes Infinity, which can't be sent on as JSON.
+      final body = jsonDecode(
+        utf8.decode(bytes.takeBytes()),
+        reviver: (_, v) => v is double && !v.isFinite ? throw const FormatException() : v,
+      );
+      return (body as Map).cast<String, Object?>();
     } on Object {
       throw _bad('The request is not valid JSON.');
     }
@@ -460,8 +482,13 @@ class SkiServer {
     return (lat.toDouble(), lon.toDouble());
   }
 
-  /// Later ones are no [DateTime].
-  static const _lastMillis = 8640000000000000;
+  static DateTime? _time(_Json body, String key) {
+    final v = body[key];
+    if (v == null) return null;
+    // Later ones are no DateTime.
+    if (v is! int || v.abs() > 8640000000000000) throw _bad('$key is not a valid time.');
+    return DateTime.fromMillisecondsSinceEpoch(v, isUtc: true);
+  }
 
   static List<RouteStop> _stops(_Json body) {
     final stops = body['stops'];
@@ -500,6 +527,8 @@ class SkiServer {
       return p;
     } on TypeError {
       throw _bad('The position is not valid.');
+    } on ArgumentError {
+      throw _bad('The position has no valid time.');
     }
   }
 
