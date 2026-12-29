@@ -4,6 +4,7 @@
 /// tool use the same code, and so that all of it can be tested without a phone.
 library;
 
+export 'src/forecast.dart';
 export 'src/geo.dart';
 export 'src/gpx.dart';
 export 'src/lift_times.dart';
