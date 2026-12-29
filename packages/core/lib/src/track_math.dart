@@ -30,7 +30,8 @@ double? medianOf(Iterable<double> values) {
 }
 
 /// Drops fixes that cannot be true: wrong order, hopeless accuracy, single
-/// jumps. A jump that lasts (flight, GPS lost and found) passes.
+/// jumps, a stale position far away that lasts for one fix. A jump that lasts
+/// (flight, GPS lost and found) passes.
 class PointFilter {
   PointFilter(this.onPoint);
 
@@ -39,15 +40,19 @@ class PointFilter {
   static const _maxSpeed = 45.0;
   static const _maxAccuracyM = 80.0;
 
+  /// Further than this in one step is only believed once the next fix agrees.
+  static const _farM = 1000.0;
+
   TrackPoint? _last;
   var _lastSpeed = 0.0;
   int? _heldIndex;
   TrackPoint? _held;
   var _heldCount = 0;
 
+  static double _distance(TrackPoint a, TrackPoint b) => flatM(a.lat, a.lon, b.lat, b.lon);
+
   static double _speed(TrackPoint a, TrackPoint b) =>
-      flatM(a.lat, a.lon, b.lat, b.lon) /
-      math.max(1.0, b.time.difference(a.time).inMilliseconds / 1000);
+      _distance(a, b) / math.max(1.0, b.time.difference(a.time).inMilliseconds / 1000);
 
   void add(int index, TrackPoint p) {
     if (!p.lat.isFinite || !p.lon.isFinite || (p.lat == 0 && p.lon == 0)) return;
@@ -61,13 +66,22 @@ class PointFilter {
 
     final limit = math.max(_maxSpeed, _lastSpeed * 1.5);
     final speed = _speed(last, p);
+    final held = _held;
     if (speed <= limit) {
+      if (held == null) {
+        // Fast for the first time and far away: wait for the next fix.
+        if (speed > 15 && speed > _lastSpeed * 2 && _distance(last, p) > _farM) {
+          _hold(index, p);
+          return;
+        }
+      } else if (_speed(last, held) <= limit && _distance(last, p) > _distance(last, held) / 4) {
+        _accept(_heldIndex!, held, _speed(last, held));
+      }
       _heldCount = 0;
       _held = null;
       _accept(index, p, speed);
       return;
     }
-    final held = _held;
     if (held != null && (_speed(held, p) <= _maxSpeed || _heldCount >= 3)) {
       final heldSpeed = _speed(last, held);
       _accept(_heldIndex!, held, heldSpeed);
@@ -76,6 +90,10 @@ class PointFilter {
       _heldCount = 0;
       return;
     }
+    _hold(index, p);
+  }
+
+  void _hold(int index, TrackPoint p) {
     _held = p;
     _heldIndex = index;
     _heldCount++;
@@ -90,6 +108,10 @@ class PointFilter {
 
 /// One elevation per point from GPS and barometer. Pressure gives the precise
 /// ups and downs; GPS slowly corrects the level, which drifts with the weather.
+///
+/// Without a barometer the level sometimes jumps by hundreds of metres on the
+/// spot. That is no climb, so the result goes on without a step, and [jumped]
+/// tells how far it is from the reported elevation since then.
 class ElevationFuser {
   static const _levelSeconds = 900.0;
 
@@ -99,6 +121,16 @@ class ElevationFuser {
   double _lastTime = 0;
   var _jumps = 0;
 
+  // Where the latest value was first reported; some phones repeat it for minutes.
+  var _lat = 0.0, _lon = 0.0;
+
+  // The last value before a gap. The first one after it may still be old.
+  ({double ele, double lat, double lon})? _beforeGap;
+  double _gapEnd = 0, _newest = 0;
+
+  double get jumped => _jumped;
+  var _jumped = 0.0;
+
   double? add(TrackPoint p) {
     final t = secondsOf(p.time);
     var ele = p.ele;
@@ -107,8 +139,25 @@ class ElevationFuser {
     if (ele != null && previous != null) {
       // Some phones report 0 or nonsense while the fix is poor.
       final jump = (ele - previous).abs();
-      if (jump > 30 && jump > 15 * (t - _lastTime) && ++_jumps < 4) ele = null;
+      if (t - _newest > 20) {
+        _beforeGap = (ele: previous, lat: _lat, lon: _lon);
+        _gapEnd = t;
+      }
+      // Lifts climb less than they move forward.
+      final before = t - _gapEnd < 30 ? _beforeGap : null;
+      final onTheSpot =
+          jump > 30 + flatM(_lat, _lon, p.lat, p.lon) &&
+          (before == null ||
+              (ele - before.ele).abs() > 30 + flatM(before.lat, before.lon, p.lat, p.lon));
+      if (jump > 30 && (onTheSpot || jump > 15 * (t - _lastTime))) {
+        if (++_jumps < 4) {
+          ele = null;
+        } else if (onTheSpot && _offset == null) {
+          _jumped += ele - previous;
+        }
+      }
     }
+    _newest = t;
     double? fused;
     final pressure = p.pressure;
     if (pressure != null && pressure > 300 && pressure < 1200) {
@@ -123,9 +172,13 @@ class ElevationFuser {
       fused = baro + (_offset ?? 0);
       if (ele != null) _fallback = fused - ele;
     } else if (ele != null) {
-      fused = ele + _fallback;
+      fused = ele + _fallback - _jumped;
     }
     if (ele != null) {
+      if (ele != previous) {
+        _lat = p.lat;
+        _lon = p.lon;
+      }
       _lastEle = ele;
       _lastTime = t;
       _jumps = 0;
@@ -154,6 +207,7 @@ class CleanTrack {
     lat = Float64List(n);
     lon = Float64List(n);
     ele = Float64List(n);
+    _jumped = Float64List(n);
     dist = Float64List(n);
     moving = Uint8List(n);
     if (n == 0) return;
@@ -176,8 +230,12 @@ class CleanTrack {
   late final Float64List t;
   late final Float64List lat, lon;
 
-  /// Smoothed; NaN when the whole neighbourhood has no elevation.
+  /// Smoothed; NaN when the whole neighbourhood has no elevation. Good for
+  /// differences; [eleAt] has the height above the sea.
   late final Float64List ele;
+  late final Float64List _jumped;
+
+  double eleAt(int i) => ele[i] + _jumped[i];
 
   /// Metres travelled along the slope up to each point, standing excluded.
   late final Float64List dist;
@@ -235,6 +293,7 @@ class CleanTrack {
     var baro = false;
     for (var i = 0; i < length; i++) {
       raw[i] = fuser.add(source[i]) ?? double.nan;
+      _jumped[i] = fuser.jumped;
       baro = baro || source[i].pressure != null;
     }
     // Local line fit: unlike a plain mean it does not flatten the ends.
@@ -345,7 +404,7 @@ class CleanTrack {
 
   double? _known(int from, int step) {
     for (var i = from; i >= 0 && i < length; i += step) {
-      if (!ele[i].isNaN) return ele[i];
+      if (!ele[i].isNaN) return eleAt(i);
     }
     return null;
   }

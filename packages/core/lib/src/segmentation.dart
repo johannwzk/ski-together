@@ -362,11 +362,13 @@ class LiveSegmenter {
       out.add(b);
       if (b.kind != _Kind.lift || out.length < 3) continue;
       var a = out.length - 2;
-      while (a > 0 && out[a].kind != _Kind.lift && out[a].kind != _Kind.ride) {
+      while (a > 0 && out[a].kind != _Kind.lift) {
         a--;
       }
-      if (out[a].kind != _Kind.lift) continue;
-      if (!_sameRide(out[a], b)) continue;
+      if (out[a].kind != _Kind.lift || !_sameRide(out[a], b)) continue;
+      // A flat stretch of a fast cable car looks like a vehicle.
+      final hasRide = out.skip(a + 1).any((m) => m.kind == _Kind.ride);
+      if (hasRide && !_isStraight(out[a].from, b.to, 0.02)) continue;
       out[a].to = b.to;
       out.length = a + 1;
     }
@@ -380,12 +382,21 @@ class LiveSegmenter {
     final turn = _angleBetween(_heading(a.from, a.to), _heading(b.from, b.to));
     if (turn > 20) return false;
     if (moved < 35) return true;
-    // Still gliding on along the same line, at about the lift's own speed.
-    final speed = moved / seconds;
-    final before = _direct(a.from, a.to) / _seconds(a);
-    return speed > before * 0.6 &&
-        speed < before * 1.6 &&
-        _angleBetween(_heading(a.from, a.to), _heading(a.to, b.from)) < 15;
+    // Still gliding on along the same line, which may bend a little, at about
+    // the lift's own speed.
+    final ahead = _heading(a.to, b.from);
+    if (_angleBetween(_heading(a.from, a.to), ahead) >= 15 &&
+        _angleBetween(ahead, _heading(b.from, b.to)) >= 15) {
+      return false;
+    }
+    final usual = _medianSpeed(a);
+    var gliding = 0.0, path = 0.0;
+    for (var k = a.to; k < b.from; k++) {
+      final step = _direct(k, k + 1), speed = _stepAt(k).speed;
+      path += step;
+      if (speed > usual * 0.6 && speed < usual * 1.6) gliding += step;
+    }
+    return gliding > path * 0.7 && _isStraight(a.to, b.from, 0.03);
   }
 
   /// Finds walks between two lifts, or to a lift, that were too short to stand
@@ -494,20 +505,24 @@ class LiveSegmenter {
     ];
   }
 
-  bool _isStraightLine(_Block b) {
-    final net = _direct(b.from, b.to);
-    if (net < 400) return false;
-    final p = _nodes[b.from], q = _nodes[b.to];
+  bool _isStraightLine(_Block b) =>
+      _direct(b.from, b.to) >= 400 && _isStraight(b.from, b.to, 0.012);
+
+  /// Whether nearly all nodes are within [spread] of the length from the line.
+  bool _isStraight(int from, int to, double spread) {
+    final net = _direct(from, to);
+    if (net == 0) return false;
+    final p = _nodes[from], q = _nodes[to];
     final cosLat = math.cos(p.lat * math.pi / 180);
     final dx = (q.lon - p.lon) * cosLat, dy = q.lat - p.lat;
     final squared = dx * dx + dy * dy;
-    final allowed = math.max(12.0, net * 0.012);
+    final allowed = math.max(12.0, net * spread);
     var off = 0;
-    for (var i = b.from + 1; i < b.to; i++) {
+    for (var i = from + 1; i < to; i++) {
       final x = (_nodes[i].lon - p.lon) * cosLat, y = _nodes[i].lat - p.lat;
       if ((x * dy - y * dx).abs() / squared * net > allowed) off++;
     }
-    return off <= (b.to - b.from) * 0.05;
+    return off <= (to - from) * 0.05;
   }
 
   double _medianSpeed(_Block b) =>
@@ -605,12 +620,24 @@ class LiveSegmenter {
 
   bool _isLongStop(_Block b) => b.kind == _Kind.still && _seconds(b) >= _longStopSeconds;
 
+  /// Between the first and last known elevation, NaN without any.
+  double _dropOf(_Block b) {
+    var from = b.from, to = b.to;
+    while (from < to && _nodes[from].ele.isNaN) {
+      from++;
+    }
+    while (to > from && _nodes[to].ele.isNaN) {
+      to--;
+    }
+    return _eleAt(from) - _eleAt(to);
+  }
+
   /// Skiing goes down, and faster than walking.
   bool _isRun(List<_Block> skis) {
     var drop = 0.0, path = 0.0, fastest = 0.0;
     var known = false;
     for (final b in skis) {
-      final d = _eleAt(b.from) - _eleAt(b.to);
+      final d = _dropOf(b);
       if (!d.isNaN) {
         drop += d;
         known = true;
@@ -621,7 +648,10 @@ class LiveSegmenter {
       }
     }
     if (!known) return path > 300 && fastest > 4;
-    return drop >= _minRunDropM && fastest > 2.2;
+    // No slope is steeper than 45° for a whole run: that is a wandering
+    // elevation while somebody strolls through town.
+    final away = _direct(skis.first.from, skis.last.to);
+    return drop >= _minRunDropM && drop <= away && fastest > 2.2;
   }
 
   /// The few seconds between getting off a lift and skiing away are no break.
@@ -778,6 +808,10 @@ class _Step {
     if (dt > 120 && vs * dt > 40 && vs > 0.1) {
       // Recording paused or GPS lost during the ride: only a lift gains that much.
       return Float64List.fromList([0, 1, 1, 0.7]);
+    }
+    if (dt >= _longStopSeconds && (-vs * dt < 40 || -vs < 0.08 * speed)) {
+      // Nobody knows what happened, and it was not simply skiing down.
+      return Float64List.fromList([1, 1, 0, 0]);
     }
     if (speed > 36) {
       lift = ski = still = 1;

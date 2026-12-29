@@ -148,7 +148,7 @@ ChartPoint _bucket(CleanTrack track, List<double> speed, int from, int to, int k
   for (var i = from; i < to; i++) {
     v += speed[i];
     if (track.ele[i].isNaN) continue;
-    ele += track.ele[i];
+    ele += track.eleAt(i);
     known++;
   }
   // The first and last point keep their place so the chart spans the whole day.
