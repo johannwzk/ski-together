@@ -5,8 +5,13 @@
 library;
 
 export 'src/geo.dart';
+export 'src/gpx.dart';
+export 'src/lift_times.dart';
 export 'src/map_data.dart';
 export 'src/matching.dart';
 export 'src/models.dart';
 export 'src/protocol.dart';
+export 'src/segmentation.dart';
 export 'src/ski_map.dart';
+export 'src/stats.dart' hide maxSpeedOf, measureSegment;
+export 'src/steepness.dart' hide slopeOf;

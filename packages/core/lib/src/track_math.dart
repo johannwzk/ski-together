@@ -1,0 +1,365 @@
+/// Cleaning and smoothing shared by detection, statistics and steepness.
+/// Internal: not exported from the package.
+library;
+
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'geo.dart';
+import 'models.dart';
+
+const _mPerDeg = math.pi / 180 * earthRadiusM;
+
+/// Flat-earth distance; exact to well below GPS noise over the few kilometres
+/// between two fixes, and much cheaper than the great-circle formula.
+double flatM(double lat1, double lon1, double lat2, double lon2) {
+  final dy = (lat2 - lat1) * _mPerDeg;
+  final dx = (lon2 - lon1) * _mPerDeg * math.cos((lat1 + lat2) * math.pi / 360);
+  return math.sqrt(dx * dx + dy * dy);
+}
+
+double secondsOf(DateTime t) => t.microsecondsSinceEpoch / 1e6;
+
+double degrees(double rise, double run) => math.atan2(rise, run) * 180 / math.pi;
+
+double? medianOf(Iterable<double> values) {
+  final v = values.toList()..sort();
+  if (v.isEmpty) return null;
+  final m = v.length ~/ 2;
+  return v.length.isOdd ? v[m] : (v[m - 1] + v[m]) / 2;
+}
+
+/// Drops fixes that cannot be true: wrong order, hopeless accuracy, single
+/// jumps. A jump that lasts (flight, GPS lost and found) passes.
+class PointFilter {
+  PointFilter(this.onPoint);
+
+  final void Function(int index, TrackPoint point) onPoint;
+
+  static const _maxSpeed = 45.0;
+  static const _maxAccuracyM = 80.0;
+
+  TrackPoint? _last;
+  var _lastSpeed = 0.0;
+  int? _heldIndex;
+  TrackPoint? _held;
+  var _heldCount = 0;
+
+  static double _speed(TrackPoint a, TrackPoint b) =>
+      flatM(a.lat, a.lon, b.lat, b.lon) /
+      math.max(1.0, b.time.difference(a.time).inMilliseconds / 1000);
+
+  void add(int index, TrackPoint p) {
+    if (!p.lat.isFinite || !p.lon.isFinite || (p.lat == 0 && p.lon == 0)) return;
+    final last = _last;
+    if (last == null) {
+      if ((p.accuracy ?? 0) <= _maxAccuracyM) _accept(index, p, 0);
+      return;
+    }
+    if (!p.time.isAfter((_held ?? last).time)) return;
+    if ((p.accuracy ?? 0) > _maxAccuracyM && p.time.difference(last.time).inSeconds < 60) return;
+
+    final limit = math.max(_maxSpeed, _lastSpeed * 1.5);
+    final speed = _speed(last, p);
+    if (speed <= limit) {
+      _heldCount = 0;
+      _held = null;
+      _accept(index, p, speed);
+      return;
+    }
+    final held = _held;
+    if (held != null && (_speed(held, p) <= _maxSpeed || _heldCount >= 3)) {
+      final heldSpeed = _speed(last, held);
+      _accept(_heldIndex!, held, heldSpeed);
+      _accept(index, p, _speed(held, p));
+      _held = null;
+      _heldCount = 0;
+      return;
+    }
+    _held = p;
+    _heldIndex = index;
+    _heldCount++;
+  }
+
+  void _accept(int index, TrackPoint p, double speed) {
+    _last = p;
+    _lastSpeed = speed;
+    onPoint(index, p);
+  }
+}
+
+/// One elevation per point from GPS and barometer. Pressure gives the precise
+/// ups and downs; GPS slowly corrects the level, which drifts with the weather.
+class ElevationFuser {
+  static const _levelSeconds = 900.0;
+
+  double? _offset; // GPS minus barometric elevation
+  double _fallback = 0; // fused minus GPS, for points without pressure
+  double? _lastEle;
+  double _lastTime = 0;
+  var _jumps = 0;
+
+  double? add(TrackPoint p) {
+    final t = secondsOf(p.time);
+    var ele = p.ele;
+    final previous = _lastEle;
+    if (ele != null && !ele.isFinite) ele = null;
+    if (ele != null && previous != null) {
+      // Some phones report 0 or nonsense while the fix is poor.
+      final jump = (ele - previous).abs();
+      if (jump > 30 && jump > 15 * (t - _lastTime) && ++_jumps < 4) ele = null;
+    }
+    double? fused;
+    final pressure = p.pressure;
+    if (pressure != null && pressure > 300 && pressure < 1200) {
+      final baro = 44330.0 * (1 - math.pow(pressure / 1013.25, 0.190263));
+      if (ele != null) {
+        final offset = _offset;
+        final dt = math.max(0.0, t - _lastTime);
+        _offset = offset == null
+            ? ele - baro
+            : offset + (ele - baro - offset) * math.min(1.0, dt / _levelSeconds);
+      }
+      fused = baro + (_offset ?? 0);
+      if (ele != null) _fallback = fused - ele;
+    } else if (ele != null) {
+      fused = ele + _fallback;
+    }
+    if (ele != null) {
+      _lastEle = ele;
+      _lastTime = t;
+      _jumps = 0;
+    }
+    return fused;
+  }
+}
+
+/// A stretch of track with bad fixes removed and noise smoothed.
+class CleanTrack {
+  CleanTrack(List<TrackPoint> points, [int from = 0, int? to]) {
+    final idx = <int>[], pts = <TrackPoint>[];
+    final filter = PointFilter((i, p) {
+      idx.add(i);
+      pts.add(p);
+    });
+    final end = to ?? points.length - 1;
+    for (var i = from; i <= end; i++) {
+      filter.add(i, points[i]);
+    }
+    final n = length = pts.length;
+    index = idx;
+    source = pts;
+    t = Float64List(n);
+    lat = Float64List(n);
+    lon = Float64List(n);
+    ele = Float64List(n);
+    dist = Float64List(n);
+    moving = Uint8List(n);
+    if (n == 0) return;
+    final t0 = secondsOf(pts.first.time);
+    for (var i = 0; i < n; i++) {
+      t[i] = secondsOf(pts[i].time) - t0;
+    }
+    _smoothPositions();
+    _smoothElevation();
+    _measure();
+  }
+
+  late final int length;
+
+  /// Index of each kept point in the original list.
+  late final List<int> index;
+  late final List<TrackPoint> source;
+
+  /// Seconds since the first point.
+  late final Float64List t;
+  late final Float64List lat, lon;
+
+  /// Smoothed; NaN when the whole neighbourhood has no elevation.
+  late final Float64List ele;
+
+  /// Metres travelled along the slope up to each point, standing excluded.
+  late final Float64List dist;
+
+  /// 1 when the step ending at this point was movement rather than GPS jitter.
+  late final Uint8List moving;
+
+  /// Averages over ±2 s, which only touches dense (1 Hz) recordings. Their
+  /// jitter would otherwise add up to kilometres.
+  void _smoothPositions() {
+    for (var i = 0, a = 0, b = 0; i < length; i++) {
+      while (t[a] < t[i] - 2.2) {
+        a++;
+      }
+      while (b + 1 < length && t[b + 1] <= t[i] + 2.2) {
+        b++;
+      }
+      // Symmetric, so that the ends and gaps do not pull the point sideways.
+      final r = math.min(i - a, b - i);
+      var la = 0.0, lo = 0.0;
+      for (var j = i - r; j <= i + r; j++) {
+        la += source[j].lat;
+        lo += source[j].lon;
+      }
+      lat[i] = la / (2 * r + 1);
+      lon[i] = lo / (2 * r + 1);
+    }
+  }
+
+  void _smoothElevation() {
+    final fuser = ElevationFuser();
+    final raw = Float64List(length);
+    var baro = false;
+    for (var i = 0; i < length; i++) {
+      raw[i] = fuser.add(source[i]) ?? double.nan;
+      baro = baro || source[i].pressure != null;
+    }
+    // Local line fit: unlike a plain mean it does not flatten the ends.
+    final half = baro ? 3.0 : 9.0;
+    for (var i = 0, a = 0; i < length; i++) {
+      while (t[a] < t[i] - half) {
+        a++;
+      }
+      var n = 0, sx = 0.0, sy = 0.0, sxx = 0.0, sxy = 0.0;
+      for (var j = a; j < length && t[j] <= t[i] + half; j++) {
+        if (raw[j].isNaN) continue;
+        final x = t[j] - t[i];
+        n++;
+        sx += x;
+        sy += raw[j];
+        sxx += x * x;
+        sxy += x * raw[j];
+      }
+      if (n == 0) {
+        ele[i] = double.nan;
+        continue;
+      }
+      final det = n * sxx - sx * sx;
+      ele[i] = det < 1e-6 ? sy / n : (sy * sxx - sx * sxy) / det;
+    }
+  }
+
+  void _measure() {
+    for (var i = 1, a = 0, b = 0; i < length; i++) {
+      final dt = t[i] - t[i - 1];
+      var step = flatM(lat[i - 1], lon[i - 1], lat[i], lon[i]);
+      bool moves;
+      if (dt > 20) {
+        moves = step / dt > 0.7;
+      } else {
+        while (t[a] < t[i - 1] - 6) {
+          a++;
+        }
+        if (b < i) b = i;
+        while (b + 1 < length && t[b + 1] <= t[i] + 6) {
+          b++;
+        }
+        final net = flatM(lat[a], lon[a], lat[b], lon[b]) / (t[b] - t[a]);
+        moves = net > 0.6 || step / dt > 2;
+      }
+      if (!moves) {
+        dist[i] = dist[i - 1];
+        continue;
+      }
+      moving[i] = 1;
+      // The GPS chip measures speed far better than positions show it.
+      final v0 = source[i - 1].speed, v1 = source[i].speed;
+      if (dt <= 5 && v0 != null && v1 != null) {
+        final byChip = (v0 + v1) / 2 * dt;
+        if ((byChip - step).abs() < 10 + step) step = byChip;
+      }
+      final rise = ele[i] - ele[i - 1];
+      dist[i] = dist[i - 1] + (rise.isNaN ? step : math.sqrt(step * step + rise * rise));
+    }
+  }
+
+  double get lengthM => length == 0 ? 0 : dist[length - 1];
+
+  double get movingSeconds {
+    var sum = 0.0;
+    for (var i = 1; i < length; i++) {
+      if (moving[i] == 1) sum += t[i] - t[i - 1];
+    }
+    return sum;
+  }
+
+  /// Sums of ups and downs, counting only changes of at least [threshold]
+  /// metres so that elevation noise does not pile up.
+  ({double up, double down}) climb({double threshold = 4}) {
+    var up = 0.0, down = 0.0;
+    double? low, high; // extremes since the last counted change
+    var rising = 0;
+    for (var i = 0; i < length; i++) {
+      final e = ele[i];
+      if (e.isNaN) continue;
+      if (low == null || high == null) {
+        low = high = e;
+        continue;
+      }
+      if (rising >= 0 && e > high) {
+        if (rising > 0) up += e - high;
+        high = e;
+      }
+      if (rising <= 0 && e < low) {
+        if (rising < 0) down += low - e;
+        low = e;
+      }
+      if (rising <= 0 && e - low >= threshold) {
+        up += e - low;
+        rising = 1;
+        high = e;
+      } else if (rising >= 0 && high - e >= threshold) {
+        down += high - e;
+        rising = -1;
+        low = e;
+      }
+    }
+    return (up: up, down: down);
+  }
+
+  double? get firstEle => _known(0, 1);
+  double? get lastEle => _known(length - 1, -1);
+
+  double? _known(int from, int step) {
+    for (var i = from; i >= 0 && i < length; i += step) {
+      if (!ele[i].isNaN) return ele[i];
+    }
+    return null;
+  }
+
+  /// Believable speed at every point, m/s.
+  ///
+  /// Positions alone are averaged over at least [seconds] and three steps: one
+  /// late or misplaced fix makes a single step look 30 % too fast.
+  Float64List speeds({double seconds = 8}) {
+    final v = Float64List(length);
+    for (var i = 0; i < length; i++) {
+      var a = i, b = i;
+      while (b - a < 3 || t[b] - t[a] < seconds) {
+        final canLeft = a > 0 && t[a] - t[a - 1] <= 20;
+        final canRight = b + 1 < length && t[b + 1] - t[b] <= 20;
+        if (!canLeft && !canRight) break;
+        if (canRight && (!canLeft || t[b + 1] - t[i] <= t[i] - t[a - 1])) {
+          b++;
+        } else {
+          a--;
+        }
+      }
+      final byPosition = b > a ? (dist[b] - dist[a]) / (t[b] - t[a]) : 0.0;
+      v[i] = byPosition;
+      final own = source[i].speed;
+      if (own == null || own < 0) continue;
+      // A chip's rare spikes last one sample.
+      final left = i > 0 ? source[i - 1].speed ?? own : own;
+      final right = i + 1 < length ? source[i + 1].speed ?? own : own;
+      final chip = math.max(math.min(left, right), math.min(math.max(left, right), own));
+      var path = 0.0;
+      for (var j = a + 1; j <= b; j++) {
+        path += flatM(lat[j - 1], lon[j - 1], lat[j], lon[j]);
+      }
+      final plausible = b == a || chip <= path / (t[b] - t[a]) * 1.4 + 4;
+      if (plausible) v[i] = chip;
+    }
+    return v;
+  }
+}

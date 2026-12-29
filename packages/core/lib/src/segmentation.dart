@@ -1,0 +1,701 @@
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'geo.dart';
+import 'matching.dart';
+import 'models.dart';
+import 'protocol.dart' show ActivityKind;
+import 'ski_map.dart';
+import 'stats.dart';
+import 'track_math.dart';
+
+/// Splits a whole track into lifts, runs and rests.
+///
+/// Neighbouring segments share their boundary point, so together they cover the
+/// track from the first to the last point without a hole. Movement alone
+/// decides; [map] only adds names.
+List<Segment> segmentTrack(List<TrackPoint> points, {SkiMap? map}) {
+  final live = LiveSegmenter(map: map);
+  points.forEach(live.add);
+  return live.segments;
+}
+
+/// Splits a track into lifts, runs and rests while it is being recorded.
+///
+/// How it works: points are averaged into nodes of about 4 s. Every step between
+/// two nodes gets a cost for each kind of movement, from horizontal and vertical
+/// speed around it, and the cheapest sequence wins (Viterbi). Changing the kind
+/// costs extra, so noise does not make it flicker. Rules about whole blocks then
+/// turn that sequence into segments: a real lift gains height, a short stop
+/// belongs to the run, a long one is a rest.
+///
+/// The newest steps are only provisional because they lack the seconds that
+/// follow. [segmentTrack] is this class fed with all points, so both agree.
+class LiveSegmenter {
+  // ignore: prefer_initializing_formals, the setter owns the public name
+  LiveSegmenter({SkiMap? map}) : _map = map;
+
+  SkiMap? _map;
+  final _points = <TrackPoint>[];
+  final _nodes = <_Node>[];
+  final _elevation = ElevationFuser();
+  late final _filter = PointFilter(_onPoint);
+
+  // Decoder: costs after the last final step, and where each state came from.
+  final _steps = <_Step>[];
+  var _costs = Float64List(_kinds);
+  final _cameFrom = <int>[];
+
+  // Everything before this step is settled and never looked at again.
+  var _anchor = 0;
+  final _settled = <Segment>[];
+
+  List<Segment>? _segments;
+  Map<(SegmentKind, int, int), Segment> _measured = {};
+  var _activity = ActivityKind.unknown;
+  _Kind? _wantedKind;
+  var _wantedSince = 0.0;
+
+  /// Sets or replaces the map; names of all segments are looked up again.
+  set map(SkiMap? map) {
+    if (identical(map, _map)) return;
+    _map = map;
+    _measured = {};
+    _segments = null;
+    for (var i = 0; i < _settled.length; i++) {
+      final s = _settled[i];
+      _settled[i] = _measure(s.kind, s.startIndex, s.endIndex);
+    }
+  }
+
+  /// Takes the next recorded point. Constant work, however long the day.
+  void add(TrackPoint p) {
+    _points.add(p);
+    _segments = null;
+    _filter.add(_points.length - 1, p);
+  }
+
+  /// All segments so far; the last one is still going on and the end of the
+  /// list may be judged differently once more points are known.
+  List<Segment> get segments => _segments ??= List.unmodifiable(_buildSegments());
+
+  Segment? get current => segments.isEmpty ? null : segments.last;
+
+  /// What the person is doing now. [ActivityKind.unknown] at the very start and
+  /// in a car, bus or plane.
+  ActivityKind get activity => _activity;
+
+  // ---- Nodes and steps ----------------------------------------------------
+
+  void _onPoint(int index, TrackPoint p) {
+    final t = secondsOf(p.time);
+    final ele = _elevation.add(p);
+    if (_nodes.isNotEmpty && t < _nodes.last.start + _nodeSeconds) {
+      _nodes.last.add(index, t, p, ele);
+      return;
+    }
+    _nodes.add(_Node(index, t, p, ele));
+    if (_nodes.length < 3) return;
+    _finishSteps();
+    _updateActivity();
+    if (_steps.length % 64 == 0) _settle();
+  }
+
+  /// Decides all steps whose surroundings are complete.
+  void _finishSteps() {
+    // The newest node may still take in points.
+    final last = _nodes.length - 2;
+    while (_steps.length < last) {
+      final k = _steps.length;
+      if (!_isSurrounded(k, last)) return;
+      final step = _Step.at(_nodes, k, last);
+      _steps.add(step);
+      final next = Float64List(_kinds);
+      _cameFrom.add(_advance(_costs, step, next));
+      _costs = next;
+    }
+  }
+
+  /// Whether the step from node [k] sees everything it will ever look at.
+  bool _isSurrounded(int k, int last) {
+    final until = _nodes[k + 1].t + _windowSeconds;
+    for (var i = k + 1; i < last; i++) {
+      if (_nodes[i + 1].t > until || _nodes[i + 1].t - _nodes[i].t > _gapSeconds) return true;
+    }
+    return false;
+  }
+
+  /// One decoder step from [from] to [to]; returns the packed origins.
+  static int _advance(Float64List from, _Step step, Float64List to) {
+    var packed = 0;
+    var lowest = double.infinity;
+    for (var s = 0; s < _kinds; s++) {
+      var best = from[s];
+      var origin = s;
+      for (var o = 0; o < _kinds; o++) {
+        if (o == s) continue;
+        final ride = s == _Kind.ride.index || o == _Kind.ride.index;
+        final cost = from[o] + (ride ? _rideChangeCost : _changeCost);
+        if (cost < best) {
+          best = cost;
+          origin = o;
+        }
+      }
+      to[s] = best + step.cost[s] * step.weight;
+      packed |= origin << (2 * s);
+      if (to[s] < lowest) lowest = to[s];
+    }
+    for (var s = 0; s < _kinds; s++) {
+      to[s] -= lowest;
+    }
+    return packed;
+  }
+
+  static int _cheapest(Float64List costs) {
+    var best = 0;
+    for (var s = 1; s < _kinds; s++) {
+      if (costs[s] < costs[best]) best = s;
+    }
+    return best;
+  }
+
+  /// Kind of every step from the anchor on, provisional ones included.
+  Uint8List _decode() {
+    final last = _nodes.length - 1;
+    final origins = <int>[];
+    var costs = _costs;
+    for (var k = _steps.length; k < last; k++) {
+      final step = _Step.at(_nodes, k, last);
+      final next = Float64List(_kinds);
+      origins.add(_advance(costs, step, next));
+      costs = next;
+    }
+    final kinds = Uint8List(last - _anchor);
+    var s = _cheapest(costs);
+    for (var i = kinds.length - 1; i >= 0; i--) {
+      kinds[i] = s;
+      final k = _anchor + i;
+      final packed = k < _steps.length ? _cameFrom[k] : origins[k - _steps.length];
+      s = packed >> (2 * s) & 3;
+    }
+    return kinds;
+  }
+
+  // ---- Live activity ------------------------------------------------------
+
+  void _updateActivity() {
+    // Only the last minutes matter here, so the work stays constant.
+    final last = _nodes.length - 1;
+    var costs = _costs;
+    _Step? step;
+    for (var k = _steps.length; k < last; k++) {
+      step = _Step.at(_nodes, k, last);
+      final next = Float64List(_kinds);
+      _advance(costs, step, next);
+      costs = next;
+    }
+    step ??= _steps.last;
+    final now = _nodes.last.t;
+    final kind = _Kind.values[_cheapest(costs)];
+    if (kind != _wantedKind) {
+      _wantedKind = kind;
+      _wantedSince = now;
+    }
+    if (now - _nodes.first.t < 15 || now - _wantedSince < 4) return;
+    _activity = switch (kind) {
+      _Kind.lift => ActivityKind.lift,
+      _Kind.still => ActivityKind.rest,
+      _Kind.ride => ActivityKind.unknown,
+      // Walking is no run, but slowing down does not end one either.
+      _Kind.ski when _activity == ActivityKind.run || step.speed > 2 => ActivityKind.run,
+      _Kind.ski => _activity == ActivityKind.lift ? ActivityKind.lift : ActivityKind.rest,
+    };
+  }
+
+  // ---- Blocks and segments ------------------------------------------------
+
+  List<Segment> _buildSegments() {
+    if (_points.isEmpty) return const [];
+    if (_nodes.length < 2) {
+      return _points.length < 2 ? const [] : [_measure(SegmentKind.rest, 0, _points.length - 1)];
+    }
+    final spans = _spans(_blocks());
+    final used = <(SegmentKind, int, int), Segment>{};
+    final out = [..._settled];
+    for (var i = 0; i < spans.length; i++) {
+      final s = spans[i];
+      final from = s.from == 0 ? 0 : _nodes[s.from].index;
+      final to = i == spans.length - 1 ? _points.length - 1 : _nodes[s.to].index;
+      final key = (s.kind, from, to);
+      out.add(used[key] = _measured[key] ?? _measure(s.kind, from, to));
+    }
+    _measured = used;
+    return out;
+  }
+
+  Segment _measure(SegmentKind kind, int from, int to) {
+    final segment = measureSegment(_points, kind, from, to);
+    final map = _map;
+    if (map == null || map.isEmpty || kind == SegmentKind.rest) return segment;
+    final part = _points.sublist(from, to + 1);
+    if (kind == SegmentKind.lift) {
+      final lift = matchLift(part, map);
+      return lift == null
+          ? segment
+          : segment.copyWith(
+              featureId: lift.id,
+              featureName: lift.name ?? lift.ref,
+              featureIds: [lift.id],
+            );
+    }
+    final pistes = matchPistes(part, map);
+    if (pistes.isEmpty) return segment;
+    final main = pistes.reduce((a, b) => lineLengthM(b.line) > lineLengthM(a.line) ? b : a);
+    return segment.copyWith(
+      featureId: main.id,
+      featureName: main.name ?? main.ref,
+      featureIds: [for (final p in pistes) p.id],
+    );
+  }
+
+  /// Moves the anchor to the last lift once nothing before it can change.
+  void _settle() {
+    final blocks = _blocks();
+    final lift = blocks.lastIndexWhere((b) => b.kind == _Kind.lift);
+    if (lift <= 0) return;
+    final block = blocks[lift];
+    // The lift must be over for good: no more merging with what follows.
+    if (_nodes.last.t - _nodes[block.to].t < _stoppedLiftSeconds + 60) return;
+    if (_agreedUntil() < block.to) return;
+    final before = _spans(blocks.sublist(0, lift));
+    for (final s in before) {
+      final from = s.from == 0 ? 0 : _nodes[s.from].index;
+      _settled.add(_measure(s.kind, from, _nodes[s.to].index));
+    }
+    _anchor = block.from;
+  }
+
+  /// The step up to which all possible continuations share the same past.
+  int _agreedUntil() {
+    var states = {0, 1, 2, 3};
+    for (var k = _steps.length - 1; k >= _anchor; k--) {
+      states = {for (final s in states) _cameFrom[k] >> (2 * s) & 3};
+      if (states.length == 1) return k;
+    }
+    return _anchor;
+  }
+
+  /// Blocks of equal kind after judging each as a whole.
+  List<_Block> _blocks() {
+    final kinds = _decode();
+    var blocks = <_Block>[];
+    for (var i = 0; i < kinds.length; i++) {
+      final kind = _Kind.values[kinds[i]];
+      final k = _anchor + i;
+      if (blocks.isNotEmpty && blocks.last.kind == kind) {
+        blocks.last.to = k + 1;
+      } else {
+        blocks.add(_Block(kind, k, k + 1));
+      }
+    }
+    blocks = _joinLifts(blocks);
+    for (final b in blocks) {
+      if (b.kind == _Kind.lift) b.kind = _judgeLift(b);
+    }
+    blocks = _mergeEqual(blocks);
+    for (final b in blocks) {
+      if (b.kind != _Kind.ski) continue;
+      if (_isCableRideDown(b)) {
+        b.kind = _Kind.lift;
+      } else if (_isShuffle(b)) {
+        b.kind = _Kind.still;
+      }
+    }
+    return _mergeEqual(blocks);
+  }
+
+  static List<_Block> _mergeEqual(List<_Block> blocks) {
+    final out = <_Block>[];
+    for (final b in blocks) {
+      if (out.isNotEmpty && out.last.kind == b.kind && b.kind != _Kind.lift) {
+        out.last.to = b.to;
+      } else {
+        out.add(b);
+      }
+    }
+    return out;
+  }
+
+  _Step _stepAt(int k) =>
+      k < _steps.length ? _steps[k] : _Step.at(_nodes, k, _nodes.length - 1);
+
+  double _seconds(_Block b) => _nodes[b.to].t - _nodes[b.from].t;
+
+  double _direct(int a, int b) =>
+      flatM(_nodes[a].lat, _nodes[a].lon, _nodes[b].lat, _nodes[b].lon);
+
+  /// A stopped lift and a flat stretch between two pylons do not end the ride.
+  /// Getting off and walking to the next lift does.
+  List<_Block> _joinLifts(List<_Block> blocks) {
+    final out = <_Block>[];
+    for (var i = 0; i < blocks.length; i++) {
+      final b = blocks[i];
+      out.add(b);
+      if (b.kind != _Kind.lift || out.length < 3) continue;
+      var a = out.length - 2;
+      while (a > 0 && out[a].kind != _Kind.lift && out[a].kind != _Kind.ride) {
+        a--;
+      }
+      if (out[a].kind != _Kind.lift) continue;
+      if (!_sameRide(out[a], b)) continue;
+      out[a].to = b.to;
+      out.length = a + 1;
+    }
+    return out;
+  }
+
+  bool _sameRide(_Block a, _Block b) {
+    final seconds = _nodes[b.from].t - _nodes[a.to].t;
+    if (seconds > _stoppedLiftSeconds) return false;
+    final moved = _direct(a.to, b.from);
+    final turn = _angleBetween(_heading(a.from, a.to), _heading(b.from, b.to));
+    if (turn > 20) return false;
+    if (moved < 25) return true;
+    // Still gliding on along the same line, at about the lift's own speed.
+    final speed = moved / seconds;
+    final before = _direct(a.from, a.to) / _seconds(a);
+    return speed > before * 0.6 &&
+        speed < before * 1.6 &&
+        _angleBetween(_heading(a.from, a.to), _heading(a.to, b.from)) < 15;
+  }
+
+  double _heading(int a, int b) {
+    final p = _nodes[a], q = _nodes[b];
+    return math.atan2((q.lon - p.lon) * math.cos(p.lat * math.pi / 180), q.lat - p.lat) *
+        180 /
+        math.pi;
+  }
+
+  static double _angleBetween(double a, double b) {
+    final d = (a - b).abs() % 360;
+    return d > 180 ? 360 - d : d;
+  }
+
+  /// Lift, or something else that went uphill?
+  _Kind _judgeLift(_Block b) {
+    final seconds = _seconds(b);
+    final gain = _eleAt(b.to) - _eleAt(b.from);
+    // Momentum over a hump, or a short climb on skis.
+    if (gain < _minLiftGainM || seconds < _minLiftSeconds) return _Kind.ski;
+    final net = _direct(b.from, b.to);
+    var path = 0.0;
+    var from = b.from;
+    for (var i = b.from + 1; i <= b.to; i++) {
+      // Chords of 15 s and more, so that jitter does not look like curves.
+      if (i < b.to && _nodes[i].t - _nodes[from].t < 15) continue;
+      path += _direct(from, i);
+      from = i;
+    }
+    final straight = path <= 0 ? 0.0 : net / path;
+    final speed = math.sqrt(path * path + gain * gain) / seconds;
+    // On foot, on touring skis or in a vehicle on a winding road.
+    final isLift = speed >= 1.1 && straight >= (net / seconds > 7 ? 0.9 : 0.7);
+    return isLift ? _Kind.lift : _Kind.ride;
+  }
+
+  /// Smoothed over the neighbouring nodes; NaN when unknown.
+  double _eleAt(int i) {
+    var sum = 0.0, n = 0;
+    for (var j = math.max(0, i - 1); j <= math.min(_nodes.length - 1, i + 1); j++) {
+      final e = _nodes[j].ele;
+      if (e.isNaN || (_nodes[j].t - _nodes[i].t).abs() > 10) continue;
+      sum += e;
+      n++;
+    }
+    return n == 0 ? _nodes[i].ele : sum / n;
+  }
+
+  /// Riding down in a gondola: a dead straight line at constant speed, which
+  /// nobody skis for minutes. Also finds lifts in tracks without elevation.
+  bool _isCableRideDown(_Block b) {
+    if (_seconds(b) < 100 || b.to - b.from < 12) return false;
+    final net = _direct(b.from, b.to);
+    if (net < 400) return false;
+    final p = _nodes[b.from], q = _nodes[b.to];
+    final cosLat = math.cos(p.lat * math.pi / 180);
+    final dx = (q.lon - p.lon) * cosLat, dy = q.lat - p.lat;
+    final len = math.sqrt(dx * dx + dy * dy);
+    final allowed = math.max(12.0, net * 0.012);
+    var off = 0;
+    for (var i = b.from + 1; i < b.to; i++) {
+      final x = (_nodes[i].lon - p.lon) * cosLat, y = _nodes[i].lat - p.lat;
+      final side = (x * dy - y * dx).abs() / len * net / len;
+      if (side > allowed && ++off > (b.to - b.from) * 0.05) return false;
+    }
+    // Stations at both ends are slower.
+    final trim = (b.to - b.from) ~/ 8;
+    var n = 0, sum = 0.0, squares = 0.0;
+    for (var k = b.from + trim; k < b.to - trim; k++) {
+      final v = _stepAt(k).speed;
+      n++;
+      sum += v;
+      squares += v * v;
+    }
+    final mean = sum / n;
+    final spread = math.sqrt(math.max(0, squares / n - mean * mean));
+    return mean > 1.5 && mean < 12 && spread < mean * 0.12;
+  }
+
+  /// A few metres in a queue or around a hut.
+  bool _isShuffle(_Block b) {
+    if (_direct(b.from, b.to) > 80) return false;
+    var path = 0.0;
+    for (var k = b.from; k < b.to; k++) {
+      if (_stepAt(k).speed > 2) return false;
+      path += _direct(k, k + 1);
+    }
+    return path < 120;
+  }
+
+  /// Turns blocks into the final sequence: between lifts, long stops and
+  /// vehicles there is one run at most, everything left over is rest.
+  List<_Span> _spans(List<_Block> blocks) {
+    final spans = <_Span>[];
+    void put(SegmentKind kind, int from, int to) {
+      if (from >= to) return;
+      final last = spans.isEmpty ? null : spans.last;
+      if (kind == SegmentKind.rest && last?.kind == kind) {
+        last!.to = to;
+      } else {
+        spans.add(_Span(kind, from, to));
+      }
+    }
+
+    for (var i = 0; i < blocks.length;) {
+      final b = blocks[i];
+      if (b.kind == _Kind.lift) {
+        put(SegmentKind.lift, b.from, b.to);
+        i++;
+        continue;
+      }
+      if (b.kind == _Kind.ride || _isLongStop(b)) {
+        put(SegmentKind.rest, b.from, b.to);
+        i++;
+        continue;
+      }
+      var end = i;
+      while (end < blocks.length &&
+          (blocks[end].kind == _Kind.ski || blocks[end].kind == _Kind.still) &&
+          !_isLongStop(blocks[end])) {
+        end++;
+      }
+      final skis = [
+        for (final g in blocks.getRange(i, end))
+          if (g.kind == _Kind.ski) g,
+      ];
+      final from = b.from, to = blocks[end - 1].to;
+      if (skis.isNotEmpty && _isRun(skis)) {
+        put(SegmentKind.rest, from, skis.first.from);
+        put(SegmentKind.run, skis.first.from, skis.last.to);
+        put(SegmentKind.rest, skis.last.to, to);
+      } else {
+        put(SegmentKind.rest, from, to);
+      }
+      i = end;
+    }
+    return _absorbShortRests(spans);
+  }
+
+  bool _isLongStop(_Block b) => b.kind == _Kind.still && _seconds(b) >= _longStopSeconds;
+
+  /// Skiing goes down, and faster than walking.
+  bool _isRun(List<_Block> skis) {
+    var drop = 0.0, path = 0.0, fastest = 0.0;
+    var known = false;
+    for (final b in skis) {
+      final d = _eleAt(b.from) - _eleAt(b.to);
+      if (!d.isNaN) {
+        drop += d;
+        known = true;
+      }
+      for (var k = b.from; k < b.to; k++) {
+        path += _direct(k, k + 1);
+        fastest = math.max(fastest, _stepAt(k).speed);
+      }
+    }
+    if (!known) return path > 300 && fastest > 4;
+    return drop >= _minRunDropM && fastest > 2.2;
+  }
+
+  /// The few seconds between getting off a lift and skiing away are no break.
+  List<_Span> _absorbShortRests(List<_Span> spans) {
+    final out = <_Span>[];
+    for (var i = 0; i < spans.length; i++) {
+      final s = spans[i];
+      final next = i + 1 < spans.length ? spans[i + 1] : null;
+      final short = s.kind == SegmentKind.rest && _nodes[s.to].t - _nodes[s.from].t < 20;
+      if (short && next?.kind == SegmentKind.run) {
+        next!.from = s.from;
+      } else if (short && next != null && out.isNotEmpty && out.last.kind == SegmentKind.run) {
+        out.last.to = s.to;
+      } else {
+        out.add(s);
+      }
+    }
+    return out;
+  }
+}
+
+const _nodeSeconds = 3.5;
+
+/// Speeds are taken over this much time on either side of a step.
+const _windowSeconds = 12.0;
+
+/// Longer pauses between points are not averaged over.
+const _gapSeconds = 20.0;
+
+/// Price of changing the kind of movement, in seconds of clear evidence.
+const _changeCost = 12.0;
+const _rideChangeCost = 30.0;
+
+const _minLiftGainM = 20.0;
+const _minLiftSeconds = 50.0;
+const _stoppedLiftSeconds = 240.0;
+const _minRunDropM = 15.0;
+const _longStopSeconds = 300.0;
+
+/// Kinds of movement; at most four, since origins are packed into two bits.
+enum _Kind {
+  lift,
+  ski,
+  still,
+
+  /// Car, bus, train or plane; also climbing on foot.
+  ride,
+}
+
+const _kinds = 4;
+
+class _Block {
+  _Block(this.kind, this.from, this.to);
+
+  _Kind kind;
+
+  /// First and last node.
+  final int from;
+  int to;
+}
+
+class _Span {
+  _Span(this.kind, this.from, this.to);
+
+  final SegmentKind kind;
+  int from, to;
+}
+
+/// Mean of the points within a few seconds.
+class _Node {
+  _Node(this.index, this.start, TrackPoint p, double? ele) {
+    add(index, start, p, ele);
+  }
+
+  /// First point of the node in the original list.
+  final int index;
+  final double start;
+  var _n = 0, _eleN = 0;
+  var t = 0.0, lat = 0.0, lon = 0.0, ele = double.nan;
+
+  void add(int index, double time, TrackPoint p, double? e) {
+    _n++;
+    t += (time - t) / _n;
+    lat += (p.lat - lat) / _n;
+    lon += (p.lon - lon) / _n;
+    if (e == null) return;
+    _eleN++;
+    ele = _eleN == 1 ? e : ele + (e - ele) / _eleN;
+  }
+}
+
+/// Movement between two neighbouring nodes and what it costs per second to call
+/// it lift, ski, still or ride.
+class _Step {
+  _Step._(this.speed, this.weight, this.cost);
+
+  /// Horizontal, m/s.
+  final double speed;
+  final double weight;
+  final Float64List cost;
+
+  /// Looks at the nodes up to [last] around the step from node [k].
+  static _Step at(List<_Node> nodes, int k, int last) {
+    final p = nodes[k], q = nodes[k + 1];
+    final dt = q.t - p.t;
+    if (dt > _gapSeconds) {
+      final moved = flatM(p.lat, p.lon, q.lat, q.lon);
+      return _Step._(moved / dt, math.min(dt, 60), _costs(moved / dt, (q.ele - p.ele) / dt, dt));
+    }
+    var a = k, b = k + 1;
+    while (a > 0 &&
+        nodes[a - 1].t >= p.t - _windowSeconds &&
+        nodes[a].t - nodes[a - 1].t <= _gapSeconds) {
+      a--;
+    }
+    while (b < last &&
+        nodes[b + 1].t <= q.t + _windowSeconds &&
+        nodes[b + 1].t - nodes[b].t <= _gapSeconds) {
+      b++;
+    }
+    var path = 0.0;
+    var n = 0, sx = 0.0, sy = 0.0, sxx = 0.0, sxy = 0.0;
+    for (var i = a; i <= b; i++) {
+      if (i > a) path += flatM(nodes[i - 1].lat, nodes[i - 1].lon, nodes[i].lat, nodes[i].lon);
+      final e = nodes[i].ele;
+      if (e.isNaN) continue;
+      final x = nodes[i].t - p.t;
+      n++;
+      sx += x;
+      sy += e;
+      sxx += x * x;
+      sxy += x * e;
+    }
+    final seconds = nodes[b].t - nodes[a].t;
+    // Tight turns cover little ground; jitter covers none but has some path.
+    final net = flatM(nodes[a].lat, nodes[a].lon, nodes[b].lat, nodes[b].lon);
+    final speed = math.max(net, path * 0.6) / seconds;
+    final det = n * sxx - sx * sx;
+    final climb = n < 2 || det <= 0 ? double.nan : (n * sxy - sx * sy) / det;
+    return _Step._(speed, dt, _costs(speed, climb, dt));
+  }
+
+  static double _ramp(double v, double from, double to) =>
+      ((v - from) / (to - from)).clamp(0.0, 1.0);
+
+  static Float64List _costs(double speed, double climb, double dt) {
+    final known = !climb.isNaN;
+    final vs = known ? climb : 0.0;
+    double lift, ski, still, ride;
+    still = _ramp(speed, 0.5, 1.5);
+    if (dt > 120 && vs * dt > 40 && vs > 0.1) {
+      // Recording paused or GPS lost during the ride: only a lift gains that much.
+      return Float64List.fromList([0, 1, 1, 0.7]);
+    }
+    if (speed > 36) {
+      lift = ski = still = 1;
+      ride = 0;
+    } else if (speed > 8 && vs > -0.02 * speed && known) {
+      // Fast without going down: no skier does that for long. Fast lifts are steep.
+      ski = 1;
+      lift = vs > 0.12 * speed ? 0 : 0.9;
+      ride = lift == 0 ? 0.5 : 0;
+    } else if (speed < 0.6) {
+      lift = 0.5;
+      ski = 0.6;
+      ride = 0.35;
+    } else {
+      lift = known ? 1 - _ramp(vs, -0.1, 0.3) : 0.8;
+      ski = math.max(_ramp(vs, 0, 0.3), 0.4 * (1 - _ramp(speed, 0.6, 1.5)));
+      ride = speed > 1.5 ? 0.5 : 0.35;
+    }
+    return Float64List.fromList([lift, ski, still, ride]);
+  }
+}
