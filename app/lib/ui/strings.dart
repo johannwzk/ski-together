@@ -107,7 +107,7 @@ class Texts {
     RecordingIssue.notificationPermission:
         'The notification shows that recording runs while the screen is off.',
     RecordingIssue.batteryOptimization: 'Allow the app to run in the background without limits.',
-    RecordingIssue.backgroundLocation: 'Allow location all the time. If Android ever closes the app, only then may recording continue by itself.',
+    RecordingIssue.backgroundLocation: 'Allow location all the time. If your phone ever closes the app, only then may recording continue by itself.',
   };
 
   // live numbers

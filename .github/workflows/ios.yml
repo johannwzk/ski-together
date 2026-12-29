@@ -1,0 +1,27 @@
+name: iOS
+# Builds the app for the iPhone, without signing, and uses it in a simulator like a
+# person would, with a real server and a made-up route. Keeps pictures of every step.
+on:
+  workflow_dispatch:
+  push: { branches: [ios-try] }
+concurrency: { group: "ios-${{ github.ref }}", cancel-in-progress: true }
+permissions: { contents: read }
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, flutter-version: 3.50.4, cache: true }
+      - name: Build the server
+        working-directory: server
+        run: dart pub get && dart compile exe bin/server.dart -o ../ski-server
+      - name: Build the app
+        working-directory: app
+        run: flutter build ios --simulator --debug
+      - name: Tour
+        run: python3 app/integration_test/ios/tour.py app/build/ios/iphonesimulator/Runner.app ./ski-server pictures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: ios, path: pictures, if-no-files-found: ignore }

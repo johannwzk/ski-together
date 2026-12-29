@@ -98,7 +98,7 @@ class TextsDe extends Texts {
         'Die Benachrichtigung zeigt, dass bei ausgeschaltetem Display aufgezeichnet wird.',
     RecordingIssue.batteryOptimization:
         'Erlaube der App, ohne Einschränkung im Hintergrund zu laufen.',
-    RecordingIssue.backgroundLocation: 'Erlaube den Standort immer. Nur dann geht die Aufzeichnung von selbst weiter, falls Android die App schließt.',
+    RecordingIssue.backgroundLocation: 'Erlaube den Standort immer. Nur dann geht die Aufzeichnung von selbst weiter, falls dein Handy die App schließt.',
   };
 
   // live numbers
