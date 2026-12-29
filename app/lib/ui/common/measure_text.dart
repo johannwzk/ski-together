@@ -39,6 +39,8 @@ class MeasureText extends StatelessWidget {
           ],
         ),
         maxLines: 1,
+        // Large enough as they are, and side by side they have to stay the same size.
+        textScaler: size < 36 ? null : TextScaler.noScaling,
       ),
     );
   }

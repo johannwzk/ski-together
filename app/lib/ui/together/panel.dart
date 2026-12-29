@@ -6,6 +6,7 @@ import '../recording/issues.dart';
 import '../recording/record_controls.dart';
 import '../services.dart';
 import '../theme/colors.dart';
+import 'friend_panel.dart';
 import 'group_panel.dart';
 import 'no_group_panel.dart';
 
@@ -22,7 +23,8 @@ class TogetherPanel extends StatefulWidget {
     required this.onRestHeight,
     required this.issues,
     required this.me,
-    required this.onShow,
+    required this.followed,
+    required this.onFollow,
     required this.onMeet,
   });
 
@@ -35,7 +37,10 @@ class TogetherPanel extends StatefulWidget {
   final ValueChanged<double> onRestHeight;
   final RecordingIssues issues;
   final GeoPoint? me;
-  final void Function(GeoPoint at) onShow;
+
+  /// The friend being watched, who then has the panel to themself.
+  final Member? followed;
+  final void Function(String? id) onFollow;
   final VoidCallback onMeet;
 
   @override
@@ -100,11 +105,20 @@ class _TogetherPanelState extends State<TogetherPanel> {
               ),
             ),
             SliverToBoxAdapter(
-              child: view.inGroup
+              child: widget.followed != null
+                  ? FriendPanel(
+                      key: ValueKey(widget.followed!.id),
+                      member: widget.followed!,
+                      me: widget.me,
+                      admin: view.me?.admin ?? false,
+                      onBack: () => widget.onFollow(null),
+                      onFirstHeight: _firstMeasured,
+                    )
+                  : view.inGroup
                   ? GroupPanel(
                       view: view,
                       me: widget.me,
-                      onShow: widget.onShow,
+                      onFollow: widget.onFollow,
                       onMeet: widget.onMeet,
                       onFirstHeight: _firstMeasured,
                     )

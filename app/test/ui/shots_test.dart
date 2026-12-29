@@ -75,10 +75,6 @@ void main() {
       await open(tester);
       await tester.pullUpPanel();
       await tester.shoot('friends-$suffix');
-      await tester.scrollTo(S.whereToMeet);
-      await tester.tapText(S.whereToMeet);
-      await tester.shoot('suggestions-$suffix');
-      await tester.closeSheet();
       await tester.tap(find.byTooltip(S.inviteTitle));
       await tester.settle();
       await tester.shoot('invite-$suffix');
@@ -86,6 +82,10 @@ void main() {
       await tester.tap(find.byTooltip(S.more));
       await tester.settle();
       await tester.shoot('group-$suffix');
+      await tester.closeSheet();
+      await tester.scrollTo(S.whereToMeet);
+      await tester.tapText(S.whereToMeet);
+      await tester.shoot('suggestions-$suffix');
     });
 
     testWidgets('admin, $suffix', (tester) async {

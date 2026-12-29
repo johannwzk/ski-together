@@ -21,14 +21,16 @@ class GroupPanel extends StatelessWidget {
     super.key,
     required this.view,
     required this.me,
-    required this.onShow,
+    required this.onFollow,
     required this.onMeet,
     required this.onFirstHeight,
   });
 
   final GroupView view;
   final GeoPoint? me;
-  final void Function(GeoPoint at) onShow;
+
+  /// Somebody was chosen to be watched.
+  final void Function(String id) onFollow;
   final VoidCallback onMeet;
 
   /// Height of what should be seen without pulling the panel up.
@@ -58,7 +60,7 @@ class GroupPanel extends StatelessWidget {
         FriendTile(
           member: m,
           from: me,
-          onTap: () => onShow(m.position!.geo),
+          onTap: () => onFollow(m.id),
           onLongPress: admin ? () => showMember(context, m.id) : null,
         ),
     ];

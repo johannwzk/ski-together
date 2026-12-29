@@ -208,17 +208,35 @@ abstract final class S {
   static String sittingOut(String since) => 'Sitting out since $since';
   static const noPositionYet = 'No position yet';
   static String onLift(String name) => 'On $name';
-  static String onLiftTop(String name, String time) => 'On $name, top in $time';
   static const onALift = 'On a lift';
-  static String skiingOn(String name) =>
-      'Skiing ${name.startsWith('Piste') ? name.toLowerCase() : name}';
+  static String skiingOn(String name) => 'Skiing ${_piste(name)}';
+
+  /// "Piste 11" in the middle of a sentence.
+  static String _piste(String name) => name.startsWith('Piste') ? name.toLowerCase() : name;
   static const skiingOff = 'Skiing off piste';
   static const takingBreak = 'Taking a break';
   static String takingBreakSince(String min) => 'Break for $min';
   static String seen(String ago) => 'Seen $ago';
-  static String lastSeen(String ago) => 'Last seen $ago';
-  static String lastSeenBattery(String ago, int percent) =>
-      'Last seen $ago, battery was $percent %';
+  static const probablyHere = 'probably here';
+  static String at(String name, String time) => '$name at $time';
+  static String since(String name, String time) => '$name since $time';
+  static const distance = 'Distance';
+  static const lastPlace = 'Last known place';
+  static String ifTheyStayOn(String piste) => 'If they stay on ${_piste(piste)}';
+  static const ifTheyGoOn = 'If they go on soon';
+  static const ifTheyTurnOff = 'If they turn off before';
+  static const meetThere = 'Meet there';
+  static const toTheTop = 'to the top';
+  static const toTheBottom = 'to the bottom';
+  static String probablyAt(String place) =>
+      'Probably at the ${place.replaceFirst(RegExp('^[TB]'), place[0].toLowerCase())}';
+  static String standingOnLift(String name) => 'On $name, not moving';
+  static String stoppedOn(String piste) => 'Stopped on ${_piste(piste)}';
+  static String estimatedSince(String time) => 'No signal for $time, estimated';
+  static String noSignal(String time) => 'No signal for $time';
+  static String noSignalOn(String time, String on) => 'No signal for $time, was on ${_piste(on)}';
+  static String noSignalBattery(String time, int percent) =>
+      'No signal for $time, battery was $percent %';
   static String away(String distance) => '$distance away';
   static String lowBattery(int percent) => 'Battery $percent %';
   static const youNotSharing = 'Press Start so your friends see you';
@@ -241,6 +259,7 @@ abstract final class S {
   static const meetSearching = 'Looking for places everybody can reach';
   static String liftTop(String lift) => 'Top of $lift';
   static String liftBottom(String lift) => 'Bottom of $lift';
+  static String pisteBottom(String piste) => 'Bottom of ${_piste(piste)}';
   static const meetHereTitle = 'Meet at this place?';
   static String meetWithout(List<String> names) =>
       'Without ${names.join(' and ')}: no current position.';

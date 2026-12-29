@@ -203,6 +203,9 @@ class _Choice<T extends Object> extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SegmentedButton<T>(
     showSelectedIcon: false,
+    style: icon == null
+        ? null
+        : const ButtonStyle(padding: WidgetStatePropertyAll(EdgeInsets.symmetric(vertical: 12))),
     segments: [
       for (final MapEntry(:key, value: label) in options.entries)
         ButtonSegment(
@@ -212,7 +215,22 @@ class _Choice<T extends Object> extends StatelessWidget {
               : Column(
                   mainAxisSize: MainAxisSize.min,
                   spacing: 5,
-                  children: [icon!(key), Text(label, maxLines: 1, softWrap: false)],
+                  children: [
+                    // The ring keeps a black mark visible on the dark selection.
+                    DecoratedBox(
+                      decoration: ShapeDecoration(
+                        shape: CircleBorder(
+                          side: BorderSide(
+                            color: key == value ? context.colors.surface : Colors.transparent,
+                            width: 2,
+                            strokeAlign: BorderSide.strokeAlignOutside,
+                          ),
+                        ),
+                      ),
+                      child: icon!(key),
+                    ),
+                    Text(label, maxLines: 1, softWrap: false),
+                  ],
                 ),
         ),
     ],

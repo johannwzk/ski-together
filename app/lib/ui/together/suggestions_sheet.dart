@@ -144,6 +144,10 @@ class _Place extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    // Long names need the whole width then.
+    final largeText = MediaQuery.textScalerOf(context).scale(10) > 11.5;
+    final name = Text(suggestion.label, style: text.titleMedium);
+    final button = BusyButton(label: S.meetHere, onPressed: onPressed, quiet: !best);
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 14),
       decoration: BoxDecoration(
@@ -152,13 +156,16 @@ class _Place extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(child: Text(suggestion.label, style: text.titleMedium)),
-              const SizedBox(width: 12),
-              BusyButton(label: S.meetHere, onPressed: onPressed, quiet: !best),
-            ],
-          ),
+          if (largeText)
+            name
+          else
+            Row(
+              children: [
+                Expanded(child: name),
+                const SizedBox(width: 12),
+                button,
+              ],
+            ),
           const SizedBox(height: 12),
           Arrivals(
             view: view,
@@ -172,6 +179,7 @@ class _Place extends StatelessWidget {
               padding: const EdgeInsets.only(top: 8),
               child: Text(_beyond(context, id, above), style: text.bodySmall),
             ),
+          if (largeText) Padding(padding: const EdgeInsets.only(top: 14), child: button),
         ],
       ),
     );

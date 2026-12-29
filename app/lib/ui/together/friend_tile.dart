@@ -7,7 +7,7 @@ import '../strings.dart';
 import '../theme/colors.dart';
 import 'friend_status.dart';
 
-/// One friend: who, doing what, how far away.
+/// One friend: who, doing what, and when they are done with it.
 class FriendTile extends StatelessWidget {
   const FriendTile({super.key, required this.member, this.from, this.onTap, this.onLongPress});
 
@@ -21,42 +21,72 @@ class FriendTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final p = member.position;
-    final faded = member.away || (p == null ? !member.follower : isOld(p));
-    final battery = p?.battery;
+    final now = FriendNow(member, context.services.mapData, context.fmt);
     return InkWell(
-      onTap: p == null ? null : onTap,
+      onTap: now.forecast == null ? null : onTap,
       onLongPress: onLongPress,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
         child: Row(
           children: [
-            Avatar(name: member.name, color: member.color, faded: faded, size: 46),
+            Avatar(
+              name: member.name,
+              color: member.color,
+              faded: member.away || now.isLost,
+              size: 46,
+            ),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(member.name, style: text.titleMedium, maxLines: 1),
-                  Text(
-                    friendStatus(member, context.services.mapData, context.fmt),
-                    style: text.bodyMedium!.copyWith(color: context.colors.soft),
-                  ),
-                  if (battery != null && battery <= lowBattery && !faded)
-                    Text(
-                      S.lowBattery(battery),
-                      style: text.bodySmall!.copyWith(color: context.colors.danger),
-                    ),
+                  Text(now.status, style: text.bodyMedium!.copyWith(color: context.colors.soft)),
+                  if (!now.isLost) FriendHint(now),
                 ],
               ),
             ),
-            if (p != null && from != null) ...[
-              const SizedBox(width: 10),
-              Text('${context.fmt.distance(distanceM(from!, p.geo))}', style: text.titleSmall),
-            ],
+            const SizedBox(width: 10),
+            _end(context, now),
           ],
         ),
       ),
+    );
+  }
+
+  /// The time to the end of the lift or piste, else how far away they are.
+  Widget _end(BuildContext context, FriendNow now) {
+    final text = Theme.of(context).textTheme;
+    final at = now.forecast?.point;
+    if (member.away || at == null) return const SizedBox();
+    if (now.timeLeft case final time?) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Text('$time', style: text.titleMedium),
+          Text(now.forecast!.lift != null ? S.toTheTop : S.toTheBottom, style: text.bodySmall),
+        ],
+      );
+    }
+    if (from == null) return const SizedBox();
+    return Text(S.away('${context.fmt.distance(distanceM(from!, at))}'), style: text.bodySmall);
+  }
+}
+
+/// Low battery, or how long nothing was heard.
+class FriendHint extends StatelessWidget {
+  const FriendHint(this.now, {super.key});
+
+  final FriendNow now;
+
+  @override
+  Widget build(BuildContext context) {
+    final hint = now.hint;
+    if (hint == null) return const SizedBox();
+    return Text(
+      hint.text,
+      style: Theme.of(context).textTheme.bodySmall!
+          .copyWith(color: hint.urgent ? context.colors.danger : null),
     );
   }
 }
