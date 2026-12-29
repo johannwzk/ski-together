@@ -5,7 +5,6 @@ import 'package:ski_core/ski_core.dart';
 import '../../../app_api.dart';
 import '../../common/busy_button.dart';
 import '../../common/sheets.dart';
-import '../../format.dart';
 import '../../services.dart';
 import '../../strings.dart';
 import 'recap_picture.dart';

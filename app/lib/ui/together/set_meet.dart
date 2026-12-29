@@ -5,6 +5,7 @@ import '../../app_api.dart';
 import '../common/sheets.dart';
 import '../services.dart';
 import '../strings.dart';
+import 'meet_title.dart';
 
 /// Makes a place the meeting point and closes the sheet of [context]. Asks
 /// first when it would take the place of another one. Returns what went wrong.
@@ -14,8 +15,8 @@ Future<String?> setMeet(BuildContext context, GeoPoint at, String label) async {
   if (old != null && old.geo != at) {
     final sure = await confirm(
       context,
-      title: S.meetReplaceTitle(old.label),
-      text: S.meetReplaceText(label),
+      title: S.meetReplaceTitle(meetTitle(old.label)),
+      text: S.meetReplaceText(meetTitle(label)),
       action: S.meetReplace,
       keep: S.meetKeep,
     );

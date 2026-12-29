@@ -322,7 +322,6 @@ class Texts {
   String get meetByYou => 'Set by you';
   String get meetClear => 'Remove';
   String get meetOwnName => 'Name of the place';
-  String get meetOwnDefault => 'Meeting point';
   String meetWait(String time) => 'Longest wait $time';
   Map<PlaceKind, String> get placeKinds => const {
     PlaceKind.hut: 'Hut',
@@ -553,16 +552,17 @@ class Texts {
   };
   String get keepTitle => 'Keep recording with the screen off';
   String get keepText =>
-      'Android likes to stop apps in your pocket. Allow this, so your day is complete.';
+      'Phones like to stop apps in your pocket. Allow this, so your day is complete.';
   String get prepareTitle => 'Get ready for the slopes';
   String get prepareText => 'Do this now, and keep your gloves on at the lift.';
   Map<RecordingIssue, String> get prepareSteps => const {
     RecordingIssue.locationPermission: 'Location, to draw your track and find lifts and runs',
     RecordingIssue.preciseLocation: 'Exact location, to tell lifts and pistes apart',
     RecordingIssue.locationServiceOff: 'Location switched on',
-    RecordingIssue.notificationPermission: 'A notification, so you see that it records',
+    RecordingIssue.notificationPermission: 'Notifications, so you see whether it records',
     RecordingIssue.batteryOptimization: 'No battery limits, to go on with the screen off',
-    RecordingIssue.backgroundLocation: 'Location all the time, to go on if Android closes the app',
+    RecordingIssue.backgroundLocation:
+        'Location all the time, to go on if your phone closes the app',
   };
   String get allow => 'Allow';
 
@@ -620,7 +620,7 @@ class Texts {
   String noticeNumbers(int runs, String distance, String height, String? maxSpeed) =>
       [runCount(runs), distance, downBy(height), if (maxSpeed != null) 'max $maxSpeed'].join(' · ');
   String get noticeInterrupted => 'Recording was interrupted';
-  String get noticeInterruptedText => 'Android stopped the app. Tap to continue your day.';
+  String get noticeInterruptedText => 'Your phone stopped the app. Tap to continue your day.';
   String get noticeInterruptedChannel => 'Recording interrupted';
   String get noticeStillPaused => 'Still paused. Continue recording?';
   String get noticeStillPausedText => 'You are on the move again.';
@@ -664,4 +664,16 @@ class Texts {
   String get gpxSaved => 'Days saved as GPX.';
   String get backupFailed => 'That did not work. Is there enough free space?';
   String get backupTooNew => 'This backup is from a newer version. Update the app first.';
+
+  /// [by] and [place] are null when they are not known.
+  String noticeMeet(String? by, String? place, {required bool moved}) => switch ((by, place)) {
+    (null, null) => moved ? 'The meeting point was moved' : 'New meeting point',
+    (null, _) => moved ? 'Now meet at $place' : 'Meet at $place',
+    (_, null) => moved ? '$by moved the meeting point' : '$by set a meeting point',
+    (_, _) => moved ? '$by: now meet at $place' : '$by: meet at $place',
+  };
+  String noticeMeetTime(String time) => 'About $time for you';
+  String get noticeMeetTap => 'Tap to see it on the map';
+  String get noticeMeetChannel => 'Meeting point';
+  String get noticeMeetCancelled => 'Meeting point cancelled';
 }

@@ -16,6 +16,7 @@ import 'choice.dart';
 import 'color_picker.dart';
 import 'hardest_piste.dart';
 import 'how_page.dart';
+import 'language_choice.dart';
 import 'offline_map_section.dart';
 
 class SettingsButton extends StatelessWidget {
@@ -128,6 +129,7 @@ class _SettingsPageState extends State<SettingsPage> {
               type: MaterialType.transparency,
               child: Column(
                 children: [
+                  const LanguageTile(),
                   SwitchListTile(
                     value: s.keepScreenOn,
                     onChanged: (v) => _update((s) => s.copyWith(keepScreenOn: v)),

@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skitogether/app_api.dart';
-import 'package:skitogether/ui/demo/demo_services.dart';
+import 'package:skitogether/ui/demo/demo_services.dart' hide demoNow;
 import 'package:skitogether/ui/strings.dart';
 
 import 'harness.dart';

@@ -10,6 +10,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:skitogether/ui/app.dart';
 import 'package:skitogether/ui/clock.dart';
 import 'package:skitogether/ui/demo/demo_services.dart';
+import 'package:skitogether/ui/language.dart';
 import 'package:skitogether/ui/map/ski_map_view.dart';
 import 'package:skitogether/ui/recording/record_controls.dart';
 import 'package:skitogether/ui/together/meeting.dart';
@@ -18,6 +19,9 @@ import 'painted_map.dart';
 
 /// Size of a Galaxy A55 in logical pixels, with its status and gesture bars.
 const phone = Size(384, 832);
+
+/// A small one.
+const smallPhone = Size(360, 640);
 const _ratio = 2.8125;
 const _bars = FakeViewPadding(top: 32 * _ratio, bottom: 20 * _ratio);
 
@@ -25,6 +29,9 @@ final demoNow = DateTime(2026, 12, 29, 13, 24);
 
 /// Where screenshots go; none are written unless this is set.
 final shotDir = Platform.environment['SHOTS'];
+
+/// Pictures in this language instead: "fr".
+final _shotLanguage = Platform.environment['SHOTS_LANGUAGE'];
 
 Future<void> loadFonts() async {
   final manifest = jsonDecode(await rootBundle.loadString('FontManifest.json')) as List;
@@ -61,17 +68,20 @@ extension UiTester on WidgetTester {
     bool inGroup = true,
     bool recording = true,
     double textScale = 1,
+    Size size = phone,
+    Language speaks = Language.en,
     DateTime? now,
     void Function(DemoWorld world)? prepare,
   }) async {
     view
       ..devicePixelRatio = _ratio
-      ..physicalSize = phone * _ratio
+      ..physicalSize = size * _ratio
       ..padding = _bars
       ..viewPadding = _bars;
     platformDispatcher
       // First, since only the other two tell the app that something changed.
       ..alwaysUse24HourFormatTestValue = true
+      ..localesTestValue = [Locale(_shotLanguage ?? speaks.name)]
       ..platformBrightnessTestValue = dark ? Brightness.dark : Brightness.light
       ..textScaleFactorTestValue = textScale;
     addTearDown(view.reset);

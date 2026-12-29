@@ -1,7 +1,11 @@
 // ignore_for_file: annotate_overrides
+import 'package:ski_core/ski_core.dart';
+
+import '../../app_api.dart';
 import '../route/route_strings.dart';
 import '../strings.dart';
 
+/// Italian. Short and informal ("tu").
 class TextsIt extends Texts {
   const TextsIt();
 
@@ -30,7 +34,7 @@ class TextsIt extends Texts {
   String get splitText => 'Ne escono due giornate, ognuna con i suoi numeri.';
   String get splitAt => 'Inizio della seconda parte';
   String get splitSave => 'Dividi qui';
-  String get joinTitle => "Unisci a un'altra";
+  String get joinTitle => 'Unisci a un’altra';
   String get joinText => 'Quale registrazione di questa giornata ne fa parte?';
   String get undo => 'Annulla';
   String get dayCut => 'Salvato';
@@ -44,17 +48,731 @@ class TextsIt extends Texts {
   String get backupNever => 'Ancora nessun backup';
   String backupSaved(String date) => 'Ultimo backup: $date';
   String get backupText =>
-      'Tutti i giorni, le impostazioni e i percorsi in un solo file. Salvalo dove vuoi. Il ripristino non cancella mai un giorno.';
+      'Tutte le giornate, le impostazioni e i percorsi in un solo file. Salvalo dove vuoi. Il ripristino non cancella mai una giornata.';
   String get backupSave => 'Salva backup';
   String get backupRestore => 'Ripristina backup';
-  String get gpxSaveAll => 'Salva tutti i giorni come GPX';
+  String get gpxSaveAll => 'Salva tutte le giornate in GPX';
   String get backupDone => 'Backup salvato.';
-  String get gpxSaved => 'Giorni salvati come GPX.';
+  String get gpxSaved => 'Giornate salvate in GPX.';
   String get backupFailed => 'Non ha funzionato. C’è abbastanza spazio libero?';
   String get backupTooNew =>
       'Questo backup viene da una versione più recente. Prima aggiorna l’app.';
+
+  // tabs
+  String get tabTogether => 'Insieme';
+  String get tabDay => 'La mia giornata';
+  String get tabHistory => 'Cronologia';
+
+  // common
+  String get cancel => 'Annulla';
+  String get notNow => 'Non ora';
+  String get continueOn => 'Continua';
+  String get save => 'Salva';
+  String get close => 'Chiudi';
+  String get done => 'Fatto';
+  String get next => 'Avanti';
+  String get back => 'Indietro';
+  String get you => 'Tu';
+  String get youObject => 'te';
+  String get tryAgain => 'Riprova';
+  String get settings => 'Impostazioni';
+  String get lessThanAMinute => 'meno di 1 min';
+  String get justNow => 'proprio ora';
+  String ago(String span) => '$span fa';
+  List<String> get months => const [
+    'gennaio',
+    'febbraio',
+    'marzo',
+    'aprile',
+    'maggio',
+    'giugno',
+    'luglio',
+    'agosto',
+    'settembre',
+    'ottobre',
+    'novembre',
+    'dicembre',
+  ];
+  String monthTitle(int month) => const [
+    'Gennaio',
+    'Febbraio',
+    'Marzo',
+    'Aprile',
+    'Maggio',
+    'Giugno',
+    'Luglio',
+    'Agosto',
+    'Settembre',
+    'Ottobre',
+    'Novembre',
+    'Dicembre',
+  ][month - 1];
+  String date(DateTime day, {required bool withYear}) =>
+      '${weekdays[day.weekday - 1]} ${day.day} ${months[day.month - 1]}${withYear ? ' ${day.year}' : ''}';
+  String get decimalPoint => ',';
+  String daysAgo(int n) => ago(dayCount(n));
+  String listOf(List<String> names) => names.join(' e ');
+  String get tonight => 'stanotte';
+  String get tomorrowNight => 'domani notte';
+  String weekdayNight(int weekday) =>
+      '${const ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica'][weekday - 1]} notte';
+  List<String> get weekdays => const ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'];
+
+  // recording
+  String get start => 'Avvia';
+  String get resume => 'Riprendi';
+  String get pause => 'Pausa';
+  String get stop => 'Stop';
+  String get stopTitle => 'Terminare questa giornata?';
+  String get stopText => 'Viene salvata nella cronologia. Puoi ricominciare quando vuoi.';
+  String get stopConfirm => 'Termina e salva';
+  String get stopKeep => 'Continua a registrare';
+  String get recording => 'Registrazione';
+  String get paused => 'In pausa';
+  String pausedSince(String time) => 'In pausa dalle $time';
+  String get pausedText => 'Non viene registrato nulla.';
+  String get saveFailed => 'Impossibile salvare la tua giornata';
+  String get saveFailedText =>
+      'La memoria del telefono è probabilmente piena. Elimina qualcosa, l’app continua a provare.';
+  String get mayStop => 'Il telefono potrebbe fermare la registrazione';
+  String get noGps => 'In attesa del GPS';
+  String recordingSince(String time) => 'Registrazione dalle $time';
+
+  // problems with recording
+  String get fix => 'Risolvi';
+  String get later => 'Più tardi';
+  Map<RecordingIssue, String> get issueTitles => const {
+    RecordingIssue.locationPermission: 'La posizione non è consentita',
+    RecordingIssue.preciseLocation: 'È consentita solo la posizione approssimativa',
+    RecordingIssue.locationServiceOff: 'La posizione è disattivata',
+    RecordingIssue.notificationPermission: 'Le notifiche sono disattivate',
+    RecordingIssue.batteryOptimization: 'Il risparmio batteria può fermare la registrazione',
+    RecordingIssue.backgroundLocation: 'La registrazione non può ripartire da sola',
+  };
+  Map<RecordingIssue, String> get issueTexts => const {
+    RecordingIssue.locationPermission: 'Senza, non si può registrare nulla.',
+    RecordingIssue.preciseLocation:
+        'Consenti la posizione esatta, altrimenti impianti e piste non si distinguono.',
+    RecordingIssue.locationServiceOff: 'Attiva la posizione nelle impostazioni del telefono.',
+    RecordingIssue.notificationPermission:
+        'La notifica mostra che la registrazione è attiva a schermo spento.',
+    RecordingIssue.batteryOptimization:
+        'Consenti all’app di funzionare in background senza limiti.',
+    RecordingIssue.backgroundLocation: 'Consenti sempre la posizione. Solo così la registrazione può riprendere da sola se Android chiude l’app.',
+  };
+
+  // live numbers
+  String get speed => 'Velocità';
+  String get maxSpeed => 'Velocità max';
+  String get avgSpeed => 'Media';
+  String get now => 'Ora';
+  String get degrees => 'gradi';
+  String get steepness => 'Pendenza';
+  String get steepest => 'Pendenza max';
+  String get average => 'Media';
+  String get altitude => 'Quota';
+  String get highest => 'Quota max';
+  String get lowest => 'Quota min';
+  String get skiDistance => 'Sugli sci';
+  String get liftDistance => 'In impianto';
+  String get totalDistance => 'Totale';
+  String get descentLabel => 'Dislivello';
+  String downBy(String height) => '$height in discesa';
+  String upBy(String height) => '$height in salita';
+  String get ascent => 'Salita';
+  String get vertical => 'Dislivello';
+  String get length => 'Lunghezza';
+  String get time => 'Tempo';
+  String get skiing => 'Sugli sci';
+  String get lifts => 'Impianti';
+  String get rest => 'Pausa';
+  String get skiDay => 'Giornata di sci';
+  String get runs => 'Discese';
+  String get topIn => 'In cima tra';
+
+  // my day
+  String get dayIdleTitle => 'Quando vuoi';
+  String get dayIdleText =>
+      'Tocca Avvia al primo impianto. Discese, impianti e pause vengono riconosciuti da soli, anche fuori pista.';
+  String get dayTimeline => 'La tua giornata';
+  String get dayEmpty => 'Qui compare il tuo primo impianto o la tua prima discesa.';
+  String get showDay => 'Mostra questa giornata';
+  String get breaks => 'Pause';
+  String get earlier => 'Prima';
+  String get laterOn => 'Dopo';
+  String get segmentRun => 'Discesa';
+  String get segmentLift => 'Impianto';
+  String get segmentRest => 'Pausa';
+  String get offPiste => 'Fuori pista';
+
+  // history
+  String get historyEmptyTitle => 'Ancora nessuna giornata';
+  String get historyEmptyText =>
+      'Le giornate che registri restano qui, solo su questo telefono. Vieni da un’altra app? Esporta lì le tue giornate in GPX e portale con te.';
+  String get importGpx => 'Importa file GPX';
+  String season(int startYear) => 'Stagione $startYear/${(startYear + 1) % 100}';
+  String get allSeasons => 'Tutte';
+  String get days => 'Giorni';
+  String dayCount(int n) => n == 1 ? '1 giorno' : '$n giorni';
+  String runCount(int n) => n == 1 ? '1 discesa' : '$n discese';
+  String liftCount(int n) => n == 1 ? '1 impianto' : '$n impianti';
+  String get imported => 'Importata';
+  String get undoImport => 'Annulla';
+  String get importReading => 'Lettura delle tue giornate';
+  String importProgress(int done, int total) => '$done file su $total';
+  String importDone(ImportResult r) {
+    final fresh = r.imported + r.extended > 0;
+    final known = r.duplicates;
+    if (!fresh && known == 0) return 'Nessuna giornata di sci in questi file.';
+    if (!fresh) {
+      return known == 1 ? 'Questa giornata c’era già.' : 'Tutte le $known giornate c’erano già.';
+    }
+    return '${[if (r.imported > 0) '${dayCount(r.imported)} in più', if (r.extended > 0) '${dayCount(r.extended)} più lunghi', if (known > 0) known == 1 ? '1 c’era già' : '$known c’erano già'].join(', ')}.';
+  }
+
+  String importUnreadable(List<String> files) {
+    final more = files.length - 3;
+    return 'Non leggibili: ${files.take(3).join(', ')}${more > 0 ? ' e altri $more' : ''}';
+  }
+
+  String get importFailed =>
+      'Impossibile leggere i file. Scegli file GPX o uno zip che li contiene.';
+  String get avgSkiSpeed => 'Velocità media sugli sci';
+  String get liftDistanceLong => 'Distanza in impianto';
+  String get totalDistanceLong => 'Distanza totale';
+  String get highestPoint => 'Punto più alto';
+  String get lowestPoint => 'Punto più basso';
+  String get steepestPart => 'Tratto più ripido';
+  String get avgSlope => 'Pendenza media sugli sci';
+  String over(String length) => 'Su $length';
+  String get chartHint => 'Tocca il grafico per i dettagli.';
+  String chartAt(String time, String distance) => '$time, dopo $distance';
+  String get rename => 'Rinomina';
+  String get renameTitle => 'Nome di questa giornata';
+  String get share => 'Condividi in GPX';
+  String get shareFailed => 'La condivisione non è riuscita. Riprova.';
+  String get delete => 'Elimina';
+  String get sessionMissing => 'Impossibile aprire questa giornata.';
+  String get more => 'Altro';
+  String get colorBySpeed => 'Velocità';
+  String get colorBySteepness => 'Pendenza';
+  String get chartTitle => 'Andamento della giornata';
+  String get chartAltitude => 'Quota';
+  String get chartSpeed => 'Velocità';
+  String get chartByDistance => 'Distanza';
+  String get chartByTime => 'Tempo';
+  String get fastRide => 'Tratto più veloce';
+  String get fastRideText => 'Velocità media su tutto il tratto.';
+  String get numbers => 'Numeri';
+  String get recordTime => 'Tempo totale';
+  String get showOnMap => 'Mostra sulla mappa';
+
+  // map
+  String get locateMe => 'Vai alla mia posizione';
+  String get fitAll => 'Mostra tutti';
+  String get layers => 'Colori della mappa';
+  String get colorPistes => 'Colora le piste per';
+  String get byDifficulty => 'Difficoltà';
+  String get bySteepness => 'Pendenza';
+  String get steepnessNote =>
+      'La pendenza della pista stessa, dai dati del terreno. Non dice nulla sul pericolo di valanghe.';
+  String get noPosition =>
+      'La tua posizione non è ancora nota. Esci all’aperto o aspetta un attimo.';
+  String get mapOffline => 'Nessuna connessione. Impianti e piste sono dell’ultima volta.';
+  String get mapLoading => 'Caricamento di impianti e piste';
+
+  // friends
+  String get pausedSharing => 'Posizione nascosta';
+  String sittingOut(String since) => 'Non scia dalle $since';
+  String get noPositionYet => 'Ancora nessuna posizione';
+  // A lift without a name is called by its type: "Seggiovia".
+  String onLift(String name) => liftTypes.containsValue(name) ? onALift : 'Sull’impianto $name';
+  String get onALift => 'Su un impianto';
+  String skiingOn(String name) => 'Scia ${_on(name)}';
+
+  /// "la pista 11"; a name stays as it is.
+  static String _piste(String name) => _with('la ', 'le ', '', name);
+
+  /// "sulla pista 11", "su Traverse".
+  static String _on(String name) => _with('sulla ', 'sulle ', 'su ', name);
+
+  /// "della pista 11", "di Traverse".
+  static String _of(String name) => _with('della ', 'delle ', 'di ', name);
+
+  static String _with(String one, String many, String named, String name) => switch (name) {
+    _ when name.startsWith('Pista ') => '${one}p${name.substring(1)}',
+    _ when name.startsWith('Piste ') => '${many}p${name.substring(1)}',
+    _ => '$named$name',
+  };
+  String get skiingOff => 'Scia fuori pista';
+  String get takingBreak => 'In pausa';
+  String takingBreakSince(String min) => 'In pausa da $min';
+  String seen(String ago) => 'Ultima posizione $ago';
+  String get probablyHere => 'probabilmente qui';
+  String at(String name, String time) => '$name alle $time';
+  String since(String name, String time) => '$name dalle $time';
+  String get distance => 'Distanza';
+  String get lastPlace => 'Ultimo luogo noto';
+  String ifTheyStayOn(String piste) => 'Se resta ${_on(piste)}';
+  String get ifTheyGoOn => 'Se riparte presto';
+  String get ifTheyTurnOff => 'Se svolta prima';
+  String get meetThere => 'Troviamoci lì';
+  String get toTheTop => 'alla cima';
+  String get toTheBottom => 'al fondo';
+  String probablyAt(String place) => 'Probabilmente qui: $place';
+  String standingOnLift(String name) => '${onLift(name)}, senza muoversi';
+  String stoppedOn(String piste) => 'In sosta ${_on(piste)}';
+  String estimatedSince(String ago) => 'Ultima posizione $ago, stima';
+  String lastSeen(String ago) => 'Ultima posizione $ago';
+  String lastSeenOn(String ago, String on) => 'Ultima posizione $ago: $on';
+  String lastSeenBattery(String ago, int percent) =>
+      'Ultima posizione $ago, batteria al $percent %';
+  String away(String distance) => 'a $distance';
+  String lowBattery(int percent) => 'Batteria $percent %';
+  String get youNotSharing => 'Tocca Avvia per farti vedere dagli amici';
+  String get youNotSharingPaused => 'In pausa. Gli amici vedono dove hai fatto sosta.';
+  String get showMe => 'Mostrami';
+  String headCount(int n) => n == 1 ? 'Solo tu' : '$n persone';
+  String get youPaused => 'Nessuno vede dove sei.';
+  String get youSitOut => 'Per ora non scii. Gli altri si organizzano senza di te.';
+  String get joinInAgain => 'Torna a sciare';
+  String get alone => 'Non c’è ancora nessun altro. Invita i tuoi amici.';
+  String offline(String ago) => 'Nessuna connessione. Ultimo aggiornamento $ago.';
+  String get connecting => 'Connessione';
+
+  // meeting
+  String get whereToMeet => 'Dove ci troviamo?';
+  String get meetHere => 'Troviamoci qui';
+  String get meetTitle => 'Buoni punti d’incontro';
+  String get meetNote => 'I tempi sono stime, per le piste che ciascuno scia.';
+  String get meetNeedsGroup =>
+      'Per fissare un punto d’incontro, prima crea un gruppo o unisciti a uno.';
+  String get meetSearching => 'Cerco posti raggiungibili da tutti';
+  String liftTop(String lift) => 'Stazione a monte $lift';
+  String liftBottom(String lift) => 'Stazione a valle $lift';
+  String pisteBottom(String piste) => 'Fondo ${_of(piste)}';
+  String pistesMeet(String one, String other) => 'Dove ${_piste(one)} incontra ${_piste(other)}';
+  String get meetHereTitle => 'Trovarsi qui?';
+  String meetWithout(List<String> names) => 'Senza ${listOf(names)}: nessuna posizione aggiornata.';
+  String get meetWho => 'Chi viene?';
+  String get meetTooFew => 'Scegli almeno due persone.';
+  String meetHardPiste(String name, String distance, Difficulty hardest) =>
+      '$name deve sciare $distance su pista ${difficultyColors[hardest]!.toLowerCase()}.';
+  String meetHardPisteYou(String distance, Difficulty hardest) =>
+      'Devi sciare $distance su pista ${difficultyColors[hardest]!.toLowerCase()}.';
+  String meetNeedsLift(String name) => 'A $name serve un impianto che forse è già chiuso.';
+  String get meetNeedsLiftYou => 'Ti serve un impianto che forse è già chiuso.';
+  String get meetNeedLift => 'Ad alcuni serve un impianto che forse è già chiuso.';
+  String get meetTimes => 'Quanto ci vuole';
+  String get meetMoved => 'Punto d’incontro fissato.';
+  String meetReplaceTitle(String old) => 'Sostituire “$old”?';
+  String meetReplaceText(String place) => 'Il punto d’incontro sarà “$place”.';
+  String get meetReplace => 'Sostituisci';
+  String get meetKeep => 'Tieni';
+  String youSki(Difficulty hardest) => switch (hardest) {
+    Difficulty.novice => 'Scii fino alle piste verdi',
+    Difficulty.easy => 'Scii fino alle piste blu',
+    Difficulty.intermediate => 'Scii fino alle piste rosse',
+    _ => 'Scii fino alle piste nere',
+  };
+  String get change => 'Cambia';
+  String get meetNone =>
+      'Nessun posto raggiungibile da tutti. Tieni premuto sulla mappa per sceglierne uno.';
+  String get meetPoint => 'Punto d’incontro';
+  String meetBy(String name) => 'Fissato da $name';
+  String get meetByYou => 'Fissato da te';
+  String get meetClear => 'Rimuovi';
+  String get meetOwnName => 'Nome del posto';
+  String meetWait(String time) => 'Attesa più lunga $time';
+  Map<PlaceKind, String> get placeKinds => const {
+    PlaceKind.hut: 'Rifugio',
+    PlaceKind.restaurant: 'Ristorante',
+    PlaceKind.cafe: 'Caffè',
+    PlaceKind.bar: 'Bar',
+    PlaceKind.toilets: 'Bagni',
+  };
+  String placeAway(String time) => 'a $time da qui';
+  String get placeHere => 'Sei qui';
+  String get placeNoWay => 'Nessuna strada sulle piste che scii';
+  String get alreadyThere => 'sul posto';
+  String get noRoute => 'nessuna strada';
+
+  // groups
+  String get noGroupTitle => 'Scia con gli amici';
+  String get noGroupText => 'Vedetevi a vicenda sulla mappa.';
+  String lostGroupTitle(String name) => 'Non sei più in “$name”';
+  String groupOverTitle(String name) => '“$name” è terminato';
+  String get groupOverText => 'Nessuno ti vede più.';
+  String get lostGroupText =>
+      'Il gruppo è terminato, oppure un admin ti ha fatto uscire. Lì nessuno ti vede più.';
+  String get createGroup => 'Crea gruppo';
+  String get joinGroup => 'Unisciti a un gruppo';
+  String get invite => 'Invita';
+  String get inviteTitle => 'Invita amici';
+  String get inviteText => 'Invia il link o fai scansionare il codice.';
+  String get inviteShare => 'Invia invito';
+  String inviteMessage(String link) => 'Vieni a sciare con me oggi: $link';
+  String get inviteCopy => 'Copia link';
+  String get copied => 'Link copiato.';
+  String get groupName => 'Nome del gruppo';
+  String groupOf(String name) => 'Gruppo di $name';
+  String get otherServer => 'Usa un altro server';
+  String get server => 'Server';
+  String get serverHelp => 'Il tuo server, o quello di un amico.';
+  String get serverInvalid => 'Scrivi un indirizzo come ski.example.org.';
+  String serverFound(String name) => 'Collegamento a $name riuscito';
+  String get createCode => 'Codice per nuovi gruppi';
+  String get createCodeHelp => 'Questo server chiede un codice. Te lo dà chi lo gestisce.';
+  String get duration => 'Per quanto';
+  String get durationToday => 'Oggi';
+  String get durationTomorrow => 'Domani';
+  String durationDays(int n) => dayCount(n);
+  String groupLasts(String night) => 'Fino a $night. Poi il gruppo termina da solo.';
+  String get joinScan => 'Scansiona codice QR';
+  String get joinOr => 'o';
+  String get joinPaste => 'Incolla il link d’invito';
+  String get joinInvalid =>
+      'Questo non è un link d’invito. Chiedi di nuovo il link o il codice QR.';
+  String get scanText => 'Inquadra il codice QR sull’altro telefono.';
+  String get scanDenied =>
+      'La fotocamera non è consentita. Consentila nelle impostazioni del telefono, o incolla il link.';
+  String joinNamed(String group) => 'Unirti a “$group”?';
+  String get joinConfirmTitle => 'Unirti a questo gruppo?';
+  String get inviteOver => 'Questo invito non è più valido';
+  String get inviteOverText => 'Chiedine uno nuovo ai tuoi amici.';
+  String joinConfirmText(int members, String night) =>
+      '${members == 1 ? '1 persona' : '$members persone'}, fino a $night';
+  String get joinConfirmNote => 'Il gruppo vede dove sei mentre registri.';
+  String joinLeavesOld(String name) => 'Lasci “$name”.';
+  String get join => 'Unisciti';
+  String get leaveGroup => 'Lascia il gruppo';
+  String get leaveTitle => 'Lasciare questo gruppo?';
+  String get leaveText => 'La tua posizione viene eliminata dal server. La registrazione continua.';
+  String get leave => 'Lascia';
+  String get sitOut => 'Fai una sosta più lunga';
+  String get sitOutText => 'I punti d’incontro si scelgono senza di te. Resti sulla mappa.';
+  String get hideMe => 'Nascondi la mia posizione';
+  String get hideMeText => 'Nessuno vede dove sei. La registrazione continua.';
+  String get admin => 'Admin';
+  String get follower => 'Segue nel browser';
+  String get leaveOut => 'Per ora non contare';
+  String get leaveOutText =>
+      'I punti d’incontro si scelgono senza questa persona. Resta sulla mappa.';
+  String get countIn => 'Conta di nuovo';
+  String get countInText => 'I punti d’incontro si scelgono di nuovo con questa persona.';
+  String get makeAdmin => 'Rendi admin';
+  String get dropAdmin => 'Non più admin';
+  String get removeMember => 'Rimuovi dal gruppo';
+  String removeTitle(String name) => 'Rimuovere $name dal gruppo?';
+  String get removeText =>
+      'Questa persona non vedrà più nessuno qui. Il link d’invito cambia, quello vecchio non vale più.';
+  String get remove => 'Rimuovi';
+  String get memberGone => 'Non più nel gruppo';
+  String get editGroup => 'Modifica gruppo';
+  String get lastsUntil => 'Quanto dura';
+  String get dayEarlier => 'Un giorno in meno';
+  String get dayLater => 'Un giorno in più';
+  String get endGroup => 'Termina per tutti';
+  String endTitle(String name) => 'Terminare “$name” per tutti?';
+  String get endText => 'Nessuno vedrà più gli altri. Ognuno tiene le proprie registrazioni.';
+  String groupEnds(String night) => 'Fino a $night';
+  String groupError(String code) => switch (code) {
+    'offline' => 'Nessuna connessione. Controlla il segnale e riprova.',
+    'not_a_server' => 'A questo indirizzo non c’è un server di gruppi. Controlla come è scritto.',
+    'incompatible' => 'Questo server usa un’altra versione. Aggiorna l’app o il server.',
+    'wrong_create_code' => 'Il codice è sbagliato. Chiedi a chi gestisce il server.',
+    'not_found' => 'Questo gruppo non esiste più. Chiedi un nuovo invito.',
+    'group_full' => 'Questo gruppo è pieno.',
+    'too_many_requests' => 'Troppi tentativi. Aspetta un minuto e riprova.',
+    'member_gone' => 'Questa persona ha già lasciato il gruppo.',
+    'not_admin' => 'Può farlo solo un admin del gruppo.',
+    'unauthorized' => 'Non sei più in questo gruppo. Unisciti di nuovo con un invito.',
+    'bad_request' => 'Il server non ha accettato. Controlla quello che hai scritto.',
+    _ => 'Il server ha un problema. Riprova tra un attimo.',
+  };
+
+  // lifts and pistes
+  Map<LiftType, String> get liftTypes => const {
+    LiftType.chairLift: 'Seggiovia',
+    LiftType.gondola: 'Cabinovia',
+    LiftType.cableCar: 'Funivia',
+    LiftType.mixedLift: 'Telemix',
+    LiftType.funicular: 'Funicolare',
+    LiftType.railway: 'Treno',
+    LiftType.dragLift: 'Skilift',
+    LiftType.tBar: 'Skilift ad ancora',
+    LiftType.jBar: 'Skilift ad ancora',
+    LiftType.platter: 'Skilift a piattello',
+    LiftType.ropeTow: 'Manovia',
+    LiftType.magicCarpet: 'Tapis roulant',
+    LiftType.other: 'Impianto',
+  };
+  String get rideTime => 'Durata';
+  String estimateSource(LiftEstimate e) => switch (e.source) {
+    LiftEstimateSource.mine =>
+      e.samples == 1 ? 'dalla tua salita' : 'dalle tue ${e.samples} salite',
+    LiftEstimateSource.group => 'da ${e.samples} salite di gruppi',
+    LiftEstimateSource.mapData => 'dai dati della mappa',
+    LiftEstimateSource.guess => 'stimata dal tipo di impianto',
+  };
+  String rideTimeSource(LiftEstimate e) => 'Durata ${estimateSource(e)}';
+  String get heightProfile => 'Profilo altimetrico';
+  String seats(int n) => '$n posti';
+  String persons(int n) => '$n persone';
+  Map<Difficulty, String> get difficulties => const {
+    Difficulty.novice: 'Principianti',
+    Difficulty.easy: 'Facile',
+    Difficulty.intermediate: 'Media',
+    Difficulty.advanced: 'Difficile',
+    Difficulty.expert: 'Molto difficile',
+    Difficulty.extreme: 'Estrema',
+    Difficulty.freeride: 'Itinerario sciistico',
+    Difficulty.unknown: 'Non classificata',
+  };
+  // Of "la pista".
+  Map<Difficulty, String> get difficultyColors => const {
+    Difficulty.novice: 'Verde',
+    Difficulty.easy: 'Blu',
+    Difficulty.intermediate: 'Rossa',
+    Difficulty.advanced: 'Nera',
+  };
+  String pisteNumbers(List<String> refs) => 'Piste ${refs.join(', ')}';
+  String pisteNumber(String ref) => 'Pista $ref';
+  String get unnamedPiste => 'Pista senza nome';
+  String get steepnessAlong => 'Pendenza dalla cima al fondo';
+  String get noProfile => 'Qui non ci sono dati di quota.';
+
+  // settings
+  String get yourName => 'Il tuo nome';
+  String get nameMissing => 'Scrivi il tuo nome, così gli amici ti riconoscono.';
+  String get yourColor => 'Il tuo colore';
+  String colorNumber(int n) => 'Colore $n';
+  String get hardestPiste => 'La pista più difficile che scii';
+  String get hardestPisteText => 'I punti d’incontro usano solo piste fino a questa.';
+  String get appearance => 'Aspetto';
+  Map<ThemeChoice, String> get themes => const {
+    ThemeChoice.system: 'Telefono',
+    ThemeChoice.light: 'Chiaro',
+    ThemeChoice.dark: 'Scuro',
+  };
+  String get language => 'Lingua';
+  String get languageOfPhone => 'Come sul telefono';
+  String get units => 'Unità';
+  String get shareLiftTimes => 'Condividi i tempi degli impianti';
+  String get shareLiftTimesText =>
+      'Invia “impianto, 7:40 min” al server del tuo gruppo, senza nome né data. Così gli orari d’arrivo migliorano per tutti.';
+  String get keepScreenOn => 'Tieni lo schermo acceso';
+  String get keepScreenOnText => 'Durante la registrazione. Consuma molta più batteria.';
+  String get reliability => 'Registrazione affidabile';
+  String get reliabilityOk => 'È tutto a posto.';
+  String get about => 'Informazioni, licenze e dati';
+  String version(String v) => 'Versione $v';
+  String get demoOn => 'Giornata demo attiva. Tieni premuta di nuovo la versione per terminarla.';
+  String get demoOff => 'Giornata demo terminata.';
+
+  // about
+  String get aboutTitle => 'Informazioni';
+  String get aboutText =>
+      'Ski Together è gratuita, open source e senza pubblicità. Le tue giornate restano su questo telefono. Solo un gruppo a cui ti unisci vede dove sei, e il suo server conserva soltanto la tua ultima posizione.';
+  String get aboutData => 'Dati della mappa';
+  String get aboutLicenses => 'Licenze open source';
+  List<(String, String, String)> get dataSources => const [
+    (
+      'Collaboratori di OpenStreetMap',
+      'Impianti, piste e mappa, ODbL',
+      'https://www.openstreetmap.org/copyright',
+    ),
+    ('OpenSkiMap', 'Dati sciistici elaborati, ODbL', 'https://openskimap.org'),
+    ('OpenFreeMap e OpenMapTiles', 'Mappa di sfondo', 'https://openfreemap.org'),
+    (
+      'Terrain Tiles',
+      'Quote da Mapzen, SRTM, EU-DEM e altri',
+      'https://github.com/tilezen/joerd/blob/master/docs/attribution.md',
+    ),
+  ];
+  String get linkFailed => 'Impossibile aprire la pagina.';
+
+  // first start
+  String get welcome => 'Scii per conto tuo o in compagnia?';
+  String get solo => 'Solo io';
+  String get soloText => 'Registrare le mie discese e gli impianti';
+  String get withFriends => 'Con gli amici';
+  String get withFriendsText => 'Vedersi a vicenda sulla mappa';
+  String get friendsName => 'Come ti chiamano gli amici?';
+
+  // asked when Start is pressed
+  Map<RecordingIssue, String> get askTitles => const {
+    RecordingIssue.locationPermission: 'La tua posizione disegna la traccia',
+    RecordingIssue.preciseLocation: 'Serve la tua posizione esatta',
+    RecordingIssue.locationServiceOff: 'La posizione è disattivata',
+  };
+  Map<RecordingIssue, String> get askTexts => const {
+    RecordingIssue.locationPermission:
+        'Resta su questo telefono. Solo un gruppo a cui ti unisci vede dove sei.',
+    RecordingIssue.preciseLocation:
+        'Con quella approssimativa, un impianto e una pista sembrano uguali.',
+    RecordingIssue.locationServiceOff: 'Attivala su questo telefono per registrare.',
+  };
+  String get keepTitle => 'Registra anche a schermo spento';
+  String get keepText =>
+      'I telefoni tendono a fermare le app in tasca. Consentilo, così la tua giornata è completa.';
+  String get prepareTitle => 'Preparati per le piste';
+  String get prepareText => 'Fallo adesso, così all’impianto tieni i guanti.';
+  Map<RecordingIssue, String> get prepareSteps => const {
+    RecordingIssue.locationPermission:
+        'Posizione, per disegnare la traccia e riconoscere impianti e discese',
+    RecordingIssue.preciseLocation: 'Posizione esatta, per distinguere impianti e piste',
+    RecordingIssue.locationServiceOff: 'Posizione attivata',
+    RecordingIssue.notificationPermission: 'Notifiche, così vedi se sta registrando',
+    RecordingIssue.batteryOptimization:
+        'Nessun limite di batteria, per continuare a schermo spento',
+    RecordingIssue.backgroundLocation:
+        'Posizione sempre, per continuare se il telefono chiude l’app',
+  };
+  String get allow => 'Consenti';
+
+  // how it works
+  String get howTitle => 'Come funziona';
+  List<(String, String)> get how => const [
+    (
+      'Che cosa viene registrato',
+      'Da Avvia a Stop il telefono salva dove sei, circa una volta al secondo. Da qui l’app ricava discese, impianti e pause e li abbina alla mappa delle piste. Tutto resta su questo telefono finché non lo condividi o lo elimini.',
+    ),
+    (
+      'Chi ti vede',
+      'Nessuno, a meno che tu non ti unisca a un gruppo. Allora i suoi membri vedono la tua ultima posizione mentre registri. Il server non conserva la traccia della tua giornata e dimentica il gruppo quando termina. Puoi nasconderti in ogni momento.',
+    ),
+    (
+      'Senza segnale',
+      'Per registrare non serve internet. I tuoi amici appaiono dove erano l’ultima volta, e loro ti rivedono appena torna il segnale.',
+    ),
+    (
+      'Orari d’arrivo',
+      'I tempi vengono prima dalle tue salite in impianto, poi da quelle condivise dai gruppi, poi dai dati della mappa. Si condividono solo l’impianto e la sua durata, senza il tuo nome. Puoi disattivarlo.',
+    ),
+    (
+      'Pendenza',
+      'Viene dalle quote del terreno e dalla tua traccia. Non dice nulla sul pericolo di valanghe.',
+    ),
+  ];
+  String get howServer => 'Un server tutto tuo';
+  String get howServerText =>
+      'L’app e il suo server sono open source. Il server è un piccolo programma. La pagina del progetto spiega come installarlo.';
+  String get howServerOpen => 'Apri la pagina del progetto';
+  String offlineOffer(String area) => 'Salvare la mappa di $area?';
+  String offlineOfferText(int mb) => 'Funziona offline, circa $mb MB';
+  String get offlineKeep => 'Salva';
+  String offlineLoading(String area) => 'Salvataggio della mappa di $area';
+  String offlineFailed(String area) => 'Mappa di $area non salvata';
+  String get offlineFailedText => 'Riprova con una connessione migliore.';
+  String get offlineTitle => 'Mappa offline';
+  String offlineKept(int mb, String date) => '$mb MB, salvata il $date';
+  String offlineKeepArea(String area, int mb) => 'Salva la mappa di $area, circa $mb MB';
+  String get offlineNowhere => 'Apri l’app in un comprensorio sciistico per salvarne la mappa.';
+  String get offlineContents =>
+      'Strade, località, boschi e acqua. Le ombre del rilievo richiedono una connessione.';
+  String get refresh => 'Aggiorna';
+  String get samsungTitle => 'Sui telefoni Samsung';
+  String get samsungText =>
+      'Se una giornata finisce comunque troppo presto: apri le impostazioni della batteria del telefono e aggiungi Ski Together alle app che non vanno mai in sospensione.';
+
+  // notifications
+  String get noticeChannel => 'Registrazione';
+  String get noticeChannelText => 'Appare mentre si registra una giornata di sci';
+  String get noticePaused => 'Registrazione in pausa';
+  String get noticeNoGps => 'Registrazione, in attesa del GPS';
+  String get noticeSaveFailed => 'Impossibile salvare: libera memoria';
+  String get noticeStart => 'La tua giornata di sci viene salvata man mano';
+  String get noticeInterrupted => 'La registrazione è stata interrotta';
+  String get noticeInterruptedText =>
+      'Il telefono ha fermato l’app. Tocca qui per continuare la tua giornata.';
+  String get noticeInterruptedChannel => 'Registrazione interrotta';
+  String get noticeStillPaused => 'Ancora in pausa. Riprendere a registrare?';
+  String get noticeStillPausedText => 'Sei di nuovo in movimento.';
+  String get noticeStillPausedChannel => 'Registrazione ancora in pausa';
+  String get noticeSaved => 'La tua giornata è salvata';
+  String get noticeSavedText => 'La registrazione è terminata da sola.';
+  String get noticeSavedChannel => 'Giornata salvata';
+  String noticeMeet(String? by, String? place, {required bool moved}) => switch ((by, place)) {
+    (null, null) => moved ? 'Il punto d’incontro è cambiato' : 'Nuovo punto d’incontro',
+    (null, _) => moved ? 'Nuovo punto d’incontro: $place' : 'Punto d’incontro: $place',
+    (_, null) =>
+      moved ? '$by ha spostato il punto d’incontro' : '$by ha fissato un punto d’incontro',
+    (_, _) => moved ? '$by, nuovo punto d’incontro: $place' : '$by, punto d’incontro: $place',
+  };
+  String noticeMeetTime(String time) => 'Circa $time per te';
+  String get noticeMeetTap => 'Tocca qui per vederlo sulla mappa';
+  String get noticeMeetChannel => 'Punto d’incontro';
+  String get noticeMeetCancelled => 'Punto d’incontro annullato';
 }
 
 class RouteTextsIt extends RouteTexts {
   const RouteTextsIt();
+
+  // planning
+  String get plan => 'Pianifica un percorso';
+  String get tapStart => 'Tocca da dove partire';
+  String get tapNext => 'Tocca che cosa viene dopo';
+  String get end => 'Da qui non prosegue nessun impianto';
+  String get startHere => 'Parti da dove sono';
+  String get start => 'Partenza';
+  String get undo => 'Annulla';
+  String get startOver => 'Ricomincia';
+  String get startedOver => 'Percorso cancellato.';
+  String get savedRoutes => 'Percorsi salvati';
+  String get nothingHere => 'Qui non c’è nulla. Tocca un impianto o una pista.';
+  String get nothingAround => 'Nessun impianto vicino a te. Tocca da dove partire.';
+  String get noWay => 'Da qui non ci si arriva.';
+  String get full => 'Questo percorso è già abbastanza lungo.';
+  String down(String lift) => '$lift in discesa';
+  String via(List<String> names) => 'per ${names.join(', ')}';
+  String about(String duration, String until) => 'circa $duration, fino alle $until';
+  String hard(String distance, Difficulty hardest) =>
+      '$distance su pista ${S.difficultyColors[hardest]!.toLowerCase()}';
+
+  // saving and sharing
+  String get share => 'Condividi con il gruppo';
+  String get save => 'Salva';
+  String get saveTitle => 'Salva il percorso';
+  String get onlyMe => 'Solo per me';
+  String get name => 'Nome';
+  String get nameDefault => 'Il nostro percorso';
+  String get setOff => 'Quando partite?';
+  String get now => 'Adesso';
+  String get otherTime => 'Altra ora';
+  String tomorrow(String time) => 'Domani $time';
+  String get groupEndsBefore => 'Il gruppo termina prima.';
+  String get shared => 'Ora tutto il gruppo vede il percorso.';
+  String get saved => 'Percorso salvato.';
+  String get deleteTitle => 'Eliminare questo percorso?';
+  String get deleteKeep => 'Tieni';
+
+  // on the way
+  String next(String name) => 'Prossimo: $name';
+  String last(String name) => 'Ultimo: $name';
+  String first(String name) => 'Partenza: $name';
+  String until(String name, String time) => '$name, fino alle $time';
+  String get done => 'Percorso completato';
+  String get theEnd => 'Fine';
+  String get loading => 'Cerco la strada';
+  String get unknown => 'Non ancora sulla tua mappa delle piste';
+  String get change => 'Cambia percorso';
+  String get stop => 'Termina questo percorso';
+  String get stopForAll => 'Rimuovi per tutti';
+  String get stopForAllTitle => 'Rimuovere il percorso?';
+  String get stopForAllText => 'Sparisce per tutto il gruppo.';
+  String get stopForAllKeep => 'Tieni';
+  String get passed => 'Fatto';
+
+  // back to the others
+  String get backToGroup => 'Torna al gruppo';
+  String get backToRoute => 'Torna al percorso';
+  String get catchThem => 'Raggiungili qui';
+  String get goOnFrom => 'Continua da qui';
+  String get theGroup => 'Il gruppo';
+  String get noWayBack => 'Nessuna strada per tornare. La tua posizione è giusta?';
+  String onPiste(String piste) => TextsIt._on(piste).replaceFirst('s', 'S');
+  String pisteStart(String piste) => 'Inizio ${TextsIt._of(piste)}';
+  String pisteEnd(String piste) => 'Fine ${TextsIt._of(piste)}';
+  String get walk => 'A piedi';
 }

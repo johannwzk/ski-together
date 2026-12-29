@@ -19,6 +19,8 @@ import 'map/offline_map.dart';
 import 'map/region_store.dart';
 import 'recording/recorder_client.dart';
 import 'recording/recorder_host.dart';
+import 'recording/recorder_texts.dart';
+import 'ui/language.dart';
 
 /// Builds the real services. Call once, after the widget binding exists.
 Future<AppServices> createServices() async {
@@ -28,6 +30,8 @@ Future<AppServices> createServices() async {
   final maps = MapRepository(dir: await MapRepository.defaultDir(), client: client);
   final settings = DbSettingsStore(db);
   final routes = DbRouteStore(db);
+  rememberPhoneLanguage(db);
+  language = recorderLanguage(db);
 
   late final CachedMapDataController mapData;
   late final RecorderClient recorder;
@@ -56,6 +60,12 @@ Future<AppServices> createServices() async {
     fetchLiftTimes: group.liftTimes,
   );
   settings.settings.addListener(recorder.notifySync);
+  WidgetsBinding.instance.addObserver(
+    _PhoneLanguage(() {
+      rememberPhoneLanguage(db);
+      recorder.notifySync();
+    }),
+  );
 
   AppLifecycleListener(
     onResume: () => group.setForeground(true),
@@ -93,4 +103,13 @@ Future<AppServices> createServices() async {
       client: client,
     ),
   );
+}
+
+class _PhoneLanguage with WidgetsBindingObserver {
+  _PhoneLanguage(this._onChanged);
+
+  final void Function() _onChanged;
+
+  @override
+  void didChangeLocales(List<Locale>? locales) => _onChanged();
 }
