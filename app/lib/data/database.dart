@@ -74,12 +74,9 @@ class AppDb {
 
   int get _version => _db.select('PRAGMA user_version').first.values.first! as int;
 
-  void _migrate() {
-    if (_version >= 1) return;
-    // Asked again inside: another isolate may have been faster.
-    transaction(() {
-      if (_version >= 1) return;
-      _db.execute('''
+  /// Step n brings a database from version n to n + 1.
+  static const _steps = [
+    '''
 CREATE TABLE sessions(
   key INTEGER PRIMARY KEY AUTOINCREMENT,
   id TEXT NOT NULL UNIQUE,
@@ -109,8 +106,18 @@ CREATE TABLE lift_rides(
   PRIMARY KEY(session, start)) WITHOUT ROWID;
 CREATE TABLE group_lift_times(
   lift TEXT PRIMARY KEY, median INTEGER NOT NULL, count INTEGER NOT NULL) WITHOUT ROWID;
-CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;
-PRAGMA user_version = 1;''');
+CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
+    'ALTER TABLE sessions ADD COLUMN paces TEXT;',
+  ];
+
+  void _migrate() {
+    if (_version >= _steps.length) return;
+    transaction(() {
+      // Asked again: another isolate may have been faster.
+      for (final step in _steps.skip(_version)) {
+        _db.execute(step);
+      }
+      if (_version < _steps.length) _db.execute('PRAGMA user_version = ${_steps.length}');
     });
   }
 
@@ -237,13 +244,17 @@ PRAGMA user_version = 1;''');
     required TrackStats stats,
     required List<Segment> segments,
     String? areaName,
+    List<RunPace> paces = const [],
   }) => _db.execute(
-    'UPDATE sessions SET detection = ?, stats = ?, segments = ?, area = ? WHERE key = ?',
+    'UPDATE sessions SET detection = ?, stats = ?, segments = ?, area = ?, paces = ? WHERE key = ?',
     [
       detection,
       jsonEncode(statsToJson(stats)),
       jsonEncode([for (final s in segments) segmentToJson(s)]),
       areaName,
+      jsonEncode([
+        for (final p in paces) [p.seconds, p.relaxedSeconds],
+      ]),
       key,
     ],
   );
@@ -255,6 +266,19 @@ PRAGMA user_version = 1;''');
         ? const []
         : [for (final s in jsonDecode(text) as List) segmentFromJson((s as Map).cast())];
   }
+
+  /// The runs of the last ten days of skiing, for [learnPace].
+  List<RunPace> recentRunPaces() => [
+    for (final r in _db.select(
+      "SELECT paces FROM sessions WHERE state = 'finished' AND paces != '[]' "
+      'ORDER BY start DESC LIMIT 10',
+    ))
+      for (final p in jsonDecode(r['paces'] as String) as List)
+        (
+          seconds: ((p as List)[0] as num).toDouble(),
+          relaxedSeconds: (p[1] as num).toDouble(),
+        ),
+  ];
 
   void renameSession(String id, String name) =>
       _db.execute('UPDATE sessions SET name = ? WHERE id = ?', [name, id]);

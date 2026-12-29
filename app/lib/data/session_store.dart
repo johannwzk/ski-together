@@ -32,6 +32,9 @@ class DbSessionStore implements SessionStore {
   @override
   ValueListenable<List<SessionSummary>> get sessions => _sessions;
 
+  @override
+  double get pace => learnPace(db.recentRunPaces());
+
   void _reload() => _sessions.value = [for (final r in db.finishedSessions()) _summary(r)];
 
   static SessionSummary _summary(SessionRow r) => SessionSummary(

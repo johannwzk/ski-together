@@ -34,7 +34,10 @@ class Meeting {
           MeetMember(
             id: view.myId ?? '',
             position: me,
-            profile: SkierProfile(maxDifficulty: settings.maxDifficulty),
+            profile: SkierProfile(
+              maxDifficulty: settings.maxDifficulty,
+              speedFactor: services.sessions.pace,
+            ),
             onLiftId: liftOf(live.activity),
           ),
         for (final m in view.others)
@@ -42,7 +45,7 @@ class Meeting {
             MeetMember(
               id: m.id,
               position: p.geo,
-              profile: SkierProfile(maxDifficulty: m.maxDifficulty),
+              profile: SkierProfile(maxDifficulty: m.maxDifficulty, speedFactor: p.pace ?? 1),
               onLiftId: liftOf(p.activity),
             ),
       ],

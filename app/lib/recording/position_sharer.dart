@@ -39,6 +39,7 @@ class PositionSharer {
   TrackPoint? _lastSent;
   (ActivityKind, String?)? _lastActivity;
   int? _batteryPercent;
+  double _pace = 1;
 
   /// Reads group and settings again after the screens changed them.
   void reload() {
@@ -48,6 +49,7 @@ class PositionSharer {
       _failures = 0;
     }
     _membership = m;
+    if (m != null) _pace = learnPace(db.recentRunPaces());
   }
 
   /// To be called once a second.
@@ -89,6 +91,7 @@ class PositionSharer {
           accuracy: p.accuracy,
           battery: _batteryPercent,
           activity: activity,
+          pace: _pace,
         ),
       );
       _failures = 0;

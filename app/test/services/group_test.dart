@@ -228,6 +228,7 @@ void main() {
     await pass(15);
     await until(anna.view, (v) => v.me?.position != null);
     expect(anna.view.value.me!.position!.battery, 77);
+    expect(anna.view.value.me!.position!.pace, 1);
 
     await anna.setSharingPaused(true);
     sharer.reload();

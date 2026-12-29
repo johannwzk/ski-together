@@ -574,6 +574,9 @@ class DemoSessions implements SessionStore {
   final Map<String, SessionDetail> _details = {};
 
   @override
+  double get pace => 1;
+
+  @override
   final ValueNotifier<List<SessionSummary>> sessions = ValueNotifier(const []);
 
   void _publish() =>

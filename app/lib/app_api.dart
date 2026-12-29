@@ -137,6 +137,10 @@ class ImportResult {
 abstract class SessionStore {
   /// All saved sessions, newest first. Changes after import, stop, delete.
   ValueListenable<List<SessionSummary>> get sessions;
+
+  /// How fast this person skis, for [SkierProfile.speedFactor]. Learned from the
+  /// last sessions, 1 as long as there are too few.
+  double get pace;
   Future<SessionDetail?> load(String id);
   Future<void> rename(String id, String name);
 

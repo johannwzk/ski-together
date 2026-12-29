@@ -14,6 +14,7 @@ import 'package:skitogether/data/gpx_import.dart';
 import 'package:skitogether/data/session_store.dart';
 import 'package:skitogether/data/settings_store.dart';
 import 'package:skitogether/map/map_repository.dart';
+import 'package:sqlite3/sqlite3.dart' show sqlite3;
 
 import 'helpers.dart';
 
@@ -145,6 +146,66 @@ void main() {
       await expectLater(r.refresh(['1_1']), throwsA(isA<MapOffline>()));
       expect(File(r.pathsOf(['1_1']).single).readAsStringSync(), '{"v":1}');
     });
+  });
+
+  test('a database of the first version is brought up to date, with its sessions', () {
+    final path = '${dir.path}/old.db';
+    AppDb.open(path)
+      ..createSession(name: 'Old day', start: t0)
+      ..close();
+    sqlite3.open(path)
+      ..execute('ALTER TABLE sessions DROP COLUMN paces; PRAGMA user_version = 1;')
+      ..close();
+    for (var i = 0; i < 2; i++) {
+      final old = openDb(path);
+      expect(old.openSession()!.name, 'Old day');
+      expect(old.recentRunPaces(), isEmpty);
+    }
+  });
+
+  test('the pace is learned from the runs on known pistes', () async {
+    final day = skiRun(600);
+    final map = SkiMap(
+      areas: const [],
+      lifts: const [],
+      pistes: [
+        Piste(
+          id: 'p',
+          difficulty: Difficulty.easy,
+          line: [for (var i = 0; i < day.length; i += 60) day[i].geo],
+        ),
+      ],
+    );
+    final maps = MapRepository(
+      dir: '${dir.path}/map',
+      client: MockClient((_) => throw const SocketException('offline')),
+    );
+    for (final cell in cellsAlong(day)) {
+      final file = File(maps.pathsOf([cell]).single);
+      file.parent.createSync(recursive: true);
+      file.writeAsStringSync(jsonEncode(encodeSkiMap(map)));
+    }
+    for (var d = 0; d < 3; d++) {
+      db.addFinishedSession(
+        name: 'Day $d',
+        points: [
+          for (final p in day)
+            TrackPoint(
+              time: p.time.add(Duration(days: d)),
+              lat: p.lat,
+              lon: p.lon,
+              ele: p.ele,
+              speed: p.speed,
+              accuracy: p.accuracy,
+            ),
+        ],
+      );
+    }
+    final sessions = DbSessionStore(db: db, analyzer: SessionAnalyzer(db: db, maps: maps));
+    expect(sessions.pace, 1);
+    await sessions.refresh();
+    expect(db.recentRunPaces().length, 3);
+    expect(sessions.pace, greaterThan(1.05));
   });
 
   test('lift rides stay marked as sent when a session is computed again', () {
