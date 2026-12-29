@@ -420,7 +420,7 @@ abstract final class S {
   static const linkFailed = 'The page could not be opened.';
 
   // first start
-  static const welcome = 'How do you ski today?';
+  static const welcome = 'Skiing alone or together?';
   static const solo = 'Just me';
   static const soloText = 'Record my runs and lifts';
   static const withFriends = 'With friends';

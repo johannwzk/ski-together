@@ -48,6 +48,7 @@ class SkiMapView extends StatelessWidget {
     this.onTap,
     this.onLongPress,
     this.onMoved,
+    this.onPanned,
     this.nativeLocation = false,
   });
 
@@ -63,6 +64,9 @@ class SkiMapView extends StatelessWidget {
   /// The map came to rest looking at this place.
   final void Function(GeoPoint center)? onMoved;
 
+  /// Somebody moves the map by hand.
+  final VoidCallback? onPanned;
+
   /// Show the phone's own location dot. Needs the location permission.
   final bool nativeLocation;
 
@@ -70,12 +74,15 @@ class SkiMapView extends StatelessWidget {
   static Widget Function(SkiMapView view)? surfaceOverride;
 
   @override
-  Widget build(BuildContext context) =>
-      surfaceOverride?.call(this) ??
-      LayoutBuilder(
-        builder: (context, box) =>
-            _MapLibreSurface(view: this, size: box.biggest, dark: context.isDark),
-      );
+  Widget build(BuildContext context) => Listener(
+    onPointerMove: onPanned == null ? null : (_) => onPanned!(),
+    child:
+        surfaceOverride?.call(this) ??
+        LayoutBuilder(
+          builder: (context, box) =>
+              _MapLibreSurface(view: this, size: box.biggest, dark: context.isDark),
+        ),
+  );
 }
 
 class _MapLibreSurface extends StatefulWidget {
@@ -97,6 +104,9 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
   );
   late String _style = buildMapStyle(dark: widget.dark);
   MapLibreMapController? _map;
+
+  /// Where to go as soon as there is a map.
+  CameraPosition? _next;
   bool _styleReady = false;
   final Map<String, Object?> _sent = {};
   final Set<String> _images = {};
@@ -165,11 +175,26 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
   CameraPosition _position(MapCamera c) =>
       CameraPosition(target: LatLng(c.center.lat, c.center.lon), zoom: c.zoom);
 
+  void _go(MapCamera camera) {
+    final to = _position(camera);
+    final map = _map;
+    if (map == null) {
+      _next = to;
+    } else {
+      unawaited(map.animateCamera(CameraUpdate.newCameraPosition(to)));
+    }
+  }
+
+  void _created(MapLibreMapController map) {
+    _map = map;
+    if (_next case final to?) unawaited(map.moveCamera(CameraUpdate.newCameraPosition(to)));
+  }
+
   @override
   void fit(List<GeoPoint> points, EdgeInsets padding) {
     if (points.isEmpty) return;
     final camera = MapCamera.fit(points, widget.size, padding: padding);
-    unawaited(_map?.animateCamera(CameraUpdate.newCameraPosition(_position(camera))));
+    _go(camera);
   }
 
   @override
@@ -177,7 +202,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
     final zoom = math.max(_map?.cameraPosition?.zoom ?? 0, minZoom);
     // Centre in the part of the map that no panel covers.
     final camera = MapCamera.fit([point], widget.size, padding: widget.view.padding, maxZoom: zoom);
-    unawaited(_map?.animateCamera(CameraUpdate.newCameraPosition(_position(camera))));
+    _go(camera);
   }
 
   @override
@@ -199,7 +224,10 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
     return MapLibreMap(
       styleString: _style,
       initialCameraPosition: _position(_initial),
-      onMapCreated: (map) => _map = map,
+      onMapCreated: _created,
+      // The default surface is built anew, white at first, whenever the app comes
+      // back from one of Android's own dialogs.
+      androidView: const AndroidMapView(surface: AndroidMapSurface.textureView),
       onStyleLoadedCallback: _onStyleLoaded,
       trackCameraPosition: true,
       onMapClick: view.onTap == null ? null : _tap,

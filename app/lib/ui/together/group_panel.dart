@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
 import '../../app_api.dart';
+import '../common/height_reporter.dart';
 import '../common/sheets.dart';
 import '../services.dart';
 import '../strings.dart';
@@ -20,12 +21,16 @@ class GroupPanel extends StatelessWidget {
     required this.me,
     required this.onShow,
     required this.onMeet,
+    required this.onFirstHeight,
   });
 
   final GroupView view;
   final GeoPoint? me;
   final void Function(GeoPoint at) onShow;
   final VoidCallback onMeet;
+
+  /// Height of what should be seen without pulling the panel up.
+  final ValueChanged<double> onFirstHeight;
 
   /// People whose position is fresh come first, then by name.
   List<Member> get _friends => view.others.toList()
@@ -41,22 +46,35 @@ class GroupPanel extends StatelessWidget {
     final status = context.services.recorder.live.value.status;
     final hidden = view.me?.paused ?? false;
     final meet = view.group!.meet;
+    final tiles = [
+      for (final m in friends)
+        FriendTile(member: m, from: me, onTap: () => onShow(m.position!.geo)),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _GroupHeader(view: view, status: hidden ? null : status),
-        if (view.link == GroupLink.offline) const _Note(S.offline, icon: Icons.cloud_off_rounded),
-        if (hidden)
-          _Note(
-            S.youPaused,
-            icon: Icons.visibility_off_outlined,
-            action: S.showMe,
-            onAction: () => context.services.group.setSharingPaused(false),
+        HeightReporter(
+          onHeight: onFirstHeight,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _GroupHeader(view: view, status: hidden ? null : status),
+              if (view.link == GroupLink.offline)
+                const _Note(S.offline, icon: Icons.cloud_off_rounded),
+              if (hidden)
+                _Note(
+                  S.youPaused,
+                  icon: Icons.visibility_off_outlined,
+                  action: S.showMe,
+                  onAction: () => context.services.group.setSharingPaused(false),
+                ),
+              if (meet != null) _MeetTile(meet: meet, view: view, from: me, onTap: onMeet),
+              ...tiles.take(2),
+              if (friends.isEmpty) const _Note(S.alone, icon: Icons.person_add_alt_outlined),
+            ],
           ),
-        if (meet != null) _MeetTile(meet: meet, view: view, from: me, onTap: onMeet),
-        for (final m in friends)
-          FriendTile(member: m, from: me, onTap: () => onShow(m.position!.geo)),
-        if (friends.isEmpty) const _Note(S.alone, icon: Icons.person_add_alt_outlined),
+        ),
+        ...tiles.skip(2),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
           child: friends.isEmpty

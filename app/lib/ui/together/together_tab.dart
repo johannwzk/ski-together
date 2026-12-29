@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
 import '../../app_api.dart';
+import '../clock.dart';
 import '../common/sheets.dart';
 import '../map/map_hit.dart';
 import '../map/map_scene.dart';
@@ -48,7 +50,20 @@ class _TogetherTabState extends State<TogetherTab> {
   var _coloring = PisteColoring.difficulty;
   List<GeoPoint>? _highlight;
   bool _ready = false;
+
+  /// Somebody has moved the map, which then stays where it is.
   bool _touched = false;
+
+  /// The map goes to my position once it is known.
+  bool _seekMe = false;
+  late RecorderStatus _status;
+  late bool _located;
+
+  /// Share of the height the panel covers now.
+  final _covered = ValueNotifier<double?>(null);
+
+  /// How high the panel wants to be at rest. The first value is a guess.
+  double _restHeight = 180;
 
   /// So that "3 min ago" goes on counting while nothing else happens.
   late final Timer _clock;
@@ -61,21 +76,30 @@ class _TogetherTabState extends State<TogetherTab> {
     _ready = true;
     _services = context.services;
     _track = LiveTrack(_services.recorder);
-    final known = _everybody();
+    _status = _services.recorder.live.value.status;
+    _located = widget.issues.locationAllowed;
+    _seekMe = _status != RecorderStatus.idle && _ownPosition == null;
+    final known = _aroundMe();
     _initialFit = known.isNotEmpty ? known : _areaOr(_alps);
     _clock = Timer.periodic(const Duration(seconds: 15), (_) => setState(() {}));
     if (known.isEmpty) _goToFirstFix();
+    _panel.addListener(_onPanel);
+    _services.recorder.live.addListener(_onLive);
+    widget.issues.addListener(_onIssues);
     if (_ownPosition case final at?) unawaited(_services.mapData.ensureAround(at));
   }
 
   @override
   void dispose() {
     if (_ready) {
+      _services.recorder.live.removeListener(_onLive);
+      widget.issues.removeListener(_onIssues);
       _track.dispose();
       _clock.cancel();
       _firstFix?.cancel();
     }
     _panel.dispose();
+    _covered.dispose();
     super.dispose();
   }
 
@@ -104,9 +128,61 @@ class _TogetherTabState extends State<TogetherTab> {
     ];
   }
 
+  /// My position with the friends who are in the same area; without mine, everybody.
+  List<GeoPoint> _aroundMe() {
+    final everybody = _everybody();
+    final me = _ownPosition;
+    if (me == null) return everybody;
+    return [
+      for (final p in everybody)
+        if (distanceM(me, p) < 15000) p,
+    ];
+  }
+
+  /// After Start the map shows once where I am.
+  void _onLive() {
+    final status = _services.recorder.live.value.status;
+    if (_status == RecorderStatus.idle && status != RecorderStatus.idle) {
+      _touched = false;
+      _seekMe = true;
+    }
+    _status = status;
+    final last = _services.recorder.live.value.last;
+    if (!_seekMe || last == null || uiNow().difference(last.time).inMinutes > 1) return;
+    _seekMe = false;
+    if (_touched) return;
+    final all = _aroundMe();
+    if (all.length > 1) {
+      _map.fit(all, padding: _mapPadding());
+    } else {
+      _map.moveTo(last.geo);
+    }
+  }
+
+  /// The panel also tells of a new size in the middle of a build, when nothing may be redrawn.
+  void _onPanel() {
+    void tell() {
+      if (mounted && _panel.isAttached) _covered.value = _panel.size;
+    }
+
+    final scheduler = SchedulerBinding.instance;
+    if (scheduler.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      scheduler.addPostFrameCallback((_) => tell());
+    } else {
+      tell();
+    }
+  }
+
+  void _onIssues() {
+    final located = widget.issues.locationAllowed;
+    if (located && !_located && !_touched && _everybody().isEmpty) _goToFirstFix();
+    _located = located;
+  }
+
   /// Without a recording the phone may need a moment to know where it is.
   void _goToFirstFix() {
     var triesLeft = 8;
+    _firstFix?.cancel();
     _firstFix = Timer.periodic(const Duration(milliseconds: 1500), (timer) async {
       if (_touched || triesLeft-- == 0) return timer.cancel();
       final at = await _map.myLocation();
@@ -136,7 +212,7 @@ class _TogetherTabState extends State<TogetherTab> {
   void _fitAll() {
     _touched = true;
     final all = _everybody();
-    _map.fit(all.isEmpty ? _areaOr(_alps) : all, padding: _mapPadding(context));
+    _map.fit(all.isEmpty ? _areaOr(_alps) : all, padding: _mapPadding());
   }
 
   Future<void> _onTap(MapHit? hit) async {
@@ -173,19 +249,17 @@ class _TogetherTabState extends State<TogetherTab> {
   void _showOnMap(GeoPoint at) {
     _touched = true;
     if (_panel.isAttached) {
-      _panel.animateTo(
-        panelMin(context),
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOut,
-      );
+      _panel.animateTo(_rest, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
     }
     _map.moveTo(at);
   }
 
-  EdgeInsets _mapPadding(BuildContext context) {
-    final view = MediaQuery.sizeOf(context);
-    return EdgeInsets.fromLTRB(56, 150, 84, view.height * panelMin(context) + 24);
-  }
+  /// Room for the panel at rest and the numbers on top.
+  EdgeInsets _mapPadding() => EdgeInsets.fromLTRB(56, 150, 84, _height * _rest + 24);
+
+  double _height = 0;
+
+  double get _rest => (_restHeight / _height).clamp(0.2, 0.5);
 
   @override
   Widget build(BuildContext context) {
@@ -193,90 +267,99 @@ class _TogetherTabState extends State<TogetherTab> {
     final me = context.settings;
     _track.color = memberColor(me.color);
     return Scaffold(
-      body: ListenableBuilder(
-        listenable: Listenable.merge([
-          _services.recorder.live,
-          _services.group.view,
-          _services.mapData.view,
-          _track,
-          widget.issues,
-        ]),
-        builder: (context, _) {
-          final live = _services.recorder.live.value;
-          final view = _services.group.view.value;
-          final mapData = _services.mapData.view.value;
-          final meet = view.group?.meet;
-          return Stack(
-            children: [
-              Positioned.fill(
-                child: SkiMapView(
-                  controller: _map,
-                  initialFit: _initialFit,
-                  padding: _mapPadding(context),
-                  nativeLocation: !demo && widget.issues.locationAllowed,
-                  onTap: _onTap,
-                  onLongPress: _onLongPress,
-                  onMoved: _services.mapData.ensureAround,
-                  scene: MapScene(
-                    skiMap: mapData.map,
-                    coloring: _coloring,
-                    track: _track.lines,
-                    people: [
-                      for (final m in view.others)
-                        if (m.position case final p?)
-                          MapPerson(
-                            id: m.id,
-                            name: m.name,
-                            color: m.color,
-                            at: p.geo,
-                            old: isOld(p),
-                            note: isOld(p) ? context.fmt.ago(p.time) : null,
-                          ),
-                    ],
-                    me: demo ? live.last?.geo : null,
-                    meColor: me.color,
-                    meet: meet?.geo,
-                    meetLabel: meet?.label ?? '',
-                    highlight: _highlight,
-                  ),
-                ),
-              ),
-              _aboveThePanel(context, mapData),
-              Column(
-                children: [
-                  if (live.status != RecorderStatus.idle)
-                    QuickStats(live: live)
-                  else
-                    _StatusBarStrip(solid: widget.issues.shown != null),
-                  RecordingNotes(issues: widget.issues, live: live),
-                ],
-              ),
-              TogetherPanel(
-                controller: _panel,
-                issues: widget.issues,
-                me: _ownPosition,
-                onShow: _showOnMap,
-                onMeet: _openMeet,
-              ),
-            ],
-          );
+      body: LayoutBuilder(
+        builder: (context, box) {
+          _height = box.maxHeight;
+          return _content(demo: demo, me: me);
         },
       ),
     );
   }
 
+  Widget _content({required bool demo, required AppSettings me}) => ListenableBuilder(
+    listenable: Listenable.merge([
+      _services.recorder.live,
+      _services.group.view,
+      _services.mapData.view,
+      _track,
+      widget.issues,
+    ]),
+    builder: (context, _) {
+      final live = _services.recorder.live.value;
+      final view = _services.group.view.value;
+      final mapData = _services.mapData.view.value;
+      final meet = view.group?.meet;
+      return Stack(
+        children: [
+          Positioned.fill(
+            child: SkiMapView(
+              controller: _map,
+              initialFit: _initialFit,
+              padding: _mapPadding(),
+              nativeLocation: !demo && widget.issues.locationAllowed,
+              onTap: _onTap,
+              onLongPress: _onLongPress,
+              onMoved: _services.mapData.ensureAround,
+              onPanned: () => _touched = true,
+              scene: MapScene(
+                skiMap: mapData.map,
+                coloring: _coloring,
+                track: _track.lines,
+                people: [
+                  for (final m in view.others)
+                    if (m.position case final p?)
+                      MapPerson(
+                        id: m.id,
+                        name: m.name,
+                        color: m.color,
+                        at: p.geo,
+                        old: isOld(p),
+                        note: isOld(p) ? context.fmt.ago(p.time) : null,
+                      ),
+                ],
+                me: demo ? live.last?.geo : null,
+                meColor: me.color,
+                meet: meet?.geo,
+                meetLabel: meet?.label ?? '',
+                highlight: _highlight,
+              ),
+            ),
+          ),
+          _aboveThePanel(context, mapData),
+          Column(
+            children: [
+              if (live.status != RecorderStatus.idle)
+                QuickStats(live: live)
+              else
+                _StatusBarStrip(solid: widget.issues.shown != null),
+              RecordingNotes(issues: widget.issues, live: live),
+            ],
+          ),
+          TogetherPanel(
+            controller: _panel,
+            rest: _rest,
+            onRestHeight: (height) => setState(() => _restHeight = height),
+            issues: widget.issues,
+            me: _ownPosition,
+            onShow: _showOnMap,
+            onMeet: _openMeet,
+          ),
+        ],
+      );
+    },
+  );
+
   /// Buttons and map credits ride on the panel until it is half open.
   Widget _aboveThePanel(BuildContext context, MapDataView mapData) => LayoutBuilder(
-    builder: (context, box) => ListenableBuilder(
-      listenable: _panel,
-      builder: (context, child) {
-        final extent = _panel.isAttached ? _panel.size : panelMin(context);
+    builder: (context, box) => ValueListenableBuilder(
+      valueListenable: _covered,
+      builder: (context, covered, child) {
         return Stack(
           children: [
             Positioned(
               left: 0,
               right: 0,
-              bottom: math.min(extent, panelMiddle) * box.maxHeight,
+              bottom: math.min(covered ?? _rest, panelMiddle) * box.maxHeight,
               child: child!,
             ),
           ],

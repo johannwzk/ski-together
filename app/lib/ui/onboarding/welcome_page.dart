@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
+import '../common/app_mark.dart';
 import '../common/name_field.dart';
 import '../common/sheets.dart';
 import '../recording/issues.dart';
@@ -86,7 +87,13 @@ class _Centered extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(S.appName, style: Theme.of(context).textTheme.titleMedium),
+              Row(
+                spacing: 12,
+                children: [
+                  const AppMark(size: 36),
+                  Text(S.appName, style: Theme.of(context).textTheme.titleLarge),
+                ],
+              ),
               const Spacer(),
               child,
             ],

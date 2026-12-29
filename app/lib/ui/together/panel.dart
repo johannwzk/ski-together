@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
+import '../common/height_reporter.dart';
 import '../recording/issues.dart';
 import '../recording/record_controls.dart';
 import '../services.dart';
@@ -10,18 +11,15 @@ import 'no_group_panel.dart';
 
 const panelMiddle = 0.55;
 
-/// Share of the height that keeps the buttons and the first line in view.
-double panelMin(BuildContext context) {
-  final height = MediaQuery.sizeOf(context).height;
-  return (182 / height).clamp(0.2, 0.45);
-}
-
 /// Pulled up from the bottom of the map. The recording buttons stay on top of
-/// it, wherever it is.
-class TogetherPanel extends StatelessWidget {
+/// it, wherever it is. At rest it is just as high as what matters most: the
+/// buttons, the group and the first friends, never cut through the middle.
+class TogetherPanel extends StatefulWidget {
   const TogetherPanel({
     super.key,
     required this.controller,
+    required this.rest,
+    required this.onRestHeight,
     required this.issues,
     required this.me,
     required this.onShow,
@@ -29,19 +27,41 @@ class TogetherPanel extends StatelessWidget {
   });
 
   final DraggableScrollableController controller;
+
+  /// Share of the height it takes at rest.
+  final double rest;
+
+  /// How high it should be at rest.
+  final ValueChanged<double> onRestHeight;
   final RecordingIssues issues;
   final GeoPoint? me;
   final void Function(GeoPoint at) onShow;
   final VoidCallback onMeet;
 
   @override
+  State<TogetherPanel> createState() => _TogetherPanelState();
+}
+
+class _TogetherPanelState extends State<TogetherPanel> {
+  double _buttons = 0;
+  double _first = 0;
+
+  void _measured({double? buttons, double? first}) {
+    _buttons = buttons ?? _buttons;
+    _first = first ?? _first;
+    if (_buttons > 0 && _first > 0) widget.onRestHeight(_buttons + _first);
+  }
+
+  void _firstMeasured(double height) => _measured(first: height);
+
+  @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final view = context.services.group.view.value;
     return DraggableScrollableSheet(
-      controller: controller,
-      initialChildSize: panelMin(context),
-      minChildSize: panelMin(context),
+      controller: widget.controller,
+      initialChildSize: widget.rest,
+      minChildSize: widget.rest,
       maxChildSize: 0.88,
       snap: true,
       snapSizes: const [panelMiddle],
@@ -54,32 +74,45 @@ class TogetherPanel extends StatelessWidget {
           controller: scroll,
           slivers: [
             PinnedHeaderSliver(
-              child: ColoredBox(
-                color: c.surface,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 5,
-                      margin: const EdgeInsets.symmetric(vertical: 9),
-                      decoration: BoxDecoration(
-                        color: c.soft,
-                        borderRadius: BorderRadius.circular(3),
+              child: HeightReporter(
+                onHeight: (height) => _measured(buttons: height),
+                child: ColoredBox(
+                  color: c.surface,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 5,
+                        margin: const EdgeInsets.symmetric(vertical: 9),
+                        decoration: BoxDecoration(
+                          color: c.soft,
+                          borderRadius: BorderRadius.circular(3),
+                        ),
                       ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                      child: RecordControls(issues: issues),
-                    ),
-                  ],
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                        child: RecordControls(issues: widget.issues),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
             SliverToBoxAdapter(
               child: view.inGroup
-                  ? GroupPanel(view: view, me: me, onShow: onShow, onMeet: onMeet)
-                  : NoGroupPanel(issues: issues, lostGroup: view.lostGroup),
+                  ? GroupPanel(
+                      view: view,
+                      me: widget.me,
+                      onShow: widget.onShow,
+                      onMeet: widget.onMeet,
+                      onFirstHeight: _firstMeasured,
+                    )
+                  : NoGroupPanel(
+                      issues: widget.issues,
+                      lostGroup: view.lostGroup,
+                      onFirstHeight: _firstMeasured,
+                    ),
             ),
           ],
         ),

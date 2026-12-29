@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../common/height_reporter.dart';
 import '../common/sheets.dart';
 import '../recording/issues.dart';
 import '../strings.dart';
@@ -9,29 +10,50 @@ import 'join_group_sheet.dart';
 
 /// What the panel offers to somebody who skis alone so far.
 class NoGroupPanel extends StatelessWidget {
-  const NoGroupPanel({super.key, required this.issues, this.lostGroup});
+  const NoGroupPanel({
+    super.key,
+    required this.issues,
+    required this.onFirstHeight,
+    this.lostGroup,
+  });
 
   final RecordingIssues issues;
 
   /// The group that has just ended, or that this person was removed from.
   final String? lostGroup;
 
+  /// Height of what should be seen without pulling the panel up.
+  final ValueChanged<double> onFirstHeight;
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final lost = lostGroup;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(lost == null ? S.noGroupTitle : S.lostGroupTitle(lost), style: text.titleLarge),
-          const SizedBox(height: 4),
-          Text(
-            lost == null ? S.noGroupText : S.lostGroupText,
-            style: text.bodyMedium!.copyWith(color: context.colors.soft),
+          HeightReporter(
+            onHeight: onFirstHeight,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 4,
+                children: [
+                  Text(
+                    lost == null ? S.noGroupTitle : S.lostGroupTitle(lost),
+                    style: text.titleLarge,
+                  ),
+                  Text(
+                    lost == null ? S.noGroupText : S.lostGroupText,
+                    style: text.bodyMedium!.copyWith(color: context.colors.soft),
+                  ),
+                ],
+              ),
+            ),
           ),
-          const SizedBox(height: 18),
           FilledButton(
             onPressed: () => createGroup(context, issues),
             child: const Text(S.createGroup),
