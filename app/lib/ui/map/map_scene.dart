@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
@@ -126,8 +127,7 @@ class MapScene {
     ),
     'steepness': () => _collection([
       if (coloring == PisteColoring.steepness)
-        for (final (i, p) in skiMap.pistes.indexed)
-          ..._steepness(p, drawnPistes(skiMap)[i], steepnessScale(steepness), dark),
+        ..._steepness(skiMap, steepnessScale(steepness), dark: dark),
     ]),
     'piste-names': () => _collection(pisteNameFeatures(skiMap, (d) => pisteColors(d, dark: dark))),
     'lifts': () => _collection([
@@ -208,17 +208,34 @@ Map<String, Object?> _tracks(List<TrackLine> lines) => _collection([
       geoJsonLine(t.points, {'color': hex(t.color), 'casing': hex(t.casing), 'width': t.width}),
 ]);
 
-/// The piste cut into pieces of one shade each.
-List<Map<String, Object?>> _steepness(Piste piste, DrawnLine drawn, ColorScale scale, bool dark) {
-  if (piste.isArea) return const [];
+/// The pistes cut into pieces of one shade each. All pieces of a shade are one
+/// feature, as a big ski area has far more pieces than a phone takes as features.
+List<Map<String, Object?>> _steepness(SkiMap skiMap, ColorScale scale, {required bool dark}) {
+  // The steeper shade lies on top where two meet.
+  final shades = SplayTreeMap<int, List<Object>>();
+  for (final (i, p) in skiMap.pistes.indexed) {
+    _addShades(shades, p, drawnPistes(skiMap)[i], scale);
+  }
+  return [
+    for (final MapEntry(key: shade, value: lines) in shades.entries)
+      {
+        'type': 'Feature',
+        'properties': {'color': hex(scale.shade(shade, dark: dark))},
+        'geometry': {'type': 'MultiLineString', 'coordinates': lines},
+      },
+  ];
+}
+
+void _addShades(Map<int, List<Object>> shades, Piste piste, DrawnLine drawn, ColorScale scale) {
+  if (piste.isArea) return;
   final slope = pisteSlope(piste);
-  if (slope == null) return const [];
-  final out = <Map<String, Object?>>[];
+  if (slope == null) return;
   var piece = [drawn.points.first];
   var shade = -1;
   void flush() {
-    if (piece.length < 2) return;
-    out.add(geoJsonLine(piece, {'color': hex(scale.shade(shade, dark: dark))}));
+    if (piece.length > 1) {
+      shades.putIfAbsent(shade, () => []).add([for (final p in piece) geoJsonAt(p)]);
+    }
   }
 
   for (var i = 0; i + 1 < drawn.points.length; i++) {
@@ -228,17 +245,17 @@ List<Map<String, Object?>> _steepness(Piste piste, DrawnLine drawn, ColorScale s
     final cuts = (length / slope.stepM * 2).ceil().clamp(1, 400);
     for (var c = 0; c < cuts; c++) {
       final now = scale.shadeOf(_steepnessAt(slope, from + length * (c + 0.5) / cuts));
-      if (now != shade) {
-        if (shade >= 0) flush();
-        piece = [piece.last];
-        shade = now;
-      }
-      final t = (c + 1) / cuts;
-      piece.add(GeoPoint(a.lat + (b.lat - a.lat) * t, a.lon + (b.lon - a.lon) * t));
+      if (now == shade) continue;
+      final t = c / cuts;
+      final cut = c == 0 ? a : GeoPoint(a.lat + (b.lat - a.lat) * t, a.lon + (b.lon - a.lon) * t);
+      if (piece.last != cut) piece.add(cut);
+      flush();
+      piece = [cut];
+      shade = now;
     }
+    piece.add(b);
   }
   flush();
-  return out;
 }
 
 /// Degrees at a place on the piste, flowing from one step to the next.
