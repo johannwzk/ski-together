@@ -137,8 +137,8 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
   /// Where to go as soon as there is a map.
   CameraPosition? _next;
   bool _styleReady = false;
-  final Map<String, Object?> _sent = {};
-  final Set<String> _images = {};
+  Map<String, Object?> _sent = {};
+  Set<String> _images = {};
   Future<void> _sending = Future.value();
 
   /// A layer that shows nothing; switching it makes the map draw once more.
@@ -150,10 +150,29 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
   Timer? _arrival;
   bool get _moving => _arrival?.isActive ?? false;
 
+  /// Under another page or on another tab. Two maps at work make the upper one
+  /// very slow, so this one rests, with its last picture, until it is seen again.
+  bool _covered = false;
+
   @override
   void initState() {
     super.initState();
     widget.view.controller?.attach(this);
+    _icons(dark: widget.dark).ignore(); // Ready when the style is.
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final covered = !TickerMode.valuesOf(context).enabled;
+    if (covered == _covered) return;
+    _covered = covered;
+    if (covered) {
+      _map?.pauseMap().ignore();
+    } else {
+      _map?.resumeMap().ignore();
+      _queueUpdate();
+    }
   }
 
   @override
@@ -181,26 +200,10 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
   Future<void> _onStyleLoaded() async {
     final map = _map;
     if (map == null) return;
-    _sent.clear();
-    _images.clear();
+    // New ones, as an update for the style before may still be under way.
+    _sent = {};
+    _images = {};
     _hasTags = false;
-    await map.addImage(arrowImage, await arrowIcon(), false, mapIconScale);
-    for (final d in Difficulty.values) {
-      final color = difficultyColor(d, dark: widget.dark);
-      final casing = difficultyCasing(d, dark: widget.dark);
-      final id = hex(color);
-      if (!_images.add(id)) continue;
-      await map.addImage(pisteHeadImage(id), await headIcon(color, casing), false, mapIconScale);
-      for (var n = 1; n <= pisteSignWidths; n++) {
-        final sign = await signIcon(color, casing, n);
-        await map.addImage(pisteSignImage(id, n), sign, false, mapIconScale);
-      }
-    }
-    await map.addImage(meetImage, await meetIcon(), false, mapIconScale);
-    for (final kind in PlaceKind.values) {
-      final sign = await placeSign(kind, dark: widget.dark);
-      await map.addImage(placeImage(kind), sign, false, mapIconScale);
-    }
     await map.addBackgroundLayer(
       _redrawLayer,
       const BackgroundLayerProperties(backgroundOpacity: 0),
@@ -219,45 +222,59 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
 
   Future<void> _update() async {
     final map = _map;
-    if (map == null || !_styleReady || !mounted) return;
+    if (map == null || !_styleReady || !mounted || _covered) return;
     final scene = widget.view.scene;
     final dark = widget.dark;
-    for (final person in scene.people) {
-      if (!_images.add(person.icon)) continue;
-      await map.addImage(person.icon, await personIcon(person, dark: dark), false, mapIconScale);
-    }
-    for (final tag in scene.tags) {
-      if (!_images.add(tag.icon)) continue;
-      await map.addImage(tag.icon, await tagIcon(tag), false, mapIconScale);
-    }
-    if (scene.tags.isNotEmpty && !_hasTags) await _addTagLayer(map);
     final sources = scene.sources(dark: dark);
+    final sent = _sent;
     final news = {
       for (final MapEntry(key: id, value: key) in scene.keys.entries)
-        if (id != tagSource || _hasTags)
-          if (!_sent.containsKey(id) || _sent[id] != key) id: key,
+        if (id != tagSource || scene.tags.isNotEmpty || _hasTags)
+          if (!sent.containsKey(id) || sent[id] != key) id: key,
     };
     Future<void> send(String id, Object? data) async {
       await map.setGeoJsonSource(id, (data! as Map).cast<String, dynamic>());
       _last.changed();
-      _sent[id] = news[id];
+      sent[id] = news[id];
     }
+
+    // At once: every answer waits for a free moment, and there are few while a
+    // map opens.
+    Future<void> sendAll(Iterable<String> ids) => Future.wait([
+      for (final id in ids)
+        if (news.containsKey(id)) send(id, sources[id]!()),
+    ]);
 
     final slow = {
       for (final id in news.keys)
         if (_slowSources.contains(id)) id: _worked(scene, id, dark: dark),
     };
-    for (final id in news.keys) {
-      if (!slow.containsKey(id)) await send(id, sources[id]!());
-    }
+    await sendAll(_iconless);
+    await _addIcons(map, scene, dark: dark);
+    if (scene.tags.isNotEmpty && !_hasTags) await _addTagLayer(map);
+    await sendAll({...news.keys}.difference(_iconless).difference(_slowSources));
     for (final MapEntry(key: id, value: data) in slow.entries) {
       final ready = await data;
-      if (!mounted || !_styleReady || widget.dark != dark) return;
+      if (!mounted || !_styleReady || _covered || widget.dark != dark) return;
       // Another area or other colours by now: the next update brings them.
       if (widget.view.scene.keys[id] != news[id]) continue;
       await send(id, ready);
     }
     if (news.isNotEmpty) _drawOnceMore();
+  }
+
+  Future<void> _addIcons(MapLibreMapController map, MapScene scene, {required bool dark}) async {
+    final images = _images;
+    Future<void> add(String name, FutureOr<Uint8List> Function() image) async {
+      if (images.add(name)) await map.addImage(name, await image(), false, mapIconScale);
+    }
+
+    final icons = await _icons(dark: dark);
+    await Future.wait([
+      for (final MapEntry(key: name, value: image) in icons.entries) add(name, () => image),
+      for (final person in scene.people) add(person.icon, () => personIcon(person, dark: dark)),
+      for (final tag in scene.tags) add(tag.icon, () => tagIcon(tag)),
+    ]);
   }
 
   Future<void> _addTagLayer(MapLibreMapController map) async {
@@ -312,6 +329,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
 
   void _created(MapLibreMapController map) {
     _map = map;
+    if (_covered) map.pauseMap().ignore();
     if (_next case final to?) unawaited(map.moveCamera(CameraUpdate.newCameraPosition(to)));
   }
 
@@ -391,6 +409,31 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
     );
   }
 }
+
+final _iconsOf = <bool, Future<Map<String, Uint8List>>>{};
+
+/// The icons of the map style, made once for all maps.
+Future<Map<String, Uint8List>> _icons({required bool dark}) => _iconsOf[dark] ??= () async {
+  final icons = {
+    arrowImage: arrowIcon(),
+    meetImage: meetIcon(),
+    for (final kind in PlaceKind.values) placeImage(kind): placeSign(kind, dark: dark),
+  };
+  for (final d in Difficulty.values) {
+    final color = difficultyColor(d, dark: dark);
+    final casing = difficultyCasing(d, dark: dark);
+    final id = hex(color);
+    if (icons.containsKey(pisteHeadImage(id))) continue;
+    icons[pisteHeadImage(id)] = headIcon(color, casing);
+    for (var n = 1; n <= pisteSignWidths; n++) {
+      icons[pisteSignImage(id, n)] = signIcon(color, casing, n);
+    }
+  }
+  return {for (final MapEntry(:key, :value) in icons.entries) key: await value};
+}();
+
+/// Sent before the icons are there: the own track first, then what is quick.
+const _iconless = {'track', 'me', 'highlight', 'lifts', 'stations'};
 
 /// They take a second or more for a large map, too long to hold up the screen.
 const _slowSources = {'pistes', 'steepness', 'piste-names'};
