@@ -51,6 +51,15 @@ void main() {
     expect(found.first.arrivalSeconds['a'], closeTo(150, 5));
   });
 
+  test('and of a ride down', () {
+    final found = suggestMeetings(router, map, [
+      MeetMember(id: 'a', position: at(0, 100), onLiftId: 'Westbahn', down: true),
+      MeetMember(id: 'b', position: at(0, 0)),
+    ]);
+    expect(found.first.label, 'Bottom of Westbahn');
+    expect(found.first.arrivalSeconds['a'], closeTo(25, 3));
+  });
+
   test('nobody rides a practice lift only to make the others wait less', () {
     final small = mapOf(lifts: [
       lift('Hauptbahn', [at(0, 0), at(0, 1200)]),

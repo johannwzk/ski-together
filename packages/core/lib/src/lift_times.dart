@@ -94,6 +94,19 @@ double _typicalSpeed(Lift lift, double slopeM) => switch (lift.type) {
   LiftType.other => 3.0,
 };
 
+/// Whether someone at [at] who boarded [lift] [since] ago is on the way down.
+///
+/// The time tells the direction, except around the middle. False when it is not
+/// known: hardly anyone rides down.
+bool ridesDown(Lift lift, GeoPoint at, Duration? since, {required int rideSeconds}) {
+  if (!lift.twoWay || since == null) return false;
+  final place = projectOnLine(at, lift.line);
+  if (place == null) return false;
+  final passed = since.inMilliseconds / 1000;
+  final up = place.fraction * rideSeconds, down = rideSeconds - up;
+  return (passed - down).abs() < 45 && passed - up > 90;
+}
+
 /// How far someone at [at] is up the lift and when they reach the top. Null
 /// when they are not near its line.
 ({double fraction, DateTime topAt})? liftProgress(

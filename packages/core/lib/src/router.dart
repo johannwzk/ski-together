@@ -97,13 +97,15 @@ class SkiRouter {
   /// beyond it as little as possible, see [SkiRoute.aboveLimitM]. Null only when
   /// [to] is out of reach, see [RouteReach.outOfReach].
   ///
-  /// Someone on a lift ([onLiftId]) first rides it to the top.
-  SkiRoute? route(GeoPoint from, GeoPoint to, SkierProfile skier, {String? onLiftId}) =>
-      reachFrom(from, skier, onLiftId: onLiftId).routeTo(to);
+  /// Someone on a lift ([onLiftId]) first rides it to the top, or to the bottom
+  /// when they ride [down], see [ridesDown].
+  SkiRoute? route(GeoPoint from, GeoPoint to, SkierProfile skier,
+          {String? onLiftId, bool down = false}) =>
+      reachFrom(from, skier, onLiftId: onLiftId, down: down).routeTo(to);
 
   /// All ways from one place at once, for asking about many destinations.
-  RouteReach reachFrom(GeoPoint from, SkierProfile skier, {String? onLiftId}) =>
-      RouteReach._(this, from, skier, onLiftId);
+  RouteReach reachFrom(GeoPoint from, SkierProfile skier, {String? onLiftId, bool down = false}) =>
+      RouteReach._(this, from, skier, onLiftId, down);
 
   /// When each of [people] is at [to], null for those who cannot get there.
   List<RouteArrival?> arrivals(Iterable<RouteReach> people, GeoPoint to) {
@@ -117,12 +119,13 @@ class SkiRouter {
 
 /// Everything one skier can reach from one place.
 class RouteReach {
-  RouteReach._(this._router, GeoPoint from, this._skier, String? onLiftId) {
+  RouteReach._(this._router, GeoPoint from, this._skier, String? onLiftId, bool down) {
     final lift = onLiftId == null ? null : _net.map.liftById[onLiftId];
     if (lift != null) {
-      _from = lift.top;
-      _firstLeg = _restOfRide(lift, from);
-      _lift = NetAccess(place: lift.top, node: _net.topOf(_net.map.lifts.indexOf(lift)));
+      final i = _net.map.lifts.indexOf(lift);
+      _from = down ? lift.bottom : lift.top;
+      _firstLeg = _restOfRide(lift, from, down);
+      _lift = NetAccess(place: _from, node: down ? _net.bottomOf(i) : _net.topOf(i));
     } else {
       _from = from;
     }
@@ -140,12 +143,13 @@ class RouteReach {
 
   SkiNetwork get _net => _router._net;
 
-  RouteLeg _restOfRide(Lift lift, GeoPoint from) {
+  RouteLeg _restOfRide(Lift lift, GeoPoint from, bool down) {
     final at = projectOnLine(from, lift.line)!;
+    final line = lift.line, next = at.segmentIndex + 1;
     return RouteLeg(
       lift: lift,
-      seconds: _router._rideSeconds(lift) * (1 - at.fraction),
-      line: [at.point, ...lift.line.skip(at.segmentIndex + 1)],
+      seconds: _router._rideSeconds(lift) * (down ? at.fraction : 1 - at.fraction),
+      line: [at.point, ...down ? line.take(next).toList().reversed : line.skip(next)],
     );
   }
 

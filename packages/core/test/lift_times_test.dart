@@ -36,6 +36,21 @@ void main() {
     expect(one.seconds, inExclusiveRange(360, 600));
   });
 
+  test('the time since boarding tells who rides down', () {
+    final gondola = Lift(id: 'g', type: LiftType.gondola, line: line, twoWay: true);
+    bool down(double lat, int? since, {Lift? on}) => ridesDown(
+      on ?? gondola,
+      GeoPoint(lat, 0),
+      since == null ? null : Duration(seconds: since),
+      rideSeconds: 400,
+    );
+    expect(down(45.0025, 310), isTrue, reason: 'most of the time has passed, near the bottom');
+    expect(down(45.0025, 105), isFalse, reason: 'just left the bottom');
+    expect(down(45.005, 200), isFalse, reason: 'could be either');
+    expect(down(45.0025, null), isFalse);
+    expect(down(45.0025, 310, on: lift()), isFalse, reason: 'nobody rides a one-way lift down');
+  });
+
   test('progress on the way up', () {
     final now = DateTime.utc(2026, 1, 10, 9);
     final half = liftProgress(lift(), const GeoPoint(45.005, 0.0002), now, rideSeconds: 300)!;

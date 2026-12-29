@@ -123,6 +123,18 @@ void main() {
     expect(route.legs.first.seconds, closeTo(75, 3), reason: 'a quarter of the ride is left');
   });
 
+  test('or to the bottom when they ride down', () {
+    final gondola = lift('gondola', [at(0, 0), at(0, 600), at(0, 1200)], twoWay: true);
+    final map = mapOf(lifts: [gondola, _east], pistes: [_westRun, _eastRun, _traverse]);
+    final router = SkiRouter(map, rideSeconds: (_) => 400);
+    final from = at(5, 300);
+    final out = router.route(from, at(0, 0), _anyone, onLiftId: 'gondola', down: true)!;
+    expect(_names(out), ['gondola']);
+    expect(out.seconds, closeTo(100, 5));
+    expect(distanceM(out.legs.single.line.last, gondola.bottom), lessThan(1));
+    expect(router.route(from, at(0, 0), _anyone, onLiftId: 'gondola')!.seconds, greaterThan(400));
+  });
+
   test('starts off the piste, with the wrong height from the phone', () {
     final route = router.route(at(300, 1160, 1735), at(1000, 0), _anyone);
     expect(_names(route), containsAllInOrder(['traverse', 'east-run']));

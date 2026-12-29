@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'geo.dart';
+import 'lift_times.dart';
 import 'router.dart';
 import 'ski_map.dart';
 
@@ -11,6 +12,7 @@ class MeetMember {
     required this.position,
     this.profile = const SkierProfile(),
     this.onLiftId,
+    this.down = false,
   });
 
   final String id;
@@ -19,6 +21,9 @@ class MeetMember {
 
   /// The lift this person is riding, if any.
   final String? onLiftId;
+
+  /// Whether they ride it down, see [ridesDown].
+  final bool down;
 }
 
 class MeetSuggestion {
@@ -86,7 +91,8 @@ List<MeetSuggestion> _suggest(
 }) {
   if (members.isEmpty) return const [];
   final people = [
-    for (final m in members) router.reachFrom(m.position, m.profile, onLiftId: m.onLiftId),
+    for (final m in members)
+      router.reachFrom(m.position, m.profile, onLiftId: m.onLiftId, down: m.down),
   ];
 
   var most = math.min(2, members.length);

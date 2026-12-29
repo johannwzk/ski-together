@@ -57,6 +57,7 @@ class SkiPlace { final String id; final PlaceKind kind; final GeoPoint point; fi
 class LiftRideEstimate { final int seconds; final bool fromMapData; final bool fromSamples; final int samples; }
 LiftRideEstimate estimateLiftRide(Lift lift, {List<int> ownSeconds = const [], LiftTime? group});
 ({double fraction, DateTime topAt})? liftProgress(Lift lift, GeoPoint at, DateTime now, {required int rideSeconds});
+bool ridesDown(Lift lift, GeoPoint at, Duration? since, {required int rideSeconds});   // since boarding; false when unknown
 
 // forecast.dart
 enum ForecastState { live, estimated, due, standing, unknown }
@@ -82,10 +83,10 @@ class SkiRoute {
 }
 class SkiRouter {
   SkiRouter(SkiMap map, {int Function(Lift)? rideSeconds, double Function(Lift) waitSeconds = liftWaitSeconds});
-  SkiRoute? route(GeoPoint from, GeoPoint to, SkierProfile skier, {String? onLiftId});
+  SkiRoute? route(GeoPoint from, GeoPoint to, SkierProfile skier, {String? onLiftId, bool down = false});
   // One search for many destinations: reach.secondsTo(place), reach.routeTo(place),
   // reach.outOfReach(place).
-  RouteReach reachFrom(GeoPoint from, SkierProfile skier, {String? onLiftId});
+  RouteReach reachFrom(GeoPoint from, SkierProfile skier, {String? onLiftId, bool down = false});
 }
 enum OutOfReach { startOffMap, goalOffMap, notConnected }
 double liftWaitSeconds(Lift lift);              // queue and gathering
@@ -93,7 +94,7 @@ double liftWaitSeconds(Lift lift);              // queue and gathering
 // A leg without lift and piste is a walk.
 
 // meet.dart
-class MeetMember { final String id; final GeoPoint position; final SkierProfile profile; final String? onLiftId; }
+class MeetMember { final String id; final GeoPoint position; final SkierProfile profile; final String? onLiftId; final bool down; }
 class MeetSuggestion {
   final String label; final GeoPoint place;
   final SkiPlace? hut;                                         // set: label is its name
