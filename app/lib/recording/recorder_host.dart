@@ -1,5 +1,6 @@
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 
+import '../ui/strings.dart';
 import 'recorder_service.dart';
 
 /// Access to the background service that records; replaced in tests.
@@ -20,8 +21,8 @@ class ForegroundServiceHost implements RecorderHost {
     FlutterForegroundTask.init(
       androidNotificationOptions: AndroidNotificationOptions(
         channelId: 'recording',
-        channelName: 'Recording',
-        channelDescription: 'Shown while a ski day is being recorded',
+        channelName: S.noticeChannel,
+        channelDescription: S.noticeChannelText,
         onlyAlertOnce: true,
       ),
       iosNotificationOptions: const IOSNotificationOptions(showNotification: false),
@@ -44,8 +45,8 @@ class ForegroundServiceHost implements RecorderHost {
     final result = await FlutterForegroundTask.startService(
       serviceId: 7350,
       serviceTypes: [ForegroundServiceTypes.location],
-      notificationTitle: paused ? 'Recording paused' : 'Recording, waiting for GPS',
-      notificationText: 'Your ski day is saved as you go',
+      notificationTitle: paused ? S.noticePaused : S.noticeNoGps,
+      notificationText: S.noticeStart,
       notificationIcon: const NotificationIcon(
         metaDataName: 'io.github.johannwzk.skitogether.NOTIFICATION_ICON',
       ),

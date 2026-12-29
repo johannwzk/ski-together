@@ -301,7 +301,6 @@ class TextsDe extends Texts {
   String get meetByYou => 'Von dir festgelegt';
   String get meetClear => 'Entfernen';
   String get meetOwnName => 'Name des Ortes';
-  String get meetOwnDefault => 'Treffpunkt';
   String meetWait(String time) => 'Längste Wartezeit $time';
   Map<PlaceKind, String> get placeKinds => const {
     PlaceKind.hut: 'Hütte',
@@ -336,6 +335,7 @@ class TextsDe extends Texts {
   String get groupName => 'Name der Gruppe';
   String groupOf(String name) => 'Gruppe von $name';
   String get otherServer => 'Anderen Server verwenden';
+  String get server => 'Server';
   String get serverHelp => 'Dein eigener Server oder der von Freunden.';
   String get serverInvalid => 'Gib eine Adresse wie ski.example.org ein.';
   String serverFound(String name) => 'Verbunden mit $name';
@@ -371,6 +371,7 @@ class TextsDe extends Texts {
   String get sitOutText => 'Treffpunkte werden ohne dich geplant. Auf der Karte bleibst du.';
   String get hideMe => 'Meinen Standort verbergen';
   String get hideMeText => 'Niemand sieht, wo du bist. Die Aufzeichnung läuft weiter.';
+  String get admin => 'Admin';
   String get follower => 'Schaut im Browser zu';
   String get leaveOut => 'Vorerst nicht einplanen';
   String get leaveOutText =>
@@ -619,6 +620,16 @@ class TextsDe extends Texts {
   String get noticeSaved => 'Dein Tag ist gespeichert';
   String get noticeSavedText => 'Die Aufzeichnung wurde von selbst beendet.';
   String get noticeSavedChannel => 'Tag gespeichert';
+  String noticeMeet(String? by, String? place, {required bool moved}) => switch ((by, place)) {
+    (null, null) => moved ? 'Der Treffpunkt wurde verlegt' : 'Neuer Treffpunkt',
+    (null, _) => moved ? 'Neuer Treffpunkt: $place' : 'Treffpunkt: $place',
+    (_, null) => moved ? '$by hat den Treffpunkt verlegt' : '$by hat einen Treffpunkt gesetzt',
+    (_, _) => moved ? '$by: neuer Treffpunkt $place' : '$by: Treffpunkt $place',
+  };
+  String noticeMeetTime(String time) => 'Etwa $time für dich';
+  String get noticeMeetTap => 'Tippe hier, um ihn auf der Karte zu sehen';
+  String get noticeMeetChannel => 'Treffpunkt';
+  String get noticeMeetCancelled => 'Treffpunkt aufgehoben';
 }
 
 class RouteTextsDe extends RouteTexts {

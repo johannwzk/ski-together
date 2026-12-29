@@ -8,6 +8,7 @@ import '../services.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
 import 'arrivals.dart';
+import 'meet_title.dart';
 
 /// Hour of the day. The map knows no closing times; many lifts stop at about four.
 const _liftsMayClose = 15;
@@ -32,7 +33,7 @@ class SuggestedPlace extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     // Long names need the whole width then.
     final largeText = MediaQuery.textScalerOf(context).scale(10) > 11.5;
-    final name = Text(suggestion.label, style: text.titleMedium);
+    final name = Text(meetTitle(suggestion.label), style: text.titleMedium);
     final button = BusyButton(label: S.meetHere, onPressed: onPressed, quiet: !best);
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 14),
