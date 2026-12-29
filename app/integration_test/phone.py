@@ -94,6 +94,17 @@ class Phone:
             self.shoot("missing")
         return node is not None
 
+    def tap_field(self, name):
+        """The only field on the screen. Android 14 does not tell its hint."""
+        end = time.time() + 25
+        while time.time() < end:
+            for node in self.nodes():
+                if node.get("class") == "android.widget.EditText":
+                    self.taps.append(name)
+                    return self.touch(node)
+        self.failed.append(f"no field: {name}")
+        self.shoot("missing")
+
     def back(self):
         shell("input keyevent KEYCODE_BACK")
         time.sleep(1.5)

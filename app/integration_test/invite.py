@@ -169,7 +169,7 @@ def without_app(group):
     # Closed before answering: the app has to ask again.
     shell(f"am force-stop {APP}; am start -n {APP}/.MainActivity")
     phone.expect("Join .Ski day", "the invite is lost when the app is closed before the answer", 40)
-    phone.tap("Your name")
+    phone.tap_field("Your name")
     shell("input text Alex")
     time.sleep(1)
     phone.shoot("name")
@@ -189,10 +189,10 @@ def with_app(first):
     phone.shoot("same-group-again")
     if phone.front() != APP:
         phone.failed.append("the link did not open the app")
-    if phone.find("Not now", 3) is not None:
+    if phone.find("Join .Ski day", 3) is not None:
         phone.failed.append("asked to join the group it is in")
-        phone.tap("Not now")
-    phone.expect("^Start$", "the link does not lead to the friends")
+        phone.tap("^Not now$")
+    phone.expect("Invite friends", "the link does not lead to the friends")
 
     second = Group("Chalet crew", "Mia")
     shell("input keyevent KEYCODE_HOME")
@@ -220,8 +220,12 @@ def with_app(first):
     phone.shoot("not-now")
 
     phone.open_link(f"{HERE}/j/AAAAAAAA")
+    phone.expect("not valid any more", "nothing said about an ended invite")
     phone.shoot("old-invite")
-    phone.tap("Not now", needed=False)
+    phone.open_link(third.link)
+    phone.expect("Join .Sunday skiers", "the ended invite hides the next one")
+    phone.shoot("next-invite")
+    phone.tap("^Not now$")
 
     # Links of other servers go through the page.
     shell(f"pm set-app-links --package {APP} 0 127.0.0.1")

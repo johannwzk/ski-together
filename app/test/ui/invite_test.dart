@@ -59,6 +59,20 @@ void main() {
     expect(tab(tester), 0);
   });
 
+  testWidgets('another link replaces the question on the screen', (tester) async {
+    final world = await tester.openApp();
+    world.group.pendingInvite.value = _invite;
+    await tester.settle();
+    final newer = Invite(server: _invite.server, code: 'WXYZ6789');
+    world.group.pendingInvite.value = newer;
+    await tester.settle();
+    expect(tester.widget<JoinInvite>(find.byType(JoinInvite)).invite, newer);
+    world.group.pendingInvite.value = world.group.invite;
+    await tester.settle();
+    expect(find.byType(JoinInvite), findsNothing);
+    expect(world.group.pendingInvite.value, isNull);
+  });
+
   testWidgets('an invite that is over offers nothing to try', (tester) async {
     final world = await tester.openApp();
     bool? joined;

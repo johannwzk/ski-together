@@ -115,20 +115,28 @@ class _RootState extends State<_Root> {
     final pending = _services.group.pendingInvite;
     final invite = pending.value;
     final context = _navigator.currentContext;
-    if (invite == null || _asking || context == null) return;
+    if (invite == null || context == null) return;
     if (!_services.settings.settings.value.onboardingDone) return;
     final mine = _services.group.invite;
     if (mine != null && mine.link == invite.link) {
       pending.value = null;
       return _showGroup();
     }
+    if (_asking) return;
     _asking = true;
+    // Another link replaces the question on the screen.
     final joined = await showSkiSheet<bool>(
       context,
-      (context) => JoinInvite(invite: invite, onDone: (yes) => Navigator.pop(context, yes)),
+      (context) => ValueListenableBuilder(
+        valueListenable: pending,
+        builder: (context, newer, _) => JoinInvite(
+          key: ValueKey((newer ?? invite).link),
+          invite: newer ?? invite,
+          onDone: (yes) => Navigator.pop(context, yes),
+        ),
+      ),
     );
     _asking = false;
-    if (pending.value != invite) return _askInvite();
     pending.value = null;
     if (joined != true) return;
     _showGroup();
