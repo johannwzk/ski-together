@@ -491,6 +491,7 @@ class AppSettings {
     this.color = 0x1E88E5,
     this.maxDifficulty = Difficulty.advanced,
     this.pisteAsked = false,
+    this.skiTimesAsked = false,
     this.theme = ThemeChoice.system,
     this.units = Units.metric,
     this.language = '',
@@ -508,6 +509,9 @@ class AppSettings {
 
   /// The question about it was on the screen once, or it was chosen by hand.
   final bool pisteAsked;
+
+  /// The ski times were set once, or the offer to do so was closed.
+  final bool skiTimesAsked;
   final ThemeChoice theme;
   final Units units;
 
@@ -532,6 +536,7 @@ class AppSettings {
     int? color,
     Difficulty? maxDifficulty,
     bool? pisteAsked,
+    bool? skiTimesAsked,
     ThemeChoice? theme,
     Units? units,
     String? language,
@@ -546,6 +551,7 @@ class AppSettings {
     color: color ?? this.color,
     maxDifficulty: maxDifficulty ?? this.maxDifficulty,
     pisteAsked: pisteAsked ?? this.pisteAsked,
+    skiTimesAsked: skiTimesAsked ?? this.skiTimesAsked,
     theme: theme ?? this.theme,
     units: units ?? this.units,
     language: language ?? this.language,

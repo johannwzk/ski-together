@@ -137,6 +137,7 @@ class _TogetherTabState extends State<TogetherTab> {
   void _follow(String? id) {
     if (id == _followed) return _showFollowed(again: true);
     setState(() => _followed = id);
+    if (id != null) _withMe = false;
     _clock.cancel();
     _startClock();
     _settling = true;
@@ -166,8 +167,7 @@ class _TogetherTabState extends State<TogetherTab> {
   void _showFollowed({bool again = false}) {
     final member = _followedMember;
     if (again) _goAlong = _touched = true;
-    if (member == null || !_goAlong) return;
-    _withMe = false;
+    if (member == null || !_goAlong || !_inFront) return;
     final f = forecastOf(member, _services.mapData)!;
     final all = [f.lastPoint, f.point, ...f.ahead];
     if (all.every((p) => distanceM(p, f.point) < 100)) {
@@ -216,7 +216,7 @@ class _TogetherTabState extends State<TogetherTab> {
   /// After Start the map shows where I am, and keeps me in its free part.
   void _onLive() {
     final status = _services.recorder.live.value.status;
-    if (_status == RecorderStatus.idle && status != RecorderStatus.idle) {
+    if (_status == RecorderStatus.idle && status != RecorderStatus.idle && _mayGoToMe) {
       _touched = false;
       _withMe = _seekMe = true;
     }
@@ -234,11 +234,21 @@ class _TogetherTabState extends State<TogetherTab> {
     }
   }
 
-  /// Not while a lift or piste is looked at, nor for a dark screen.
+  /// A recording that begins by itself takes the map from nobody who looks around.
+  bool get _mayGoToMe =>
+      _followed == null && (!_touched || !_onScreen || !TickerMode.valuesOf(context).enabled);
+
+  void _onStart() => _touched = false;
+
+  bool get _onScreen =>
+      (WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed) ==
+      AppLifecycleState.resumed;
+
+  /// No sheet about a lift, piste or place is open, and no planner.
+  bool get _inFront => ModalRoute.of(context)?.isCurrent ?? true;
+
   void _keepMeInView(GeoPoint me) {
-    final app = WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed;
-    if (!_withMe || _highlight != null || app != AppLifecycleState.resumed) return;
-    _map.keepInView(me, padding: _freePart());
+    if (_withMe && _onScreen && _inFront) _map.keepInView(me, padding: _freePart());
   }
 
   /// The panel also tells of a new size in the middle of a build, when nothing may be redrawn.
@@ -509,6 +519,7 @@ class _TogetherTabState extends State<TogetherTab> {
                 rest: _rest,
                 onRestHeight: (height) => setState(() => _restHeight = height),
                 issues: widget.issues,
+                onStart: _onStart,
                 me: _ownPosition,
                 followed: followed,
                 onFollow: _follow,
