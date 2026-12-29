@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ski Together map data</title>
+<style>
+  :root { color-scheme: light dark }
+  body { font: 1rem/1.6 system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem }
+</style>
+<h1>Ski Together map data</h1>
+<p>Pistes and lifts of the world's ski areas, cut into small files. The app
+  <a href="https://github.com/johannwzk/ski-together">Ski Together</a> downloads the few it needs,
+  so that maps work without reception. Rebuilt once a week.</p>
+<ul>
+  <li><a href="meta.json"><code>meta.json</code></a>: date, format version, counts</li>
+  <li><a href="areas.json"><code>areas.json</code></a>: all downhill ski areas, for searching</li>
+  <li><code>cells/&lt;lat&gt;_&lt;lon&gt;.json</code>: lifts and pistes of a 0.1° cell, named by its south-west
+    corner in tenths of a degree, for example <a href="cells/470_104.json"><code>cells/470_104.json</code></a>.
+    Cells without pistes do not exist.</li>
+</ul>
+<h2>Sources and licence</h2>
+<p>Data from <a href="https://openskidata.org">OpenSkiData</a> /
+  <a href="https://openskimap.org">OpenSkiMap.org</a>,
+  © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>,
+  <a href="https://skimap.org">Skimap.org</a>, <a href="https://whosonfirst.org">Who's On First</a>,
+  elevation © <a href="https://mapterhorn.com/attribution">Mapterhorn</a>.</p>
+<p>These files are a derived database and available under the
+  <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License (ODbL) 1.0</a>.
+  The <a href="https://github.com/johannwzk/ski-together/tree/main/tool/map_data">program that makes them</a>
+  is open source. Missing or wrong pistes are best corrected in OpenStreetMap.</p>
+<p>Without any warranty. Pistes may be closed, wrong or missing.</p>
+</html>

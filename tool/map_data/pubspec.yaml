@@ -1,0 +1,11 @@
+name: map_data
+description: Turns OpenSkiMap's worldwide files into small cell files for the app.
+publish_to: none
+environment:
+  sdk: ^3.14.0
+dependencies:
+  ski_core:
+    path: ../../packages/core
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.0

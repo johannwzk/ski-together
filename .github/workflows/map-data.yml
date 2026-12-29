@@ -1,0 +1,35 @@
+name: Map data
+# Once a week: download OpenSkiData's files, cut them into small cells and
+# publish them on GitHub Pages. See tool/map_data/README.md for the terms.
+on:
+  schedule: [{ cron: "17 9 * * 1" }]
+  workflow_dispatch:
+concurrency: { group: map-data }
+permissions: { contents: read, pages: write, id-token: write }
+jobs:
+  map-data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: { name: github-pages, url: "${{ steps.deploy.outputs.page_url }}" }
+    defaults: { run: { working-directory: tool/map_data } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, flutter-version: 3.50.4, cache: true }
+      - run: dart pub get
+      - name: Download
+        run: |
+          mkdir -p "$RUNNER_TEMP/in" && cd "$RUNNER_TEMP/in"
+          for f in ski_areas lifts runs; do
+            curl --compressed -fsS --retry 3 -A "ski-together-map-data" \
+              -O "https://tiles.openskimap.org/geojson/$f.geojson"
+          done
+          ls -l
+      - name: Convert
+        run: |
+          dart run bin/build_map.dart "$RUNNER_TEMP/in" "$RUNNER_TEMP/site" | tee -a "$GITHUB_STEP_SUMMARY"
+          cp site/index.html "$RUNNER_TEMP/site/"
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: "${{ runner.temp }}/site" }
+      - id: deploy
+        uses: actions/deploy-pages@v4
