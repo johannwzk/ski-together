@@ -20,19 +20,13 @@ class Menu {
           el(
             'details',
             children: [
-              el('summary', text: 'Add to Home Screen'),
-              el(
-                'p',
-                text: apple
-                    ? 'Tap Share in your browser, then "Add to Home Screen". '
-                          'It asks for your name once more.'
-                    : 'Open the menu of your browser, then "Add to Home screen".',
-              ),
+              el('summary', text: t.homeScreen),
+              el('p', text: apple ? t.homeScreenApple : t.homeScreenOther),
             ],
           ),
         _leave,
         _error,
-        el('button', className: 'item', text: 'Close', onClick: () => root.close()),
+        el('button', className: 'item', text: t.close, onClick: () => root.close()),
         el(
           'p',
           className: 'small',
@@ -40,7 +34,7 @@ class Menu {
             _source('OpenStreetMap', 'https://www.openstreetmap.org/copyright'),
             _source('OpenMapTiles', 'https://openmaptiles.org/'),
             _source('OpenSkiMap', 'https://openskimap.org/'),
-            _source('Terrain', 'https://github.com/tilezen/joerd/blob/master/docs/attribution.md'),
+            _source(t.terrain, 'https://github.com/tilezen/joerd/blob/master/docs/attribution.md'),
             _source('MapLibre', '${_base}maplibre-gl-license.txt'),
             _source('Barlow', '${_base}Barlow-license.txt'),
             _source('Ski Together', 'https://github.com/johannwzk/ski-together'),
@@ -60,7 +54,7 @@ class Menu {
   final Future<void> Function() onLeave;
 
   late final web.HTMLDialogElement root;
-  late final _invite = el('button', className: 'item', text: 'Invite friends', onClick: invite);
+  late final _invite = el('button', className: 'item', text: t.inviteFriends, onClick: invite);
   late final _leave = el('button', className: 'item danger', onClick: _leaveTapped);
   final _error = el('p', className: 'error');
   bool _sure = false;
@@ -71,8 +65,8 @@ class Menu {
 
   void open() {
     _sure = false;
-    setText(_invite, 'Invite friends');
-    setText(_leave, 'Stop following');
+    setText(_invite, t.inviteFriends);
+    setText(_leave, t.stopFollowing);
     show(_error, false);
     root.showModal();
   }
@@ -93,7 +87,7 @@ class Menu {
     if (!root.open) open();
     try {
       await navigator.clipboard.writeText(link).toDart;
-      setText(_invite, 'Link copied');
+      setText(_invite, t.linkCopied);
     } catch (_) {
       setText(_invite, link);
     }
@@ -102,14 +96,14 @@ class Menu {
   void _leaveTapped() {
     if (!_sure) {
       _sure = true;
-      setText(_leave, 'Tap again to stop following');
+      setText(_leave, t.stopFollowingSure);
       return;
     }
     unawaited(() async {
       try {
         await onLeave();
       } on ApiFailure catch (e) {
-        setText(_error, e.message);
+        setText(_error, t.failure(e.code));
         show(_error, true);
       }
     }());

@@ -1,4 +1,5 @@
 import 'package:ski_core/ski_core.dart';
+import 'package:ski_together_server/src/texts.dart';
 
 /// Positions older than this are shown grey, with their age, as in the app.
 const oldAfter = Duration(minutes: 3);
@@ -30,35 +31,35 @@ class FriendView {
   final String label;
 }
 
-FriendView viewOf(Member member, SkiMap map, DateTime now) {
+FriendView viewOf(Texts t, Member member, SkiMap map, DateTime now) {
   final p = member.position;
   if (member.awaySince case final since?) {
     return FriendView(
       member: member,
-      status: 'Sitting out since ${clock(since)}',
+      status: t.sittingOut(clock(since)),
       at: p?.geo,
       old: true,
       label: member.name,
     );
   }
-  if (member.paused) return FriendView(member: member, status: 'Sharing paused', old: true);
-  if (p == null) return FriendView(member: member, status: 'No position yet', old: true);
+  if (member.paused) return FriendView(member: member, status: t.hidden, old: true);
+  if (p == null) return FriendView(member: member, status: t.noPosition, old: true);
 
   final f = forecast(p, map, now);
   final old = f.age > oldAfter;
-  final ago = '${span(f.age)} ago';
-  final doing = _doing(p, f, map, now);
+  final age = span(f.age);
+  final doing = _doing(t, p, f, map, now);
   final guessed = f.state == ForecastState.estimated || f.state == ForecastState.due;
   final String status;
   String? note;
   if (doing == null) {
-    status = old ? 'Last seen $ago' : 'Seen just now';
+    status = old ? t.lastSeen(age) : t.seenJustNow;
   } else if (old && !guessed) {
-    status = 'Last seen $ago';
+    status = t.lastSeen(age);
     note = doing;
   } else {
     status = doing;
-    if (f.age > const Duration(minutes: 1)) note = 'Estimated, last seen $ago';
+    if (f.age > const Duration(minutes: 1)) note = t.estimated(age);
   }
   return FriendView(
     member: member,
@@ -66,49 +67,48 @@ FriendView viewOf(Member member, SkiMap map, DateTime now) {
     note: note,
     at: f.point,
     old: old,
-    label: old ? '${member.name}, $ago' : member.name,
+    label: old ? '${member.name}, ${t.ago(age)}' : member.name,
   );
 }
 
-String? _doing(LivePosition p, Forecast f, SkiMap map, DateTime now) {
+String? _doing(Texts t, LivePosition p, Forecast f, SkiMap map, DateTime now) {
   final activity = p.activity;
-  final name =
-      _title(map, f.lift?.id ?? f.piste?.id) ??
-      _title(map, activity?.featureId) ??
-      activity?.featureName;
-  final where = name == null || !name.startsWith('Piste ') ? name : 'p${name.substring(1)}';
+  final ids = [f.lift?.id ?? f.piste?.id, activity?.featureId];
   switch (activity?.kind) {
     case ActivityKind.lift:
-      final on = where == null ? 'On a lift' : 'On $where';
-      return '$on${_until(f, now, 'at the top', 'top')}';
+      final lift = ids.map((id) => map.liftById[id]).nonNulls.firstOrNull;
+      final name = lift == null ? activity!.featureName : lift.name ?? lift.ref;
+      return '${t.onLift(name)}${_until(t, f, now, top: true)}';
     case ActivityKind.run:
-      if (f.state == ForecastState.standing) return 'Standing on ${where ?? 'the slope'}';
-      final skiing = where == null ? 'Skiing off piste' : 'Skiing $where';
-      return '$skiing${_until(f, now, 'at the bottom', 'bottom')}';
+      final piste = ids.map((id) => map.pisteById[id]).nonNulls.firstOrNull;
+      final (:ref, :name) = piste == null
+          ? _pisteNamed(activity!.featureName)
+          : (ref: piste.ref, name: piste.name);
+      if (f.state == ForecastState.standing) return t.standing(ref: ref, name: name);
+      return '${t.skiing(ref: ref, name: name)}${_until(t, f, now, top: false)}';
     case ActivityKind.rest:
       final since = activity!.since;
       final long = since == null ? Duration.zero : now.difference(since);
-      return long.inMinutes < 1 ? 'Taking a break' : 'Taking a break for ${span(long)}';
+      return t.takingBreak(long.inMinutes < 1 ? null : span(long));
     case ActivityKind.unknown || null:
       return null;
   }
 }
 
-String _until(Forecast f, DateTime now, String there, String end) {
+String _until(Texts t, Forecast f, DateTime now, {required bool top}) {
   final arrival = f.arrival;
   if (arrival == null) return '';
-  if (f.state == ForecastState.due) return ', should be $there by now';
+  if (f.state == ForecastState.due) return ', ${t.shouldBeThere(top: top)}';
   final left = arrival.difference(now);
-  if (left < const Duration(seconds: 30)) return ', almost $there';
-  return ', $end in ~${span(left)}';
+  if (left < const Duration(seconds: 30)) return ', ${t.almostThere(top: top)}';
+  return ', ${t.arrival(span(left), top: top)}';
 }
 
-String? _title(SkiMap map, String? id) {
-  final lift = map.liftById[id];
-  if (lift != null) return lift.name ?? lift.ref;
-  final piste = map.pisteById[id];
-  if (piste == null) return null;
-  return piste.ref != null ? 'Piste ${piste.ref}' : piste.name;
+/// What the app of a friend calls the piste they are on, while the map is not here yet:
+/// "Piste 11", "11" or a name.
+({String? ref, String? name}) _pisteNamed(String? title) {
+  final number = RegExp(r'^(?:Pist[ea] )?(\d+\w?)$').firstMatch(title ?? '')?[1];
+  return number == null ? (ref: null, name: title) : (ref: number, name: null);
 }
 
 /// "12:40" where this phone is.

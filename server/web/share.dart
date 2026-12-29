@@ -5,6 +5,7 @@ import 'package:ski_core/ski_core.dart';
 import 'package:web/web.dart' as web;
 
 import 'api.dart';
+import 'dom.dart';
 
 /// Shows the others where this phone is, for as long as somebody looks at the page:
 /// browsers get no position while the phone is locked.
@@ -52,7 +53,7 @@ class Sharing {
     wake();
     onChanged();
     while (!_on && !await _tell({'paused': true})) {
-      _trouble = 'No connection. Your friends still see your last place for now.';
+      _trouble = t.stillShared;
       onChanged();
       await Future<void>.delayed(_again);
     }
@@ -108,13 +109,9 @@ class Sharing {
   void _failed(web.GeolocationPositionError error) {
     if (!_on) return;
     if (error.code == web.GeolocationPositionError.PERMISSION_DENIED) {
-      unawaited(
-        stop(
-          trouble: 'Your browser did not allow it. Allow location for this page, then tap here.',
-        ),
-      );
+      unawaited(stop(trouble: t.notAllowed));
     } else if (_position == null) {
-      _trouble = 'Still looking for your position. It works best outside.';
+      _trouble = t.stillLooking;
       onChanged();
     }
   }
