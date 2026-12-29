@@ -51,7 +51,7 @@ String followPage({required String code, required WebFiles files, GroupState? gr
 <p id="error" class="error" role="alert" hidden></p>
 <button class="main">Follow in the browser</button>
 </form>
-<p class="small">Your friends see your name, not where you are.</p>
+<p class="small">Your friends see your name. They see where you are only if you share it.</p>
 <p class="small">Skiing with an Android phone? <a href="/j/$safeCode?get">Get the app</a></p>
 <noscript><p class="error">This page needs JavaScript.</p></noscript>
 ''';

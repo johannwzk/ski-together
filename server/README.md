@@ -20,7 +20,8 @@ groups. Run the same two commands again to update; settings and groups stay.
 ## Friends without the app
 
 An invite link opens the app on Android. On an iPhone or a computer the same link follows the
-group in the browser: a map with everybody on it, the meeting point and the route.
+group in the browser: a map with everybody on it, the meeting point and the route. Whoever wants
+to can share their own location there, as long as the page is open and the phone is not locked.
 
 ## Settings
 

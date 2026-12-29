@@ -310,6 +310,29 @@ void main() {
       expect((await raw('GET', '/j/$code?get', headers: iPhone)).$2, contains('Get the app'));
     });
 
+    test('a follower may share a position and take it back', () async {
+      final anna = await create();
+      final (_, joined) = await call(
+        'POST',
+        '/api/join',
+        body: {'code': anna.group.inviteCode, 'memberName': 'Ben', 'color': 1, 'follower': true},
+      );
+      final token = Membership.fromJson(joined).token;
+      Future<Member> ben() async {
+        final (_, json) = await call('GET', '/api/group', token: anna.token);
+        return GroupState.fromJson(json).members.last;
+      }
+
+      await call('POST', '/api/position', token: token, body: position());
+      expect((await ben()).follower, isTrue);
+      expect((await ben()).position, isNotNull);
+      await call('PATCH', '/api/me', token: token, body: {'paused': true});
+      expect((await ben()).position, isNull);
+      await call('PATCH', '/api/me', token: token, body: {'paused': false});
+      await call('POST', '/api/position', token: token, body: position());
+      expect((await ben()).position, isNotNull);
+    });
+
     test('goes on for members when the invite is not valid any more', () async {
       final (status, page) = await raw('GET', '/j/old%22%3E', headers: iPhone);
       expect(status, 404);

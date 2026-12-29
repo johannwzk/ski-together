@@ -39,6 +39,7 @@ web.Element icon(String path) {
 const closeIcon = 'M6 6L18 18M18 6L6 18';
 const menuIcon = 'M5 12h.01M12 12h.01M19 12h.01';
 const everybodyIcon = 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5';
+const shareIcon = 'M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21zM12 9.5h.01';
 const flagIcon = 'M6 21V4M6 5L18 9L6 13';
 const routeIcon =
     'M6 18a2 2 0 1 0 0 .01M18 6a2 2 0 1 0 0 .01M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7';

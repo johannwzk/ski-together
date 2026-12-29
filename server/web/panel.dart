@@ -19,6 +19,7 @@ class Panel {
     required this.onPerson,
     required this.onMeet,
     required this.onRoute,
+    required this.onShare,
     required this.onMenu,
     required this.onInvite,
     required this.onMoved,
@@ -32,14 +33,18 @@ class Panel {
           ..setAttribute('aria-label', 'More'),
       ],
     );
-    _list = el('div', className: 'list', children: [_meet, _route, _rows, _alone, _watchers]);
+    _list = el(
+      'div',
+      className: 'list',
+      children: [_meet, _route, _rows, _alone, _share, _watchers],
+    );
     root = el('section', className: 'panel', children: [_head, _list]);
     _pullable();
     web.window.addEventListener('resize', ((web.Event _) => pull(_at)).toJS);
   }
 
   final void Function(String memberId) onPerson;
-  final void Function() onMeet, onRoute, onMenu, onInvite;
+  final void Function() onMeet, onRoute, onShare, onMenu, onInvite;
 
   /// Called with the height that covers the map from below.
   final void Function(double height) onMoved;
@@ -56,6 +61,8 @@ class Panel {
   late final _meet = _tile(flagIcon, [_meetTitle, _meetNote], () => onMeet());
   final _routeTitle = el('b'), _routeNote = el('span');
   late final _route = _tile(routeIcon, [_routeTitle, _routeNote], () => onRoute());
+  final _shareTitle = el('b'), _shareNote = el('span');
+  late final _share = _tile(shareIcon, [_shareTitle, _shareNote], () => onShare());
   late final _alone = el(
     'div',
     className: 'alone',
@@ -74,6 +81,18 @@ class Panel {
     ],
     onClick: onClick,
   );
+
+  void sharing(bool on, String? trouble) {
+    setText(_shareTitle, on ? 'Sharing your location' : 'Share my location');
+    setText(
+      _shareNote,
+      trouble ??
+          (on
+              ? 'Stops when your phone locks. Tap to stop now.'
+              : 'Only while this page is open. It stops when your phone locks.'),
+    );
+    _share.setAttribute('aria-pressed', '$on');
+  }
 
   void update(GroupState group, String ownId, List<FriendView> friends, String? followed) {
     setText(_title, group.name);

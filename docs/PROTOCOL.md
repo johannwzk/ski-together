@@ -52,6 +52,8 @@ nothing; both sides use WebSocket pings to notice a dead connection.
 - A `follower` watches in the browser, for example on an iPhone. Followers are members like
   everyone else, so the others see who is watching. The page asks `GET /api/group` every five
   seconds while it is visible, because browsers cannot send the bearer header with a WebSocket.
+  Followers may send positions too; the page does so while it is visible and its reader wants it,
+  and sets `paused` when they stop.
 
 ## Routes
 

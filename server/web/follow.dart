@@ -12,6 +12,7 @@ import 'map.dart';
 import 'menu.dart';
 import 'panel.dart';
 import 'scene.dart';
+import 'share.dart';
 import 'status.dart';
 
 const _mapData = 'https://johannwzk.github.io/ski-together/cells/';
@@ -60,10 +61,13 @@ class Follower {
     onPerson: _toggle,
     onMeet: _showMeet,
     onRoute: _showRoute,
+    onShare: () => _sharing.toggle(),
     onMenu: () => _menu.open(),
     onInvite: () => _menu.invite(),
     onMoved: (height) => _root.style.setProperty('--up', '${height}px'),
   );
+  late final _sharing = Sharing(token: token, onChanged: _draw);
+  bool _checked = false;
   late final _menu = Menu(link: '${web.window.location.origin}/j/$code', onLeave: _leave);
   final _notice = el('p', className: 'notice')..setAttribute('role', 'status');
   final _followed = el('span');
@@ -112,7 +116,13 @@ class Follower {
     show(_chip, false);
     if (group != null) _show(group);
     unawaited(_startMap());
-    web.document.addEventListener('visibilitychange', ((web.Event _) => _wake()).toJS);
+    web.document.addEventListener(
+      'visibilitychange',
+      ((web.Event _) {
+        _wake();
+        if (!_over) _sharing.wake();
+      }).toJS,
+    );
     web.window.addEventListener('online', ((web.Event _) => _wake()).toJS);
     _wake();
   }
@@ -173,6 +183,11 @@ class Follower {
   }
 
   void _show(GroupState group) {
+    // Sharing ends with the page, so a place left from before goes when it is opened again.
+    if (!_checked) {
+      _checked = true;
+      if (_own(group)?.position != null) unawaited(_sharing.stop());
+    }
     _group = group;
     web.document.title = group.name;
     _draw();
@@ -190,12 +205,14 @@ class Follower {
     ];
     _friends = [for (final m in inOrder(shown, now)) viewOf(m, _ski, now)];
     if (_following != null && _friends.every((f) => f.member.id != _following)) _following = null;
-    _panel.update(group, ownId, _friends, _following);
+    _panel
+      ..update(group, ownId, _friends, _following)
+      ..sharing(_sharing.on, _sharing.trouble);
     _drawChip();
     final map = _map;
     if (map == null) return;
     map
-      ..friends = _friends
+      ..friends = [..._friends, ?_ownView(group)]
       ..meet = group.meet;
     _drawRoute(map, group.route);
     if (_following != null) {
@@ -205,6 +222,15 @@ class Follower {
       _showEverybody(first: true);
     }
   }
+
+  /// This phone on the map, while it is shared.
+  FriendView? _ownView(GroupState group) {
+    final at = _sharing.position?.geo, own = _own(group);
+    if (at == null || own == null) return null;
+    return FriendView(member: own, status: '', at: at, label: 'You');
+  }
+
+  Member? _own(GroupState group) => group.members.where((m) => m.id == ownId).firstOrNull;
 
   /// Finding the way takes a moment, so it is done once, when the map along it is there.
   void _drawRoute(FriendMap map, SharedRoute? route) {
@@ -290,7 +316,7 @@ class Follower {
   }
 
   void _showEverybody({bool first = false}) {
-    final points = [for (final f in _friends) ?f.at];
+    final points = [for (final f in _friends) ?f.at, ?_sharing.position?.geo];
     if (points.isEmpty) points.addAll([?_group?.meet?.geo]);
     if (points.isEmpty) return;
     _toggle(null);
@@ -333,6 +359,7 @@ class Follower {
 
   void _end(String? why) {
     _over = true;
+    _sharing.close();
     _next?.cancel();
     _second?.cancel();
     _root.remove();
