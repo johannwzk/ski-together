@@ -65,6 +65,7 @@ def set_up(minutes, length, background=True):
     owner = adb("shell", "stat", "-c", "%u:%g", f"/data/data/{APP}/files").strip()
     adb("shell", "chown", owner, f"/data/data/{APP}/files/order.json")
     adb("shell", "restorecon", f"/data/data/{APP}/files/order.json")
+    time.sleep(5)  # a slow emulator removes the alarms of a stopped app late
     open_app()
     time.sleep(8)
     now, minute = phone_time()

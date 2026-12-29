@@ -84,7 +84,12 @@ Future<AppServices> createServices() async {
       group.setForeground(true);
       skiTimes?.refresh();
     },
-    onHide: () => group.setForeground(false),
+    onHide: () {
+      group.setForeground(false);
+      // Android forgets alarms when an app is force-stopped, sometimes only
+      // seconds after it was opened again.
+      skiTimes?.refresh();
+    },
   );
   group.setForeground(true);
   AppLinks().uriLinkStream.listen((link) {
