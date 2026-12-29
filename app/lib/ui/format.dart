@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/widgets.dart' show StringCharacters;
 import 'package:ski_core/ski_core.dart';
 
 import '../app_api.dart';
@@ -82,9 +83,10 @@ class Fmt {
       ? Measure('${d.inSeconds}', 's')
       : Measure('${d.inMinutes}:${_two(d.inSeconds % 60)}', 'min');
 
-  /// Never "in 0 min".
+  /// Never "in 0 min", and hours from an hour on.
   String minutes(Duration d) {
     final m = (d.inSeconds / 60).round();
+    if (m >= 60) return '${duration(Duration(minutes: m))}';
     return m < 1 ? S.lessThanAMinute : '$m min';
   }
 
@@ -152,6 +154,20 @@ extension FeatureNames on SkiMap {
     return piste == null ? null : pisteTitle(piste);
   }
 }
+
+/// Next to a time there is little room: "Maximilian" for "Maximilian von Hohenfels".
+String shortName(String name) {
+  const most = 12;
+  if (name.length <= most) return name;
+  final first = name.split(' ').first;
+  return first.length <= most ? first : '${first.characters.take(most - 1)}…';
+}
+
+final _onlyDate = RegExp(r'^\d{4}-\d\d-\d\d$');
+
+/// The date stands beside it anyway, so a day named after it is called by its place.
+String dayTitle(SessionSummary day) =>
+    _onlyDate.hasMatch(day.name.trim()) ? day.areaName ?? S.skiDay : day.name;
 
 String liftTitle(Lift lift) => lift.name ?? lift.ref ?? S.liftTypes[lift.type]!;
 

@@ -40,8 +40,13 @@ class FriendTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(member.name, style: text.titleMedium, maxLines: 1),
-                  Text(now.status, style: text.bodyMedium!.copyWith(color: context.colors.soft)),
+                  Text(
+                    member.name,
+                    style: text.titleMedium,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  FriendStatus(now),
                   if (!now.isLost) FriendHint(now),
                 ],
               ),
@@ -71,6 +76,22 @@ class FriendTile extends StatelessWidget {
     if (from == null) return const SizedBox();
     return Text(S.away('${context.fmt.distance(distanceM(from!, at))}'), style: text.bodySmall);
   }
+}
+
+/// What they are doing, dark enough for bright sun as long as it holds.
+class FriendStatus extends StatelessWidget {
+  const FriendStatus(this.now, {super.key});
+
+  final FriendNow now;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    now.status,
+    style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+      fontWeight: FontWeight.w500,
+      color: now.isLost || now.member.away ? context.colors.soft : context.colors.ink,
+    ),
+  );
 }
 
 /// Low battery, or how long nothing was heard.

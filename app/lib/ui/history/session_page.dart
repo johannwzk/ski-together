@@ -9,6 +9,7 @@ import '../day/segment_list.dart';
 import '../day/segment_page.dart';
 import '../day/time_split.dart';
 import '../day/timeline_bar.dart';
+import '../format.dart';
 import '../services.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
@@ -81,7 +82,7 @@ class _SessionPageState extends State<SessionPage> {
     valueListenable: context.services.sessions.sessions,
     builder: (context, all, _) {
       final summary = all.where((s) => s.id == widget.id).firstOrNull;
-      final name = summary?.name ?? '';
+      final name = summary == null ? '' : dayTitle(summary);
       return Scaffold(
         appBar: AppBar(
           backgroundColor: context.colors.surface,

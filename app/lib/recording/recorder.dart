@@ -459,7 +459,8 @@ class Recorder {
         : liftProgress(
             lift,
             at.geo,
-            now(),
+            // Not from now on: without GPS the ride goes on all the same.
+            at.time,
             rideSeconds: rideSeconds(lift),
           );
     return LiveSnapshot(

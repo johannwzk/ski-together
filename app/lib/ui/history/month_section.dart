@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app_api.dart';
 import '../common/measure_text.dart';
+import '../format.dart';
 import '../services.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
@@ -121,7 +122,7 @@ class _DayTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    day.name,
+                    dayTitle(day),
                     style: text.titleSmall,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,

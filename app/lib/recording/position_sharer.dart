@@ -13,7 +13,13 @@ import 'recorder.dart';
 /// Sends the newest position to the group while recording, and only the newest:
 /// what could not be sent in time is not worth sending any more.
 class PositionSharer {
-  PositionSharer({required this.db, required this.recorder, required this.client, this.battery, this.onSent});
+  PositionSharer({
+    required this.db,
+    required this.recorder,
+    required this.client,
+    this.battery,
+    this.onSent,
+  });
 
   final AppDb db;
   final Recorder recorder;

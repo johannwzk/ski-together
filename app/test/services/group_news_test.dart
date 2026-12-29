@@ -93,11 +93,7 @@ void main() {
     await pass(300);
     group = state();
     await pass(300);
-    expect(told, [
-      'Lena: meet at Gratli',
-      'Lena: now meet at Medrig',
-      '(Meeting point cancelled)',
-    ]);
+    expect(told, ['Lena: meet at Gratli', 'Lena: now meet at Medrig', '(Meeting point cancelled)']);
   });
 
   test('says nothing about one that was there before, or is set once more', () async {

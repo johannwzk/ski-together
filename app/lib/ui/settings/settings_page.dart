@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:ski_core/ski_core.dart';
 
 import '../../app_api.dart';
 import '../common/labeled.dart';
@@ -11,9 +10,10 @@ import '../recording/issues.dart';
 import '../services.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
-import '../together/layers_sheet.dart';
 import 'about_page.dart';
+import 'choice.dart';
 import 'color_picker.dart';
+import 'hardest_piste.dart';
 import 'how_page.dart';
 import 'offline_map_section.dart';
 
@@ -90,7 +90,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                 ),
                 const SizedBox(height: 18),
-                _Label(S.yourColor),
+                ChoiceLabel(S.yourColor),
                 ColorPicker(
                   value: s.color,
                   onChanged: (v) => _update((s) => s.copyWith(color: v)),
@@ -102,23 +102,18 @@ class _SettingsPageState extends State<SettingsPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _Label(S.hardestPiste, S.hardestPisteText),
-                _Choice<Difficulty>(
-                  value: s.maxDifficulty,
-                  options: S.difficultyColors,
-                  icon: (d) => DifficultyMark(d),
-                  onChanged: (v) => _update((s) => s.copyWith(maxDifficulty: v)),
-                ),
+                ChoiceLabel(S.hardestPiste, text: S.hardestPisteText),
+                const HardestPiste(),
                 const SizedBox(height: 22),
-                _Label(S.appearance),
-                _Choice<ThemeChoice>(
+                ChoiceLabel(S.appearance),
+                Choice<ThemeChoice>(
                   value: s.theme,
                   options: S.themes,
                   onChanged: (v) => _update((s) => s.copyWith(theme: v)),
                 ),
                 const SizedBox(height: 22),
-                _Label(S.units),
-                _Choice<Units>(
+                ChoiceLabel(S.units),
+                Choice<Units>(
                   value: s.units,
                   options: S.unitNames,
                   onChanged: (v) => _update((s) => s.copyWith(units: v)),
@@ -173,73 +168,6 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
     );
   }
-}
-
-class _Label extends StatelessWidget {
-  const _Label(this.title, [this.text]);
-
-  final String title;
-  final String? text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 10),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: Theme.of(context).textTheme.titleSmall),
-        if (text != null) Text(text!, style: Theme.of(context).textTheme.bodySmall),
-      ],
-    ),
-  );
-}
-
-class _Choice<T extends Object> extends StatelessWidget {
-  const _Choice({required this.value, required this.options, required this.onChanged, this.icon});
-
-  final T value;
-  final Map<T, String> options;
-  final ValueChanged<T> onChanged;
-  final Widget Function(T)? icon;
-
-  @override
-  Widget build(BuildContext context) => SegmentedButton<T>(
-    showSelectedIcon: false,
-    style: icon == null
-        ? null
-        : const ButtonStyle(padding: WidgetStatePropertyAll(EdgeInsets.symmetric(vertical: 12))),
-    segments: [
-      for (final MapEntry(:key, value: label) in options.entries)
-        ButtonSegment(
-          value: key,
-          label: icon == null
-              ? Text(label, maxLines: 1, softWrap: false)
-              : Column(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 5,
-                  children: [
-                    // The ring keeps a black mark visible on the dark selection.
-                    DecoratedBox(
-                      decoration: ShapeDecoration(
-                        shape: CircleBorder(
-                          side: BorderSide(
-                            color: key == value ? context.colors.surface : Colors.transparent,
-                            width: 2,
-                            strokeAlign: BorderSide.strokeAlignOutside,
-                          ),
-                        ),
-                      ),
-                      child: icon!(key),
-                    ),
-                    Text(label, maxLines: 1, softWrap: false),
-                  ],
-                ),
-        ),
-    ],
-    selected: {if (options.containsKey(value)) value},
-    emptySelectionAllowed: true,
-    onSelectionChanged: (s) => s.isEmpty ? null : onChanged(s.first),
-  );
 }
 
 class _Reliability extends StatelessWidget {

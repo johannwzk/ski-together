@@ -1,9 +1,10 @@
 name: Bad reception
 # Uses the finished app on a real Android without a network, with a server that
-# does not answer, and on a slow network that loses a lot.
+# does not answer, and on a slow network that loses a lot; and checks that a
+# phone with a dark screen tells about a meeting point.
 on:
   workflow_dispatch:
-  push: { branches: [offline-map] }
+  push: { branches: [offline-map, meet-notice] }
 permissions: { contents: read }
 jobs:
   reception:
@@ -15,8 +16,9 @@ jobs:
         include:
           # As released. The emulator's OpenGL draws no names or icons on maps
           # (maplibre-native #3648), and its Vulkan does not run on Android 16.
-          - { api: 36, renderer: opengl }
-          - { api: 34, renderer: vulkan }
+          - { api: 36, renderer: opengl, check: bad_reception }
+          - { api: 34, renderer: vulkan, check: bad_reception }
+          - { api: 36, renderer: opengl, check: meeting_point }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -45,7 +47,7 @@ jobs:
           target: google_apis
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
-          script: python3 app/integration_test/bad_reception.py app/build/app/outputs/flutter-apk/app-release.apk ./ski-server pictures
+          script: python3 app/integration_test/${{ matrix.check }}.py app/build/app/outputs/flutter-apk/app-release.apk ./ski-server pictures
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "reception-${{ matrix.api }}-${{ matrix.renderer }}", path: pictures, if-no-files-found: ignore }
+        with: { name: "${{ matrix.check }}-${{ matrix.api }}-${{ matrix.renderer }}", path: pictures, if-no-files-found: ignore }

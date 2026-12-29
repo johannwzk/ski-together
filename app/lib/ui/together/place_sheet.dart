@@ -58,7 +58,7 @@ class _PlaceSheetState extends State<PlaceSheet> {
             }, style: Theme.of(context).textTheme.titleMedium),
           },
         ),
-        if (group.inGroup) ...[
+        if (group.inGroup && place.kind != PlaceKind.toilets) ...[
           const SizedBox(height: 20),
           MeetButton(at: place.point, label: () => placeTitle(place)),
         ],

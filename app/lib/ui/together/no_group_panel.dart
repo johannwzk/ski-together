@@ -17,12 +17,16 @@ class NoGroupPanel extends StatelessWidget {
     required this.issues,
     required this.onFirstHeight,
     this.lostGroup,
+    this.lostGroupOver = false,
   });
 
   final RecordingIssues issues;
 
   /// The group that has just ended, or that this person was removed from.
   final String? lostGroup;
+
+  /// It reached its end, so nobody needs to wonder why it is gone.
+  final bool lostGroupOver;
 
   /// Height of what should be seen without pulling the panel up.
   final ValueChanged<double> onFirstHeight;
@@ -47,11 +51,19 @@ class NoGroupPanel extends StatelessWidget {
                   spacing: 4,
                   children: [
                     Text(
-                      lost == null ? S.noGroupTitle : S.lostGroupTitle(lost),
+                      lost == null
+                          ? S.noGroupTitle
+                          : lostGroupOver
+                          ? S.groupOverTitle(lost)
+                          : S.lostGroupTitle(lost),
                       style: text.titleLarge,
                     ),
                     Text(
-                      lost == null ? S.noGroupText : S.lostGroupText,
+                      lost == null
+                          ? S.noGroupText
+                          : lostGroupOver
+                          ? S.groupOverText
+                          : S.lostGroupText,
                       style: text.bodyMedium!.copyWith(color: context.colors.soft),
                     ),
                   ],

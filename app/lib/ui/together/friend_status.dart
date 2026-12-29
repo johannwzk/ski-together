@@ -103,7 +103,7 @@ class FriendNow {
     }
     final silent = _state == ForecastState.estimated || isDue ? forecast!.age : Duration.zero;
     if (silent < _silentAfter) return null;
-    return (text: S.estimatedSince(fmt.minutes(silent)), urgent: false);
+    return (text: S.estimatedSince(fmt.ago(p.time)), urgent: false);
   }
 
   String _on(Forecast f) =>
@@ -120,12 +120,12 @@ class FriendNow {
   /// The position is old: how old, and what they were doing.
   String get _silent {
     final p = _position!;
-    final ago = fmt.minutes(uiNow().difference(p.time));
+    final ago = fmt.ago(p.time);
     final battery = p.battery;
     // Most likely the reason for the silence.
-    if (battery != null && battery <= lowBattery) return S.noSignalBattery(ago, battery);
+    if (battery != null && battery <= lowBattery) return S.lastSeenBattery(ago, battery);
     final on = _featureName;
-    return on == null ? S.noSignal(ago) : S.noSignalOn(ago, on);
+    return on == null ? S.lastSeen(ago) : S.lastSeenOn(ago, on);
   }
 
   /// Off the known lifts and pistes there is only what their phone says.

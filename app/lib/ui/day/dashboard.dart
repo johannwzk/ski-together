@@ -4,6 +4,7 @@ import '../../app_api.dart';
 import '../common/measure_text.dart';
 import '../common/section.dart';
 import '../format.dart';
+import '../recording/live_now.dart';
 import '../services.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
@@ -21,7 +22,7 @@ class Dashboard extends StatelessWidget {
     final fmt = context.fmt;
     final s = live.stats;
     final recording = live.status == RecorderStatus.recording;
-    final last = recording ? live.last : null;
+    final last = recording ? live.current : null;
     return Column(
       children: [
         _TileRow([
@@ -30,7 +31,7 @@ class Dashboard extends StatelessWidget {
                   label: S.speed,
                   value: fmt.speed(last?.speed),
                   notes: [
-                    (S.fastest, fmt.speed(s.maxSpeed)),
+                    (S.maxSpeed, fmt.speed(s.maxSpeed)),
                     (S.avgSpeed, fmt.speed(s.avgSkiSpeed)),
                   ],
                 )
@@ -61,7 +62,7 @@ class Dashboard extends StatelessWidget {
           recording
               ? _Tile(
                   label: S.steepness,
-                  value: fmt.slope(live.slopeDeg),
+                  value: fmt.slope(live.currentSlope),
                   notes: [
                     (S.steepest, fmt.slope(s.maxSlopeDeg)),
                     (S.average, fmt.slope(s.avgSlopeDeg)),

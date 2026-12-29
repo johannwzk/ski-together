@@ -373,7 +373,7 @@ class _TogetherTabState extends State<TogetherTab> {
 
   double _height = 0;
 
-  double get _rest => (_restHeight / _height).clamp(0.2, 0.5);
+  double get _rest => (_restHeight / _height).clamp(0.2, 0.55);
 
   @override
   Widget build(BuildContext context) {

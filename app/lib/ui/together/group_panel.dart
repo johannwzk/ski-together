@@ -76,7 +76,7 @@ class GroupPanel extends StatelessWidget {
             children: [
               _GroupHeader(view: view, status: hidden ? null : status),
               if (view.link == GroupLink.offline)
-                const _Note(S.offline, icon: Icons.cloud_off_rounded),
+                _Note(S.offline(context.fmt.ago(view.updatedAt!)), icon: Icons.cloud_off_rounded),
               if (view.me?.away ?? false)
                 _Note(
                   S.youSitOut,
@@ -92,7 +92,13 @@ class GroupPanel extends StatelessWidget {
                   onAction: () =>
                       tellErrors(context, () => context.services.group.setSharingPaused(false)),
                 ),
-              if (meet != null) _MeetTile(meet: meet, view: view, from: me, onTap: onMeet),
+              if (meet != null)
+                _MeetTile(meet: meet, view: view, from: me, onTap: onMeet)
+              else if (friends.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 6, 20, 8),
+                  child: _WhereToMeet(me: me),
+                ),
               const RouteTile(),
               ...tiles.take(2),
               if (friends.isEmpty) const _Note(S.alone, icon: Icons.person_add_alt_outlined),
@@ -101,23 +107,38 @@ class GroupPanel extends StatelessWidget {
           ),
         ),
         ...tiles.skip(2),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
-          child: friends.isEmpty
-              ? FilledButton(
-                  onPressed: () => showSkiSheet<void>(context, (_) => const InviteSheet()),
-                  child: const Text(S.inviteTitle),
-                )
-              : OutlinedButton.icon(
-                  onPressed: () => showSkiSheet<void>(context, (_) => SuggestionsSheet(me: me)),
-                  icon: const Icon(Icons.flag_outlined),
-                  label: const Text(S.whereToMeet),
-                ),
-        ),
+        const SizedBox(height: 10),
+        if (friends.isEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+            child: FilledButton(
+              onPressed: () => showSkiSheet<void>(context, (_) => const InviteSheet()),
+              child: const Text(S.inviteTitle),
+            ),
+          )
+        // Seldom wanted once there is a place, so no longer on top.
+        else if (meet != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+            child: _WhereToMeet(me: me),
+          ),
         const Padding(padding: EdgeInsets.fromLTRB(20, 0, 20, 24), child: PlanRouteButton()),
       ],
     );
   }
+}
+
+class _WhereToMeet extends StatelessWidget {
+  const _WhereToMeet({required this.me});
+
+  final GeoPoint? me;
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton.icon(
+    onPressed: () => showSkiSheet<void>(context, (_) => SuggestionsSheet(me: me)),
+    icon: const Icon(Icons.flag_outlined),
+    label: const Text(S.whereToMeet),
+  );
 }
 
 class _GroupHeader extends StatelessWidget {
@@ -152,7 +173,13 @@ class _GroupHeader extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                Text(sub, style: text.bodySmall),
+                Text(
+                  sub,
+                  // The one thing left to do after joining.
+                  style: status == RecorderStatus.idle
+                      ? text.bodyMedium!.copyWith(fontWeight: FontWeight.w500)
+                      : text.bodySmall,
+                ),
               ],
             ),
           ),
@@ -207,7 +234,12 @@ class _MeetTile extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(meet.label, style: text.titleMedium),
+                      Text(
+                        meet.label,
+                        style: text.titleMedium,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                       if (by != null)
                         Text(
                           S.meetBy(by.id == view.myId ? S.youObject : by.name),
