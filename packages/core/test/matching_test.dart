@@ -98,6 +98,59 @@ void main() {
       expect(matchPistes(trackAlong([at(3, 880), at(3, 20)]), open), [lower]);
     });
 
+    test('cut a run into parts', () {
+      List<String?> parts(List<TrackPoint> run) {
+        final whole = Segment(
+          kind: SegmentKind.run,
+          startIndex: 0,
+          endIndex: run.length - 1,
+          start: run.first.time,
+          end: run.last.time,
+          distanceM: 0,
+          ascentM: 0,
+          descentM: 0,
+        );
+        final result = runParts(run, whole, map);
+        // Nothing is lost or counted twice.
+        expect(result.first.startIndex, 0);
+        expect(result.last.endIndex, run.length - 1);
+        for (var i = 1; i < result.length; i++) {
+          expect(result[i].startIndex, result[i - 1].endIndex);
+        }
+        return [for (final p in result) p.featureId];
+      }
+
+      expect(parts(trackAlong([at(5, 2000), at(5, 0)], noiseM: 8)), ['upper', 'lower']);
+      expect(parts(trackAlong([at(400, 2000), at(420, 700)])), [null]);
+      expect(parts(trackAlong([at(0, 2000), at(0, 1500), at(200, 1300), at(200, 0)])), [
+        'upper',
+        null,
+      ]);
+      // A short way off the piste belongs to it.
+      expect(
+        parts(trackAlong([at(0, 2000), at(0, 1500), at(-60, 1450), at(0, 1400), at(0, 1100)])),
+        ['upper'],
+      );
+      final run = trackAlong([at(0, 2000), at(0, 0)]);
+      final [upper, lower] = runParts(
+        run,
+        Segment(
+          kind: SegmentKind.run,
+          startIndex: 0,
+          endIndex: run.length - 1,
+          start: run.first.time,
+          end: run.last.time,
+          distanceM: 0,
+          ascentM: 0,
+          descentM: 0,
+        ),
+        map,
+      );
+      expect(upper.descentM, closeTo(250, 15));
+      expect(lower.descentM, closeTo(250, 15));
+      expect(upper.avgSlopeDeg, closeTo(14, 1));
+    });
+
     test('nearestPiste uses the heading', () {
       expect(nearestPiste(at(20, 1500), map), upper);
       expect(nearestPiste(at(8, 505), map, headingDeg: 180), lower);

@@ -53,6 +53,7 @@ class _SessionMapState extends State<SessionMap> {
             builder: (context, _) => SkiMapView(
               initialFit: [for (var i = 0; i < points.length; i += 10) points[i].geo],
               padding: const EdgeInsets.all(28),
+              faded: true,
               scene: MapScene(
                 skiMap: context.services.mapData.view.value.map,
                 track: _track!,

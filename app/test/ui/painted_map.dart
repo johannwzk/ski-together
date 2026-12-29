@@ -68,7 +68,7 @@ class PaintedMapState extends State<PaintedMap> implements MapMover {
         onLongPressStart: (d) => view.onLongPress?.call(camera.unproject(d.localPosition, _size)),
         child: CustomPaint(
           size: _size,
-          painter: _MapPainter(view.scene, camera, dark: context.isDark),
+          painter: _MapPainter(view.scene, camera, dark: context.isDark, faded: view.faded),
         ),
       );
     },
@@ -76,11 +76,12 @@ class PaintedMapState extends State<PaintedMap> implements MapMover {
 }
 
 class _MapPainter extends CustomPainter {
-  _MapPainter(this.scene, this.camera, {required this.dark});
+  _MapPainter(this.scene, this.camera, {required this.dark, required this.faded});
 
   final MapScene scene;
   final MapCamera camera;
   final bool dark;
+  final bool faded;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -98,13 +99,15 @@ class _MapPainter extends CustomPainter {
       ..drawColor(dark ? const Color(0xFF18232B) : const Color(0xFFF1F5F8), BlendMode.src);
     if (scene.highlight case final h?) line(h, SkiColors.go, 16);
     for (final p in scene.skiMap.pistes) {
-      line(p.line, difficultyCasing(p.difficulty, dark: dark), 7);
+      if (!faded) line(p.line, difficultyCasing(p.difficulty, dark: dark), 7);
     }
+    Color set(Color color) => faded ? color.withValues(alpha: 0.45) : color;
+    final thin = faded ? 0.6 : 1.0;
     for (final p in scene.skiMap.pistes) {
-      line(p.line, difficultyColor(p.difficulty, dark: dark), 4.5);
+      line(p.line, set(difficultyColor(p.difficulty, dark: dark)), 4.5 * thin);
     }
     for (final l in scene.skiMap.lifts) {
-      line(l.line, dark ? const Color(0xFFE8EFF3) : const Color(0xFF0E1A24), 2.4);
+      line(l.line, set(dark ? const Color(0xFFE8EFF3) : const Color(0xFF0E1A24)), 2.4 * thin);
     }
     for (final t in scene.track) {
       line(t.points, t.casing, 6 * t.width);

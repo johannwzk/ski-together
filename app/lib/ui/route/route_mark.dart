@@ -3,7 +3,6 @@ import 'package:ski_core/ski_core.dart';
 
 import '../format.dart';
 import '../services.dart';
-import '../strings.dart';
 import '../theme/colors.dart';
 import '../theme/map_colors.dart';
 import 'route_strings.dart';
@@ -83,10 +82,7 @@ class HardNote extends StatelessWidget {
         Icon(Icons.warning_amber_rounded, color: context.colors.warnInk),
         Expanded(
           child: Text(
-            RouteS.hard(
-              '${context.fmt.distance(metres)}',
-              S.difficultyColors[difficulty]!.toLowerCase(),
-            ),
+            RouteS.hard('${context.fmt.distance(metres)}', difficulty),
             style: Theme.of(context).textTheme.titleSmall!.copyWith(color: context.colors.warnInk),
           ),
         ),

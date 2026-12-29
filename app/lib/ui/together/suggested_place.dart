@@ -87,8 +87,7 @@ class SuggestedPlace extends StatelessWidget {
   String _beyond(BuildContext context, String id, Map<Difficulty, double> above) {
     final hardest = above.keys.reduce((a, b) => a.index > b.index ? a : b);
     final distance = '${context.fmt.distance(above[hardest]!)}';
-    final color = S.difficultyColors[hardest]!.toLowerCase();
-    if (id == view.myId) return S.meetHardPisteYou(distance, color);
-    return S.meetHardPiste(_name(id), distance, color);
+    if (id == view.myId) return S.meetHardPisteYou(distance, hardest);
+    return S.meetHardPiste(_name(id), distance, hardest);
   }
 }

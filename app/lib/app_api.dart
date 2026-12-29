@@ -236,7 +236,11 @@ class ServerInfo {
 }
 
 class InvitePreview {
-  const InvitePreview({required this.groupName, required this.memberCount, required this.expiresAt});
+  const InvitePreview({
+    required this.groupName,
+    required this.memberCount,
+    required this.expiresAt,
+  });
   final String groupName;
   final int memberCount;
   final DateTime expiresAt;
@@ -436,6 +440,7 @@ class AppSettings {
     this.maxDifficulty = Difficulty.advanced,
     this.theme = ThemeChoice.system,
     this.units = Units.metric,
+    this.language = '',
     this.lastServer = '',
     this.shareLiftTimes = true,
     this.keepScreenOn = false,
@@ -447,6 +452,9 @@ class AppSettings {
   final Difficulty maxDifficulty;
   final ThemeChoice theme;
   final Units units;
+
+  /// "de", or empty for the language of the phone.
+  final String language;
 
   /// Server typed last, to prefill the field. Empty on first use: the app
   /// names no server of its own.
@@ -463,22 +471,23 @@ class AppSettings {
     Difficulty? maxDifficulty,
     ThemeChoice? theme,
     Units? units,
+    String? language,
     String? lastServer,
     bool? shareLiftTimes,
     bool? keepScreenOn,
     bool? onboardingDone,
-  }) =>
-      AppSettings(
-        name: name ?? this.name,
-        color: color ?? this.color,
-        maxDifficulty: maxDifficulty ?? this.maxDifficulty,
-        theme: theme ?? this.theme,
-        units: units ?? this.units,
-        lastServer: lastServer ?? this.lastServer,
-        shareLiftTimes: shareLiftTimes ?? this.shareLiftTimes,
-        keepScreenOn: keepScreenOn ?? this.keepScreenOn,
-        onboardingDone: onboardingDone ?? this.onboardingDone,
-      );
+  }) => AppSettings(
+    name: name ?? this.name,
+    color: color ?? this.color,
+    maxDifficulty: maxDifficulty ?? this.maxDifficulty,
+    theme: theme ?? this.theme,
+    units: units ?? this.units,
+    language: language ?? this.language,
+    lastServer: lastServer ?? this.lastServer,
+    shareLiftTimes: shareLiftTimes ?? this.shareLiftTimes,
+    keepScreenOn: keepScreenOn ?? this.keepScreenOn,
+    onboardingDone: onboardingDone ?? this.onboardingDone,
+  );
 }
 
 abstract class SettingsStore {

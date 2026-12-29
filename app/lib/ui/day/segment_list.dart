@@ -54,8 +54,8 @@ class SegmentTile extends StatelessWidget {
     final map = context.services.mapData.view.value.map;
     final s = segment;
     final details = switch (s.kind) {
-      SegmentKind.run => ['${fmt.distance(s.distanceM)}', '${fmt.ele(s.descentM)} ${S.down}'],
-      SegmentKind.lift => ['${fmt.exact(s.duration)}', '${fmt.ele(s.ascentM)} ${S.up}'],
+      SegmentKind.run => ['${fmt.distance(s.distanceM)}', S.downBy('${fmt.ele(s.descentM)}')],
+      SegmentKind.lift => ['${fmt.exact(s.duration)}', S.upBy('${fmt.ele(s.ascentM)}')],
       SegmentKind.rest => <String>[],
     };
     final value = switch (s.kind) {
