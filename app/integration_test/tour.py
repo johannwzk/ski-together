@@ -210,6 +210,10 @@ try:
     tap("My day")
     shoot("13-my-day")
     tap("Together")
+    tap("^Back$", 8)
+    # The panel may rest lower than the button.
+    adb("shell", "input", "swipe", "540", "1700", "540", "500", "300")
+    time.sleep(1)
     if tap("Plan a route"):
         time.sleep(3)
         shoot("13-plan-a-route")
@@ -224,6 +228,8 @@ try:
     adb("shell", "cmd", "uimode", "night", "yes")
     time.sleep(4)
     shoot("16-dark")
+    time.sleep(20)
+    shoot("16-dark-later")
     tap("My day")
     shoot("17-my-day-dark")
     adb("shell", "cmd", "uimode", "night", "no")
