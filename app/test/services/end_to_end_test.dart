@@ -119,8 +119,10 @@ class Phone {
 void main() {
   late final String exe;
   setUpAll(() async {
-    exe = '${tempDir().path}/server';
-    await ServerProcess.compile(exe);
+    // Also run against a published server (before-release.yml).
+    final given = Platform.environment['SKI_SERVER'];
+    exe = given ?? '${tempDir().path}/server';
+    if (given == null) await ServerProcess.compile(exe);
   });
 
   test('a day of two friends with the real server', () async {
