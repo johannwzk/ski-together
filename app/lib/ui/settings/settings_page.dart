@@ -4,6 +4,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../../app_api.dart';
 import '../common/labeled.dart';
 import '../common/name_field.dart';
+import '../common/scale_legend.dart';
 import '../common/section.dart';
 import '../common/sheets.dart';
 import '../recording/issues.dart';
@@ -120,6 +121,18 @@ class _SettingsPageState extends State<SettingsPage> {
                   onChanged: (v) => _update((s) => s.copyWith(units: v)),
                 ),
               ],
+            ),
+          ),
+          Section(
+            child: Material(
+              type: MaterialType.transparency,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ChoiceLabel(S.steepnessColorsTitle, text: S.steepnessNote),
+                  const SteepnessChooser(),
+                ],
+              ),
             ),
           ),
           Section(

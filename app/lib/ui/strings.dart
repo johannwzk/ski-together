@@ -225,8 +225,14 @@ class Texts {
   String get colorPistes => 'Colour pistes by';
   String get byDifficulty => 'Difficulty';
   String get bySteepness => 'Steepness';
-  String get steepnessNote =>
-      'Steepness of the piste itself, from terrain data. It says nothing about avalanche danger.';
+  String get steepnessNote => 'Steepness of the piste, not avalanche danger.';
+  Map<SteepnessColors, String> get steepnessColors => const {
+    SteepnessColors.greenToRed: 'Green to red',
+    SteepnessColors.blueToRed: 'Blue to red, also for red-green blindness',
+    SteepnessColors.yellowToViolet: 'Yellow to violet',
+    SteepnessColors.blues: 'Shades of blue',
+    SteepnessColors.grayToRed: 'Only steep parts in red',
+  };
   String get noPosition => 'Your position is not known yet. Go outside or wait a moment.';
   String get attribution => '© OpenStreetMap, OpenMapTiles, OpenSkiMap';
   String get mapOffline => 'No connection. Lifts and pistes come from the last visit.';
@@ -487,6 +493,7 @@ class Texts {
   String get language => 'Language';
   String get languageOfPhone => 'As on the phone';
   String get units => 'Units';
+  String get steepnessColorsTitle => 'Colours for steepness';
   Map<Units, String> get unitNames => const {Units.metric: 'km, m', Units.imperial: 'mi, ft'};
   String get shareLiftTimes => 'Share lift ride times';
   String get shareLiftTimesText =>
@@ -554,7 +561,8 @@ class Texts {
     RecordingIssue.locationServiceOff: 'Location switched on',
     RecordingIssue.notificationPermission: 'Notifications, so you see whether it records',
     RecordingIssue.batteryOptimization: 'No battery limits, to go on with the screen off',
-    RecordingIssue.backgroundLocation: 'Location all the time, to go on if your phone closes the app',
+    RecordingIssue.backgroundLocation:
+        'Location all the time, to go on if your phone closes the app',
   };
   String get allow => 'Allow';
 
@@ -587,14 +595,14 @@ class Texts {
       'The app and its server are open source. The server is one small program; the project page explains how to set it up.';
   String get howServerOpen => 'Open project page';
   String offlineOffer(String area) => 'Save map of $area?';
-  String offlineOfferText(int mb) => 'Works offline, about $mb MB';
+  String offlineOfferText(int mb) => 'Works offline, about $mb\u00A0MB';
   String get offlineKeep => 'Save';
   String offlineLoading(String area) => 'Saving map of $area';
   String offlineFailed(String area) => 'Map of $area not saved';
   String get offlineFailedText => 'Try again with a better connection.';
   String get offlineTitle => 'Offline map';
-  String offlineKept(int mb, String date) => '$mb MB, saved $date';
-  String offlineKeepArea(String area, int mb) => 'Save map of $area, about $mb MB';
+  String offlineKept(int mb, String date) => '$mb\u00A0MB, saved $date';
+  String offlineKeepArea(String area, int mb) => 'Save map of $area, about $mb\u00A0MB';
   String get offlineNowhere => 'Open the app at a ski area to save its map.';
   String get offlineContents => 'Roads, places, woods and water. Hill shading needs a connection.';
   String get refresh => 'Refresh';

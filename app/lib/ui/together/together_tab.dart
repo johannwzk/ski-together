@@ -455,6 +455,7 @@ class _TogetherTabState extends State<TogetherTab> {
                 scene: MapScene(
                   skiMap: mapData.map,
                   coloring: _coloring,
+                  steepness: me.steepness,
                   track: _lines,
                   people: _people(view, followed, forecast),
                   me: demo ? live.last?.geo : null,

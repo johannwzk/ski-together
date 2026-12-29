@@ -228,8 +228,15 @@ class TextsNl extends Texts {
   String get colorPistes => 'Pistes kleuren op';
   String get byDifficulty => 'Moeilijkheid';
   String get bySteepness => 'Helling';
-  String get steepnessNote =>
-      'De helling van de piste zelf, uit terreingegevens. Dit zegt niets over lawinegevaar.';
+  String get steepnessNote => 'Helling van de piste, niet het lawinegevaar.';
+  String get steepnessColorsTitle => 'Kleuren voor de helling';
+  Map<SteepnessColors, String> get steepnessColors => const {
+    SteepnessColors.greenToRed: 'Groen tot rood',
+    SteepnessColors.blueToRed: 'Blauw tot rood, ook bij roodgroenblindheid',
+    SteepnessColors.yellowToViolet: 'Geel tot violet',
+    SteepnessColors.blues: 'Blauwtinten',
+    SteepnessColors.grayToRed: 'Alleen steile stukken in rood',
+  };
   String get noPosition => 'Je locatie is nog niet bekend. Ga naar buiten of wacht even.';
   String get mapOffline => 'Geen verbinding. Liften en pistes zijn van de vorige keer.';
   String get mapLoading => 'Liften en pistes laden';
@@ -266,7 +273,8 @@ class TextsNl extends Texts {
   String estimatedSince(String ago) => 'Laatst gezien $ago, geschat';
   String lastSeen(String ago) => 'Laatst gezien $ago';
   String lastSeenOn(String ago, String on) => 'Laatst gezien $ago: ${_piste(on)}';
-  String lastSeenBattery(String ago, int percent) => 'Laatst gezien $ago, batterij was $percent\u00A0%';
+  String lastSeenBattery(String ago, int percent) =>
+      'Laatst gezien $ago, batterij was $percent\u00A0%';
   String away(String distance) => '$distance ver';
   String lowBattery(int percent) => 'Batterij $percent\u00A0%';
   String get youNotSharing => 'Druk op Start zodat je vrienden je zien';
@@ -598,14 +606,14 @@ class TextsNl extends Texts {
       'De app en de server zijn open source. De server is één klein programma. Op de projectpagina staat hoe je hem instelt.';
   String get howServerOpen => 'Projectpagina openen';
   String offlineOffer(String area) => 'Kaart van $area opslaan?';
-  String offlineOfferText(int mb) => 'Werkt offline, ongeveer $mb MB';
+  String offlineOfferText(int mb) => 'Werkt offline, ongeveer $mb\u00A0MB';
   String get offlineKeep => 'Opslaan';
   String offlineLoading(String area) => 'Kaart van $area wordt opgeslagen';
   String offlineFailed(String area) => 'Kaart van $area niet opgeslagen';
   String get offlineFailedText => 'Probeer het opnieuw met een betere verbinding.';
   String get offlineTitle => 'Offline kaart';
-  String offlineKept(int mb, String date) => '$mb MB, opgeslagen op $date';
-  String offlineKeepArea(String area, int mb) => 'Kaart van $area opslaan, ongeveer $mb MB';
+  String offlineKept(int mb, String date) => '$mb\u00A0MB, opgeslagen op $date';
+  String offlineKeepArea(String area, int mb) => 'Kaart van $area opslaan, $mb\u00A0MB';
   String get offlineNowhere => 'Open de app in een skigebied om de kaart ervan op te slaan.';
   String get offlineContents =>
       'Wegen, plaatsen, bos en water. De schaduw van het reliëf heeft verbinding nodig.';
@@ -665,7 +673,7 @@ class RouteTextsNl extends RouteTexts {
   String get full => 'Deze route is lang genoeg.';
   String down(String lift) => '$lift omlaag';
   String via(List<String> names) => 'via ${names.join(', ')}';
-  String about(String duration, String until) => 'ongeveer $duration, tot $until';
+  String about(String duration, String until) => 'ongeveer $duration, tot\u00A0$until';
   String hard(String distance, Difficulty hardest) => '$distance ${TextsNl._color(hardest)} piste';
 
   // saving and sharing
@@ -689,7 +697,7 @@ class RouteTextsNl extends RouteTexts {
   String next(String name) => 'Hierna: $name';
   String last(String name) => 'Laatste: $name';
   String first(String name) => 'Start: $name';
-  String until(String name, String time) => '$name, tot $time';
+  String until(String name, String time) => '$name, tot\u00A0$time';
   String get done => 'Route klaar';
   String get theEnd => 'Einde';
   String get loading => 'De weg zoeken';
