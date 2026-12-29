@@ -94,7 +94,7 @@ def allow_all():
 
 def come_back():
     """Leaves the app and opens it again. It runs on, unless Android closed it meanwhile."""
-    shell("input keyevent KEYCODE_HOME")
+    phone.home()
     time.sleep(1)
     shell(f"am start -W -n {APP}/.MainActivity")
     time.sleep(3)

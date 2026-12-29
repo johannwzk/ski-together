@@ -121,6 +121,16 @@ class Phone:
                  or re.search(r"ResumedActivity: .*? ([\w.]+)/", seen))
         return found[1] if found else ""
 
+    def home(self):
+        """Leaves the app. On a slow phone the key would otherwise also close what is opened next."""
+        app = self.front()
+        shell("input keyevent KEYCODE_HOME")
+        for _ in range(20):
+            if self.front() not in ("", app):
+                break
+            time.sleep(1)
+        time.sleep(1)
+
     def open_link(self, link):
         """As a tap on a link in a chat: Android decides which app opens it."""
         print(shell(f"am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d '{link}'"), flush=True)
