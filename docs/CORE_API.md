@@ -60,7 +60,12 @@ class SkiRoute { final List<RouteLeg> legs; double get seconds; }
 class SkiRouter {
   SkiRouter(SkiMap map, {int Function(Lift)? rideSeconds});
   SkiRoute? route(GeoPoint from, GeoPoint to, SkierProfile skier, {String? onLiftId});
+  // One search for many destinations: reach.secondsTo(place), reach.routeTo(place).
+  RouteReach reachFrom(GeoPoint from, SkierProfile skier, {String? onLiftId});
 }
+// Building a router takes some 100 ms (use an isolate on the phone), a route a few ms.
+// A leg without lift and piste is a walk. No route: null, also for someone who stands
+// on a piste harder than their own maxDifficulty.
 
 // meet.dart
 class MeetMember { final String id; final GeoPoint position; final SkierProfile profile; final String? onLiftId; }
