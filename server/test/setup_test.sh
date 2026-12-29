@@ -15,7 +15,8 @@ sudo apt-get install -yq caddy >/dev/null || {
   sudo install /tmp/caddy /usr/bin/caddy
 }
 sudo mkdir -p /etc/caddy
-printf 'other.localhost {\n\trespond "other site"\n}\n' | sudo tee /etc/caddy/Caddyfile >/dev/null
+# Some CI runners keep 127.0.0.2:443 for themselves, so Caddy only takes 127.0.0.1.
+printf '{\n\tdefault_bind 127.0.0.1\n}\nother.localhost {\n\trespond "other site"\n}\n' | sudo tee /etc/caddy/Caddyfile >/dev/null
 if ! systemctl cat caddy >/dev/null 2>&1; then
   printf '[Service]\nEnvironment=HOME=/root\nExecStart=/usr/bin/caddy run --config /etc/caddy/Caddyfile\nExecReload=/usr/bin/caddy reload --config /etc/caddy/Caddyfile\n' |
     sudo tee /etc/systemd/system/caddy.service >/dev/null

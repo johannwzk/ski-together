@@ -107,6 +107,9 @@ class Skier(threading.Thread):
                 p, knots = between(TOP, BOTTOM, (t - up - wait) / down), 30
             subprocess.run(["adb", "emu", "geo", "fix", f"{p[1]:.6f}", f"{p[0]:.6f}", f"{p[2]:.0f}", "10", str(knots)],
                            capture_output=True)
+            # Phones with a pressure sensor take height changes from it.
+            pressure = 1013.25 * (1 - p[2] / 44330) ** 5.2559
+            subprocess.run(["adb", "emu", "sensor", "set", "pressure", f"{pressure:.2f}"], capture_output=True)
             time.sleep(1)
 
 
@@ -150,6 +153,8 @@ try:
 
     adb("install", "-r", APK, check=True)
     adb("shell", "cmd", "location", "set-location-enabled", "true")
+    # The emulator's own home screen sometimes hangs and covers the app.
+    adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
     adb("logcat", "-c")
     Skier().start()
 
@@ -189,7 +194,6 @@ try:
     tap("Lena")
     time.sleep(3)
     shoot("12-watching-lena")
-    adb("shell", "input", "keyevent", "KEYCODE_BACK")
     tap("My day")
     shoot("13-my-day")
     time.sleep(150)
