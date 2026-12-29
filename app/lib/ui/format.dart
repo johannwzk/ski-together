@@ -21,7 +21,7 @@ class Measure {
       ? value
       : unit == '°' || unit == '%'
       ? '$value$unit'
-      : '$value $unit';
+      : '$value\u00A0$unit';
 }
 
 /// "1.2", or "1,2" where people write a comma.
