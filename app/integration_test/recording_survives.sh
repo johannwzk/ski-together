@@ -32,11 +32,15 @@ pid() { adb shell pidof $app || true; }
 service_runs() { adb shell dumpsys activity services $app | grep -q 'isForeground=true'; }
 at_least() { echo "      $1 points, expected at least $2"; [ "$1" -ge "$2" ]; }
 
-# Lets time pass and checks that nearly every second gave a point.
+# Lets time pass and checks that nearly every position sent became a point. The
+# emulator is at times too busy to take one every second.
 records_for() { # <seconds> <description>
-  local before after
-  before=$(points); sleep "$1"; after=$(points)
-  check "$2" at_least $((after - before)) $(($1 * 8 / 10))
+  local before after sent
+  before=$(points); sent=$(cat "$work/sent"); sleep "$1"
+  after=$(points); sent=$(($(cat "$work/sent") - sent))
+  echo "      $sent positions sent in $1 seconds"
+  check "enough positions were sent" [ "$sent" -ge $(($1 / 2)) ]
+  check "$2" at_least $((after - before)) $((sent * 8 / 10))
 }
 
 step "Install"
@@ -54,11 +58,13 @@ adb shell dumpsys deviceidle whitelist +$app
 adb shell cmd location set-location-enabled true
 adb logcat -c || true
 
-# A skier going down, one position per second.
+# A skier going down, about one position per second.
+echo 0 > "$work/sent"
 (
-  i=0
+  i=0 sent=0
   while true; do
-    adb emu geo fix 1.0 "$(awk "BEGIN{printf \"%.6f\", 45 - $i * 0.00007}")" $((2500 - i)) 10 >/dev/null 2>&1 || true
+    adb emu geo fix 1.0 "$(awk "BEGIN{printf \"%.6f\", 45 - $i * 0.00007}")" $((2500 - i)) 10 >/dev/null 2>&1 &&
+      sent=$((sent + 1)) && echo $sent > "$work/sent.new" && mv "$work/sent.new" "$work/sent" || true
     i=$((i + 1)); sleep 1
   done
 ) &
