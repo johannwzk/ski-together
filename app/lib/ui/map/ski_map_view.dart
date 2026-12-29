@@ -229,15 +229,31 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
     }
     if (scene.tags.isNotEmpty && !_hasTags) await _addTagLayer(map);
     final sources = scene.sources(dark: dark);
-    var changed = false;
-    for (final MapEntry(key: id, value: key) in scene.keys.entries) {
-      if (id == tagSource && !_hasTags) continue;
-      if (_sent.containsKey(id) && _sent[id] == key) continue;
-      await map.setGeoJsonSource(id, (sources[id]!() as Map).cast<String, dynamic>());
-      _sent[id] = key;
-      changed = true;
+    final news = {
+      for (final MapEntry(key: id, value: key) in scene.keys.entries)
+        if (id != tagSource || _hasTags)
+          if (!_sent.containsKey(id) || _sent[id] != key) id: key,
+    };
+    Future<void> send(String id, Object? data) async {
+      await map.setGeoJsonSource(id, (data! as Map).cast<String, dynamic>());
+      _sent[id] = news[id];
     }
-    if (changed) _drawOnceMore();
+
+    final slow = {
+      for (final id in news.keys)
+        if (_slowSources.contains(id)) id: _worked(scene, id, dark: dark),
+    };
+    for (final id in news.keys) {
+      if (!slow.containsKey(id)) await send(id, sources[id]!());
+    }
+    for (final MapEntry(key: id, value: data) in slow.entries) {
+      final ready = await data;
+      if (!mounted || !_styleReady || widget.dark != dark) return;
+      // Another area or other colours by now: the next update brings them.
+      if (widget.view.scene.keys[id] != news[id]) continue;
+      await send(id, ready);
+    }
+    if (news.isNotEmpty) _drawOnceMore();
   }
 
   Future<void> _addTagLayer(MapLibreMapController map) async {
@@ -362,3 +378,32 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
     );
   }
 }
+
+/// They take a second or more for a large map, too long to hold up the screen.
+const _slowSources = {'pistes', 'steepness', 'piste-names'};
+
+/// Kept for the next page with a map on it.
+final _made = Expando<Map<Object, Future<Object?>>>();
+
+Future<Object?> _worked(MapScene scene, String id, {required bool dark}) {
+  final MapScene(:skiMap, :coloring, :steepness) = scene;
+  final made = _made[skiMap] ??= {};
+  final key = (id, scene.keys[id], dark);
+  Future<Object?> work() async {
+    try {
+      return await compute(_work, (
+        scene: MapScene(skiMap: skiMap, coloring: coloring, steepness: steepness),
+        dark: dark,
+        id: id,
+      ));
+    } catch (_) {
+      made.remove(key); // Or the map would stay empty until the next start.
+      rethrow;
+    }
+  }
+
+  return made[key] ??= work();
+}
+
+Object? _work(({MapScene scene, bool dark, String id}) input) =>
+    input.scene.sources(dark: input.dark)[input.id]!();
