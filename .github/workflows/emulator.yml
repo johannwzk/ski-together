@@ -36,6 +36,13 @@ jobs:
         working-directory: app
         # A release build, because only there unused code is removed.
         run: flutter build apk --release --target-platform android-x64 -t integration_test/recorder_probe.dart
+      - name: Get the emulator, which often takes a second try
+        run: |
+          for _ in 1 2 3 4; do
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+              emulator 'platforms;android-${{ matrix.api }}' 'system-images;android-${{ matrix.api }};google_apis;x86_64' \
+              > /dev/null && break
+          done
       - name: Record
         uses: reactivecircus/android-emulator-runner@v2
         with:
