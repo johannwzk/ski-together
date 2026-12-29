@@ -602,7 +602,7 @@ class TextsFr extends Texts {
   String get allow => 'Autoriser';
 
   // how it works
-  String get howTitle => 'Comment ça marche';
+  String get howTitle => 'Fonctionnement';
   List<(String, String)> get how => const [
     (
       'Ce qui est enregistré',

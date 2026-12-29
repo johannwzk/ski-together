@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app_api.dart';
 import '../common/measure_text.dart';
+import '../common/one_line.dart';
 import '../common/section.dart';
 import '../format.dart';
 import '../recording/live_now.dart';
@@ -152,11 +153,7 @@ class _Tile extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(name, style: text.labelMedium, maxLines: 1),
-                    ),
+                    child: OneLine(name, style: text.labelMedium, alignment: Alignment.centerLeft),
                   ),
                   const SizedBox(width: 6),
                   Text('$v', style: text.titleSmall!.copyWith(height: 1.15)),
