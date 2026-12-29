@@ -33,7 +33,7 @@ class RouteTexts {
   String via(List<String> names) => 'via ${names.join(', ')}';
   String count(int lifts, int runs) =>
       [if (lifts > 0) S.liftCount(lifts), if (runs > 0 || lifts == 0) S.runCount(runs)].join(', ');
-  String about(String duration, String until) => 'about $duration, until $until';
+  String about(String duration, String until) => 'about $duration, until\u00A0$until';
   String hard(String distance, Difficulty hardest) =>
       '$distance of ${S.difficultyColors[hardest]!.toLowerCase()} piste';
 
@@ -58,7 +58,7 @@ class RouteTexts {
   String next(String name) => 'Next: $name';
   String last(String name) => 'Last: $name';
   String first(String name) => 'Start: $name';
-  String until(String name, String time) => '$name, until $time';
+  String until(String name, String time) => '$name, until\u00A0$time';
   String get done => 'Route finished';
   String get theEnd => 'End';
   String get loading => 'Looking for the way';

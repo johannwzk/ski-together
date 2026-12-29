@@ -331,7 +331,8 @@ List<Map<String, Object?>> _skiArea(_Land c, bool dark) {
       'paint': {
         'line-color': ['get', 'casing'],
         'line-width': _byZoom([10, 1.6, 12.5, 3, 14, 4.2, 16, 7]),
-        'line-opacity': 0.75,
+        // At night the rim is all one sees of a black piste.
+        'line-opacity': dark ? 1 : 0.75,
       },
     },
     {
