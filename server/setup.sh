@@ -26,7 +26,7 @@ command -v curl >/dev/null || fail "please install curl first."
 
 reload_caddy() {
   caddy validate --config "$CADDYFILE" --adapter caddyfile >/dev/null 2>/tmp/ski-caddy.log &&
-    systemctl reload caddy
+    systemctl reload-or-restart caddy
 }
 
 if [ "${1:-}" = --uninstall ]; then

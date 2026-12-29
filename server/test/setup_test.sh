@@ -5,6 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export SKI_LOCAL_BINARY=$1
 check() { echo "== $1"; shift; "$@" || { echo "FAILED"; exit 1; }; }
+trap 'c=$?; [ $c = 0 ] || { systemctl status caddy ski-together --no-pager; sudo journalctl -u caddy -n 40 --no-pager; }; exit $c' EXIT
 run() { sudo SKI_LOCAL_BINARY="$SKI_LOCAL_BINARY" bash setup.sh "$@"; }
 
 sudo apt-get install -yq caddy >/dev/null || {
@@ -21,6 +22,8 @@ if ! systemctl cat caddy >/dev/null 2>&1; then
   sudo systemctl daemon-reload
 fi
 sudo systemctl restart caddy
+sleep 2
+systemctl is-active caddy || { sudo journalctl -u caddy -n 40 --no-pager; sudo ss -ltnp; }
 
 site() { curl -fsk --resolve "$1:443:127.0.0.1" "https://$1$2"; }
 wait_for() { for _ in $(seq 20); do site "$@" >/dev/null && return; sleep 0.5; done; return 1; }
