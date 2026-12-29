@@ -7,7 +7,7 @@ for now. Until then iPhones use the page for following friends; the plan for Mar
 
 ## What works
 
-Seen on 29 December 2026 in a simulator (iOS 26, run 52608561895 of the workflow **iOS**): opening an
+Seen on 29 December 2026 in a simulator (iPhone 17, iOS 26.5, workflow **iOS**): opening an
 invite, joining, iOS's questions for location and notices, recording, the map with friends, a friend's
 page, My day, recording for a minute behind the home screen, dark mode, opening the app again after it
 was ended, ending the day and finding it in History. The friends' server had the position. A simulator
@@ -15,11 +15,15 @@ has no height and no barometer, so lifts, descent and steepness stayed empty.
 
 ## Known fault
 
-**After iOS ended the app, recording goes on only once somebody opens it.** In the simulator iOS did
-start the app again by itself, 51 seconds after its end, but the recorder did not record: the way of the
-next minutes is missing. The cause is not known; `Resume.swift` is the place to look. The tour prints
-"started the ended app again: false" even so, because it does not notice starts that are not its own;
-the times in `app.log` tell.
+**After iOS ended the app, recording goes on only once somebody opens it.** In two simulator runs iOS did
+start the app again by itself, about 50 seconds after its end, but nothing was recorded until the tour
+opened it two minutes later. The logs point to this: iOS prepares the screens in the background too. So
+`Resume.swift` finds a scene and leaves the work to the app, and `RecorderClient` waits until it is
+visible. To try first: in `Resume.swift`, ask for `applicationState == .background` instead of
+`connectedScenes.isEmpty`.
+
+The tour prints "started the ended app again: false" even so, because it does not notice starts that are
+not its own; the times in `app.log` tell.
 
 ## How it is made
 
