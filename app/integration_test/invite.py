@@ -97,6 +97,7 @@ def install_from_page():
         ("^Open( ski-together.apk)?$", "open"),
     ]
     quiet = time.time() + 90
+    again = time.time() + 30
     while time.time() < quiet:
         if phone.front() == APP:
             return True
@@ -120,8 +121,14 @@ def install_from_page():
                 phone.taps.append(words(hit[0]))
                 phone.touch(hit[0])
                 quiet = time.time() + 60
+                again = None
                 break
         else:
+            if again and time.time() > again:
+                print("nothing happened, tapping Download again", flush=True)
+                phone.shoot("nothing-happened")
+                phone.tap("^Download$", 2, needed=False)
+                again = None
             time.sleep(1)
     print("stuck:", phone.front(), phone.screen(), flush=True)
     phone.shoot("stuck")
@@ -151,7 +158,7 @@ def without_app(group):
     phone.tap("^Join$")
     phone.expect("Get the app", "Join leads nowhere without the app")
     phone.shoot("page-get")
-    phone.tap("^Get the app$")
+    phone.tap("^Download$")
     phone.shoot("after-get")
     if not install_from_page():
         adb("install", "-r", APK, check=True)
@@ -159,6 +166,9 @@ def without_app(group):
     phone.shoot("first-look")
     phone.expect("Join .Ski day", "the app did not find the invite by itself", 40)
     phone.shoot("invite-found")
+    # Closed before answering: the app has to ask again.
+    shell(f"am force-stop {APP}; am start -n {APP}/.MainActivity")
+    phone.expect("Join .Ski day", "the invite is lost when the app is closed before the answer", 40)
     phone.tap("Your name")
     shell("input text Alex")
     time.sleep(1)
@@ -182,6 +192,7 @@ def with_app(first):
     if phone.find("Not now", 3) is not None:
         phone.failed.append("asked to join the group it is in")
         phone.tap("Not now")
+    phone.expect("^Start$", "the link does not lead to the friends")
 
     second = Group("Chalet crew", "Mia")
     shell("input keyevent KEYCODE_HOME")
@@ -232,7 +243,7 @@ def import_days():
         phone.tap("Show roots")
         phone.tap("^Downloads?$")
         phone.shoot("chooser-downloads")
-    phone.tap("old-ski-days")
+    phone.tap("^old-ski-days.zip$")
     phone.tap("(?i)^(select|open)$", 2, needed=False)
     phone.expect("3 days added", "the old days were not imported", 60)
     phone.shoot("imported")
@@ -247,6 +258,12 @@ server = subprocess.Popen([SERVER], env={
     "SKI_DATA_DIR": tempfile.mkdtemp(), "SKI_APP_URL": f"{STORE}/ski-together.apk",
 })
 time.sleep(2)
+# Shortly after the start the phone cannot save downloads yet.
+for _ in range(60):
+    if "RUNNING_UNLOCKED" in shell("dumpsys user") and shell("ls -d /sdcard/Download").strip() == "/sdcard/Download":
+        break
+    time.sleep(2)
+time.sleep(20)
 try:
     for port in ("8770", "8771"):
         adb("reverse", f"tcp:{port}", f"tcp:{port}", check=True)

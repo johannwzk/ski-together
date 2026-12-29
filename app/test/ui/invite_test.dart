@@ -1,0 +1,109 @@
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ski_core/ski_core.dart';
+import 'package:skitogether/app_api.dart';
+import 'package:skitogether/group/copied_invite.dart';
+import 'package:skitogether/ui/common/sheets.dart';
+import 'package:skitogether/ui/services.dart';
+import 'package:skitogether/ui/shell.dart';
+import 'package:skitogether/ui/strings.dart';
+import 'package:skitogether/ui/together/join_invite.dart';
+
+import '../services/helpers.dart';
+import 'harness.dart';
+
+final _invite = Invite(server: Uri.parse('https://ski.example.org'), code: 'ABCD2345');
+
+class _Over implements GroupController {
+  @override
+  final view = ValueNotifier(const GroupView());
+
+  @override
+  Future<InvitePreview> preview(Invite invite) async => throw const GroupException('not_found');
+
+  @override
+  Object? noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+void main() {
+  setUpUi();
+
+  int tab(WidgetTester tester) =>
+      tester.widget<IndexedStack>(find.byType(IndexedStack).first).index!;
+
+  testWidgets('the link of the own group leads to the friends', (tester) async {
+    final world = await tester.openApp();
+    await tester.tapText(S.tabHistory);
+    expect(tab(tester), 2);
+    world.group.pendingInvite.value = world.group.invite;
+    await tester.settle();
+    expect(find.byType(JoinInvite), findsNothing);
+    expect(tab(tester), 0);
+    expect(world.group.pendingInvite.value, isNull);
+  });
+
+  testWidgets('joining leads to the friends, "Not now" leaves everything as it was', (
+    tester,
+  ) async {
+    final world = await tester.openApp();
+    await tester.tapText(S.tabHistory);
+    world.group.pendingInvite.value = _invite;
+    await tester.settle();
+    await tester.tapText(S.notNow);
+    expect(tab(tester), 2);
+
+    world.group.pendingInvite.value = _invite;
+    await tester.settle();
+    await tester.tapText(S.join);
+    expect(tab(tester), 0);
+  });
+
+  testWidgets('an invite that is over offers nothing to try', (tester) async {
+    final world = await tester.openApp();
+    bool? joined;
+    showSkiSheet<void>(
+      tester.element(find.byType(Shell)),
+      (_) => Services(
+        services: AppServices(
+          recorder: world.services.recorder,
+          sessions: world.services.sessions,
+          group: _Over(),
+          mapData: world.services.mapData,
+          settings: world.services.settings,
+          routes: world.services.routes,
+        ),
+        demo: false,
+        toggleDemo: () {},
+        child: JoinInvite(invite: _invite, onDone: (yes) => joined = yes),
+      ),
+    );
+    await tester.settle();
+    expect(find.text(S.inviteOver), findsOneWidget);
+    expect(find.text(S.tryAgain), findsNothing);
+    await tester.shoot('invite-over');
+    await tester.tapText(S.close);
+    expect(joined, isFalse);
+  });
+
+  testWidgets('a copied invite is asked for until it is answered', (tester) async {
+    var copied = _invite.link.toString();
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (
+      call,
+    ) async {
+      return switch (call.method) {
+        'Clipboard.hasStrings' => {'value': true},
+        'Clipboard.getData' => {'text': copied},
+        _ => null,
+      };
+    });
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    final db = openDb('${tempDir().path}/ski.db');
+    expect((await copiedInvite(db))?.code, _invite.code);
+    copied = 'something else';
+    expect((await copiedInvite(db))?.link, _invite.link);
+    copiedInviteAnswered(db);
+    copied = _invite.link.toString();
+    expect(await copiedInvite(db), isNull);
+  });
+}

@@ -71,6 +71,7 @@ class _Root extends StatefulWidget {
 
 class _RootState extends State<_Root> {
   final _navigator = GlobalKey<NavigatorState>();
+  final _shell = GlobalKey<ShellState>();
   late final _issues = RecordingIssues(_services);
   late final AppLifecycleListener _lifecycle;
   bool _awake = false;
@@ -116,6 +117,11 @@ class _RootState extends State<_Root> {
     final context = _navigator.currentContext;
     if (invite == null || _asking || context == null) return;
     if (!_services.settings.settings.value.onboardingDone) return;
+    final mine = _services.group.invite;
+    if (mine != null && mine.link == invite.link) {
+      pending.value = null;
+      return _showGroup();
+    }
     _asking = true;
     final joined = await showSkiSheet<bool>(
       context,
@@ -124,7 +130,15 @@ class _RootState extends State<_Root> {
     _asking = false;
     if (pending.value != invite) return _askInvite();
     pending.value = null;
-    if (joined == true && context.mounted) await offerPrepare(context, _issues);
+    if (joined != true) return;
+    _showGroup();
+    if (context.mounted) await offerPrepare(context, _issues);
+  }
+
+  /// Whoever comes with an invite wants to see the friends, wherever the app was.
+  void _showGroup() {
+    _navigator.currentState?.popUntil((route) => route.isFirst);
+    _shell.currentState?.showGroup();
   }
 
   @override
@@ -145,7 +159,7 @@ class _RootState extends State<_Root> {
         },
         builder: (context, child) => widget.demo ? _DemoBadge(child: child!) : child!,
         home: settings.onboardingDone || widget.demo
-            ? Shell(issues: _issues)
+            ? Shell(key: _shell, issues: _issues)
             : WelcomePage(issues: _issues),
       ),
     ),

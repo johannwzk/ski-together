@@ -8,17 +8,18 @@ import 'together/together_tab.dart';
 
 /// The three tabs. All stay alive, so that the map keeps its place.
 class Shell extends StatefulWidget {
-  const Shell({super.key, required this.issues, this.initialTab = 0});
+  const Shell({super.key, required this.issues});
 
   final RecordingIssues issues;
-  final int initialTab;
 
   @override
-  State<Shell> createState() => _ShellState();
+  State<Shell> createState() => ShellState();
 }
 
-class _ShellState extends State<Shell> {
-  late int _tab = widget.initialTab;
+class ShellState extends State<Shell> {
+  int _tab = 0;
+
+  void showGroup() => setState(() => _tab = 0);
 
   @override
   Widget build(BuildContext context) => PopScope(

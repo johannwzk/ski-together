@@ -100,7 +100,7 @@ class Phone:
 
     def front(self):
         """The app a person looks at."""
-        found = re.search(r"mCurrentFocus=.*? ([\w.]+)/", shell("dumpsys window | grep mCurrentFocus"))
+        found = re.search(r"topResumedActivity=.*? ([\w.]+)/", shell("dumpsys activity activities"))
         return found[1] if found else ""
 
     def open_link(self, link):
