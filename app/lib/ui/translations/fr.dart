@@ -6,6 +6,16 @@ class TextsFr extends Texts {
   const TextsFr();
 
   // changing a day
+  String get notesTitle => 'Note et photos';
+  String get noteTitle => 'Ta note';
+  String get noteAdd => 'Écrire une note';
+  String get noteEdit => 'Modifier la note';
+  String get noteHint => 'Qu’est-ce qui a marqué ta journée ?';
+  String get photosAdd => 'Ajouter des photos';
+  String get photosFailed => 'Les photos n’ont pas pu être ajoutées. Réessaie.';
+  String photo(int n, int all) => 'Photo $n sur $all';
+  String get photoDelete => 'Supprimer la photo';
+  String get photoDeleted => 'Photo supprimée';
   String get shareDay => 'Partager cette journée';
   String get sharePicture => 'Partager l’image';
   String get cutTitle => 'Couper le début ou la fin';

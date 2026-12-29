@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:ski_core/ski_core.dart';
 
 import '../../app_api.dart';
+import '../../data/photo_picker.dart';
 import '../clock.dart';
 import '../format.dart';
 import 'demo_map.dart';
@@ -690,24 +691,51 @@ class DemoSessions implements SessionStore {
   Future<SessionDetail?> load(String id) => SynchronousFuture(_details[id]);
 
   @override
-  Future<void> rename(String id, String name) async {
+  Future<void> rename(String id, String name) async =>
+      _describe(id, (day) => day.copyWith(name: name));
+
+  void _describe(String id, SessionSummary Function(SessionSummary) change) {
     final old = _details[id];
     if (old == null) return;
-    final s = old.summary;
     _details[id] = SessionDetail(
       points: old.points,
       segments: old.segments,
-      summary: SessionSummary(
-        id: s.id,
-        name: name,
-        start: s.start,
-        end: s.end,
-        stats: s.stats,
-        areaName: s.areaName,
-        imported: s.imported,
-      ),
+      summary: change(old.summary),
     );
     _publish();
+  }
+
+  @override
+  Future<void> setNote(String id, String note) async =>
+      _describe(id, (day) => day.copyWith(note: note));
+
+  /// Chosen photos, only kept as long as the demo runs.
+  final _photos = <Uint8List>[];
+
+  /// How photos are chosen.
+  Future<List<Uint8List>> Function() pick = pickPhotos;
+
+  @override
+  Future<void> addPhotos(String id) async {
+    final first = _photos.length;
+    _photos.addAll(await pick());
+    _describe(
+      id,
+      (day) =>
+          day.copyWith(photos: [...day.photos, for (var i = first; i < _photos.length; i++) i]),
+    );
+  }
+
+  @override
+  Future<Uint8List?> photo(int photo) => SynchronousFuture(_photos[photo]);
+
+  @override
+  Future<Undo?> deletePhoto(int photo) async {
+    final day = _details.values.where((d) => d.summary.photos.contains(photo)).firstOrNull;
+    if (day == null) return null;
+    final SessionSummary(:id, photos: before) = day.summary;
+    _describe(id, (day) => day.copyWith(photos: [...before]..remove(photo)));
+    return () async => _describe(id, (day) => day.copyWith(photos: before));
   }
 
   @override
@@ -789,6 +817,8 @@ class DemoSessions implements SessionStore {
         end: points.last.time,
         stats: computeStats(points, segments),
         imported: day.summary.imported,
+        note: day.summary.note,
+        photos: day.summary.photos,
       ),
     );
   }

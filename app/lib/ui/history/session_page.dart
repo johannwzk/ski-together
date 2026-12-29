@@ -13,6 +13,7 @@ import '../strings.dart';
 import '../theme/colors.dart';
 import 'edit/day_menu.dart';
 import 'fast_ride.dart';
+import 'notes/day_notes.dart';
 import 'numbers.dart';
 import 'recap/share_day.dart';
 import 'session_map.dart';
@@ -101,7 +102,7 @@ class _SessionPageState extends State<SessionPage> {
           builder: (context, loaded) => switch (loaded) {
             AsyncSnapshot(:final data?) => KeyedSubtree(
               key: ObjectKey(data),
-              child: _content(context, data),
+              child: _content(context, data, summary ?? data.summary),
             ),
             AsyncSnapshot(connectionState: ConnectionState.done) => Center(
               child: Text(S.sessionMissing),
@@ -113,7 +114,7 @@ class _SessionPageState extends State<SessionPage> {
     },
   );
 
-  Widget _content(BuildContext context, SessionDetail day) {
+  Widget _content(BuildContext context, SessionDetail day, SessionSummary now) {
     void open(int index) =>
         openSegment(context, segments: day.segments, points: day.points, index: index);
     final hasRuns = day.segments.any((s) => s.kind == SegmentKind.run);
@@ -128,6 +129,7 @@ class _SessionPageState extends State<SessionPage> {
             child: ListView(
               children: [
                 Section(child: Numbers(day: day)),
+                DayNotes(day: now),
                 Section(
                   title: S.time,
                   child: TimeSplit(stats: day.summary.stats),

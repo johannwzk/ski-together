@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:isolate';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -11,6 +12,7 @@ import 'json_codec.dart';
 import 'same_recording.dart';
 
 part 'database_edits.dart';
+part 'database_notes.dart';
 
 /// [replaced] sessions were deleted or gave way to others, and only wait for the undo of that.
 enum SessionState { recording, paused, finished, replaced }
@@ -29,6 +31,7 @@ class SessionRow {
     this.edited = false,
     this.areaName,
     this.stats,
+    this.note = '',
   });
 
   /// Row number that the points refer to.
@@ -49,6 +52,7 @@ class SessionRow {
   final bool edited;
   final String? areaName;
   final TrackStats? stats;
+  final String note;
 }
 
 /// The phone's database.
@@ -123,6 +127,10 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
     // recording this one was joined with.
     'ALTER TABLE points ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0;'
         'ALTER TABLE sessions ADD COLUMN edited INTEGER NOT NULL DEFAULT 0;',
+    "ALTER TABLE sessions ADD COLUMN note TEXT NOT NULL DEFAULT '';"
+        'CREATE TABLE photos(id INTEGER PRIMARY KEY AUTOINCREMENT, session INTEGER NOT NULL, '
+        'added INTEGER NOT NULL, data BLOB NOT NULL);'
+        'CREATE INDEX photos_of ON photos(session);',
   ];
 
   void _migrate() {
@@ -162,7 +170,7 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
   // --------------------------------------------------------------- sessions
 
   static const _columns =
-      'key, id, name, start, end, state, imported, detection, edited, area, stats';
+      'key, id, name, start, end, state, imported, detection, edited, area, stats, note';
 
   SessionRow _row(Row r) => SessionRow(
     key: r['key'] as int,
@@ -176,6 +184,7 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
     edited: r['edited'] == 1,
     areaName: r['area'] as String?,
     stats: r['stats'] == null ? null : statsFromJson(jsonDecode(r['stats'] as String) as Json),
+    note: r['note'] as String,
   );
 
   /// The recording or paused session, if any.
@@ -232,8 +241,9 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
     for (final id in insteadOf) {
       _setStateOf(id, SessionState.replaced);
     }
+    final given = [for (final id in insteadOf) session(id)!.key];
     return [
-      for (final points in sessions)
+      for (final (i, points) in sessions.indexed)
         () {
           final row = createSession(
             name: name,
@@ -243,6 +253,7 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
             imported: imported,
           );
           _insertPoints(row.key, 0, points);
+          if (i == 0) _carryNotes(given, row.key);
           return row.id;
         }(),
     ];
@@ -545,7 +556,7 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
 
   /// Everything about a session but its row number and id.
   static const _sessionData =
-      'name, start, end, state, imported, detection, edited, area, stats, segments, paces';
+      'name, start, end, state, imported, detection, edited, area, stats, segments, paces, note';
 
   /// Copies all finished sessions, and the settings called [values], to a new database at [path].
   /// Nothing else gets there, above all no key to a group. Returns the number of sessions.
@@ -604,6 +615,7 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
           [own, key],
         );
       }
+      _carryNotes([for (final old in insteadOf) session(old)!.key], own);
       return id;
     }),
   );
@@ -612,6 +624,7 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
   static const _sessionParts = [
     ('points', 'i, t, lat, lon, ele, speed, acc, hpa, hidden'),
     ('lift_rides', 'start, lift, seconds, sent'),
+    ('photos', 'added, data'),
   ];
 
   T _attached<T>(String path, T Function() body) {

@@ -14,6 +14,7 @@ import 'analysis.dart';
 import 'backup.dart';
 import 'database.dart';
 import 'gpx_import.dart';
+import 'photo_picker.dart';
 
 class DbSessionStore implements SessionStore {
   DbSessionStore({required this.db, required this.analyzer, this.onLiftRides, this.onExtras}) {
@@ -40,9 +41,12 @@ class DbSessionStore implements SessionStore {
   @override
   double get pace => learnPace(db.recentRunPaces());
 
-  void _reload() => _sessions.value = [for (final r in db.finishedSessions()) _summary(r)];
+  void _reload() {
+    final photos = db.photoIds();
+    _sessions.value = [for (final r in db.finishedSessions()) _summary(r, photos[r.key])];
+  }
 
-  static SessionSummary _summary(SessionRow r) => SessionSummary(
+  static SessionSummary _summary(SessionRow r, List<int>? photos) => SessionSummary(
     id: r.id,
     name: r.name,
     start: r.start,
@@ -50,6 +54,8 @@ class DbSessionStore implements SessionStore {
     stats: r.stats ?? const TrackStats(),
     areaName: r.areaName,
     imported: r.imported,
+    note: r.note,
+    photos: photos ?? const [],
   );
 
   /// Shows what is stored and computes in the background whatever is missing.
@@ -86,7 +92,11 @@ class DbSessionStore implements SessionStore {
       if (row == null) return null;
     }
     final points = await db.pointsOffThread(row.key);
-    return SessionDetail(summary: _summary(row), points: points, segments: db.segments(row.key));
+    return SessionDetail(
+      summary: _summary(row, db.photoIds()[row.key]),
+      points: points,
+      segments: db.segments(row.key),
+    );
   }
 
   @override
@@ -159,6 +169,34 @@ class DbSessionStore implements SessionStore {
     }
     unawaited(refresh());
     onLiftRides?.call();
+  }
+
+  @override
+  Future<void> setNote(String id, String note) async {
+    db.setNote(id, note);
+    _reload();
+  }
+
+  @override
+  Future<void> addPhotos(String id) async {
+    final photos = await pickPhotos();
+    if (photos.isEmpty) return;
+    db.addPhotos(id, photos);
+    _reload();
+  }
+
+  @override
+  Future<Uint8List?> photo(int photo) async => db.photo(photo);
+
+  @override
+  Future<Undo?> deletePhoto(int photo) async {
+    final bringBack = db.removePhoto(photo);
+    if (bringBack == null) return null;
+    _reload();
+    return () async {
+      bringBack();
+      _reload();
+    };
   }
 
   @override

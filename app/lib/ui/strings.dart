@@ -196,6 +196,16 @@ class Texts {
   String get rename => 'Rename';
   String get renameTitle => 'Name of this day';
   String get share => 'Share as GPX';
+  String get notesTitle => 'Note and photos';
+  String get noteTitle => 'Your note';
+  String get noteAdd => 'Write a note';
+  String get noteEdit => 'Change the note';
+  String get noteHint => 'What was special that day?';
+  String get photosAdd => 'Add photos';
+  String get photosFailed => 'The photos could not be added. Try again.';
+  String photo(int n, int all) => 'Photo $n of $all';
+  String get photoDelete => 'Delete photo';
+  String get photoDeleted => 'Photo deleted';
   String get shareDay => 'Share this day';
   String get sharePicture => 'Share picture';
   String get shareFailed => 'Sharing did not work. Try again.';

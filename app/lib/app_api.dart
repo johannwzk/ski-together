@@ -110,6 +110,8 @@ class SessionSummary {
     required this.stats,
     this.areaName,
     this.imported = false,
+    this.note = '',
+    this.photos = const [],
   });
 
   final String id;
@@ -119,6 +121,22 @@ class SessionSummary {
   final TrackStats stats;
   final String? areaName;
   final bool imported;
+  final String note;
+
+  /// For [SessionStore.photo], in the order they were added.
+  final List<int> photos;
+
+  SessionSummary copyWith({String? name, String? note, List<int>? photos}) => SessionSummary(
+    id: id,
+    name: name ?? this.name,
+    start: start,
+    end: end,
+    stats: stats,
+    areaName: areaName,
+    imported: imported,
+    note: note ?? this.note,
+    photos: photos ?? this.photos,
+  );
 }
 
 /// A session with everything the detail screen needs.
@@ -194,6 +212,14 @@ abstract class SessionStore {
 
   /// Makes one day of two.
   Future<Undo?> join(String id, String other);
+
+  /// Empty takes the note away.
+  Future<void> setNote(String id, String note);
+
+  /// Lets the person choose photos, and keeps copies of them at this day.
+  Future<void> addPhotos(String id);
+  Future<Uint8List?> photo(int photo);
+  Future<Undo?> deletePhoto(int photo);
 
   /// All that was recorded, also what was cut off.
   Future<List<TrackPoint>> wholeTrack(String id);

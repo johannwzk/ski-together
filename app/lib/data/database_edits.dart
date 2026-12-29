@@ -41,7 +41,7 @@ extension DayEdits on AppDb {
     if (parts.any((part) => part.where((p) => p.hidden == 0).length < 2)) return null;
     _setStateOf(id, SessionState.replaced);
     return [
-      for (final part in parts) _addEdited(row.name, part, from: [row]),
+      for (final (i, part) in parts.indexed) _addEdited(row.name, part, from: [row], notes: i == 0),
     ];
   });
 
@@ -80,7 +80,13 @@ extension DayEdits on AppDb {
       (point: AppDb._point(r), hidden: r['hidden'] as int),
   ];
 
-  String _addEdited(String name, List<_Marked> track, {required List<SessionRow> from}) {
+  /// A new session [from] others, with their [notes].
+  String _addEdited(
+    String name,
+    List<_Marked> track, {
+    required List<SessionRow> from,
+    bool notes = true,
+  }) {
     final shown = track.where((p) => p.hidden == 0);
     final row = createSession(
       name: name,
@@ -108,6 +114,7 @@ extension DayEdits on AppDb {
         ],
       );
     }
+    if (notes) _carryNotes([for (final r in from) r.key], row.key);
     _edited(row.key);
     return row.id;
   }

@@ -6,6 +6,16 @@ class TextsIt extends Texts {
   const TextsIt();
 
   // changing a day
+  String get notesTitle => 'Nota e foto';
+  String get noteTitle => 'La tua nota';
+  String get noteAdd => 'Scrivi una nota';
+  String get noteEdit => 'Modifica la nota';
+  String get noteHint => 'Cosa ha reso speciale la giornata?';
+  String get photosAdd => 'Aggiungi foto';
+  String get photosFailed => 'Non è stato possibile aggiungere le foto. Riprova.';
+  String photo(int n, int all) => 'Foto $n di $all';
+  String get photoDelete => 'Elimina foto';
+  String get photoDeleted => 'Foto eliminata';
   String get shareDay => 'Condividi questa giornata';
   String get sharePicture => 'Condividi l’immagine';
   String get cutTitle => 'Taglia inizio o fine';

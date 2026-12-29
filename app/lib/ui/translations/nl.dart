@@ -6,6 +6,16 @@ class TextsNl extends Texts {
   const TextsNl();
 
   // changing a day
+  String get notesTitle => 'Notitie en foto’s';
+  String get noteTitle => 'Je notitie';
+  String get noteAdd => 'Notitie schrijven';
+  String get noteEdit => 'Notitie wijzigen';
+  String get noteHint => 'Wat was er die dag bijzonder?';
+  String get photosAdd => 'Foto’s toevoegen';
+  String get photosFailed => 'De foto’s konden niet worden toegevoegd. Probeer het opnieuw.';
+  String photo(int n, int all) => 'Foto $n van $all';
+  String get photoDelete => 'Foto verwijderen';
+  String get photoDeleted => 'Foto verwijderd';
   String get shareDay => 'Deze dag delen';
   String get sharePicture => 'Afbeelding delen';
   String get cutTitle => 'Begin of einde afknippen';

@@ -267,6 +267,7 @@ class _Import {
   void _restore(AppDb backup, SessionRow day) {
     // The same recording, maybe cut or renamed here since.
     if (db.session(day.id)?.state == SessionState.finished) {
+      db.fillNotesFrom(backup.path, day.key, day.id);
       _duplicates++;
       return;
     }

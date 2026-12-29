@@ -186,6 +186,16 @@ class TextsDe extends Texts {
   String get rename => 'Umbenennen';
   String get renameTitle => 'Name dieses Tages';
   String get share => 'Als GPX teilen';
+  String get notesTitle => 'Notiz und Fotos';
+  String get noteTitle => 'Deine Notiz';
+  String get noteAdd => 'Notiz schreiben';
+  String get noteEdit => 'Notiz ändern';
+  String get noteHint => 'Was war an dem Tag besonders?';
+  String get photosAdd => 'Fotos hinzufügen';
+  String get photosFailed => 'Die Fotos konnten nicht hinzugefügt werden. Versuch es noch einmal.';
+  String photo(int n, int all) => 'Foto $n von $all';
+  String get photoDelete => 'Foto löschen';
+  String get photoDeleted => 'Foto gelöscht';
   String get shareDay => 'Diesen Tag teilen';
   String get sharePicture => 'Bild teilen';
   String get shareFailed => 'Das Teilen hat nicht geklappt. Versuch es nochmal.';
