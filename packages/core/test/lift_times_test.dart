@@ -15,6 +15,10 @@ void main() {
 
     final mapped = estimateLiftRide(lift(durationS: 360));
     expect((mapped.seconds, mapped.fromMapData), (360, true));
+    // Too fast for a chairlift: 1.15 km along the slope at 5 m/s, and the stations.
+    final chair = estimateLiftRide(lift(type: LiftType.chairLift, durationS: 180));
+    expect(chair.seconds, closeTo(246, 4));
+    expect(chair.fromMapData, isTrue);
     // Someone typed minutes instead of seconds.
     expect(estimateLiftRide(lift(durationS: 6)).fromMapData, isFalse);
   });
