@@ -1,0 +1,113 @@
+import 'package:ski_core/ski_core.dart';
+import 'package:test/test.dart';
+
+import 'synthetic_map.dart';
+
+void main() {
+  group('lifts', () {
+    final left = lift('left', [at(0, 0), at(0, 1500)]);
+    final right = lift('right', [at(45, 0), at(45, 1500)]);
+    final short = lift('short', [at(0, 0), at(0, 600)]);
+    final slope = piste('slope', [at(20, 1500), at(20, 0)]);
+    final map = mapOf(lifts: [left, right, short], pistes: [slope]);
+
+    test('noisy points choose between parallel lifts', () {
+      for (var seed = 0; seed < 20; seed++) {
+        expect(matchLift(trackAlong(left.line, noiseM: 25, seed: seed), map), left);
+        expect(matchLift(trackAlong(right.line, noiseM: 25, seed: seed), map), right);
+      }
+    });
+
+    test('two fixes at the ends are enough', () {
+      final ride = trackAlong(right.line);
+      expect(matchLift([ride.first, ride.last], map), right);
+    });
+
+    test('the length separates lifts on the same line', () {
+      expect(matchLift(trackAlong(short.line, noiseM: 10), map), short);
+      expect(matchLift(trackAlong(left.line, noiseM: 10), map), left);
+    });
+
+    test('waiting in the queue does not matter', () {
+      final ride = trackAlong(right.line, noiseM: 10);
+      final queue = [
+        for (var i = 0; i < 300; i++)
+          TrackPoint(time: ride.first.time, lat: at(0, -30).lat, lon: at(0, -30).lon),
+      ];
+      expect(matchLift([...queue, ...ride], map), right);
+    });
+
+    test('skiing down next to a lift is no lift ride, unless it runs both ways', () {
+      final down = trackAlong(slope.line, noiseM: 10);
+      expect(matchLift(down, map), isNull);
+      final gondola = lift('gondola', left.line, type: LiftType.gondola, twoWay: true);
+      expect(matchLift(trackAlong(left.line.reversed.toList()), mapOf(lifts: [gondola])), gondola);
+    });
+
+    test('crossing below a lift or being elsewhere gives nothing', () {
+      expect(matchLift(trackAlong([at(-300, 700), at(300, 750)]), map), isNull);
+      expect(matchLift(trackAlong([at(300, 0), at(300, 1500)]), map), isNull);
+      expect(matchLift(const [], map), isNull);
+    });
+
+    test('nearestLift respects the limit', () {
+      expect(nearestLift(at(35, 800), map), right);
+      expect(nearestLift(at(120, 800), map), isNull);
+    });
+  });
+
+  group('pistes', () {
+    final upper = piste('upper', [at(0, 2000), at(0, 1000)]);
+    final lower = piste('lower', [at(0, 1000), at(0, 0)]);
+    final parallel = piste('parallel', [at(50, 2000), at(50, 0)]);
+    final crossing = piste('crossing', [at(-500, 520), at(500, 480)]);
+    final map = mapOf(pistes: [upper, lower, parallel, crossing]);
+    List<String> names(List<TrackPoint> run) => [for (final p in matchPistes(run, map)) p.id];
+
+    test('come in order, without the ones only crossed', () {
+      expect(names(trackAlong([at(5, 2000), at(5, 0)], noiseM: 8)), ['upper', 'lower']);
+    });
+
+    test('do not flicker between parallel ones', () {
+      for (var seed = 0; seed < 20; seed++) {
+        // A line drifting towards the middle, but closer to the right piste.
+        final run = trackAlong([at(50, 2000), at(30, 1000), at(50, 0)], noiseM: 20, seed: seed);
+        expect(names(run), ['parallel']);
+      }
+    });
+
+    test('wide turns stay on the piste', () {
+      final turns = [for (var i = 0; i <= 50; i++) at(i.isEven ? -14 : 14, 2000 - i * 40)];
+      expect(names(trackAlong(turns)), ['upper', 'lower']);
+    });
+
+    test('powder has no name', () {
+      expect(names(trackAlong([at(400, 2000), at(420, 700)])), isEmpty);
+      expect(names(trackAlong([at(0, 2000), at(0, 1500), at(200, 1300), at(200, 0)])), ['upper']);
+    });
+
+    test('sparse fixes work', () {
+      expect(names(trackAlong([at(0, 2000), at(0, 0)], stepM: 150)), ['upper', 'lower']);
+    });
+
+    test('an area counts when skied through, a line inside it wins', () {
+      final field = piste('field', [at(-200, 0), at(200, 0), at(200, 900), at(-200, 900), at(-200, 0)],
+          isArea: true);
+      final open = mapOf(pistes: [field, lower]);
+      expect(matchPistes(trackAlong([at(150, 880), at(150, 20)]), open), [field]);
+      expect(matchPistes(trackAlong([at(3, 880), at(3, 20)]), open), [lower]);
+    });
+
+    test('nearestPiste uses the heading', () {
+      expect(nearestPiste(at(20, 1500), map), upper);
+      expect(nearestPiste(at(8, 505), map, headingDeg: 180), lower);
+      expect(nearestPiste(at(300, 1500), map), isNull);
+    });
+  });
+
+  test('the area is the one most points are in', () {
+    final map = mapOf(pistes: [piste('p', [at(0, 1000), at(0, 0)])]);
+    expect(areaOf(trackAlong([at(0, 1000), at(0, 0)]), map), testArea);
+    expect(areaOf(trackAlong([at(5000, 1000), at(5000, 0)]), map), isNull);
+  });
+}

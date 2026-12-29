@@ -5,6 +5,8 @@
 library;
 
 export 'src/geo.dart';
+export 'src/map_data.dart';
+export 'src/matching.dart';
 export 'src/models.dart';
 export 'src/protocol.dart';
 export 'src/ski_map.dart';
