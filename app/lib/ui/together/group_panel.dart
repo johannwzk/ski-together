@@ -242,7 +242,7 @@ class _MeetTile extends StatelessWidget {
                       ),
                       if (by != null)
                         Text(
-                          S.meetBy(by.id == view.myId ? S.youObject : by.name),
+                          by.id == view.myId ? S.meetByYou : S.meetBy(by.name),
                           style: text.bodySmall,
                         ),
                     ],

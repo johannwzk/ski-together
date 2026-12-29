@@ -109,6 +109,92 @@ class LivePosition {
   );
 }
 
+/// What one tap tells the whole group.
+enum MessageKind {
+  waiting,
+  onBreak,
+  goingOn,
+  comeToMe,
+
+  /// An answer, for example to a [HelpCall].
+  onMyWay,
+}
+
+/// The newest thing a member told the group. The server drops it after [lifetime].
+class GroupMessage {
+  const GroupMessage({required this.id, required this.kind, required this.at, this.place});
+
+  static const lifetime = Duration(minutes: 30);
+
+  final String id;
+  final MessageKind kind;
+  final DateTime at;
+
+  /// Where the person was, with [MessageKind.comeToMe].
+  final GeoPoint? place;
+
+  /// Phones without reception keep it for longer than the server.
+  bool isOver(DateTime now) => now.difference(at) > lifetime;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'kind': kind.name,
+    'at': at.millisecondsSinceEpoch,
+    ..._placeJson(place),
+  };
+
+  /// Null for a kind that only newer versions know.
+  static GroupMessage? fromJson(Map<String, Object?> j) {
+    final kind = MessageKind.values.asNameMap()[j['kind']];
+    return kind == null
+        ? null
+        : GroupMessage(
+            id: j['id'] as String,
+            kind: kind,
+            at: _t(j['at'])!,
+            place: _placeOf(j),
+          );
+  }
+}
+
+/// A member needs help. It reaches the group only, not the rescue service. It stays until
+/// the member takes it back, at most for [lifetime].
+class HelpCall {
+  const HelpCall({required this.id, required this.at, this.place, this.accuracy});
+
+  static const lifetime = Duration(hours: 12);
+
+  /// Chosen by the phone, which sends the call again and again until an answer arrives.
+  final String id;
+  final DateTime at;
+
+  /// Null when the phone did not know where it was.
+  final GeoPoint? place;
+
+  /// Of [place], in metres.
+  final double? accuracy;
+
+  Map<String, Object?> toJson() => _clean({
+    'id': id,
+    'at': at.millisecondsSinceEpoch,
+    ..._placeJson(place),
+    'accuracy': accuracy,
+  });
+
+  static HelpCall fromJson(Map<String, Object?> j) => HelpCall(
+    id: j['id'] as String,
+    at: _t(j['at'])!,
+    place: _placeOf(j),
+    accuracy: _d(j['accuracy']),
+  );
+}
+
+Map<String, Object?> _placeJson(GeoPoint? p) =>
+    p == null ? const {} : {'lat': p.lat, 'lon': p.lon, 'ele': ?p.ele};
+
+GeoPoint? _placeOf(Map<String, Object?> j) =>
+    j['lat'] == null || j['lon'] == null ? null : GeoPoint(_d(j['lat'])!, _d(j['lon'])!, _d(j['ele']));
+
 class Member {
   const Member({
     required this.id,
@@ -119,6 +205,8 @@ class Member {
     this.admin = false,
     this.follower = false,
     this.awaySince,
+    this.message,
+    this.help,
     this.position,
     this.lastSeen,
   });
@@ -147,6 +235,10 @@ class Member {
   /// points and arrival times. Set by the person or by an admin.
   final DateTime? awaySince;
   bool get away => awaySince != null;
+  final GroupMessage? message;
+
+  /// Set while the person needs help.
+  final HelpCall? help;
   final LivePosition? position;
   final DateTime? lastSeen;
 
@@ -159,6 +251,8 @@ class Member {
     'admin': admin ? true : null,
     'follower': follower ? true : null,
     'awaySince': awaySince?.millisecondsSinceEpoch,
+    'message': message?.toJson(),
+    'help': help?.toJson(),
     'position': position?.toJson(),
     'lastSeen': lastSeen?.millisecondsSinceEpoch,
   });
@@ -172,6 +266,10 @@ class Member {
     admin: j['admin'] as bool? ?? false,
     follower: j['follower'] as bool? ?? false,
     awaySince: _t(j['awaySince']),
+    message: j['message'] == null
+        ? null
+        : GroupMessage.fromJson((j['message'] as Map).cast<String, Object?>()),
+    help: j['help'] == null ? null : HelpCall.fromJson((j['help'] as Map).cast<String, Object?>()),
     position: j['position'] == null
         ? null
         : LivePosition.fromJson((j['position'] as Map).cast<String, Object?>()),
@@ -297,6 +395,7 @@ class GroupState {
     required this.members,
     this.meet,
     this.route,
+    this.canMessage = false,
   });
 
   final String id;
@@ -307,6 +406,9 @@ class GroupState {
   final MeetPoint? meet;
   final SharedRoute? route;
 
+  /// Whether the server passes on a [GroupMessage] and a [HelpCall]. Up to 0.2 it does not.
+  final bool canMessage;
+
   Map<String, Object?> toJson() => _clean({
     'id': id,
     'name': name,
@@ -315,6 +417,7 @@ class GroupState {
     'members': [for (final m in members) m.toJson()],
     'meet': meet?.toJson(),
     'route': route?.toJson(),
+    'canMessage': canMessage ? true : null,
   });
 
   static GroupState fromJson(Map<String, Object?> j) => GroupState(
@@ -329,6 +432,7 @@ class GroupState {
     route: j['route'] == null
         ? null
         : SharedRoute.fromJson((j['route'] as Map).cast<String, Object?>()),
+    canMessage: j['canMessage'] == true,
   );
 }
 

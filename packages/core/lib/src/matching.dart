@@ -4,6 +4,7 @@ import 'geo.dart';
 import 'models.dart';
 import 'ski_map.dart';
 import 'spatial.dart';
+import 'stats.dart';
 
 /// The lift that [ride] was taken on, or null when none fits.
 ///
@@ -17,7 +18,13 @@ Lift? matchLift(List<TrackPoint> ride, SkiMap map) {
 
   final index = MapIndex.of(map).lifts;
   final candidates = {
-    for (final i in [0, track.length ~/ 4, track.length ~/ 2, track.length * 3 ~/ 4, track.length - 1])
+    for (final i in [
+      0,
+      track.length ~/ 4,
+      track.length ~/ 2,
+      track.length * 3 ~/ 4,
+      track.length - 1,
+    ])
       ...index.near(track[i], 80),
   };
   Lift? best;
@@ -64,32 +71,116 @@ double? _liftScore(List<GeoPoint> track, double travelled, Lift lift) {
 /// The pistes of a run in the order they were skied. Stretches off the pistes
 /// add nothing and touching or crossing a piste does not count as skiing it.
 List<Piste> matchPistes(List<TrackPoint> run, SkiMap map) {
-  final track = thinTrack(run, 12);
-  if (track.length < 2) return const [];
-  final states = _mostLikelyPistes(track, map);
-
-  final stretches = <({int piste, double lengthM})>[];
-  for (var i = 0; i < track.length; i++) {
-    final piste = states[i];
-    if (piste == null) continue;
-    final step = i == 0 || states[i - 1] != piste ? 0.0 : distanceM(track[i - 1], track[i]);
-    if (stretches.isNotEmpty && stretches.last.piste == piste) {
-      final last = stretches.removeLast();
-      stretches.add((piste: piste, lengthM: last.lengthM + step));
-    } else {
-      stretches.add((piste: piste, lengthM: step));
-    }
-  }
-
   final result = <Piste>[];
-  for (final s in stretches) {
-    final piste = map.pistes[s.piste];
-    final needed = piste.isArea ? 80.0 : math.min(80.0, math.max(30.0, lineLengthM(piste.line) * 0.6));
-    if (s.lengthM < needed) continue;
-    if (result.isEmpty || result.last.id != piste.id) result.add(piste);
+  for (final s in _stretches(thinTrack(run, 12), map)) {
+    final piste = s.piste;
+    if (piste != null && (result.isEmpty || result.last.id != piste.id)) result.add(piste);
   }
   return result;
 }
+
+/// One stretch of a run on the same piste, or on none that counts.
+class _Stretch {
+  _Stretch(this.piste, this.from, this.to, this.lengthM);
+
+  Piste? piste;
+
+  /// Inclusive indexes into the thinned track.
+  final int from;
+  int to;
+  double lengthM;
+}
+
+/// The whole of [track], cut where the piste changes.
+List<_Stretch> _stretches(List<GeoPoint> track, SkiMap map) {
+  if (track.length < 2) return const [];
+  final states = _mostLikelyPistes(track, map);
+  final out = <_Stretch>[];
+  for (var i = 0; i < track.length; i++) {
+    final piste = states[i] == null ? null : map.pistes[states[i]!];
+    if (out.isEmpty || !identical(out.last.piste, piste)) {
+      out.add(_Stretch(piste, i, i, 0));
+    } else {
+      out.last
+        ..to = i
+        ..lengthM += distanceM(track[i - 1], track[i]);
+    }
+  }
+  for (final s in out) {
+    final piste = s.piste;
+    if (piste == null) continue;
+    final needed = piste.isArea
+        ? 80.0
+        : math.min(80.0, math.max(30.0, lineLengthM(piste.line) * 0.6));
+    if (s.lengthM < needed) s.piste = null;
+  }
+  return out;
+}
+
+/// Shorter ways between two pistes belong to them.
+const _offPisteM = 150.0;
+
+/// [run] cut into its pistes, each part measured on its own, in the order they
+/// were skied. Parts without a feature were off the pistes. [points] is the
+/// whole session that [run] points into.
+List<Segment> runParts(List<TrackPoint> points, Segment run, SkiMap map) {
+  final whole = points.sublist(run.startIndex, run.endIndex + 1);
+  final thin = thinIndexes(whole, 12);
+  final parts = <_Stretch>[];
+  var open = 0; // where the next part begins
+  void add(Piste? piste, int from, int to) {
+    if (parts.isNotEmpty && _samePiste(parts.last.piste, piste)) {
+      parts.last.to = to;
+    } else {
+      parts.add(_Stretch(piste, from, to, 0));
+    }
+  }
+
+  var offM = 0.0;
+  void closeGap(int end) {
+    if (offM >= _offPisteM) {
+      add(null, open, end);
+      open = end;
+    } else if (parts.isNotEmpty) {
+      parts.last.to = end;
+      open = end;
+    }
+    offM = 0;
+  }
+
+  final stretches = _stretches([for (final i in thin) whole[i].geo], map);
+  for (final s in stretches) {
+    if (s.piste == null) {
+      offM += s.lengthM;
+      continue;
+    }
+    closeGap(s.from);
+    add(s.piste, open, s.to);
+    open = s.to;
+  }
+  if (stretches.isNotEmpty) closeGap(thin.length - 1);
+  if (parts.isEmpty) return [run];
+  return [
+    for (final (i, part) in parts.indexed)
+      measureSegment(
+        points,
+        SegmentKind.run,
+        i == 0 ? run.startIndex : run.startIndex + thin[part.from],
+        i == parts.length - 1 ? run.endIndex : run.startIndex + thin[part.to],
+      ).copyWith(
+        featureId: part.piste?.id,
+        featureName: part.piste?.name,
+        featureIds: [?part.piste?.id],
+      ),
+  ];
+}
+
+/// Maps often cut one piste into several lines.
+bool _samePiste(Piste? a, Piste? b) =>
+    identical(a, b) ||
+    a != null &&
+        b != null &&
+        (a.ref != null && a.ref == b.ref || a.ref == null && a.name != null && a.name == b.name);
 
 const _offPisteCost = 3.0; // as much as skiing about 35 m from the centre line
 const _switchCost = 8.0;
@@ -159,7 +250,12 @@ double? _pisteCost(GeoPoint p, Piste piste, double heading) {
   if (direction == null) return d * d;
   final angle = angleBetween(direction, heading);
   // Turns point sideways all the time, so only a clear mismatch counts.
-  return d * d + (angle > 120 ? 2.5 : angle > 75 ? 1.0 : 0.0);
+  return d * d +
+      (angle > 120
+          ? 2.5
+          : angle > 75
+          ? 1.0
+          : 0.0);
 }
 
 /// Distance to a piste and its downhill direction there (none for areas).
@@ -186,9 +282,16 @@ Piste? nearestPiste(GeoPoint p, SkiMap map, {double maxM = 40, double? headingDe
     final near = _nearness(p, piste);
     if (near == null || near.distanceM > maxM) continue;
     final direction = near.direction;
-    final angle =
-        headingDeg == null || direction == null ? 0.0 : angleBetween(direction, headingDeg);
-    final score = near.distanceM + (angle > 120 ? 25 : angle > 60 ? 15 : 0);
+    final angle = headingDeg == null || direction == null
+        ? 0.0
+        : angleBetween(direction, headingDeg);
+    final score =
+        near.distanceM +
+        (angle > 120
+            ? 25
+            : angle > 60
+            ? 15
+            : 0);
     if (score < bestScore) {
       best = piste;
       bestScore = score;

@@ -6,7 +6,7 @@ Usage: bad_reception.py <apk> <server binary> <folder for pictures>
 """
 import json, re, subprocess, sys, time
 
-from phone import *
+from emulator import *
 
 BACK_WITHIN = 30
 

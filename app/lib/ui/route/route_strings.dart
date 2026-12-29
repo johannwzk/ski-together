@@ -1,9 +1,11 @@
+import 'package:ski_core/ski_core.dart';
+
+import '../language.dart';
 import '../strings.dart';
 
 /// The texts about routes in the language in use, see [S].
 // ignore: non_constant_identifier_names
-RouteTexts get RouteS => _texts;
-RouteTexts _texts = const RouteTexts();
+RouteTexts get RouteS => language.routeTexts;
 
 /// All texts about planned routes, in English.
 class RouteTexts {
@@ -29,7 +31,8 @@ class RouteTexts {
   String count(int lifts, int runs) =>
       [if (lifts > 0) S.liftCount(lifts), if (runs > 0 || lifts == 0) S.runCount(runs)].join(', ');
   String about(String duration, String until) => 'about $duration, until $until';
-  String hard(String distance, String color) => '$distance of $color piste';
+  String hard(String distance, Difficulty hardest) =>
+      '$distance of ${S.difficultyColors[hardest]!.toLowerCase()} piste';
 
   // saving and sharing
   String get share => 'Share with group';

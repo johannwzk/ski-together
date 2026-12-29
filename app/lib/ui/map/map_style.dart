@@ -74,7 +74,8 @@ class _Land {
 /// The whole MapLibre style. The app's own data sits in GeoJSON sources that
 /// start empty and are filled by the map view. [tiles] is the address of tiles
 /// kept on the phone; without it the server says which ones are the newest.
-String buildMapStyle({required bool dark, String? tiles}) => jsonEncode({
+/// [faded] sets pistes and lifts back, for a map that is about a recorded track.
+String buildMapStyle({required bool dark, String? tiles, bool faded = false}) => jsonEncode({
   'version': 8,
   'name': dark ? 'Ski Together night' : 'Ski Together day',
   'glyphs': mapGlyphs,
@@ -112,11 +113,55 @@ String buildMapStyle({required bool dark, String? tiles}) => jsonEncode({
   },
   'layers': [
     ..._landscape(dark ? _Land.dark : _Land.light, dark),
-    ..._skiArea(dark ? _Land.dark : _Land.light, dark),
-    ..._labels(dark ? _Land.dark : _Land.light, dark),
+    for (final layer in [
+      ..._skiArea(dark ? _Land.dark : _Land.light, dark),
+      ..._labels(dark ? _Land.dark : _Land.light, dark),
+    ])
+      faded ? _faded(layer) : layer,
     ..._people(dark ? _Land.dark : _Land.light, dark),
   ],
 });
+
+/// [layer] pale and thin when it shows pistes or lifts, else as it is. Names stay
+/// readable: they say which piste a track was on.
+Map<String, Object?> _faded(Map<String, Object?> layer) {
+  if (!const {'pistes', 'steepness', 'lifts', 'stations'}.contains(layer['source'])) return layer;
+  final isRim = '${layer['id']}'.endsWith('-rims');
+  final paint = (layer['paint'] as Map?)?.cast<String, Object?>() ?? const {};
+  return {
+    ...layer,
+    'paint': {
+      ...paint,
+      ...switch (layer['type']) {
+        'line' => {
+          'line-width': _scaled(paint['line-width'], 0.6),
+          'line-opacity': isRim ? 0 : 0.45,
+        },
+        'fill' => {'fill-opacity': 0.12},
+        'circle' => {'circle-opacity': 0.45, 'circle-stroke-opacity': 0.45},
+        'symbol' => {'icon-opacity': 0, 'text-opacity': 0.8},
+        _ => const <String, Object>{},
+      },
+    },
+  };
+}
+
+/// All sizes of a [_byZoom] times [factor].
+Object? _scaled(Object? size, double factor) => switch (size) {
+  num() => size * factor,
+  ['interpolate', final kind, final by, ...final stops] => [
+    'interpolate',
+    kind,
+    by,
+    for (final (i, stop) in stops.indexed)
+      i.isEven
+          ? stop
+          : stop is num
+          ? stop * factor
+          : ['*', factor, stop],
+  ],
+  _ => size,
+};
 
 /// Grows with the zoom level: pairs of zoom and size.
 List<Object> _byZoom(List<Object> stops) => [

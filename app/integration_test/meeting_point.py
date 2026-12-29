@@ -6,7 +6,7 @@ Usage: meeting_point.py <apk> <server binary> <folder for pictures>
 """
 import random, re, subprocess, sys, time
 
-from phone import *
+from emulator import *
 
 NOTICE = 7354
 PLACES = [("Gratli", 47.0735, 10.4766), ("Medrigalm", 47.0772, 10.4712), ("Bergstation", 47.0734, 10.4768)]

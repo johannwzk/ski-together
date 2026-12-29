@@ -24,6 +24,9 @@ class Measure {
       : '$value $unit';
 }
 
+/// "1.2", or "1,2" where people write a comma.
+String decimal(double v, int digits) => v.toStringAsFixed(digits).replaceFirst('.', S.decimalPoint);
+
 /// Turns the metric values inside the app into text.
 class Fmt {
   const Fmt(this.units, {this.use24h = true});
@@ -43,7 +46,7 @@ class Fmt {
   String get farUnit => _metric ? 'km' : 'mi';
 
   Measure speed(double? ms, {int decimals = 0}) =>
-      ms == null ? Measure.none : Measure(speedValue(ms).toStringAsFixed(decimals), speedUnit);
+      ms == null ? Measure.none : Measure(decimal(speedValue(ms), decimals), speedUnit);
 
   /// Altitudes and vertical metres.
   Measure ele(double? m) =>
@@ -60,7 +63,7 @@ class Fmt {
   Measure far(double? m) {
     if (m == null) return Measure.none;
     final v = farValue(m);
-    return Measure(v.toStringAsFixed(v >= 100 ? 0 : 1), farUnit);
+    return Measure(decimal(v, v >= 100 ? 0 : 1), farUnit);
   }
 
   Measure count(int n) => Measure('$n');
@@ -101,7 +104,7 @@ class Fmt {
     if (d.inSeconds < 60) return S.justNow;
     if (d.inMinutes < 60) return S.ago('${d.inMinutes} min');
     if (d.inHours < 24) return S.ago('${d.inHours} h');
-    return S.ago(d.inDays == 1 ? '1 day' : '${d.inDays} days');
+    return S.daysAgo(d.inDays);
   }
 
   String time(DateTime t) {
@@ -132,8 +135,7 @@ class Fmt {
   /// "Sat, 16 January", with the year when it is not the current one.
   String date(DateTime t) {
     final l = t.toLocal();
-    final year = l.year == uiNow().toLocal().year ? '' : ' ${l.year}';
-    return '${S.weekdays[l.weekday - 1]}, ${l.day} ${S.months[l.month - 1]}$year';
+    return S.date(l, withYear: l.year != uiNow().toLocal().year);
   }
 
   static String _two(int n) => n.toString().padLeft(2, '0');

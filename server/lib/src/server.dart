@@ -216,7 +216,10 @@ class SkiServer {
         final (caller, body) = await _callerAndBody(r);
         groups.setPosition(caller, _position(body));
         final expiresAt = groups.state(caller).expiresAt;
-        return _send(r, 200, {'expiresAt': expiresAt.millisecondsSinceEpoch});
+        return _send(r, 200, {
+          'expiresAt': expiresAt.millisecondsSinceEpoch,
+          'news': groups.newsOf(caller),
+        });
       case ('PUT', ['api', 'meet']):
         final (caller, body) = await _callerAndBody(r);
         final (lat, lon) = _latLon(body);
@@ -230,6 +233,24 @@ class SkiServer {
         return _send(r, 200, state.toJson());
       case ('DELETE', ['api', 'meet']):
         return _send(r, 200, groups.clearMeet(_caller(r)).toJson());
+      case ('PUT', ['api', 'me', 'message']):
+        final (caller, body) = await _callerAndBody(r);
+        final kind = MessageKind.values.asNameMap()[body['kind']];
+        if (kind == null) throw _bad('kind is not known.');
+        return _send(r, 200, groups.sendMessage(caller, kind, _place(body)).toJson());
+      case ('DELETE', ['api', 'me', 'message']):
+        return _send(r, 200, groups.clearMessage(_caller(r)).toJson());
+      case ('PUT', ['api', 'me', 'help', final id]) when id.length <= 32:
+        final (caller, body) = await _callerAndBody(r);
+        final call = HelpCall(
+          id: id,
+          at: _time(body, 'at') ?? (throw _bad('at is missing.')),
+          place: _place(body),
+          accuracy: _number(body, 'accuracy'),
+        );
+        return _send(r, 200, groups.callForHelp(caller, call).toJson());
+      case ('DELETE', ['api', 'me', 'help', final id]) when id.length <= 32:
+        return _send(r, 200, groups.endHelp(_caller(r), id).toJson());
       case ('POST', ['api', 'leave']):
         groups.leave(_caller(r));
         return _send(r, 200, {});
@@ -481,6 +502,18 @@ class SkiServer {
     }
     return (lat.toDouble(), lon.toDouble());
   }
+
+  static GeoPoint? _place(_Json body) {
+    if (body['lat'] == null) return null;
+    final (lat, lon) = _latLon(body);
+    return GeoPoint(lat, lon, _number(body, 'ele'));
+  }
+
+  static double? _number(_Json body, String key) => switch (body[key]) {
+    null => null,
+    final num v => v.toDouble(),
+    _ => throw _bad('$key must be a number.'),
+  };
 
   static DateTime? _time(_Json body, String key) {
     final v = body[key];

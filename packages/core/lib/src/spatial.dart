@@ -53,7 +53,12 @@ class LineGrid {
   }
 
   static void _forCells(
-      double south, double north, double west, double east, void Function(int key) visit) {
+    double south,
+    double north,
+    double west,
+    double east,
+    void Function(int key) visit,
+  ) {
     for (var y = (south / _cellDeg).floor(); y <= (north / _cellDeg).floor(); y++) {
       for (var x = (west / _cellDeg).floor(); x <= (east / _cellDeg).floor(); x++) {
         visit(y * _columns + x);
@@ -65,9 +70,11 @@ class LineGrid {
 /// Spatial indexes of a map, built on first use and kept as long as the map.
 class MapIndex {
   MapIndex._(SkiMap map)
-      : lifts = LineGrid([for (final l in map.lifts) l.line]),
-        pistes = LineGrid([for (final p in map.pistes) p.line],
-            closed: [for (final p in map.pistes) p.isArea]);
+    : lifts = LineGrid([for (final l in map.lifts) l.line]),
+      pistes = LineGrid(
+        [for (final p in map.pistes) p.line],
+        closed: [for (final p in map.pistes) p.isArea],
+      );
 
   static final _cache = Expando<MapIndex>();
   static MapIndex of(SkiMap map) => _cache[map] ??= MapIndex._(map);
@@ -103,16 +110,21 @@ double angleBetween(double a, double b) {
 
 /// The track without points closer than [minM] to the one before, so that
 /// waiting in a queue does not count more than moving. Keeps both ends.
-List<GeoPoint> thinTrack(List<TrackPoint> points, double minM) {
-  final out = <GeoPoint>[];
-  for (final p in points) {
-    if (out.isEmpty || haversineM(out.last.lat, out.last.lon, p.lat, p.lon) >= minM) {
-      out.add(p.geo);
-    }
+List<GeoPoint> thinTrack(List<TrackPoint> points, double minM) => [
+  for (final i in thinIndexes(points, minM)) points[i].geo,
+];
+
+/// The points that [thinTrack] keeps.
+List<int> thinIndexes(List<TrackPoint> points, double minM) {
+  double apart(int a, int b) =>
+      haversineM(points[a].lat, points[a].lon, points[b].lat, points[b].lon);
+  final out = <int>[];
+  for (var i = 0; i < points.length; i++) {
+    if (out.isEmpty || apart(out.last, i) >= minM) out.add(i);
   }
-  if (points.isNotEmpty && out.last != points.last.geo) {
-    final last = points.last.geo;
-    if (out.length > 1 && distanceM(out.last, last) < minM) out.removeLast();
+  final last = points.length - 1;
+  if (last > 0 && points[out.last].geo != points[last].geo) {
+    if (out.length > 1 && apart(out.last, last) < minM) out.removeLast();
     out.add(last);
   }
   return out;

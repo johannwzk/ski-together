@@ -56,6 +56,7 @@ class SkiMapView extends StatelessWidget {
     this.onMoved,
     this.onPanned,
     this.nativeLocation = false,
+    this.faded = false,
   });
 
   final MapScene scene;
@@ -78,6 +79,9 @@ class SkiMapView extends StatelessWidget {
 
   /// Show the phone's own location dot. Needs the location permission.
   final bool nativeLocation;
+
+  /// Pistes and lifts set back, so that a recorded track stands out.
+  final bool faded;
 
   /// Draws the map without the native view, which does not exist in tests.
   static Widget Function(SkiMapView view)? surfaceOverride;
@@ -112,7 +116,8 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
     padding: widget.view.padding,
   );
   late final _tiles = context.services.offlineMap.view.value.tiles;
-  late String _style = buildMapStyle(dark: widget.dark, tiles: _tiles);
+  late String _style = _buildStyle();
+  String _buildStyle() => buildMapStyle(dark: widget.dark, tiles: _tiles, faded: widget.view.faded);
   MapLibreMapController? _map;
 
   /// Where to go as soon as there is a map.
@@ -138,7 +143,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
   void didUpdateWidget(_MapLibreSurface old) {
     super.didUpdateWidget(old);
     if (old.dark != widget.dark) {
-      _style = buildMapStyle(dark: widget.dark, tiles: _tiles);
+      _style = _buildStyle();
       _styleReady = false;
     }
     if (old.view.controller != widget.view.controller) {

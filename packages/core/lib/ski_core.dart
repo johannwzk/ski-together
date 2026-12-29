@@ -21,3 +21,5 @@ export 'src/segmentation.dart';
 export 'src/ski_map.dart';
 export 'src/stats.dart' hide maxSpeedOf, measureSegment;
 export 'src/steepness.dart' hide slopeOf;
+export 'src/track_profile.dart';
+export 'src/waiting.dart';

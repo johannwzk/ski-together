@@ -92,6 +92,7 @@ class _SegmentPageState extends State<SegmentPage> {
               controller: _map,
               initialFit: line,
               padding: _padding,
+              faded: true,
               scene: MapScene(
                 skiMap: map,
                 track: _segment.kind == SegmentKind.run
