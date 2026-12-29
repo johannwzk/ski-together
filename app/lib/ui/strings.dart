@@ -264,9 +264,9 @@ class Texts {
   String estimatedSince(String ago) => 'Last seen $ago, estimated';
   String lastSeen(String ago) => 'Last seen $ago';
   String lastSeenOn(String ago, String on) => 'Last seen $ago on ${_piste(on)}';
-  String lastSeenBattery(String ago, int percent) => 'Last seen $ago, battery was $percent %';
+  String lastSeenBattery(String ago, int percent) => 'Last seen $ago, battery was $percent\u00A0%';
   String away(String distance) => '$distance away';
-  String lowBattery(int percent) => 'Battery $percent %';
+  String lowBattery(int percent) => 'Battery $percent\u00A0%';
   String get youNotSharing => 'Press Start so your friends see you';
   String get youNotSharingPaused => 'Paused. Friends see where you stopped.';
   String get showMe => 'Show me';

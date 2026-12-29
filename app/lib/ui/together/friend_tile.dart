@@ -73,7 +73,8 @@ class FriendTile extends StatelessWidget {
         ],
       );
     }
-    if (from == null) return const SizedBox();
+    // Nobody knows how far it is to somebody who was there long ago.
+    if (from == null || now.isLost) return const SizedBox();
     return Text(S.away('${context.fmt.distance(distanceM(from!, at))}'), style: text.bodySmall);
   }
 }

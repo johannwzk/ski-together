@@ -64,6 +64,7 @@ extension UiTester on WidgetTester {
     bool recording = true,
     double textScale = 1,
     bool onMap = true,
+    bool use24h = true,
     DateTime? now,
     void Function(DemoWorld world)? prepare,
   }) async {
@@ -74,7 +75,7 @@ extension UiTester on WidgetTester {
       ..viewPadding = _bars;
     platformDispatcher
       // First, since only the other two tell the app that something changed.
-      ..alwaysUse24HourFormatTestValue = true
+      ..alwaysUse24HourFormatTestValue = use24h
       ..platformBrightnessTestValue = dark ? Brightness.dark : Brightness.light
       ..textScaleFactorTestValue = textScale;
     addTearDown(view.reset);

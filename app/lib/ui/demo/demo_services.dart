@@ -138,6 +138,11 @@ class DemoRecorder implements RecorderController {
   /// Problems reported by [checkIssues] and [live]; tests set some.
   List<RecordingIssue> issues = [];
   bool saveFailed = false;
+  bool _gpsOk = true;
+  set gpsOk(bool ok) {
+    _gpsOk = ok;
+    _publish();
+  }
 
   @override
   final ValueNotifier<LiveSnapshot> live = ValueNotifier(
@@ -178,7 +183,7 @@ class DemoRecorder implements RecorderController {
       liftTopAt: fraction == null
           ? null
           : _world.now.add(Duration(seconds: ((1 - fraction) * demoRideSeconds(lift!)).round())),
-      gpsOk: true,
+      gpsOk: _gpsOk,
       saveFailed: saveFailed,
       pointCount: i + 1,
     );
@@ -277,15 +282,15 @@ class _Friend {
   Member member(
     DateTime start,
     int elapsed, {
+    Duration? cutOff,
     required bool admin,
     required bool follower,
     DateTime? awaySince,
   }) {
     final time = start.add(Duration(seconds: elapsed));
-    final seen = lastSeen == null
-        ? time.subtract(Duration(seconds: lag))
-        : start.subtract(lastSeen!);
-    final i = (startIndex + (lastSeen == null ? elapsed - lag : 0)) % trip.points.length;
+    final silent = cutOff == null ? lastSeen : cutOff + (lastSeen ?? Duration.zero);
+    final seen = silent == null ? time.subtract(Duration(seconds: lag)) : start.subtract(silent);
+    final i = (startIndex + (silent == null ? elapsed - lag : 0)) % trip.points.length;
     final p = trip.points[i];
     final segment = trip.segments.lastWhere(
       (s) => s.startIndex <= i,
@@ -333,6 +338,8 @@ class DemoGroup implements GroupController {
   bool _inGroup;
   bool _mePaused = false;
   String? _lostGroup;
+  bool _lostGroupOver = false;
+  Duration? _cutOff;
   late DateTime _expiresAt = demoExpiry(_world.start);
   final Map<String, DateTime> _awaySince = {};
   final Set<String> _admins = {'me'};
@@ -421,7 +428,7 @@ class DemoGroup implements GroupController {
 
   void _publish() {
     if (!_inGroup) {
-      view.value = GroupView(lostGroup: _lostGroup);
+      view.value = GroupView(lostGroup: _lostGroup, lostGroupOver: _lostGroupOver);
       return;
     }
     final live = _world.recorder.live.value;
@@ -431,7 +438,7 @@ class DemoGroup implements GroupController {
       link: link,
       myId: 'me',
       server: Uri.parse('https://ski.example.org'),
-      updatedAt: _world.now,
+      updatedAt: _world.now.subtract(_cutOff ?? Duration.zero),
       group: GroupState(
         id: 'demo',
         name: _groupName,
@@ -465,6 +472,7 @@ class DemoGroup implements GroupController {
             f.member(
               _world.start,
               _world.elapsed,
+              cutOff: _cutOff,
               admin: _admins.contains(f.id),
               follower: _followers.contains(f.id),
               awaySince: _awaySince[f.id],
@@ -477,6 +485,49 @@ class DemoGroup implements GroupController {
   /// Lets a friend only watch in the browser.
   void setFollower(String id) {
     _followers.add(id);
+    _publish();
+  }
+
+  /// No reception on this phone: nothing new since then.
+  void cutOff(Duration ago) {
+    link = GroupLink.offline;
+    _cutOff = ago;
+    _publish();
+  }
+
+  /// The group reached its end, or an admin removed me.
+  void loseGroup({required bool over}) {
+    _lostGroupOver = over;
+    _setInGroup(false, lost: _groupName);
+  }
+
+  static const longName = 'Maximilian von Hohenfels-Berg';
+
+  /// Twelve people, some with names that do not fit.
+  void fillUp() {
+    const names = [longName, 'Anna-Katharina Obermoser', 'Bartholomäus', 'Jo', 'Ida', 'Emil'];
+    for (final (i, name) in names.indexed) {
+      _friends.add(
+        _Friend(
+          'more-$i',
+          name,
+          const [0x1E88E5, 0xF2B705, 0x5B7A00, 0xD6249F, 0xF26B00, 0x008C95][i],
+          i.isEven
+              ? const [
+                  DemoLeg.lift(_versing),
+                  DemoLeg.run([_piste31]),
+                ]
+              : const [
+                  DemoLeg.run([_piste40]),
+                  DemoLeg.lift(_furglerblick),
+                ],
+          0,
+          0.15 + 0.12 * i,
+          seed: 10 + i,
+          battery: i == 0 ? 9 : 60,
+        ),
+      );
+    }
     _publish();
   }
 

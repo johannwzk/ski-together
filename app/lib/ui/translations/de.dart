@@ -250,9 +250,9 @@ class TextsDe extends Texts {
   String lastSeen(String ago) => 'Zuletzt gesehen $ago';
   String lastSeenOn(String ago, String on) => 'Zuletzt gesehen $ago: $on';
   String lastSeenBattery(String ago, int percent) =>
-      'Zuletzt gesehen $ago, Akku war bei $percent %';
+      'Zuletzt gesehen $ago, Akku war bei $percent\u00A0%';
   String away(String distance) => '$distance weg';
-  String lowBattery(int percent) => 'Akku $percent %';
+  String lowBattery(int percent) => 'Akku $percent\u00A0%';
   String get youNotSharing => 'Drück Start, damit andere dich sehen';
   String get youNotSharingPaused => 'Pausiert. Andere sehen, wo du angehalten hast.';
   String get showMe => 'Mich zeigen';
