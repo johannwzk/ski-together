@@ -1,0 +1,206 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:ski_core/ski_core.dart';
+import 'package:ski_together_server/server.dart';
+import 'package:skitogether/app_api.dart';
+import 'package:skitogether/data/database.dart';
+import 'package:skitogether/data/settings_store.dart';
+import 'package:skitogether/group/group_api.dart';
+import 'package:skitogether/group/group_client.dart';
+import 'package:skitogether/group/membership.dart';
+import 'package:skitogether/recording/position_sharer.dart';
+import 'package:skitogether/recording/recorder.dart';
+
+import 'helpers.dart';
+
+/// Runs against the real server from server/.
+void main() {
+  late Directory dir;
+  late SkiServer server;
+  final client = http.Client();
+
+  setUp(() async {
+    dir = tempDir();
+    server = SkiServer(ServerConfig(port: 0, dataDir: '${dir.path}/server', createCode: 'secret'));
+    await server.start();
+    addTearDown(() => server.stop());
+  });
+
+  Uri address() => Uri.parse('http://127.0.0.1:${server.port}');
+  DateTime tonight() => DateTime.now().toUtc().add(const Duration(hours: 8));
+
+  Future<(GroupClient, AppDb, DbSettingsStore)> phone(String name) async {
+    final db = openDb('${dir.path}/$name.db');
+    final settings = DbSettingsStore(db);
+    await settings.update(AppSettings(name: name));
+    final group = GroupClient(db: db, settings: settings.settings, client: client)
+      ..setForeground(true);
+    addTearDown(group.dispose);
+    return (group, db, settings);
+  }
+
+  Future<void> until(ValueListenable<GroupView> view, bool Function(GroupView) wanted) async {
+    if (wanted(view.value)) return;
+    final done = Completer<void>();
+    void check() {
+      if (wanted(view.value) && !done.isCompleted) done.complete();
+    }
+
+    view.addListener(check);
+    await done.future.timeout(const Duration(seconds: 10));
+    view.removeListener(check);
+  }
+
+  Matcher fails(String code) => throwsA(isA<GroupException>().having((e) => e.code, 'code', code));
+
+  Future<void> create(GroupClient c) => c.create(
+    server: address(),
+    groupName: 'Crew',
+    expiresAt: tonight(),
+    createCode: 'secret',
+  );
+
+  test('create, invite, join, meet, settings, leave', () async {
+    final (anna, annaDb, settings) = await phone('Anna');
+    expect((await anna.serverInfo(address())).createCodeRequired, isTrue);
+    await expectLater(
+      anna.create(server: address(), groupName: 'Crew', expiresAt: tonight(), createCode: 'no'),
+      fails('wrong_create_code'),
+    );
+    await create(anna);
+    await until(anna.view, (v) => v.link == GroupLink.online);
+
+    final (ben, _, _) = await phone('Ben');
+    ben.openLink(anna.invite!.appLink);
+    final invite = ben.pendingInvite.value!;
+    expect((await ben.preview(invite)).groupName, 'Crew');
+    await ben.join(invite);
+    await until(anna.view, (v) => v.group!.members.length == 2);
+
+    await ben.setMeet(const GeoPoint(47, 10), 'Hut');
+    await until(anna.view, (v) => v.group!.meet?.label == 'Hut');
+    await settings.update(settings.settings.value.copyWith(name: 'Anna B'));
+    await until(ben.view, (v) => v.group!.members.any((m) => m.name == 'Anna B'));
+
+    // The create code must not be kept anywhere on the phone.
+    for (final f in dir.listSync().whereType<File>().where((f) => f.path.contains('Anna'))) {
+      expect(String.fromCharCodes(f.readAsBytesSync()), isNot(contains('secret')));
+    }
+
+    await ben.leave();
+    expect(ben.view.value.link, GroupLink.none);
+    await until(anna.view, (v) => v.group!.members.length == 1);
+    expect(StoredMembership.read(annaDb)!.group.members.length, 1);
+  });
+
+  test('shows the last state without reception and comes back by itself', () async {
+    final (anna, db, settings) = await phone('Anna');
+    await create(anna);
+    await until(anna.view, (v) => v.link == GroupLink.online);
+    final port = server.port;
+    await server.stop();
+    await until(anna.view, (v) => v.link == GroupLink.offline);
+    expect(anna.view.value.group!.name, 'Crew');
+    await anna.setSharingPaused(true);
+    expect(StoredMembership.read(db)!.sharingPaused, isTrue);
+
+    // A fresh start of the app without reception still knows the group.
+    final again = GroupClient(db: db, settings: settings.settings, client: client);
+    expect(again.view.value.group!.name, 'Crew');
+    again.dispose();
+
+    server = SkiServer(
+      ServerConfig(port: port, dataDir: '${dir.path}/server', createCode: 'secret'),
+    );
+    await server.start();
+    await until(anna.view, (v) => v.link == GroupLink.online);
+    // What was changed offline has reached the server.
+    await until(anna.view, (v) => v.me!.paused);
+  });
+
+  test('leaving without reception is made up for later', () async {
+    final (anna, _, _) = await phone('Anna');
+    await create(anna);
+    final (ben, _, _) = await phone('Ben');
+    await ben.join(anna.invite!);
+    final port = server.port;
+    await server.stop();
+    await ben.leave();
+    expect(ben.view.value.link, GroupLink.none);
+    server = SkiServer(
+      ServerConfig(port: port, dataDir: '${dir.path}/server', createCode: 'secret'),
+    );
+    await server.start();
+    ben
+      ..setForeground(false)
+      ..setForeground(true);
+    await until(anna.view, (v) => v.link == GroupLink.online && v.group!.members.length == 1);
+  });
+
+  test('an expired group is dropped at the next start', () async {
+    final (anna, db, settings) = await phone('Anna');
+    await create(anna);
+    final later = GroupClient(
+      db: db,
+      settings: settings.settings,
+      client: client,
+      now: () => tonight().add(const Duration(hours: 1)),
+    );
+    addTearDown(later.dispose);
+    expect(later.view.value.link, GroupLink.none);
+    expect(StoredMembership.read(db), isNull);
+  });
+
+  test('http is refused for servers on the internet', () async {
+    expect(isPrivateHost('192.168.1.5'), isTrue);
+    expect(isPrivateHost('172.32.0.1'), isFalse);
+    final (anna, _, _) = await phone('Anna');
+    await expectLater(anna.serverInfo(Uri.parse('http://example.org')), fails('bad_request'));
+  });
+
+  test('the recorder shares positions, but none while paused', () async {
+    final (anna, db, _) = await phone('Anna');
+    await create(anna);
+    await until(anna.view, (v) => v.link == GroupLink.online);
+
+    var clock = DateTime.now().toUtc();
+    final gps = FakeGps();
+    final recorder = Recorder(db: db, source: gps, now: () => clock);
+    final sharer = PositionSharer(
+      db: db,
+      recorder: recorder,
+      client: client,
+      battery: () async => 77,
+    );
+    db.createSession(name: 'Day', start: clock);
+    recorder.sync();
+
+    Future<void> pass(int seconds) async {
+      for (var i = 0; i < seconds; i++) {
+        clock = clock.add(const Duration(seconds: 1));
+        gps.emit(TrackPoint(time: clock, lat: 47 + i / 1e5, lon: 10, speed: 8, accuracy: 5));
+        recorder.tick();
+        sharer.tick();
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+    }
+
+    await pass(15);
+    await until(anna.view, (v) => v.me?.position != null);
+    expect(anna.view.value.me!.position!.battery, 77);
+
+    await anna.setSharingPaused(true);
+    sharer.reload();
+    await pass(15);
+    await until(anna.view, (v) => v.me!.position == null);
+
+    await anna.setSharingPaused(false);
+    sharer.reload();
+    await pass(15);
+    await until(anna.view, (v) => v.me!.position != null);
+  });
+}

@@ -892,6 +892,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  ski_together_server:
+    dependency: "direct dev"
+    description:
+      path: "../server"
+      relative: true
+    source: path
+    version: "0.1.0"
   sky_engine:
     dependency: transitive
     description: flutter
