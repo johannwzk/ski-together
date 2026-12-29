@@ -104,7 +104,9 @@ List<MeetSuggestion> _suggest(
     // a place that takes five minutes longer.
     final hardship = there.fold(0.0, (sum, a) => sum + a.hardship);
     scored.add((
-      score: last + wait + 0.2 * mean + place.handicap + hardship,
+      // Some waiting is fine. Counted in full, it would send the first ones on
+      // a detour that nobody gains from.
+      score: last + 0.5 * wait + 0.5 * mean + place.handicap + hardship,
       place: place,
       arrivals: arrivals,
     ));
@@ -152,13 +154,20 @@ MeetSuggestion _suggestion(List<MeetMember> members, List<RouteReach> people, _P
 typedef _Place = ({String label, GeoPoint place, double handicap, SkiPlace? hut});
 
 /// Places with a name. The handicap, in seconds, favours those that are easy to
-/// find and good to stand at.
+/// find and good to stand at. Nobody would arrange to meet halfway down a piste
+/// or at a practice lift unless it saves the others minutes.
 Iterable<_Place> _places(SkiRouter router, SkiMap map) sync* {
   for (final lift in map.lifts) {
     final name = lift.name ?? lift.ref;
     if (name == null) continue;
     final small = switch (lift.type) {
-      LiftType.magicCarpet || LiftType.ropeTow => 90.0,
+      LiftType.magicCarpet ||
+      LiftType.ropeTow ||
+      LiftType.platter ||
+      LiftType.tBar ||
+      LiftType.jBar ||
+      LiftType.dragLift =>
+        120.0,
       _ => 0.0,
     };
     yield (label: 'Bottom of $name', place: lift.bottom, handicap: small, hut: null);
@@ -173,7 +182,7 @@ Iterable<_Place> _places(SkiRouter router, SkiMap map) sync* {
     yield (
       label: 'Where ${nameOf(j.a)} meets ${nameOf(j.b)}',
       place: j.place,
-      handicap: 60,
+      handicap: 300,
       hut: null,
     );
   }

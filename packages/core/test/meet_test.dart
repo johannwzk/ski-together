@@ -51,6 +51,22 @@ void main() {
     expect(found.first.arrivalSeconds['a'], closeTo(150, 5));
   });
 
+  test('nobody rides a practice lift only to make the others wait less', () {
+    final small = mapOf(lifts: [
+      lift('Hauptbahn', [at(0, 0), at(0, 1200)]),
+      lift('Tellerlift', [at(60, 0), at(60, 200)], type: LiftType.platter),
+    ], pistes: [
+      piste('Run', [at(20, 1190), at(150, 600), at(80, 200), at(20, 10)]),
+    ]);
+    final router = SkiRouter(small, rideSeconds: (l) => l.name == 'Tellerlift' ? 75 : 300);
+    final found = suggestMeetings(router, small, [
+      MeetMember(id: 'a', position: at(0, 0)),
+      MeetMember(id: 'b', position: at(10, 0)),
+      MeetMember(id: 'late', position: at(0, 1200)),
+    ]);
+    expect(found.first.label, startsWith('Bottom of'));
+  });
+
   test('someone out of reach does not keep the others from meeting', () {
     final found = suggestMeetings(router, map, [
       MeetMember(id: 'far', position: at(20000, 20000)),
@@ -104,7 +120,7 @@ void main() {
     test('are preferred to nameless spots and lift stations beside them', () {
       final alm = hut('Alm', at(1110, 600)), stube = hut('Stube', at(1040, 20));
       final before = suggestMeetings(router, map, both).map((s) => s.label);
-      expect(before, containsAllInOrder(['Where East run meets Traverse', 'Bottom of Ostbahn']));
+      expect(before, containsAllInOrder(['Bottom of Ostbahn', 'Where East run meets Traverse']));
       final found = suggestMeetings(router, withPlaces([alm, stube]), both);
       expect(found.first.hut, alm);
       expect(found.map((s) => s.label), containsAllInOrder(['Alm', 'Stube']));
