@@ -11,6 +11,7 @@ import '../services.dart';
 import '../theme/colors.dart';
 import '../theme/map_colors.dart';
 import 'hand_moves.dart';
+import 'last_picture.dart';
 import 'map_camera.dart';
 import 'map_hit.dart';
 import 'map_icons.dart';
@@ -144,6 +145,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
   static const _redrawLayer = 'redraw';
   bool _redrawOn = true;
   Timer? _redraw;
+  final _last = LastPicture();
   bool _hasTags = false;
   Timer? _arrival;
   bool get _moving => _arrival?.isActive ?? false;
@@ -204,6 +206,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
       const BackgroundLayerProperties(backgroundOpacity: 0),
     );
     _redrawOn = true;
+    _last.changed();
     _styleReady = true;
     _queueUpdate();
   }
@@ -236,6 +239,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
     };
     Future<void> send(String id, Object? data) async {
       await map.setGeoJsonSource(id, (data! as Map).cast<String, dynamic>());
+      _last.changed();
       _sent[id] = news[id];
     }
 
@@ -276,11 +280,18 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
   void _drawOnceMore() {
     _redraw?.cancel();
     // Late enough for the new data to be in the frame before.
-    _redraw = Timer(const Duration(milliseconds: 500), () {
-      if (!_styleReady) return;
-      _redrawOn = !_redrawOn;
-      _map?.setLayerVisibility(_redrawLayer, _redrawOn).ignore();
-    });
+    _redraw = Timer(const Duration(milliseconds: 500), _switchRedrawLayer);
+  }
+
+  void _switchRedrawLayer() {
+    if (!_styleReady || !mounted) return;
+    _redrawOn = !_redrawOn;
+    _map?.setLayerVisibility(_redrawLayer, _redrawOn).ignore();
+  }
+
+  /// Many lines or slow tiles are ready long after they were sent.
+  void _loaded() {
+    if (_styleReady && _last.loaded()) _switchRedrawLayer();
   }
 
   CameraPosition _position(MapCamera c) =>
@@ -360,7 +371,9 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
       onMapLongClick: view.onLongPress == null
           ? null
           : (_, at) => view.onLongPress!(GeoPoint(at.latitude, at.longitude)),
+      onMapIdle: _loaded,
       onCameraIdle: () {
+        _last.changed();
         final at = _map?.cameraPosition?.target;
         if (at != null) view.onMoved?.call(GeoPoint(at.latitude, at.longitude));
       },
