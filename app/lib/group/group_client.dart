@@ -1,0 +1,380 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import 'package:ski_core/ski_core.dart';
+
+import '../app_api.dart';
+import '../data/database.dart';
+import 'group_api.dart';
+import 'membership.dart';
+
+/// The screens' side of the group: membership, and the live state over a
+/// WebSocket while the app is in the foreground. The own position is sent by the
+/// recorder, see `PositionSharer`.
+class GroupClient implements GroupController {
+  GroupClient({
+    required this.db,
+    required this.settings,
+    required this.client,
+    this.onChanged,
+    this.now = _utcNow,
+  }) {
+    _membership = StoredMembership.read(db);
+    _dropIfExpired();
+    _show(GroupLink.offline);
+    settings.addListener(_onSettings);
+  }
+
+  final AppDb db;
+  final ValueListenable<AppSettings> settings;
+  final http.Client client;
+
+  /// Called when the recorder has to look at the membership again.
+  final void Function()? onChanged;
+  final DateTime Function() now;
+
+  static DateTime _utcNow() => DateTime.now().toUtc();
+  static const _pendingLeavesKey = 'pendingLeaves';
+
+  final _view = ValueNotifier(const GroupView());
+  StoredMembership? _membership;
+  WebSocket? _socket;
+  Timer? _retry;
+  int _failures = 0;
+  bool _foreground = false;
+
+  /// Counts connection attempts, so that a late answer of an old one is ignored.
+  int _attempt = 0;
+  bool _profileChecked = false;
+
+  @override
+  ValueListenable<GroupView> get view => _view;
+
+  @override
+  final ValueNotifier<Invite?> pendingInvite = ValueNotifier(null);
+
+  @override
+  Invite? get invite {
+    final m = _membership;
+    return m == null ? null : Invite(server: m.server, code: m.group.inviteCode);
+  }
+
+  /// Handles a link that opened the app.
+  void openLink(Uri link) {
+    final opened = Invite.parse(link.toString());
+    if (opened == null) return;
+    final mine = invite;
+    if (mine != null && mine.code == opened.code && mine.server == opened.server) return;
+    pendingInvite.value = opened;
+  }
+
+  GroupApi _api(Uri server, [String? token]) => GroupApi(server, client: client, token: token);
+
+  // -------------------------------------------------------------- connection
+
+  void setForeground(bool foreground) {
+    if (_foreground == foreground) return;
+    _foreground = foreground;
+    if (foreground) {
+      _failures = 0;
+      unawaited(_connect());
+      unawaited(_sendPendingLeaves());
+    } else {
+      _disconnect();
+    }
+  }
+
+  void _disconnect() {
+    _attempt++;
+    _retry?.cancel();
+    unawaited(_socket?.close());
+    _socket = null;
+    if (_membership != null) _show(GroupLink.offline);
+  }
+
+  Future<void> _connect() async {
+    _disconnect();
+    if (_dropIfExpired()) return;
+    final m = _membership;
+    if (m == null || !_foreground) return;
+    final attempt = _attempt;
+    _profileChecked = false;
+    _show(GroupLink.connecting);
+    try {
+      final api = _api(m.server, m.token);
+      // Also tells apart "no reception" and "no longer a member", which a
+      // refused WebSocket does not.
+      final state = GroupState.fromJson(await api.send('GET', '/api/group'));
+      if (attempt != _attempt) return;
+      _onState(state, GroupLink.connecting);
+      checkAddress(m.server);
+      final http = api.url('/api/ws');
+      final socket = await WebSocket.connect(
+        http.replace(scheme: http.scheme == 'https' ? 'wss' : 'ws').toString(),
+        headers: api.authHeaders,
+      ).timeout(const Duration(seconds: 15));
+      if (attempt != _attempt) {
+        unawaited(socket.close());
+        return;
+      }
+      socket.pingInterval = const Duration(seconds: 20);
+      _socket = socket;
+      socket.listen(
+        (data) {
+          if (attempt == _attempt) _onMessage(data);
+        },
+        onError: (_) {},
+        onDone: () {
+          if (attempt == _attempt) _lost();
+        },
+      );
+    } on GroupException catch (e) {
+      if (attempt != _attempt) return;
+      e.code == 'unauthorized' ? _forget() : _lost();
+    } catch (_) {
+      if (attempt == _attempt) _lost();
+    }
+  }
+
+  void _lost() {
+    _socket = null;
+    _show(GroupLink.offline);
+    final seconds = (1 << _failures.clamp(0, 5)).clamp(1, 30);
+    _failures++;
+    _retry?.cancel();
+    _retry = Timer(Duration(seconds: seconds), () => unawaited(_connect()));
+  }
+
+  void _onMessage(Object? data) {
+    if (data is! String) return;
+    final Map<String, Object?> message;
+    try {
+      message = (jsonDecode(data) as Map).cast();
+    } catch (_) {
+      return;
+    }
+    switch (message['type']) {
+      case 'group':
+        _failures = 0;
+        _onState(GroupState.fromJson((message['group']! as Map).cast()), GroupLink.online);
+      case 'ended':
+        _forget();
+    }
+  }
+
+  void _onState(GroupState state, GroupLink link) {
+    final m = _membership;
+    if (m == null) return;
+    final expiryMoved = state.expiresAt != m.group.expiresAt;
+    _membership = m.copyWith(group: state, updatedAt: now())..write(db);
+    if (expiryMoved) onChanged?.call();
+    _show(link);
+    _reconcile(state);
+  }
+
+  /// Repeats what the server missed because there was no reception.
+  void _reconcile(GroupState state) {
+    final m = _membership!;
+    final me = state.members.where((x) => x.id == m.memberId).firstOrNull;
+    if (me == null || _profileChecked) return;
+    _profileChecked = true;
+    final s = settings.value;
+    if (me.paused != m.sharingPaused ||
+        me.name != s.name ||
+        me.color != s.color ||
+        me.maxDifficulty != s.maxDifficulty) {
+      unawaited(_updateMe().catchError((_) {}));
+    }
+  }
+
+  void _show(GroupLink link) {
+    final m = _membership;
+    _view.value = m == null
+        ? const GroupView()
+        : GroupView(
+            link: link,
+            group: m.group,
+            myId: m.memberId,
+            server: m.server,
+            updatedAt: m.updatedAt,
+          );
+  }
+
+  bool _dropIfExpired() {
+    final m = _membership;
+    if (m == null || m.group.expiresAt.isAfter(now())) return false;
+    _forget();
+    return true;
+  }
+
+  void _forget() {
+    StoredMembership.clear(db);
+    _membership = null;
+    _disconnect();
+    _show(GroupLink.none);
+    onChanged?.call();
+  }
+
+  // ----------------------------------------------------------------- actions
+
+  @override
+  Future<ServerInfo> serverInfo(Uri server) => _api(server).info();
+
+  @override
+  Future<InvitePreview> preview(Invite invite) async {
+    final j = await _api(invite.server).send('GET', '/api/invites/${_segment(invite.code)}');
+    return InvitePreview(
+      groupName: j['groupName'] as String? ?? '',
+      memberCount: (j['memberCount'] as num? ?? 0).toInt(),
+      expiresAt: DateTime.fromMillisecondsSinceEpoch((j['expiresAt']! as num).toInt(), isUtc: true),
+    );
+  }
+
+  static String _segment(String code) => Uri.encodeComponent(code);
+
+  Map<String, Object?> get _profile {
+    final s = settings.value;
+    return {'color': s.color, 'maxDifficulty': s.maxDifficulty.name};
+  }
+
+  @override
+  Future<void> create({
+    required Uri server,
+    required String groupName,
+    required DateTime expiresAt,
+    String? createCode,
+  }) => _enter(server, '/api/groups', {
+    'groupName': groupName,
+    'memberName': settings.value.name,
+    'expiresAt': expiresAt.millisecondsSinceEpoch,
+    'createCode': ?createCode,
+  });
+
+  @override
+  Future<void> join(Invite invite) =>
+      _enter(invite.server, '/api/join', {'code': invite.code, 'memberName': settings.value.name});
+
+  Future<void> _enter(Uri server, String path, Map<String, Object?> body) async {
+    final json = await _api(server).send('POST', path, body: {...body, ..._profile});
+    final joined = Membership.fromJson(json);
+    // One group at a time; the old one is left only once the new one is safe.
+    if (_membership != null) await leave();
+    _membership = StoredMembership(
+      server: server,
+      memberId: joined.memberId,
+      token: joined.token,
+      group: joined.group,
+      updatedAt: now(),
+    )..write(db);
+    onChanged?.call();
+    _show(GroupLink.connecting);
+    _failures = 0;
+    unawaited(_connect());
+  }
+
+  @override
+  Future<void> leave() async {
+    final m = _membership;
+    if (m == null) return;
+    // Works without reception too: the server hears about it later.
+    db.putJson(_pendingLeavesKey, [
+      ..._pendingLeaves,
+      {'server': m.server.toString(), 'token': m.token},
+    ]);
+    _forget();
+    await _sendPendingLeaves();
+  }
+
+  List<Map<String, Object?>> get _pendingLeaves => [
+    for (final l in db.getJson(_pendingLeavesKey) as List? ?? const []) (l as Map).cast(),
+  ];
+
+  Future<void> _sendPendingLeaves() async {
+    for (final l in _pendingLeaves) {
+      try {
+        await _api(Uri.parse(l['server']! as String), l['token']! as String)
+            .send('POST', '/api/leave', timeout: const Duration(seconds: 8));
+      } on GroupException catch (e) {
+        if (e.code != 'unauthorized' && e.code != 'not_found') continue;
+      }
+      db.putJson(_pendingLeavesKey, [
+        for (final other in _pendingLeaves)
+          if (other['token'] != l['token']) other,
+      ]);
+    }
+  }
+
+  @override
+  Future<void> setSharingPaused(bool paused) async {
+    final m = _membership;
+    if (m == null) return;
+    // Stops the recorder first; hiding must not depend on reception.
+    _membership = m.copyWith(sharingPaused: paused)..write(db);
+    onChanged?.call();
+    try {
+      await _updateMe();
+    } on GroupException catch (e) {
+      // [_reconcile] repeats it with the next connection.
+      if (e.code != 'offline') rethrow;
+      _profileChecked = false;
+    }
+  }
+
+  void _onSettings() {
+    final m = _membership;
+    final me = _view.value.me;
+    final s = settings.value;
+    if (m == null || me == null) return;
+    if (me.name == s.name && me.color == s.color && me.maxDifficulty == s.maxDifficulty) return;
+    unawaited(_updateMe().catchError((_) => _profileChecked = false));
+  }
+
+  Future<void> _updateMe() => _change('PATCH', '/api/me', {
+    'name': settings.value.name,
+    ..._profile,
+    'paused': _membership?.sharingPaused ?? false,
+  });
+
+  @override
+  Future<void> setMeet(GeoPoint where, String label, {DateTime? at}) => _change(
+    'PUT',
+    '/api/meet',
+    {
+      'lat': where.lat,
+      'lon': where.lon,
+      'label': label,
+      'at': ?at?.millisecondsSinceEpoch,
+    },
+  );
+
+  @override
+  Future<void> clearMeet() => _change('DELETE', '/api/meet');
+
+  Future<void> _change(String method, String path, [Map<String, Object?>? body]) async {
+    final m = _membership;
+    if (m == null) return;
+    try {
+      final json = await _api(m.server, m.token).send(method, path, body: body);
+      if (_membership?.token == m.token) {
+        _onState(GroupState.fromJson(json), _view.value.link);
+      }
+    } on GroupException catch (e) {
+      if (e.code == 'unauthorized' && _membership?.token == m.token) _forget();
+      rethrow;
+    }
+  }
+
+  /// Ride times the group's server has learned; null without a group.
+  Future<List<LiftTime>?> liftTimes(List<String> liftIds) async {
+    final m = _membership;
+    return m == null ? null : _api(m.server, m.token).liftTimes(liftIds);
+  }
+
+  void dispose() {
+    settings.removeListener(_onSettings);
+    _disconnect();
+  }
+}

@@ -1,0 +1,70 @@
+import 'dart:async';
+
+import 'package:app_links/app_links.dart';
+import 'package:flutter/widgets.dart';
+import 'package:http/http.dart' as http;
+
+import 'app_api.dart';
+import 'data/analysis.dart';
+import 'data/database.dart';
+import 'data/session_store.dart';
+import 'data/settings_store.dart';
+import 'group/group_client.dart';
+import 'map/map_data_controller.dart';
+import 'map/map_repository.dart';
+import 'recording/recorder_client.dart';
+import 'recording/recorder_host.dart';
+
+/// Builds the real services. Call once, after the widget binding exists.
+Future<AppServices> createServices() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final db = AppDb.open(await AppDb.defaultPath());
+  final client = http.Client();
+  final maps = MapRepository(dir: await MapRepository.defaultDir(), client: client);
+  final settings = DbSettingsStore(db);
+
+  late final CachedMapDataController mapData;
+  late final RecorderClient recorder;
+  final sessions = DbSessionStore(
+    db: db,
+    analyzer: SessionAnalyzer(db: db, maps: maps),
+    onLiftRides: () => mapData.reloadLiftTimes(),
+  );
+  recorder = RecorderClient(
+    db: db,
+    host: ForegroundServiceHost(),
+    onSessionEnded: () => unawaited(sessions.refresh()),
+  );
+  final group = GroupClient(
+    db: db,
+    settings: settings.settings,
+    client: client,
+    onChanged: recorder.notifySync,
+  );
+  mapData = CachedMapDataController(
+    db: db,
+    maps: maps,
+    onNewData: recorder.notifyMap,
+    fetchLiftTimes: group.liftTimes,
+  );
+  settings.settings.addListener(recorder.notifySync);
+
+  AppLifecycleListener(
+    onResume: () => group.setForeground(true),
+    onHide: () => group.setForeground(false),
+  );
+  group.setForeground(true);
+  AppLinks().uriLinkStream.listen(group.openLink, onError: (_) {});
+
+  await recorder.init();
+  // Also computes sessions again that lacked map data or ended with a kill.
+  unawaited(sessions.refresh());
+
+  return AppServices(
+    recorder: recorder,
+    sessions: sessions,
+    group: group,
+    mapData: mapData,
+    settings: settings,
+  );
+}

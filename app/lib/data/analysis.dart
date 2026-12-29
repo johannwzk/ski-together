@@ -1,0 +1,90 @@
+import 'dart:isolate';
+
+import 'package:ski_core/ski_core.dart';
+
+import '../map/map_repository.dart';
+import 'database.dart';
+import 'lift_rides.dart';
+
+/// Raise this when detection in ski_core gives different results; all saved
+/// sessions are then computed again from their points.
+const detectionVersion = 1;
+
+/// Computes segments, totals and area of saved sessions from their raw points.
+class SessionAnalyzer {
+  SessionAnalyzer({required this.db, required this.maps});
+
+  final AppDb db;
+  final MapRepository maps;
+
+  /// Stored for a result that is final, or that lacked map data and is worth
+  /// repeating once that is there.
+  static const _complete = detectionVersion;
+  static const _withoutMap = -detectionVersion;
+
+  /// Brings one session up to date. Returns whether anything changed.
+  Future<bool> update(SessionRow session) async {
+    if (session.detection == _complete) return false;
+    final cells = await _cellsOf(db.path, session.key);
+    try {
+      await maps.refresh(cells);
+    } on MapOffline {
+      // Compute without; names and lift times follow later.
+    }
+    final hasMap = maps.hasAll(cells);
+    if (session.detection == _withoutMap && !hasMap) return false;
+    await _compute(db.path, maps, session.key, cells, hasMap ? _complete : _withoutMap);
+    return true;
+  }
+
+  static Future<List<String>> _cellsOf(String path, int key) => Isolate.run(() {
+    final db = AppDb.open(path);
+    try {
+      return cellsAlong(db.points(key));
+    } finally {
+      db.close();
+    }
+  });
+
+  static Future<void> _compute(
+    String path,
+    MapRepository maps,
+    int key,
+    List<String> cells,
+    int detection,
+  ) {
+    final paths = maps.pathsOf(cells);
+    return Isolate.run(() {
+      final db = AppDb.open(path);
+      try {
+        final map = MapRepository.read(paths);
+        final points = db.points(key);
+        final segments = segmentTrack(points, map: map);
+        db.setAnalysis(
+          key,
+          detection: detection,
+          stats: computeStats(points, segments),
+          segments: segments,
+          areaName: areaOf(points, map)?.name,
+        );
+        if (!map.isEmpty) db.setLiftRides(key, completeLiftRides(segments, points, map));
+      } finally {
+        db.close();
+      }
+    });
+  }
+}
+
+/// Map cells that a track passes through or close by.
+List<String> cellsAlong(List<TrackPoint> points) {
+  final cells = <String>{};
+  TrackPoint? last;
+  for (final p in points) {
+    if (last != null && distanceM(last.geo, p.geo) < 500) continue;
+    last = p;
+    cells.addAll(mapCellsAround(p.geo, radiusM: 1500));
+    // A flight or a long drive crosses hundreds of cells without any lift.
+    if (cells.length > 60) break;
+  }
+  return cells.toList();
+}

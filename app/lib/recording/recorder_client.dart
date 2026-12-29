@@ -1,0 +1,221 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:ski_core/ski_core.dart';
+
+import '../app_api.dart';
+import '../data/database.dart';
+import 'live_message.dart';
+import 'permissions.dart';
+import 'recorder.dart';
+import 'recorder_host.dart';
+import 'recorder_service.dart';
+
+/// The screens' side of the recorder. Writes what is wanted into the database,
+/// nudges the service, and makes sure that one is running while a session is open.
+class RecorderClient with WidgetsBindingObserver implements RecorderController {
+  RecorderClient({
+    required this.db,
+    required this.host,
+    this.permissions = const RecordingPermissions(),
+    this.onSessionEnded,
+    this.now = _utcNow,
+  });
+
+  final AppDb db;
+  final RecorderHost host;
+  final RecordingPermissions permissions;
+  final void Function()? onSessionEnded;
+  final DateTime Function() now;
+
+  static DateTime _utcNow() => DateTime.now().toUtc();
+
+  final _live = ValueNotifier(const LiveSnapshot(status: RecorderStatus.idle));
+  Timer? _heartbeat;
+  DateTime? _lastMessage;
+  bool _checking = false;
+
+  @override
+  ValueListenable<LiveSnapshot> get live => _live;
+
+  /// Connects to a running recording, or continues one that was cut short.
+  Future<void> init() async {
+    host.listen(_onMessage);
+    final binding = WidgetsBinding.instance..addObserver(this);
+    final state = binding.lifecycleState;
+    if (state == null || state == AppLifecycleState.resumed) await _onVisible();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_onVisible());
+    } else if (state == AppLifecycleState.paused || state == AppLifecycleState.detached) {
+      _heartbeat?.cancel();
+      _heartbeat = null;
+    }
+  }
+
+  Future<void> _onVisible() async {
+    _heartbeat ??= Timer.periodic(const Duration(seconds: 5), (_) => _check());
+    _lastMessage = null;
+    await _check();
+    host.send(RecorderMessage.full);
+  }
+
+  /// The database says whether a recording should be running; this makes it so.
+  Future<void> _check() async {
+    if (_checking) return;
+    _checking = true;
+    try {
+      final open = db.openSession();
+      if (open == null) {
+        if (_live.value.status != RecorderStatus.idle) _ended();
+        return;
+      }
+      if (await host.running) {
+        final silent = _lastMessage == null ? null : now().difference(_lastMessage!);
+        _lastMessage ??= now();
+        if (silent != null && silent > const Duration(seconds: 20)) {
+          // The service is there but its recorder never came up.
+          _lastMessage = null;
+          await host.restart();
+        }
+        host.send(RecorderMessage.watch);
+      } else if (Recorder.isStale(db, open, now())) {
+        db.finishSession(open.key);
+        _ended();
+      } else {
+        _showStored(open);
+        await host.start(paused: open.state == SessionState.paused);
+        host.send(RecorderMessage.full);
+      }
+    } finally {
+      _checking = false;
+    }
+  }
+
+  void _onMessage(Object message) {
+    if (message is! Map) return;
+    _lastMessage = now();
+    final next = decodeLive(message.cast(), _live.value);
+    if (next == null) {
+      host.send(RecorderMessage.full);
+    } else if (next.status == RecorderStatus.idle) {
+      _ended();
+    } else {
+      _live.value = next;
+    }
+  }
+
+  void _showStored(SessionRow session) {
+    if (_live.value.sessionId == session.id) return;
+    _live.value = LiveSnapshot(
+      status: session.state == SessionState.paused
+          ? RecorderStatus.paused
+          : RecorderStatus.recording,
+      sessionId: session.id,
+      startedAt: session.start,
+    );
+  }
+
+  void _ended() {
+    _live.value = const LiveSnapshot(status: RecorderStatus.idle);
+    onSessionEnded?.call();
+  }
+
+  /// Settings or group membership changed.
+  void notifySync() => host.send(RecorderMessage.sync);
+
+  void notifyMap() => host.send(RecorderMessage.map);
+
+  @override
+  Future<void> start() async {
+    final issue = await permissions.blocker();
+    if (issue != null) throw RecorderException(issue);
+    final open = db.openSession();
+    if (open == null) {
+      final start = now();
+      final local = start.toLocal();
+      String two(int n) => n.toString().padLeft(2, '0');
+      db.createSession(
+        name: '${local.year}-${two(local.month)}-${two(local.day)}',
+        start: start,
+      );
+    } else {
+      db.setState(open.key, SessionState.recording);
+    }
+    await _apply(RecorderStatus.recording);
+  }
+
+  @override
+  Future<void> pause() async {
+    final open = db.openSession();
+    if (open == null) return;
+    db.setState(open.key, SessionState.paused);
+    await _apply(RecorderStatus.paused);
+  }
+
+  @override
+  Future<void> stop() async {
+    final open = db.openSession();
+    if (open == null) return;
+    db.setState(open.key, SessionState.finished);
+    if (await host.running) {
+      host.send(RecorderMessage.sync);
+      if (!await _reached(RecorderStatus.idle)) await host.stop();
+    }
+    // Does nothing new when the recorder has done it already.
+    db.finishSession(open.key);
+    _ended();
+  }
+
+  Future<void> _apply(RecorderStatus wanted) async {
+    final open = db.openSession();
+    if (open == null) return;
+    if (!await host.running) {
+      _showStored(open);
+      await host.start(paused: wanted == RecorderStatus.paused);
+    }
+    host
+      ..send(RecorderMessage.sync)
+      ..send(RecorderMessage.full);
+    await _reached(wanted);
+  }
+
+  /// Waits until the recorder reports [status].
+  Future<bool> _reached(RecorderStatus status) async {
+    if (_live.value.status == status) return true;
+    final done = Completer<bool>();
+    void check() {
+      if (_live.value.status == status && !done.isCompleted) done.complete(true);
+    }
+
+    _live.addListener(check);
+    final result = await done.future.timeout(
+      const Duration(seconds: 6),
+      onTimeout: () => false,
+    );
+    _live.removeListener(check);
+    return result;
+  }
+
+  @override
+  Future<List<RecordingIssue>> checkIssues() => permissions.check();
+
+  @override
+  Future<void> fixIssue(RecordingIssue issue) => permissions.fix(issue);
+
+  @override
+  Future<List<TrackPoint>> currentTrack() async {
+    final open = db.openSession();
+    if (open == null) return const [];
+    return db.pointsOffThread(open.key);
+  }
+
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _heartbeat?.cancel();
+  }
+}
