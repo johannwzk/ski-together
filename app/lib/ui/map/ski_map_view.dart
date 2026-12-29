@@ -5,6 +5,7 @@ import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
+import '../services.dart';
 import '../theme/colors.dart';
 import 'map_camera.dart';
 import 'map_hit.dart';
@@ -109,7 +110,8 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
     widget.size,
     padding: widget.view.padding,
   );
-  late String _style = buildMapStyle(dark: widget.dark);
+  late final _tiles = context.services.offlineMap.view.value.tiles;
+  late String _style = buildMapStyle(dark: widget.dark, tiles: _tiles);
   MapLibreMapController? _map;
 
   /// Where to go as soon as there is a map.
@@ -134,7 +136,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
   void didUpdateWidget(_MapLibreSurface old) {
     super.didUpdateWidget(old);
     if (old.dark != widget.dark) {
-      _style = buildMapStyle(dark: widget.dark);
+      _style = buildMapStyle(dark: widget.dark, tiles: _tiles);
       _styleReady = false;
     }
     if (old.view.controller != widget.view.controller) {

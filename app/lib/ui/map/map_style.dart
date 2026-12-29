@@ -1,10 +1,8 @@
 import 'dart:convert';
 
+import '../../map/map_server.dart';
 import '../theme/colors.dart';
 import '../theme/map_colors.dart';
-
-const _bold = ['Noto Sans Bold'];
-const _regular = ['Noto Sans Regular'];
 
 /// Names of images the map view draws and adds once the style is loaded.
 const arrowImage = 'arrow';
@@ -73,13 +71,20 @@ class _Land {
 }
 
 /// The whole MapLibre style. The app's own data sits in GeoJSON sources that
-/// start empty and are filled by the map view.
-String buildMapStyle({required bool dark}) => jsonEncode({
+/// start empty and are filled by the map view. [tiles] is the address of tiles
+/// kept on the phone; without it the server says which ones are the newest.
+String buildMapStyle({required bool dark, String? tiles}) => jsonEncode({
   'version': 8,
   'name': dark ? 'Ski Together night' : 'Ski Together day',
-  'glyphs': 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+  'glyphs': mapGlyphs,
   'sources': {
-    'land': {'type': 'vector', 'url': 'https://tiles.openfreemap.org/planet'},
+    'land': tiles == null
+        ? {'type': 'vector', 'url': mapTilesInfo}
+        : {
+            'type': 'vector',
+            'tiles': [tiles],
+            'maxzoom': mapTilesMaxZoom,
+          },
     'terrain': {
       'type': 'raster-dem',
       'tiles': ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
@@ -414,7 +419,7 @@ List<Map<String, Object?>> _labels(_Land c, bool dark) => [
           '',
         ],
       ],
-      'text-font': _regular,
+      'text-font': mapFontRegular,
       'text-size': 12,
       'text-max-width': 8,
     },
@@ -433,7 +438,7 @@ List<Map<String, Object?>> _labels(_Land c, bool dark) => [
       true,
       false,
     ],
-    'layout': {'text-field': _name, 'text-font': _regular, 'text-size': 12, 'text-max-width': 8},
+    'layout': {'text-field': _name, 'text-font': mapFontRegular, 'text-size': 12, 'text-max-width': 8},
     'paint': _halo(c, dark ? '#e2b98a' : '#7a4a12'),
   },
   {
@@ -450,7 +455,7 @@ List<Map<String, Object?>> _labels(_Land c, bool dark) => [
     ],
     'layout': {
       'text-field': _name,
-      'text-font': _bold,
+      'text-font': mapFontBold,
       'text-size': [
         'match',
         ['get', 'class'],
@@ -509,7 +514,7 @@ Map<String, Object> _alongLine(Object text, num size, num spacing) => {
   'symbol-placement': 'line',
   'symbol-spacing': spacing,
   'text-field': text,
-  'text-font': _bold,
+  'text-font': mapFontBold,
   'text-size': size,
   'text-offset': [0, -0.95],
   'text-max-angle': 35,
@@ -556,7 +561,7 @@ List<Map<String, Object?>> _people(_Land c, bool dark) => [
       'icon-allow-overlap': true,
       'icon-ignore-placement': true,
       'text-field': ['get', 'label'],
-      'text-font': _bold,
+      'text-font': mapFontBold,
       'text-size': 14,
       'text-anchor': 'top',
       'text-offset': [0, 0.4],
@@ -582,7 +587,7 @@ List<Map<String, Object?>> _people(_Land c, bool dark) => [
     'minzoom': 12,
     'layout': {
       'text-field': ['get', 'label'],
-      'text-font': _bold,
+      'text-font': mapFontBold,
       'text-size': 13,
       'text-anchor': 'top',
       'text-offset': [0, 1.55],

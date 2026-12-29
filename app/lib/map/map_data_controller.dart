@@ -28,6 +28,9 @@ class CachedMapDataController implements MapDataController {
 
   final _view = ValueNotifier(MapDataView(status: MapDataStatus.none, map: SkiMap.empty()));
   Set<String> _shown = const {};
+
+  /// The place asked for last.
+  GeoPoint? center;
   bool _complete = false;
   DateTime _lastTry = DateTime.fromMillisecondsSinceEpoch(0);
   Set<String>? _wanted;
@@ -43,6 +46,7 @@ class CachedMapDataController implements MapDataController {
 
   @override
   Future<void> ensureAround(GeoPoint center) {
+    this.center = center;
     final cells = mapCellsAround(center).toSet();
     final known = _shown.containsAll(cells);
     final retry = DateTime.now().difference(_lastTry) > const Duration(minutes: 1);
