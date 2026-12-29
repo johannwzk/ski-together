@@ -84,7 +84,6 @@ class Texts {
   String get saveFailed => 'Your day cannot be saved';
   String get saveFailedText =>
       'The phone’s storage is probably full. Delete something; the app keeps trying.';
-  String get mayStop => 'Your phone may stop the recording';
   String get noGps => 'Waiting for GPS';
   String recordingSince(String time) => 'Recording since $time';
 
@@ -97,17 +96,20 @@ class Texts {
     RecordingIssue.locationServiceOff: 'Location is switched off',
     RecordingIssue.notificationPermission: 'Notifications are off',
     RecordingIssue.batteryOptimization: 'Battery saving may stop recording',
-    RecordingIssue.backgroundLocation: 'Recording cannot restart by itself',
+    RecordingIssue.backgroundLocation: 'Location is not allowed all the time',
   };
+  String get notAllAllowed => 'Not everything is allowed yet';
+
+  /// What goes wrong. Also shown under [notAllAllowed], so it has to stand alone.
   Map<RecordingIssue, String> get issueTexts => const {
-    RecordingIssue.locationPermission: 'Without it nothing can be recorded.',
-    RecordingIssue.preciseLocation:
-        'Allow precise location, or lifts and pistes cannot be told apart.',
-    RecordingIssue.locationServiceOff: 'Turn on location in your phone settings.',
+    RecordingIssue.locationPermission: 'Without your location nothing can be recorded.',
+    RecordingIssue.preciseLocation: 'Too rough to tell which lift or piste you are on.',
+    RecordingIssue.locationServiceOff: 'Nothing is recorded while location is off.',
     RecordingIssue.notificationPermission:
-        'The notification shows that recording runs while the screen is off.',
-    RecordingIssue.batteryOptimization: 'Allow the app to run in the background without limits.',
-    RecordingIssue.backgroundLocation: 'Allow location all the time. If Android ever closes the app, only then may recording continue by itself.',
+        'You see neither that recording runs nor a new meeting point.',
+    RecordingIssue.batteryOptimization: 'With the screen off, part of your day may be missing.',
+    RecordingIssue.backgroundLocation:
+        'If your phone closes the app, recording does not continue by itself.',
   };
 
   // live numbers
@@ -495,6 +497,9 @@ class Texts {
   String colorNumber(int n) => 'Colour $n';
   String get hardestPiste => 'Hardest piste you ski';
   String get hardestPisteText => 'Meeting points only use pistes up to this one.';
+  String get askHardest => 'What do you like to ski?';
+  String get askHardestText => 'For routes and meeting points. You can change it later.';
+  String upToPiste(Difficulty hardest) => 'Up to ${difficultyColors[hardest]!.toLowerCase()}';
   String get appearance => 'Appearance';
   Map<ThemeChoice, String> get themes => const {
     ThemeChoice.system: 'Phone',

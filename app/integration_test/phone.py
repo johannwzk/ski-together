@@ -84,6 +84,10 @@ class Phone:
             return False
         return True
 
+    def expect_not(self, pattern, what):
+        if self.find(pattern, 0) is not None:
+            self.failed.append(what)
+
     def tap(self, pattern, seconds=25, needed=True):
         node = self.find(pattern, seconds)
         if node is not None:

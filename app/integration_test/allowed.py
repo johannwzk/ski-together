@@ -1,0 +1,237 @@
+#!/usr/bin/env python3
+"""Takes away what the app needs, one thing after the other, and puts it right the way
+the app offers it, with pictures of every step.
+
+First the first start of somebody who says "Later" to everything. Then each permission,
+before Start and while recording: is the warning there, does its button open the right
+page, is it gone afterwards?
+
+Usage: allowed.py <apk> <folder for pictures>
+"""
+import re, subprocess, sys, threading, time
+
+from phone import Phone, adb, shell, words
+
+APK, OUT = sys.argv[1:3]
+APP = "io.github.johannwzk.skitogether"
+API = int(shell("getprop ro.build.version.sdk"))
+P = "android.permission."
+phone = Phone(OUT)
+
+SEVERAL = "Not everything is allowed yet"
+
+
+def forget(permission):
+    """As if it had never been asked for."""
+    shell(f"pm revoke {APP} {P}{permission}; pm clear-permission-flags {APP} {P}{permission} user-set user-fixed")
+
+
+def no_notifications():
+    if API >= 33:
+        forget("POST_NOTIFICATIONS")
+    else:
+        shell(f"cmd appops set {APP} POST_NOTIFICATION ignore")
+
+
+def no_location():
+    for permission in ("ACCESS_BACKGROUND_LOCATION", "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"):
+        forget(permission)
+
+
+# Name, how to take it away, the warning, and what its button has to lead to.
+ISSUES = [
+    ("notifications", no_notifications, "Notifications are off",
+     "(?i)send you notifications" if API >= 33 else "(?i)notifications"),
+    ("battery", lambda: shell(f"cmd deviceidle whitelist -{APP}"), "Battery saving may stop",
+     "(?i)always run in background|ignore battery"),
+    ("background", lambda: forget("ACCESS_BACKGROUND_LOCATION"), "not allowed all the time", "(?i)allow all the time"),
+    ("switched-off", lambda: shell("cmd location set-location-enabled false"), "Location is switched off",
+     "(?i)use location|^location$"),
+    ("location", no_location, "Location is not allowed$", "(?i)while using the app"),
+]
+if API >= 31:
+    ISSUES.insert(3, ("precise", lambda: forget("ACCESS_FINE_LOCATION"), "Only rough location", "(?i)precise"))
+
+ANSWERS = [
+    "(?i)^(while using the app|allow all the time|change to precise location|allow)$",
+    "(?i)^use location",
+    "(?i)^all .*notifications",
+    "(?i)^show notifications",
+    "(?i)^(ok|turn on)$",
+]
+
+
+def stand_still():
+    step = 0
+    while True:
+        step += 1
+        subprocess.run(["adb", "emu", "geo", "fix", f"{10.4638 + step % 9 * 1e-5:.6f}", "47.0824", "1037", "10", "1"],
+                       capture_output=True)
+        time.sleep(1)
+
+
+def allow_all():
+    for permission in ("ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "ACCESS_BACKGROUND_LOCATION",
+                       *(["POST_NOTIFICATIONS"] if API >= 33 else [])):
+        shell(f"pm grant {APP} {P}{permission}")
+    shell(f"cmd appops set {APP} POST_NOTIFICATION allow; cmd deviceidle whitelist +{APP}; "
+          "cmd location set-location-enabled true")
+
+
+def come_back():
+    """Leaves the app and opens it again. It runs on, unless Android closed it meanwhile."""
+    shell("input keyevent KEYCODE_HOME")
+    time.sleep(1)
+    shell(f"am start -W -n {APP}/.MainActivity")
+    time.sleep(3)
+
+
+def asked():
+    """Android's own question or page is on the screen."""
+    return phone.front() != APP or phone.find("(?i)^(don.t allow|deny|no thanks)$", 0) is not None
+
+
+def answer(name):
+    """Says yes to everything until the app is back."""
+    for _ in range(8):
+        time.sleep(1)
+        if not asked():
+            return
+        phone.shoot(f"{name}-question")
+        page = phone.front() == "com.android.settings" or phone.find("(?i)allow only while using", 0) is not None
+        done = any(phone.tap(p, 0, needed=False) for p in ANSWERS)
+        if page and asked():
+            phone.shoot(f"{name}-answered")
+            phone.back()
+        elif not done and not page:
+            time.sleep(2)
+    phone.failed.append(f"{name}: no way back to the app")
+    phone.shoot(f"{name}-stuck")
+    come_back()
+
+
+def gone(warning, what):
+    end = time.time() + 12
+    while time.time() < end:
+        if not any(re.search(warning, w) for w in phone.screen()):
+            return
+    phone.failed.append(f"{what}: the warning stays")
+    phone.shoot("still-there")
+
+
+def one_by_one(when):
+    for name, take_away, warning, place in ISSUES:
+        what = f"{when}, {name}"
+        print("---", what, flush=True)
+        phone.tap("^Together$")
+        take_away()
+        come_back()
+        if not phone.expect(warning, f"{what}: no warning on Together", 15):
+            phone.shoot(f"{when}-{name}-missing")
+            allow_all()
+            come_back()
+            continue
+        phone.shoot(f"{when}-{name}-together")
+        phone.tap("^My day$")
+        phone.expect(warning, f"{what}: no warning on My day", 8)
+        phone.shoot(f"{when}-{name}-my-day")
+        phone.tap("^Fix$")
+        phone.expect(place, f"{what}: the button leads somewhere else", 8)
+        answer(f"{when}-{name}")
+        gone(warning, what)
+        phone.shoot(f"{when}-{name}-fixed")
+        allow_all()
+        come_back()
+
+
+def first_start():
+    shell(f"am start -W -n {APP}/.MainActivity")
+    phone.tap("^Just me", 60)
+    phone.expect("What do you like to ski", "not asked for the hardest piste")
+    phone.shoot("hardest-piste")
+    phone.tap("^Up to red$")
+    phone.expect("Get ready", "no list")
+    phone.shoot("list")
+    phone.tap("^Later$")
+    phone.expect(SEVERAL, "nothing reminds of what is missing")
+    phone.expect_not("^Fix$", "the reminder is not small")
+    phone.shoot("small")
+    shell(f"am force-stop {APP}")
+    come_back()
+    phone.expect_not("^Fix$", "asked loudly again after a restart")
+    phone.expect_not("What do you like", "asked for the hardest piste again")
+    phone.shoot("small-after-restart")
+    # From the small line through the list, until everything has its tick.
+    phone.tap(SEVERAL)
+    phone.shoot("list-again")
+    phone.tap("^Allow$")
+    answer("list")
+    gone(SEVERAL, "the list")
+    phone.shoot("all-allowed")
+
+
+def refused_for_good():
+    """Android asks no more, so only its settings are left."""
+    print("--- refused for good", flush=True)
+    no_notifications()
+    shell(f"pm set-permission-flags {APP} {P}POST_NOTIFICATIONS user-set user-fixed")
+    come_back()
+    phone.tap("^Fix$")
+    time.sleep(2)
+    phone.shoot("refused-page")
+    if phone.front() == APP:
+        phone.failed.append("refused for good: the button does nothing")
+    answer("refused")
+    gone("Notifications are off", "refused for good")
+    phone.shoot("refused-fixed")
+    allow_all()
+    come_back()
+
+
+def list_with_ticks():
+    """Allowed in the phone's settings while the list is open."""
+    print("--- ticks", flush=True)
+    shell(f"cmd deviceidle whitelist -{APP}")
+    forget("ACCESS_BACKGROUND_LOCATION")
+    no_notifications()
+    come_back()
+    phone.shoot("several")
+    if not phone.expect(SEVERAL, "several missing things do not share one warning"):
+        return
+    phone.tap("^Fix$")
+    phone.shoot("ticks-none")
+    shell(f"cmd deviceidle whitelist +{APP}")
+    come_back()
+    phone.shoot("ticks-one")
+    allow_all()
+    come_back()
+    phone.expect("^Done$", "the list does not notice that everything is allowed")
+    phone.shoot("ticks-all")
+    phone.tap("^Done$")
+    gone(SEVERAL, "ticks")
+
+
+adb("install", "-r", APK, check=True)
+shell("cmd location set-location-enabled true")
+adb("logcat", "-c")
+threading.Thread(target=stand_still, daemon=True).start()
+try:
+    first_start()
+    allow_all()
+    come_back()
+    list_with_ticks()
+    if API >= 33:
+        refused_for_good()
+    one_by_one("before")
+    phone.tap("^Start$")
+    phone.expect("^Pause$", "not recording")
+    one_by_one("recording")
+    phone.expect("^Pause$", "the recording ended on the way")
+    phone.shoot("end")
+    if f"Process: {APP}" in adb("logcat", "-d", "-b", "crash"):
+        phone.failed.append("the app crashed")
+finally:
+    with open(f"{OUT}/logcat.txt", "w") as f:
+        f.write(adb("logcat", "-d"))
+print("FAILED: " + "; ".join(phone.failed) if phone.failed else "All steps worked")
+sys.exit(bool(phone.failed))

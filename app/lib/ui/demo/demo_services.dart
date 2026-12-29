@@ -653,7 +653,7 @@ DateTime demoExpiry(DateTime now) => DateTime(now.year, now.month, now.day + 1, 
 class DemoSettings implements SettingsStore {
   @override
   final ValueNotifier<AppSettings> settings = ValueNotifier(
-    const AppSettings(name: 'Alex', color: 0x1E88E5, onboardingDone: true),
+    const AppSettings(name: 'Alex', color: 0x1E88E5, pisteAsked: true, onboardingDone: true),
   );
 
   @override

@@ -174,11 +174,13 @@ def without_app(group):
     time.sleep(1)
     phone.shoot("name")
     phone.tap("^Join$")
-    phone.find("Get ready")
+    phone.expect("What do you like to ski", "not asked for the hardest piste")
     phone.shoot("joined")
     print("TAPS from the link to the group:", len(phone.taps), phone.taps, flush=True)
     if not group.alex():
         phone.failed.append("not in the group")
+    phone.tap("^Up to red$")
+    phone.expect("Get ready", "the phone is not made ready")
 
 
 def with_app(first):

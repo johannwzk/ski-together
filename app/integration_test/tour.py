@@ -182,6 +182,7 @@ try:
         adb("shell", "input", "text", "Alex")
         adb("shell", "input", "keyevent", "KEYCODE_BACK")
     tap("^Join$")
+    tap("^Up to red$")
     find("Get ready")
     time.sleep(8)
     shoot("03-joined")

@@ -268,6 +268,9 @@ void main() {
       );
       await tester.shoot('welcome-$suffix');
       await tester.tapText(S.solo);
+      await tester.shoot('hardest-$suffix');
+      await tester.tapText(S.upToPiste(Difficulty.intermediate));
+      expect(world.settings.settings.value.maxDifficulty, Difficulty.intermediate);
       await tester.shoot('prepare-$suffix');
       await tester.tapText(S.later);
       await tester.shoot('alone-$suffix');
@@ -276,13 +279,13 @@ void main() {
       await tester.tapText(S.continueOn);
       // Turned down once, so only a quiet line reminds of the rest.
       expect(world.recorder.live.value.status, RecorderStatus.recording);
-      expect(find.text(S.mayStop).hitTestable(), findsOneWidget);
+      expect(find.text(S.notAllAllowed).hitTestable(), findsOneWidget);
       await tester.shoot('may-stop-$suffix');
-      await tester.tapText(S.mayStop);
+      await tester.tapText(S.notAllAllowed);
       await tester.shoot('keep-recording-$suffix');
       await tester.tapText(S.allow);
       expect(world.recorder.issues, isEmpty);
-      expect(find.text(S.mayStop), findsNothing);
+      expect(find.text(S.notAllAllowed), findsNothing);
       await tester.tapText(S.stop);
       await tester.shoot('stop-$suffix');
       await tester.closeSheet();
@@ -301,6 +304,9 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, S.createGroup).hitTestable());
       await tester.settle();
       await tester.shoot('created-$suffix');
+      await tester.closeSheet();
+      await tester.tapText(S.upToPiste(Difficulty.easy));
+      expect(find.byType(BottomSheet), findsNothing);
     });
 
     testWidgets('opened by an invite, $suffix', (tester) async {
@@ -317,6 +323,7 @@ void main() {
       await tester.enterText(find.byType(TextField), 'Alex');
       await tester.tapText(S.join);
       expect(world.group.view.value.inGroup, isTrue);
+      await tester.tapText(S.upToPiste(Difficulty.advanced));
       expect(world.settings.settings.value.onboardingDone, isTrue);
       expect(find.byType(SkiMapView), findsOneWidget);
       await tester.shoot('joined-$suffix');

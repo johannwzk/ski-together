@@ -34,6 +34,21 @@ void main() {
       db.putJson('settings', {'name': 'Mia', 'units': 'furlongs'});
       expect(readSettings(db).units, Units.metric);
     });
+
+    test('remember what was asked and turned down', () async {
+      expect(readSettings(db).pisteAsked, isFalse);
+      await DbSettingsStore(
+        db,
+      ).update(const AppSettings(pisteAsked: true, refused: {RecordingIssue.batteryOptimization}));
+      final read = readSettings(openDb(db.path));
+      expect(read.pisteAsked, isTrue);
+      expect(read.refused, {RecordingIssue.batteryOptimization});
+      // From before there was the question: chosen in the settings, or not.
+      db.putJson('settings', {'maxDifficulty': 'easy'});
+      expect(readSettings(db).pisteAsked, isTrue);
+      db.putJson('settings', {'maxDifficulty': 'advanced'});
+      expect(readSettings(db).pisteAsked, isFalse);
+    });
   });
 
   group('session store', () {
