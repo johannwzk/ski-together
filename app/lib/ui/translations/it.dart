@@ -99,18 +99,21 @@ class TextsIt extends Texts {
     RecordingIssue.locationServiceOff: 'La posizione è disattivata',
     RecordingIssue.notificationPermission: 'Le notifiche sono disattivate',
     RecordingIssue.batteryOptimization: 'Il risparmio batteria può fermare la registrazione',
-    RecordingIssue.backgroundLocation: 'La registrazione non può ripartire da sola',
+    RecordingIssue.backgroundLocation: 'La posizione non è sempre consentita',
   };
+  String get notAllAllowed => 'Manca ancora qualche autorizzazione';
   Map<RecordingIssue, String> get issueTexts => const {
-    RecordingIssue.locationPermission: 'Senza, non si può registrare nulla.',
+    RecordingIssue.locationPermission: 'Senza la tua posizione non si può registrare nulla.',
     RecordingIssue.preciseLocation:
-        'Consenti la posizione esatta, altrimenti impianti e piste non si distinguono.',
-    RecordingIssue.locationServiceOff: 'Attiva la posizione nelle impostazioni del telefono.',
+        'Così la tua giornata non si può registrare. La posizione sbaglia di un chilometro o più.',
+    RecordingIssue.locationServiceOff:
+        'Finché la posizione è disattivata, non viene registrato nulla.',
     RecordingIssue.notificationPermission:
-        'La notifica mostra che la registrazione è attiva a schermo spento.',
+        'Non vedi né se la registrazione è attiva, né i nuovi punti d’incontro.',
     RecordingIssue.batteryOptimization:
-        'Consenti all’app di funzionare in background senza limiti.',
-    RecordingIssue.backgroundLocation: 'Consenti sempre la posizione. Solo così la registrazione può riprendere da sola se Android chiude l’app.',
+        'A schermo spento può mancare una parte della tua giornata.',
+    RecordingIssue.backgroundLocation:
+        'Se il telefono chiude l’app, la registrazione non riprende da sola.',
   };
 
   // live numbers
@@ -154,6 +157,7 @@ class TextsIt extends Texts {
   String get segmentRun => 'Discesa';
   String get segmentLift => 'Impianto';
   String get segmentRest => 'Pausa';
+  String get segmentWait => 'Pausa / attesa';
   String get offPiste => 'Fuori pista';
 
   // history
@@ -218,6 +222,16 @@ class TextsIt extends Texts {
   String get numbers => 'Numeri';
   String get recordTime => 'Tempo totale';
   String get showOnMap => 'Mostra sulla mappa';
+
+  // a day in detail
+  String get runsAndLifts => 'Discese e impianti';
+  String get momentSlider => 'Momento sulla mappa';
+  String get largerMap => 'Ingrandisci la mappa';
+  String get smallerMap => 'Riduci la mappa';
+  String get runParts => 'Piste di questa discesa';
+  String partSteepness(String average, String steepest) => 'Pendenza $average, max $steepest';
+  String upTo(String speed) => 'max $speed';
+  String onAverage(String speed) => 'media $speed';
 
   // map
   String get locateMe => 'Vai alla mia posizione';
@@ -328,11 +342,14 @@ class TextsIt extends Texts {
   String meetReplaceText(String place) => 'Il punto d’incontro sarà “$place”.';
   String get meetReplace => 'Sostituisci';
   String get meetKeep => 'Tieni';
-  String youSki(Difficulty hardest) => switch (hardest) {
-    Difficulty.novice => 'Scii fino alle piste verdi',
-    Difficulty.easy => 'Scii fino alle piste blu',
-    Difficulty.intermediate => 'Scii fino alle piste rosse',
-    _ => 'Scii fino alle piste nere',
+  String youSki(Difficulty hardest) => 'Scii fino alle piste ${_colors(hardest)}';
+
+  /// Of "le piste".
+  static String _colors(Difficulty d) => switch (d) {
+    Difficulty.novice => 'verdi',
+    Difficulty.easy => 'blu',
+    Difficulty.intermediate => 'rosse',
+    _ => 'nere',
   };
   String get change => 'Cambia';
   String get meetNone =>
@@ -508,6 +525,9 @@ class TextsIt extends Texts {
   String colorNumber(int n) => 'Colore $n';
   String get hardestPiste => 'La pista più difficile che scii';
   String get hardestPisteText => 'I punti d’incontro usano solo piste fino a questa.';
+  String get askHardest => 'Quali piste ti piacciono?';
+  String get askHardestText => 'Per percorsi e punti d’incontro. Puoi cambiarlo più tardi.';
+  String upToPiste(Difficulty hardest) => 'Fino alle ${_colors(hardest)}';
   String get appearance => 'Aspetto';
   Map<ThemeChoice, String> get themes => const {
     ThemeChoice.system: 'Telefono',
@@ -568,8 +588,7 @@ class TextsIt extends Texts {
   Map<RecordingIssue, String> get askTexts => const {
     RecordingIssue.locationPermission:
         'Resta su questo telefono. Solo un gruppo a cui ti unisci vede dove sei.',
-    RecordingIssue.preciseLocation:
-        'Con quella approssimativa, un impianto e una pista sembrano uguali.',
+    RecordingIssue.preciseLocation: 'Quella approssimativa sbaglia di un chilometro o più, così la tua giornata non si può registrare.',
     RecordingIssue.locationServiceOff: 'Attivala su questo telefono per registrare.',
   };
   String get keepTitle => 'Registra anche a schermo spento';

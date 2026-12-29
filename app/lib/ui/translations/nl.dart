@@ -99,18 +99,19 @@ class TextsNl extends Texts {
     RecordingIssue.locationServiceOff: 'Locatie staat uit',
     RecordingIssue.notificationPermission: 'Meldingen staan uit',
     RecordingIssue.batteryOptimization: 'Batterijbesparing kan de opname stoppen',
-    RecordingIssue.backgroundLocation: 'De opname kan niet vanzelf herstarten',
+    RecordingIssue.backgroundLocation: 'Locatie is niet altijd toegestaan',
   };
+  String get notAllAllowed => 'Nog niet alles is toegestaan';
   Map<RecordingIssue, String> get issueTexts => const {
-    RecordingIssue.locationPermission: 'Zonder locatie kan er niets worden opgenomen.',
+    RecordingIssue.locationPermission: 'Zonder je locatie kan er niets worden opgenomen.',
     RecordingIssue.preciseLocation:
-        'Sta de exacte locatie toe, anders zijn liften en pistes niet te onderscheiden.',
-    RecordingIssue.locationServiceOff: 'Zet locatie aan in de instellingen van je telefoon.',
+        'Zo kan je dag niet worden opgenomen. De locatie zit er een kilometer of meer naast.',
+    RecordingIssue.locationServiceOff: 'Zolang locatie uit staat, wordt er niets opgenomen.',
     RecordingIssue.notificationPermission:
-        'De melding laat zien dat de opname loopt terwijl het scherm uit is.',
-    RecordingIssue.batteryOptimization:
-        'Sta toe dat de app zonder beperkingen op de achtergrond werkt.',
-    RecordingIssue.backgroundLocation: 'Sta locatie altijd toe. Alleen dan kan de opname vanzelf verdergaan als Android de app sluit.',
+        'Je ziet niet of de opname loopt en ook geen nieuw afspreekpunt.',
+    RecordingIssue.batteryOptimization: 'Met het scherm uit kan een deel van je dag ontbreken.',
+    RecordingIssue.backgroundLocation:
+        'Als je telefoon de app sluit, gaat de opname niet vanzelf verder.',
   };
 
   // live numbers
@@ -154,6 +155,7 @@ class TextsNl extends Texts {
   String get segmentRun => 'Afdaling';
   String get segmentLift => 'Lift';
   String get segmentRest => 'Pauze';
+  String get segmentWait => 'Pauze / wachten';
   String get offPiste => 'Buiten de piste';
 
   // history
@@ -186,13 +188,13 @@ class TextsNl extends Texts {
 
   String get importFailed =>
       'De bestanden konden niet worden gelezen. Kies GPX-bestanden of een zip daarvan.';
-  String get avgSkiSpeed => 'Gemiddelde snelheid tijdens het skiën';
+  String get avgSkiSpeed => 'Gemiddeld tijdens het skiën';
   String get liftDistanceLong => 'Afstand in liften';
   String get totalDistanceLong => 'Totale afstand';
   String get highestPoint => 'Hoogste punt';
   String get lowestPoint => 'Laagste punt';
   String get steepestPart => 'Steilste stuk';
-  String get avgSlope => 'Gemiddelde helling tijdens het skiën';
+  String get avgSlope => 'Helling gemiddeld';
   String get deleteKeep => 'Behouden';
   String over(String length) => 'Over $length';
   String get rename => 'Naam wijzigen';
@@ -217,6 +219,16 @@ class TextsNl extends Texts {
   String get recordTime => 'Totale tijd';
   String get showOnMap => 'Op de kaart tonen';
 
+  // a day in detail
+  String get runsAndLifts => 'Afdalingen en liften';
+  String get momentSlider => 'Moment op de kaart';
+  String get largerMap => 'Grotere kaart';
+  String get smallerMap => 'Kleinere kaart';
+  String get runParts => 'Pistes van deze afdaling';
+  String partSteepness(String average, String steepest) => 'Helling $average, max $steepest';
+  String upTo(String speed) => 'max $speed';
+  String onAverage(String speed) => 'gemiddeld $speed';
+
   // map
   String get locateMe => 'Naar mijn locatie';
   String get fitAll => 'Iedereen tonen';
@@ -228,7 +240,7 @@ class TextsNl extends Texts {
   String get steepnessColorsTitle => 'Kleuren voor de helling';
   Map<SteepnessColors, String> get steepnessColors => const {
     SteepnessColors.greenToRed: 'Groen tot rood',
-    SteepnessColors.blueToRed: 'Blauw tot rood, ook bij roodgroenblindheid',
+    SteepnessColors.blueToRed: 'Blauw tot rood, ook voor kleurenblinden',
     SteepnessColors.yellowToViolet: 'Geel tot violet',
     SteepnessColors.blues: 'Blauwtinten',
     SteepnessColors.grayToRed: 'Alleen steile stukken in rood',
@@ -494,6 +506,9 @@ class TextsNl extends Texts {
   String colorNumber(int n) => 'Kleur $n';
   String get hardestPiste => 'Moeilijkste piste die je skiet';
   String get hardestPisteText => 'Afspreekpunten gebruiken alleen pistes tot en met deze.';
+  String get askHardest => 'Welke pistes ski je graag?';
+  String get askHardestText => 'Voor routes en afspreekpunten. Je kunt het later wijzigen.';
+  String upToPiste(Difficulty hardest) => 'Tot en met ${difficultyColors[hardest]!.toLowerCase()}';
   String get appearance => 'Weergave';
   Map<ThemeChoice, String> get themes => const {
     ThemeChoice.system: 'Telefoon',
@@ -555,7 +570,7 @@ class TextsNl extends Texts {
     RecordingIssue.locationPermission:
         'Die blijft op deze telefoon. Alleen een groep waar je aan meedoet ziet waar je bent.',
     RecordingIssue.preciseLocation:
-        'Met een globale locatie lijken een lift en een piste hetzelfde.',
+        'De globale zit er een kilometer of meer naast, zo kan je dag niet worden opgenomen.',
     RecordingIssue.locationServiceOff: 'Zet locatie aan op deze telefoon om op te nemen.',
   };
   String get keepTitle => 'Blijven opnemen met het scherm uit';
