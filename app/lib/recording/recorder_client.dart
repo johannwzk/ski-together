@@ -249,7 +249,9 @@ class RecorderClient with WidgetsBindingObserver implements RecorderController {
       _live.addListener(recorded);
       if (_live.value.status == RecorderStatus.recording && _live.value.gpsOk) return;
       try {
-        if (await permissions.blocker() != null) return unawaited(out.close());
+        if (await permissions.blocker() == RecordingIssue.locationPermission) {
+          return unawaited(out.close());
+        }
         if (!out.hasListener) return;
         phone = elsewhere().listen(add, onError: (_) {});
       } catch (_) {

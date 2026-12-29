@@ -84,7 +84,7 @@ class RecorderTask extends TaskHandler {
       recorder: _recorder,
       client: _client,
       battery: () => Battery().batteryLevel,
-      onSent: () => _news.onPositionSent(),
+      onSent: (news) => _news.onPositionSent(news),
     );
     _news = GroupNews(
       db: _db,

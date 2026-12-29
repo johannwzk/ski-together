@@ -25,7 +25,9 @@ class PositionSharer {
   final Recorder recorder;
   final http.Client client;
   final Future<int?> Function()? battery;
-  final void Function()? onSent;
+  
+  /// With the number of the news from [GroupApi.sendPosition].
+  final void Function(int? news)? onSent;
 
   static const _movingSeconds = 10;
   static const _stillSeconds = 60;
@@ -113,7 +115,7 @@ class PositionSharer {
   Future<void> _send(StoredMembership m, TrackPoint p, Activity activity) async {
     _sending = true;
     try {
-      final expiresAt = await _api(m).sendPosition(
+      final (:expiresAt, :news) = await _api(m).sendPosition(
         LivePosition(
           lat: p.lat,
           lon: p.lon,
@@ -140,7 +142,7 @@ class PositionSharer {
               ? _stillSeconds
               : _movingSeconds);
       if (expiresAt != null && expiresAt != m.group.expiresAt) _keepExpiry(m, expiresAt);
-      onSent?.call();
+      onSent?.call(news);
     } on GroupException catch (e) {
       if (e.code == 'unauthorized') _rejectedToken = m.token;
       final wait = _movingSeconds << _failures.clamp(0, 5);

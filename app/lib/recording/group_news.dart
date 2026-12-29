@@ -60,6 +60,9 @@ class GroupNews {
   int _nextWithPosition = 0;
   int _nextAlone = 0;
   bool _asking = false;
+
+  /// What the server's number was when the group was asked for last.
+  int? _knownNews;
   String? _rejectedToken;
 
   /// The meeting point the notice on the phone is about.
@@ -71,8 +74,15 @@ class GroupNews {
     if (_tick >= _nextAlone) unawaited(_ask());
   }
 
-  void onPositionSent() {
-    if (_tick >= _nextWithPosition) unawaited(_ask());
+  /// A server that says whether there is [news] is asked only then, and at once.
+  void onPositionSent([int? news]) {
+    if (news == null) {
+      if (_tick >= _nextWithPosition) unawaited(_ask());
+    } else if (news != _knownNews) {
+      unawaited(_ask(news));
+    } else {
+      _nextAlone = _tick + _aloneSeconds;
+    }
   }
 
   /// The group was left, or the meeting point changed on a screen.
@@ -87,7 +97,7 @@ class GroupNews {
     show(notice);
   }
 
-  Future<void> _ask() async {
+  Future<void> _ask([int? news]) async {
     if (_asking || watched()) return;
     reload();
     final m = StoredMembership.read(db);
@@ -101,6 +111,7 @@ class GroupNews {
       final group = await GroupApi(m.server, client: client, token: m.token).group();
       _nextWithPosition = _tick + _withPositionSeconds;
       _nextAlone = _tick + _aloneSeconds;
+      _knownNews = news;
       await _compare(m, group, asked);
     } catch (e) {
       if (e is GroupException && e.code == 'unauthorized') _rejectedToken = m.token;

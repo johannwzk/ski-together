@@ -182,6 +182,22 @@ void main() {
     expect(asked, inInclusiveRange(9, 11));
   });
 
+  test('a server that counts its news is asked only when there are some', () async {
+    await pass(1);
+    news.onPositionSent(7);
+    await pumpEventQueue();
+    asked = 0;
+    for (var i = 0; i < 60; i++) {
+      await pass(10);
+      news.onPositionSent(7);
+    }
+    expect(asked, 0);
+    group = state(meet: at('Gratli'));
+    news.onPositionSent(8);
+    await pumpEventQueue();
+    expect((asked, told.last), (1, 'Lena: meet at Gratli'));
+  });
+
   test('words', () {
     final meet = at('Gratli');
     final none = at('Meeting point');
