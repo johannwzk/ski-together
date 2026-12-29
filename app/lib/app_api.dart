@@ -98,6 +98,38 @@ class RecorderException implements Exception {
   final RecordingIssue issue;
 }
 
+/// The daily times in which recording starts and ends by itself.
+class SkiTimes {
+  const SkiTimes({this.from = 9 * 60, this.to = 16 * 60, required this.lastDay});
+
+  /// Minutes after midnight, in local time; [from] is before [to].
+  final int from;
+  final int to;
+
+  /// The last day on which it still starts.
+  final DateTime lastDay;
+}
+
+abstract class SkiTimesController {
+  /// Null while switched off, and once the last day is over.
+  ValueListenable<SkiTimes?> get times;
+
+  /// To begin with: the times used last, until the end of the group or for a week.
+  SkiTimes get suggestion;
+
+  /// Null switches it off. Within the times recording starts right away, unless
+  /// it was already stopped by hand today.
+  Future<void> save(SkiTimes? times);
+
+  /// What keeps recording from starting by itself, to be fixed with
+  /// [RecorderController.fixIssue]. Until then a notification asks for a tap.
+  Future<List<RecordingIssue>> missing();
+
+  /// The notification about a recording that started by itself was tapped. Whoever
+  /// shows the day then sets it back to false.
+  ValueNotifier<bool> get showDay;
+}
+
 // ------------------------------------------------------------------ history
 
 /// One saved session without its points.
@@ -558,6 +590,7 @@ class AppServices {
     required this.settings,
     required this.routes,
     this.offlineMap = const NoOfflineMap(),
+    this.skiTimes,
   });
 
   final RecorderController recorder;
@@ -567,4 +600,7 @@ class AppServices {
   final SettingsStore settings;
   final RouteStore routes;
   final OfflineMapController offlineMap;
+
+  /// Null where the phone does not let an app start by itself (iPhone).
+  final SkiTimesController? skiTimes;
 }

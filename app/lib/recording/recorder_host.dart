@@ -1,4 +1,6 @@
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
+import 'package:flutter_foreground_task/models/service_options.dart';
+import 'package:platform/platform.dart';
 
 import '../ui/strings.dart';
 import 'recorder_service.dart';
@@ -19,42 +21,65 @@ class ForegroundServiceHost implements RecorderHost {
   ForegroundServiceHost() {
     FlutterForegroundTask.initCommunicationPort();
     FlutterForegroundTask.init(
-      androidNotificationOptions: AndroidNotificationOptions(
-        channelId: 'recording',
-        channelName: S.noticeChannel,
-        channelDescription: S.noticeChannelText,
-        onlyAlertOnce: true,
-      ),
-      iosNotificationOptions: const IOSNotificationOptions(showNotification: false),
-      foregroundTaskOptions: ForegroundTaskOptions(
-        eventAction: ForegroundTaskEventAction.nothing(),
-        autoRunOnBoot: true,
-        autoRunOnMyPackageReplaced: true,
-        allowAutoRestart: true,
-        allowWakeLock: true,
-        stopWithTask: false,
-      ),
+      androidNotificationOptions: _androidNotice,
+      iosNotificationOptions: _iosNotice,
+      foregroundTaskOptions: _task,
     );
   }
+
+  AndroidNotificationOptions get _androidNotice => AndroidNotificationOptions(
+    channelId: 'recording',
+    channelName: S.noticeChannel,
+    channelDescription: S.noticeChannelText,
+    onlyAlertOnce: true,
+  );
+
+  static const _iosNotice = IOSNotificationOptions(showNotification: false);
+
+  static final _task = ForegroundTaskOptions(
+    eventAction: ForegroundTaskEventAction.nothing(),
+    autoRunOnBoot: true,
+    autoRunOnMyPackageReplaced: true,
+    allowAutoRestart: true,
+    allowWakeLock: true,
+    stopWithTask: false,
+  );
 
   @override
   Future<bool> get running => FlutterForegroundTask.isRunningService;
 
   @override
   Future<bool> start({required bool paused}) async {
+    final options = _options(paused: paused);
     final result = await FlutterForegroundTask.startService(
-      serviceId: 7350,
-      serviceTypes: [ForegroundServiceTypes.location],
-      notificationTitle: paused ? S.noticePaused : S.noticeNoGps,
-      notificationText: S.noticeStart,
-      notificationIcon: const NotificationIcon(
-        metaDataName: 'io.github.johannwzk.skitogether.NOTIFICATION_ICON',
-      ),
-      notificationButtons: [RecorderTask.button(paused: paused)],
-      callback: recorderEntryPoint,
+      serviceId: options.serviceId,
+      serviceTypes: options.serviceTypes,
+      notificationTitle: options.notificationContentTitle,
+      notificationText: options.notificationContentText,
+      notificationIcon: options.notificationIcon,
+      notificationButtons: options.notificationButtons,
+      callback: options.callback,
     );
     return result is ServiceRequestSuccess || await running;
   }
+
+  /// With which Android can start the recorder while the app is closed.
+  Map<String, Object?> startArguments() => _options(paused: false).toJson(Platform.current);
+
+  ServiceStartOptions _options({required bool paused}) => ServiceStartOptions(
+    serviceId: 7350,
+    serviceTypes: [ForegroundServiceTypes.location],
+    androidNotificationOptions: _androidNotice,
+    iosNotificationOptions: _iosNotice,
+    foregroundTaskOptions: _task,
+    notificationContentTitle: paused ? S.noticePaused : S.noticeNoGps,
+    notificationContentText: S.noticeStart,
+    notificationIcon: const NotificationIcon(
+      metaDataName: 'io.github.johannwzk.skitogether.NOTIFICATION_ICON',
+    ),
+    notificationButtons: [RecorderTask.button(paused: paused)],
+    callback: recorderEntryPoint,
+  );
 
   @override
   Future<void> restart() => FlutterForegroundTask.restartService();

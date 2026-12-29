@@ -65,14 +65,14 @@ object RecorderGuard {
         }
     }
 
-    private fun recordingExpected(context: Context) =
+    fun recordingExpected(context: Context) =
         !ForegroundServiceStatus.getData(context).isCorrectlyStopped()
 
     private fun mayUseLocationInBackground(context: Context) =
         Build.VERSION.SDK_INT < 29 ||
             context.checkSelfPermission(ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED
 
-    private fun mayStartInBackground(context: Context) =
+    fun mayStartInBackground(context: Context) =
         mayUseLocationInBackground(context) && (Build.VERSION.SDK_INT < 31 ||
             context.getSystemService(PowerManager::class.java)
                 .isIgnoringBatteryOptimizations(context.packageName))

@@ -53,9 +53,13 @@ enum class Notice(
         "saved", "Day saved", false),
     MEET(7354, "Meeting point", "", "meet", "Meeting point", true),
     // Takes the place of the one above, without a sound.
-    MEET_CANCELLED(7354, "Meeting point cancelled", "", "meetCancelled", "Meeting point cancelled", false);
+    MEET_CANCELLED(7354, "Meeting point cancelled", "", "meetCancelled", "Meeting point cancelled", false),
+    SKI_TIME(7355, "Recording started", "", "skiTime", "Recording started by itself", false),
+    SKI_TIME_TAP(7356, "Tap to start recording", "Your phone does not let the app start by itself.",
+        "skiTimeTap", "Reminder to start recording", true);
 
-    fun show(context: Context, title: String? = null, text: String? = null) {
+    /** [until] when it is of any use, in milliseconds like the clock. */
+    fun show(context: Context, title: String? = null, text: String? = null, until: Long? = null) {
         fun own(key: String, english: String) = NoticeTexts.get(context, "$channel.$key", english)
         val manager = context.getSystemService(NotificationManager::class.java)
         val builder = if (Build.VERSION.SDK_INT >= 26) {
@@ -70,7 +74,13 @@ enum class Notice(
                 .setDefaults(if (loud) Notification.DEFAULT_ALL else 0)
         }
         val open = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (id == MEET.id) open.setData(Uri.parse("skitogether://meet"))
+        when (id) {
+            MEET.id -> open.setData(Uri.parse("skitogether://meet"))
+            SKI_TIME.id, SKI_TIME_TAP.id -> open.setData(Uri.parse("skitogether://day"))
+        }
+        if (until != null && Build.VERSION.SDK_INT >= 26) {
+            builder.setTimeoutAfter(until - System.currentTimeMillis())
+        }
         builder.setSmallIcon(R.drawable.ic_recording)
             .setContentTitle(title ?: own("title", this.title))
             .setContentText(text ?: own("text", this.text))
@@ -109,6 +119,8 @@ class NoticeChannel(private val context: Context, messenger: BinaryMessenger) {
                 "meet", "meetCancelled" ->
                     (if (call.method == "meet") Notice.MEET else Notice.MEET_CANCELLED)
                         .show(context, call.argument<String>("title"), call.argument<String>("text"))
+                "skiTime" -> Notice.SKI_TIME.show(context, text = call.argument<String>("text"))
+                "clearSkiTime" -> Notice.SKI_TIME.clear(context)
                 "clearMeet" -> Notice.MEET.clear(context)
                 "clearPaused" -> Notice.STILL_PAUSED.clear(context)
                 else -> return@setMethodCallHandler result.notImplemented()

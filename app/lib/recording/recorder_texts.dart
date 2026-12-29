@@ -37,5 +37,10 @@ Map<String, String> noticeTexts() => {
   'saved.channel': S.noticeSavedChannel,
   'meet.channel': S.noticeMeetChannel,
   'meetCancelled.channel': S.noticeMeetCancelled,
+  'skiTime.title': S.noticeSkiTimeStarted,
+  'skiTime.channel': S.noticeSkiTimeStartedChannel,
+  'skiTimeTap.title': S.noticeSkiTimeTap,
+  'skiTimeTap.text': S.noticeSkiTimeTapText,
+  'skiTimeTap.channel': S.noticeSkiTimeTapChannel,
   'continue': S.resume,
 };

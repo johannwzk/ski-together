@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 
+import '../app_api.dart';
+import '../ui/format.dart';
+import '../ui/strings.dart';
 import 'group_news.dart';
 import 'recorder.dart';
 import 'recorder_texts.dart';
@@ -28,9 +31,18 @@ class RecorderNotices {
 
   void clearPaused() => _call('clearPaused');
 
+  /// Recording started by itself.
+  void showSkiTime(SkiTimes times) =>
+      _call('skiTime', {'text': S.noticeSkiTimeStartedText(_clock(times.from), _clock(times.to))});
+
+  void clearSkiTime() => _call('clearSkiTime');
+
   void showMeet(MeetNotice? notice) => notice == null
       ? _call('clearMeet')
       : _call(notice.loud ? 'meet' : 'meetCancelled', {'title': notice.title, 'text': notice.text});
+
+  static String _clock(int minutes) =>
+      const Fmt(Units.metric).time(DateTime(2026, 1, 1, 0, minutes));
 
   /// Only Android has them, and recording must not depend on them.
   void _call(String method, [Map<String, String>? texts]) =>

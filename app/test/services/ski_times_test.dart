@@ -1,0 +1,318 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ski_core/ski_core.dart';
+import 'package:skitogether/app_api.dart';
+import 'package:skitogether/data/database.dart';
+import 'package:skitogether/recording/permissions.dart';
+import 'package:skitogether/recording/recorder.dart';
+import 'package:skitogether/recording/recorder_client.dart';
+import 'package:skitogether/recording/recorder_host.dart';
+import 'package:skitogether/recording/ski_times.dart';
+import 'package:skitogether/recording/ski_times_client.dart';
+
+import 'helpers.dart';
+
+class _Permissions implements RecordingPermissions {
+  RecordingIssue? issue;
+
+  @override
+  Future<RecordingIssue?> blocker() async => issue;
+  @override
+  Future<List<RecordingIssue>> check() async => [?issue];
+  @override
+  Future<void> fix(RecordingIssue issue) async {}
+}
+
+class _Host implements RecorderHost {
+  bool on = false;
+  int starts = 0;
+
+  @override
+  Future<bool> get running async => on;
+  @override
+  Future<bool> start({required bool paused}) async {
+    starts++;
+    return on = true;
+  }
+
+  @override
+  Future<void> restart() async {}
+  @override
+  Future<void> stop() async => on = false;
+  @override
+  void send(String message) {}
+  @override
+  void listen(void Function(Object message) onMessage) {}
+}
+
+/// On the day of the tests, in local time.
+DateTime at(int hour, [int minute = 0, int day = 10]) => DateTime(2026, 1, day, hour, minute);
+
+final _times = SkiTimes(lastDay: at(0, 0, 12));
+
+void main() {
+  late AppDb db;
+  setUp(() => db = openDb('${tempDir().path}/ski.db')..skiTimes = _times);
+
+  group('is it time', () {
+    test('between the hours, up to and including the last day', () {
+      expect(db.skiTimeAt(at(8, 59)), isFalse);
+      expect(db.skiTimeAt(at(9).toUtc()), isTrue);
+      expect(db.skiTimeAt(at(15, 59)), isTrue);
+      expect(db.skiTimeAt(at(16)), isFalse);
+      expect(db.skiTimeAt(at(10, 0, 12)), isTrue);
+      expect(db.skiTimeAt(at(10, 0, 13)), isFalse);
+      db.skiTimes = null;
+      expect(db.skiTimeAt(at(10)), isFalse);
+    });
+
+    test('not again on a day that was ended, but the next day', () {
+      db.skiTimeDone(at(8, 30));
+      expect(db.skiTimeAt(at(9)), isTrue, reason: 'ended before it was time');
+      db.skiTimeDone(at(11));
+      expect(db.skiTimeAt(at(11, 1)), isFalse);
+      expect(db.skiTimeAt(at(9, 0, 11)), isTrue);
+    });
+
+    test('the hours are remembered while switched off', () {
+      db.skiTimes = SkiTimes(from: 510, to: 990, lastDay: at(0));
+      db.skiTimes = null;
+      expect(db.skiTimes, isNull);
+      final again = db.skiTimesLike(at(0, 0, 20));
+      expect((again.from, again.to, again.lastDay), (510, 990, at(0, 0, 20)));
+    });
+
+    test('phone and screen starting at the same moment make one session', () {
+      db.startSkiTime(at(9));
+      final first = db.openSession()!;
+      db.startSkiTime(at(9));
+      expect(db.openSession()!.id, first.id);
+      expect(db.startedByItself(first), isTrue);
+    });
+  });
+
+  group('recorder', () {
+    late FakeGps gps;
+    late DateTime clock;
+    late List<RecorderNotice> notices;
+    late Recorder r;
+
+    setUp(() {
+      gps = FakeGps();
+      notices = [];
+      r = Recorder(db: db, source: gps, now: () => clock, onNotice: notices.add);
+    });
+
+    void rest(int minutes) {
+      for (var i = 0; i < minutes * 60 && r.status != RecorderStatus.idle; i++) {
+        clock = clock.add(const Duration(seconds: 1));
+        r.tick();
+      }
+    }
+
+    /// Skis for 400 seconds from [start] on.
+    void ski(DateTime start) {
+      for (final p in skiRun(400)) {
+        clock = start.add(p.time.difference(t0));
+        gps.emit(
+          TrackPoint(
+            time: clock.toUtc(),
+            lat: p.lat,
+            lon: p.lon,
+            ele: p.ele,
+            speed: p.speed,
+            accuracy: p.accuracy,
+          ),
+        );
+        r.tick();
+      }
+    }
+
+    void begin(DateTime time, {bool byHand = false}) {
+      clock = time;
+      byHand ? db.createSession(name: 'Day', start: time) : db.startSkiTime(time);
+      r.sync();
+    }
+
+    test('a run over the end is not cut off, ten minutes later it is over', () {
+      begin(at(15, 40));
+      ski(at(15, 57));
+      expect(clock.isAfter(at(16, 3)), isTrue);
+      expect(r.status, RecorderStatus.recording);
+      rest(8);
+      expect(r.status, RecorderStatus.recording);
+      rest(5);
+      expect(r.status, RecorderStatus.idle);
+      expect(db.finishedSessions().single.stats!.runCount, 1);
+      expect(notices, [RecorderNotice.savedByItself]);
+      expect(db.skiTimeAt(clock), isFalse);
+    });
+
+    test('at the end of a day without skiing nothing is left', () {
+      begin(at(15, 40));
+      gps.emit(fix(0));
+      rest(19);
+      expect(r.status, RecorderStatus.recording);
+      rest(3);
+      expect(r.status, RecorderStatus.idle);
+      expect(db.finishedSessions(), isEmpty);
+      expect(db.openSession(), isNull);
+      expect(notices, isEmpty);
+    });
+
+    test('stopping it by hand keeps even that', () {
+      begin(at(10));
+      gps.emit(fix(0));
+      rest(1);
+      r.stop();
+      expect(db.finishedSessions(), hasLength(1));
+      expect(db.skiTimeAt(at(12)), isFalse);
+    });
+
+    test('started by hand it goes on after the end', () {
+      begin(at(8, 30), byHand: true);
+      ski(at(15));
+      rest(120);
+      expect(r.status, RecorderStatus.recording);
+    });
+
+    test('a break at the end of the time ends it', () {
+      begin(at(15, 0));
+      ski(at(15, 1));
+      clock = at(15, 55);
+      r.pause();
+      rest(6);
+      expect(r.status, RecorderStatus.paused);
+      rest(6);
+      expect(r.status, RecorderStatus.idle);
+      expect(db.finishedSessions(), hasLength(1));
+    });
+  });
+
+  group('app opened', () {
+    late _Host host;
+    late _Permissions permissions;
+    late DateTime clock;
+    late RecorderClient client;
+
+    setUp(() {
+      host = _Host();
+      permissions = _Permissions();
+      clock = at(10);
+      client = RecorderClient(db: db, host: host, permissions: permissions, now: () => clock);
+    });
+
+    Future<void> open(WidgetTester tester) async {
+      final opened = client.init();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 7));
+      await opened;
+      addTearDown(client.dispose);
+    }
+
+    testWidgets('starts what the phone could not start', (tester) async {
+      await open(tester);
+      expect(host.starts, 1);
+      expect(db.startedByItself(db.openSession()!), isTrue);
+      client.dispose();
+    });
+
+    testWidgets('leaves it to a recorder that is just coming up', (tester) async {
+      host.on = true;
+      await open(tester);
+      expect(db.openSession(), isNull);
+      client.dispose();
+    });
+
+    testWidgets('not without the permission, but as soon as it is there', (tester) async {
+      permissions.issue = RecordingIssue.locationPermission;
+      await open(tester);
+      expect(db.openSession(), isNull);
+      permissions.issue = null;
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(const Duration(seconds: 7));
+      expect(host.starts, 1);
+      client.dispose();
+    });
+
+    testWidgets('stopped by hand it stays off for the day', (tester) async {
+      await open(tester);
+      final stopped = client.stop();
+      await tester.pump(const Duration(seconds: 7));
+      await stopped;
+      await tester.pump(const Duration(seconds: 20));
+      expect(db.openSession(), isNull);
+      expect(host.starts, 1);
+      client.dispose();
+    });
+
+    testWidgets('an open recording waits for the permission', (tester) async {
+      db.skiTimes = null;
+      db.createSession(name: 'Day', start: at(9, 30));
+      permissions.issue = RecordingIssue.locationPermission;
+      await open(tester);
+      expect(host.starts, 0, reason: 'the service would crash the app');
+      expect(db.openSession(), isNotNull);
+      permissions.issue = null;
+      await tester.pump(const Duration(seconds: 5));
+      expect(host.starts, 1);
+      client.dispose();
+    });
+
+    testWidgets('a day left open without skiing is not kept', (tester) async {
+      db.startSkiTime(at(9));
+      db.addPoints(db.openSession()!.key, 0, [for (var i = 0; i < 100; i++) fix(i, speed: 0)]);
+      clock = at(20);
+      await open(tester);
+      expect(db.openSession(), isNull);
+      expect(db.finishedSessions(), isEmpty);
+      client.dispose();
+    });
+  });
+
+  group('settings', () {
+    final calls = <MethodCall>[];
+
+    setUp(() {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      calls.clear();
+      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      const channel = MethodChannel('skitogether/skiTimes');
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    });
+
+    SkiTimesClient client({DateTime? now, DateTime? groupEnd}) => SkiTimesClient(
+      db: db,
+      alarm: SkiTimesAlarm(() => {'serviceId': 1}),
+      groupEnd: () => groupEnd,
+      onChanged: () async {},
+      now: () => now ?? at(10),
+    );
+
+    test('over after the last day', () {
+      expect(client(now: at(23, 0, 12)).times.value, isNotNull);
+      expect(client(now: at(0, 1, 13)).times.value, isNull);
+    });
+
+    test('suggests the end of the group, else a week', () {
+      expect(client(groupEnd: at(5, 0, 17)).suggestion.lastDay, at(5, 0, 17));
+      expect(client(groupEnd: at(5, 0, 9)).suggestion.lastDay, at(0, 0, 16));
+      expect(client().suggestion.lastDay, at(0, 0, 16));
+    });
+
+    test('tells the phone', () async {
+      final c = client();
+      await c.save(SkiTimes(from: 510, to: 960, lastDay: at(0, 0, 14)));
+      expect(calls.last.arguments, containsPair('from', 510));
+      expect(calls.last.arguments, containsPair('lastDay', '2026-01-14'));
+      expect(calls.last.arguments, containsPair('start', '{"serviceId":1}'));
+      await c.save(null);
+      expect(calls.last.arguments, isNull);
+      expect(c.times.value, isNull);
+    });
+  });
+}
