@@ -3,7 +3,7 @@ name: Emulator
 on:
   workflow_dispatch:
   push:
-    branches: [main, ski-times-3]
+    branches: [main]
     paths:
       - app/lib/recording/**
       - app/android/**

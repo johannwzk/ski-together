@@ -143,6 +143,7 @@ class TextsDe extends Texts {
   String get segmentRun => 'Abfahrt';
   String get segmentLift => 'Lift';
   String get segmentRest => 'Pause';
+  String get segmentWait => 'Pause / Warten';
   String get offPiste => 'Abseits der Piste';
 
   // history
@@ -175,13 +176,13 @@ class TextsDe extends Texts {
 
   String get importFailed =>
       'Die Dateien konnten nicht gelesen werden. Wähle GPX-Dateien oder ein Zip davon.';
-  String get avgSkiSpeed => 'Tempo im Schnitt beim Fahren';
+  String get avgSkiSpeed => 'Schnitt beim Fahren';
   String get liftDistanceLong => 'Strecke im Lift';
   String get totalDistanceLong => 'Strecke gesamt';
   String get highestPoint => 'Höchster Punkt';
   String get lowestPoint => 'Tiefster Punkt';
   String get steepestPart => 'Steilste Stelle';
-  String get avgSlope => 'Steilheit im Schnitt beim Fahren';
+  String get avgSlope => 'Steilheit im Schnitt';
   String get deleteKeep => 'Behalten';
   String over(String length) => 'Über $length';
   String get rename => 'Umbenennen';
@@ -205,6 +206,16 @@ class TextsDe extends Texts {
   String get numbers => 'Zahlen';
   String get recordTime => 'Gesamtzeit';
   String get showOnMap => 'Auf der Karte zeigen';
+
+  // a day in detail
+  String get runsAndLifts => 'Abfahrten und Lifte';
+  String get momentSlider => 'Zeitpunkt auf der Karte';
+  String get largerMap => 'Größere Karte';
+  String get smallerMap => 'Kleinere Karte';
+  String get runParts => 'Pisten dieser Abfahrt';
+  String partSteepness(String average, String steepest) => '$average steil, bis $steepest';
+  String upTo(String speed) => 'max. $speed';
+  String onAverage(String speed) => 'Schnitt $speed';
 
   // map
   String get locateMe => 'Zu meinem Standort';
