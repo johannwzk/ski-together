@@ -50,6 +50,7 @@ class GroupClient implements GroupController {
   bool _profileChecked = false;
   bool _ending = false;
   String? _lostGroup;
+  bool _lostGroupOver = false;
 
   @override
   ValueListenable<GroupView> get view => _view;
@@ -193,7 +194,7 @@ class GroupClient implements GroupController {
   void _show(GroupLink link) {
     final m = _membership;
     _view.value = m == null
-        ? GroupView(lostGroup: _lostGroup)
+        ? GroupView(lostGroup: _lostGroup, lostGroupOver: _lostGroupOver)
         : GroupView(
             link: link,
             group: m.group,
@@ -208,7 +209,11 @@ class GroupClient implements GroupController {
   ///
   /// [lost] when it was not me who left or ended it. Recording goes on either way.
   void _forget({bool lost = false}) {
-    if (lost) _lostGroup = _membership?.group.name;
+    if (_membership?.group case final group? when lost) {
+      _lostGroup = group.name;
+      // The clock of the phone may be a little behind the server's.
+      _lostGroupOver = now().isAfter(group.expiresAt.subtract(const Duration(minutes: 1)));
+    }
     StoredMembership.clear(db);
     _membership = null;
     _disconnect();

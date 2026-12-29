@@ -198,6 +198,7 @@ class GroupView {
     this.server,
     this.updatedAt,
     this.lostGroup,
+    this.lostGroupOver = false,
   });
 
   /// [GroupLink.none] means: not in a group.
@@ -212,6 +213,9 @@ class GroupView {
   /// Name of the group this person was in until an admin removed them or ended it:
   /// "You are no longer in this group". Null again after joining or creating one.
   final String? lostGroup;
+
+  /// Whether [lostGroup] had simply reached its end.
+  final bool lostGroupOver;
 
   bool get inGroup => group != null;
 
