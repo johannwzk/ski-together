@@ -240,9 +240,9 @@ class _FriendsState extends State<_Friends> {
       const SizedBox(height: 18),
       NameField(controller: _name, error: _error, autofocus: true),
       const SizedBox(height: 22),
-      FilledButton(onPressed: _create, child: const Text(S.createGroup)),
+      FilledButton(onPressed: _create, child: Text(S.createGroup)),
       const SizedBox(height: 10),
-      OutlinedButton(onPressed: _join, child: const Text(S.joinGroup)),
+      OutlinedButton(onPressed: _join, child: Text(S.joinGroup)),
     ],
   );
 }

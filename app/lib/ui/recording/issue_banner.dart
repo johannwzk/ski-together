@@ -50,13 +50,13 @@ class IssueBanner extends StatelessWidget {
                       foregroundColor: c.warnFill,
                       minimumSize: const Size(72, 52),
                     ),
-                    child: const Text(S.fix),
+                    child: Text(S.fix),
                   ),
                   if (issues.recommended.contains(issue))
                     TextButton(
                       onPressed: issues.postpone,
                       style: TextButton.styleFrom(foregroundColor: c.warnInk),
-                      child: const Text(S.later),
+                      child: Text(S.later),
                     ),
                 ],
               ),

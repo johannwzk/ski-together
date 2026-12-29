@@ -45,12 +45,12 @@ class OfflineMapSection extends StatelessWidget {
   List<Widget> _buttons(OfflineMapController offline, OfflineMapView map) {
     final OfflineMapView(:here, :kept, :failed) = map;
     if (map.loading != null) {
-      return [OutlinedButton(onPressed: offline.remove, child: const Text(S.cancel))];
+      return [OutlinedButton(onPressed: offline.remove, child: Text(S.cancel))];
     }
     final elsewhere = here != null && here.id != kept?.id && here.id != failed?.id;
     return [
       if (failed != null)
-        FilledButton(onPressed: () => offline.keep(failed), child: const Text(S.tryAgain)),
+        FilledButton(onPressed: () => offline.keep(failed), child: Text(S.tryAgain)),
       if (elsewhere)
         OutlinedButton(
           onPressed: () => offline.keep(here),
@@ -61,13 +61,10 @@ class OfflineMapSection extends StatelessWidget {
           spacing: 10,
           children: [
             Expanded(
-              child: OutlinedButton(
-                onPressed: () => offline.keep(kept),
-                child: const Text(S.refresh),
-              ),
+              child: OutlinedButton(onPressed: () => offline.keep(kept), child: Text(S.refresh)),
             ),
             Expanded(
-              child: OutlinedButton(onPressed: offline.remove, child: const Text(S.remove)),
+              child: OutlinedButton(onPressed: offline.remove, child: Text(S.remove)),
             ),
           ],
         ),

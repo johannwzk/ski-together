@@ -69,7 +69,7 @@ class _SessionMapState extends State<SessionMap> {
             children: [
               SegmentedButton<ColorSteps>(
                 showSelectedIcon: false,
-                segments: const [
+                segments: [
                   ButtonSegment(value: speedSteps, label: Text(S.colorBySpeed)),
                   ButtonSegment(value: steepnessSteps, label: Text(S.colorBySteepness)),
                 ],

@@ -57,7 +57,7 @@ class _TrackChartsState extends State<TrackCharts> {
       children: [
         SegmentedButton<bool>(
           showSelectedIcon: false,
-          segments: const [
+          segments: [
             ButtonSegment(value: false, label: Text(S.chartByDistance)),
             ButtonSegment(value: true, label: Text(S.chartByTime)),
           ],

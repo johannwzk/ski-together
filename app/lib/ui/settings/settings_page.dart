@@ -75,7 +75,7 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget build(BuildContext context) {
     final s = context.settings;
     return Scaffold(
-      appBar: AppBar(title: const Text(S.settings)),
+      appBar: AppBar(title: Text(S.settings)),
       body: ListView(
         children: [
           Section(
@@ -130,14 +130,14 @@ class _SettingsPageState extends State<SettingsPage> {
                   SwitchListTile(
                     value: s.keepScreenOn,
                     onChanged: (v) => _update((s) => s.copyWith(keepScreenOn: v)),
-                    title: const Text(S.keepScreenOn),
-                    subtitle: const Text(S.keepScreenOnText),
+                    title: Text(S.keepScreenOn),
+                    subtitle: Text(S.keepScreenOnText),
                   ),
                   SwitchListTile(
                     value: s.shareLiftTimes,
                     onChanged: (v) => _update((s) => s.copyWith(shareLiftTimes: v)),
-                    title: const Text(S.shareLiftTimes),
-                    subtitle: const Text(S.shareLiftTimesText),
+                    title: Text(S.shareLiftTimes),
+                    subtitle: Text(S.shareLiftTimesText),
                   ),
                 ],
               ),
@@ -201,7 +201,7 @@ class _Reliability extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    OutlinedButton(onPressed: () => issues.fix(issue), child: const Text(S.fix)),
+                    OutlinedButton(onPressed: () => issues.fix(issue), child: Text(S.fix)),
                   ],
                 ),
               ),

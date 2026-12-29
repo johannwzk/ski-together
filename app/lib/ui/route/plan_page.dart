@@ -302,7 +302,7 @@ class _PlanPageState extends State<PlanPage> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: const Text(RouteS.startedOver),
+          content: Text(RouteS.startedOver),
           action: SnackBarAction(
             label: RouteS.undo,
             onPressed: () {

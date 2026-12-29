@@ -112,7 +112,7 @@ class _JoinInviteState extends State<JoinInvite> {
         else if (_error != null)
           BusyButton(label: S.tryAgain, onPressed: _retry),
         const SizedBox(height: 6),
-        TextButton(onPressed: () => widget.onDone(false), child: const Text(S.notNow)),
+        TextButton(onPressed: () => widget.onDone(false), child: Text(S.notNow)),
       ],
     );
   }

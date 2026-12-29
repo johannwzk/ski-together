@@ -14,16 +14,16 @@ class InviteSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final invite = context.services.group.invite;
-    if (invite == null) return const SheetHeader(S.inviteTitle, text: S.connecting);
+    if (invite == null) return SheetHeader(S.inviteTitle, text: S.connecting);
     final link = invite.link.toString();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SheetHeader(S.inviteTitle, text: S.inviteText),
+        SheetHeader(S.inviteTitle, text: S.inviteText),
         FilledButton.icon(
           onPressed: () => SharePlus.instance.share(ShareParams(text: S.inviteMessage(link))),
           icon: const Icon(Icons.share_outlined),
-          label: const Text(S.inviteShare),
+          label: Text(S.inviteShare),
         ),
         const SizedBox(height: 18),
         Center(
@@ -48,7 +48,7 @@ class InviteSheet extends StatelessWidget {
             showMessage(context, S.copied);
           },
           icon: const Icon(Icons.copy_rounded),
-          label: const Text(S.inviteCopy),
+          label: Text(S.inviteCopy),
         ),
       ],
     );

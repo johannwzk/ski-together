@@ -1,72 +1,79 @@
 import '../strings.dart';
 
-/// All texts about planned routes.
-abstract final class RouteS {
+/// The texts about routes in the language in use, see [S].
+// ignore: non_constant_identifier_names
+RouteTexts get RouteS => _texts;
+RouteTexts _texts = const RouteTexts();
+
+/// All texts about planned routes, in English.
+class RouteTexts {
+  const RouteTexts();
+
   // planning
-  static const plan = 'Plan a route';
-  static const tapStart = 'Tap where to start';
-  static const tapNext = 'Tap what comes next';
-  static const end = 'No lift leads on from here';
-  static const startHere = 'Start where I am';
-  static const start = 'Start';
-  static const undo = 'Undo';
-  static const startOver = 'Start over';
-  static const startedOver = 'Route cleared.';
-  static const savedRoutes = 'Saved routes';
-  static const nothingHere = 'Nothing here. Tap a lift or a piste.';
-  static const nothingAround = 'No lift near you. Tap where to start.';
-  static const noWay = 'No way there from here.';
-  static const full = 'This route is long enough.';
-  static String down(String lift) => '$lift down';
-  static String via(List<String> names) => 'via ${names.join(', ')}';
-  static String count(int lifts, int runs) =>
+  String get plan => 'Plan a route';
+  String get tapStart => 'Tap where to start';
+  String get tapNext => 'Tap what comes next';
+  String get end => 'No lift leads on from here';
+  String get startHere => 'Start where I am';
+  String get start => 'Start';
+  String get undo => 'Undo';
+  String get startOver => 'Start over';
+  String get startedOver => 'Route cleared.';
+  String get savedRoutes => 'Saved routes';
+  String get nothingHere => 'Nothing here. Tap a lift or a piste.';
+  String get nothingAround => 'No lift near you. Tap where to start.';
+  String get noWay => 'No way there from here.';
+  String get full => 'This route is long enough.';
+  String down(String lift) => '$lift down';
+  String via(List<String> names) => 'via ${names.join(', ')}';
+  String count(int lifts, int runs) =>
       [if (lifts > 0) S.liftCount(lifts), if (runs > 0 || lifts == 0) S.runCount(runs)].join(', ');
-  static String about(String duration, String until) => 'about $duration, until $until';
-  static String hard(String distance, String color) => '$distance of $color piste';
+  String about(String duration, String until) => 'about $duration, until $until';
+  String hard(String distance, String color) => '$distance of $color piste';
 
   // saving and sharing
-  static const share = 'Share with group';
-  static const save = 'Save';
-  static const saveTitle = 'Save the route';
-  static const onlyMe = 'Only for me';
-  static const name = 'Name';
-  static const nameDefault = 'Our route';
-  static const setOff = 'When do you start?';
-  static const now = 'Now';
-  static const otherTime = 'Other time';
-  static String tomorrow(String time) => 'Tomorrow $time';
-  static const groupEndsBefore = 'The group ends before that.';
-  static const shared = 'Everybody in the group sees the route now.';
-  static const saved = 'Route saved.';
-  static const deleteTitle = 'Delete this route?';
-  static const deleteKeep = 'Keep it';
+  String get share => 'Share with group';
+  String get save => 'Save';
+  String get saveTitle => 'Save the route';
+  String get onlyMe => 'Only for me';
+  String get name => 'Name';
+  String get nameDefault => 'Our route';
+  String get setOff => 'When do you start?';
+  String get now => 'Now';
+  String get otherTime => 'Other time';
+  String tomorrow(String time) => 'Tomorrow $time';
+  String get groupEndsBefore => 'The group ends before that.';
+  String get shared => 'Everybody in the group sees the route now.';
+  String get saved => 'Route saved.';
+  String get deleteTitle => 'Delete this route?';
+  String get deleteKeep => 'Keep it';
 
   // on the way
-  static String next(String name) => 'Next: $name';
-  static String last(String name) => 'Last: $name';
-  static String first(String name) => 'Start: $name';
-  static String until(String name, String time) => '$name, until $time';
-  static const done = 'Route finished';
-  static const theEnd = 'End';
-  static const loading = 'Looking for the way';
-  static const unknown = 'Not on your ski map yet';
-  static const change = 'Change route';
-  static const stop = 'Stop this route';
-  static const stopForAll = 'Remove for everybody';
-  static const stopForAllTitle = 'Remove the route?';
-  static const stopForAllText = 'It disappears for the whole group.';
-  static const stopForAllKeep = 'Keep it';
-  static const passed = 'Done';
+  String next(String name) => 'Next: $name';
+  String last(String name) => 'Last: $name';
+  String first(String name) => 'Start: $name';
+  String until(String name, String time) => '$name, until $time';
+  String get done => 'Route finished';
+  String get theEnd => 'End';
+  String get loading => 'Looking for the way';
+  String get unknown => 'Not on your ski map yet';
+  String get change => 'Change route';
+  String get stop => 'Stop this route';
+  String get stopForAll => 'Remove for everybody';
+  String get stopForAllTitle => 'Remove the route?';
+  String get stopForAllText => 'It disappears for the whole group.';
+  String get stopForAllKeep => 'Keep it';
+  String get passed => 'Done';
 
   // back to the others
-  static const backToGroup = 'Back to the group';
-  static const backToRoute = 'Back to the route';
-  static const catchThem = 'Catch them here';
-  static const goOnFrom = 'Go on from here';
-  static const theGroup = 'The group';
-  static const noWayBack = 'No way back found. Is your position right?';
-  static String onPiste(String piste) => 'On $piste';
-  static String pisteStart(String piste) => 'Start of $piste';
-  static String pisteEnd(String piste) => 'End of $piste';
-  static const walk = 'On foot';
+  String get backToGroup => 'Back to the group';
+  String get backToRoute => 'Back to the route';
+  String get catchThem => 'Catch them here';
+  String get goOnFrom => 'Go on from here';
+  String get theGroup => 'The group';
+  String get noWayBack => 'No way back found. Is your position right?';
+  String onPiste(String piste) => 'On $piste';
+  String pisteStart(String piste) => 'Start of $piste';
+  String pisteEnd(String piste) => 'End of $piste';
+  String get walk => 'On foot';
 }

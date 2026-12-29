@@ -2,32 +2,41 @@ import 'package:ski_core/ski_core.dart';
 
 import '../app_api.dart';
 
-/// Every text of the app, so that translations can follow.
-abstract final class S {
-  static const appName = 'Ski Together';
+/// The texts in the language in use: `S.plan`. Never keep one, it may change.
+// ignore: non_constant_identifier_names
+Texts get S => _texts;
+Texts _texts = const Texts();
+
+/// Every text of the app, in English. Add a text here and use it as `S.name`; the
+/// languages in `translations/` override it, and until they do it stays English.
+/// See docs/TRANSLATING.md.
+class Texts {
+  const Texts();
+
+  String get appName => 'Ski Together';
 
   // tabs
-  static const tabTogether = 'Together';
-  static const tabDay = 'My day';
-  static const tabHistory = 'History';
+  String get tabTogether => 'Together';
+  String get tabDay => 'My day';
+  String get tabHistory => 'History';
 
   // common
-  static const cancel = 'Cancel';
-  static const notNow = 'Not now';
-  static const continueOn = 'Continue';
-  static const save = 'Save';
-  static const close = 'Close';
-  static const done = 'Done';
-  static const next = 'Next';
-  static const back = 'Back';
-  static const you = 'You';
-  static const youObject = 'you';
-  static const tryAgain = 'Try again';
-  static const settings = 'Settings';
-  static const lessThanAMinute = 'less than a minute';
-  static const justNow = 'just now';
-  static String ago(String span) => '$span ago';
-  static const months = [
+  String get cancel => 'Cancel';
+  String get notNow => 'Not now';
+  String get continueOn => 'Continue';
+  String get save => 'Save';
+  String get close => 'Close';
+  String get done => 'Done';
+  String get next => 'Next';
+  String get back => 'Back';
+  String get you => 'You';
+  String get youObject => 'you';
+  String get tryAgain => 'Try again';
+  String get settings => 'Settings';
+  String get lessThanAMinute => 'less than a minute';
+  String get justNow => 'just now';
+  String ago(String span) => '$span ago';
+  List<String> get months => const [
     'January',
     'February',
     'March',
@@ -41,36 +50,36 @@ abstract final class S {
     'November',
     'December',
   ];
-  static const tonight = 'tonight';
-  static const tomorrowNight = 'tomorrow night';
-  static String weekdayNight(int weekday) =>
+  String get tonight => 'tonight';
+  String get tomorrowNight => 'tomorrow night';
+  String weekdayNight(int weekday) =>
       '${const ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][weekday - 1]} night';
-  static const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  List<String> get weekdays => const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
   // recording
-  static const start = 'Start';
-  static const resume = 'Continue';
-  static const pause = 'Pause';
-  static const stop = 'Stop';
-  static const stopTitle = 'End this day?';
-  static const stopText = 'It is saved in History. You can start again at any time.';
-  static const stopConfirm = 'End and save';
-  static const stopKeep = 'Keep recording';
-  static const recording = 'Recording';
-  static const paused = 'Paused';
-  static String pausedSince(String time) => 'Paused since $time';
-  static const pausedText = 'Nothing is recorded.';
-  static const saveFailed = 'Your day cannot be saved';
-  static const saveFailedText =
+  String get start => 'Start';
+  String get resume => 'Continue';
+  String get pause => 'Pause';
+  String get stop => 'Stop';
+  String get stopTitle => 'End this day?';
+  String get stopText => 'It is saved in History. You can start again at any time.';
+  String get stopConfirm => 'End and save';
+  String get stopKeep => 'Keep recording';
+  String get recording => 'Recording';
+  String get paused => 'Paused';
+  String pausedSince(String time) => 'Paused since $time';
+  String get pausedText => 'Nothing is recorded.';
+  String get saveFailed => 'Your day cannot be saved';
+  String get saveFailedText =>
       'The phone’s storage is probably full. Delete something; the app keeps trying.';
-  static const mayStop = 'Your phone may stop the recording';
-  static const noGps = 'Waiting for GPS';
-  static String recordingSince(String time) => 'Recording since $time';
+  String get mayStop => 'Your phone may stop the recording';
+  String get noGps => 'Waiting for GPS';
+  String recordingSince(String time) => 'Recording since $time';
 
   // problems with recording
-  static const fix = 'Fix';
-  static const later = 'Later';
-  static const issueTitles = {
+  String get fix => 'Fix';
+  String get later => 'Later';
+  Map<RecordingIssue, String> get issueTitles => const {
     RecordingIssue.locationPermission: 'Location is not allowed',
     RecordingIssue.preciseLocation: 'Only rough location is allowed',
     RecordingIssue.locationServiceOff: 'Location is switched off',
@@ -78,7 +87,7 @@ abstract final class S {
     RecordingIssue.batteryOptimization: 'Battery saving may stop recording',
     RecordingIssue.backgroundLocation: 'Recording cannot restart by itself',
   };
-  static const issueTexts = {
+  Map<RecordingIssue, String> get issueTexts => const {
     RecordingIssue.locationPermission: 'Without it nothing can be recorded.',
     RecordingIssue.preciseLocation:
         'Allow precise location, or lifts and pistes cannot be told apart.',
@@ -90,305 +99,299 @@ abstract final class S {
   };
 
   // live numbers
-  static const speed = 'Speed';
-  static const maxSpeed = 'Max speed';
-  static const avgSpeed = 'Average';
-  static const now = 'Now';
-  static const degrees = 'degrees';
-  static const steepness = 'Steepness';
-  static const steepest = 'Steepest';
-  static const average = 'Average';
-  static const altitude = 'Altitude';
-  static const highest = 'Highest';
-  static const lowest = 'Lowest';
-  static const skiDistance = 'Skied';
-  static const liftDistance = 'On lifts';
-  static const totalDistance = 'Total';
-  static const descentLabel = 'Descent';
-  static const down = 'down';
-  static const up = 'up';
-  static const ascent = 'Ascent';
-  static const vertical = 'Vertical';
-  static const length = 'Length';
-  static const time = 'Time';
-  static const skiing = 'Skiing';
-  static const lifts = 'Lifts';
-  static const rest = 'Break';
-  static const skiDay = 'Ski day';
-  static const runs = 'Runs';
-  static const topIn = 'Top in';
+  String get speed => 'Speed';
+  String get maxSpeed => 'Max speed';
+  String get avgSpeed => 'Average';
+  String get now => 'Now';
+  String get degrees => 'degrees';
+  String get steepness => 'Steepness';
+  String get steepest => 'Steepest';
+  String get average => 'Average';
+  String get altitude => 'Altitude';
+  String get highest => 'Highest';
+  String get lowest => 'Lowest';
+  String get skiDistance => 'Skied';
+  String get liftDistance => 'On lifts';
+  String get totalDistance => 'Total';
+  String get descentLabel => 'Descent';
+  String get down => 'down';
+  String get up => 'up';
+  String get ascent => 'Ascent';
+  String get vertical => 'Vertical';
+  String get length => 'Length';
+  String get time => 'Time';
+  String get skiing => 'Skiing';
+  String get lifts => 'Lifts';
+  String get rest => 'Break';
+  String get skiDay => 'Ski day';
+  String get runs => 'Runs';
+  String get topIn => 'Top in';
 
   // my day
-  static const dayIdleTitle = 'Ready when you are';
-  static const dayIdleText =
+  String get dayIdleTitle => 'Ready when you are';
+  String get dayIdleText =>
       'Press Start at the first lift. Runs, lifts and breaks are found on their own, also off piste.';
-  static const dayTimeline = 'Your day';
-  static const dayEmpty = 'Your first lift or run shows up here.';
-  static const showDay = 'Show this day';
-  static const breaks = 'Breaks';
-  static const earlier = 'Earlier';
-  static const laterOn = 'Later';
-  static const segmentRun = 'Run';
-  static const segmentLift = 'Lift';
-  static const segmentRest = 'Break';
-  static const offPiste = 'Off piste';
+  String get dayTimeline => 'Your day';
+  String get dayEmpty => 'Your first lift or run shows up here.';
+  String get showDay => 'Show this day';
+  String get breaks => 'Breaks';
+  String get earlier => 'Earlier';
+  String get laterOn => 'Later';
+  String get segmentRun => 'Run';
+  String get segmentLift => 'Lift';
+  String get segmentRest => 'Break';
+  String get offPiste => 'Off piste';
 
   // history
-  static const historyEmptyTitle = 'No days yet';
-  static const historyEmptyText =
+  String get historyEmptyTitle => 'No days yet';
+  String get historyEmptyText =>
       'Days you record are kept here, only on this phone. Coming from another app? Export your days there as GPX and bring them along.';
-  static const importGpx = 'Import GPX files';
-  static String season(int startYear) => 'Season $startYear/${(startYear + 1) % 100}';
-  static const allSeasons = 'All';
-  static const days = 'Days';
-  static String dayCount(int n) => n == 1 ? '1 day' : '$n days';
-  static String runCount(int n) => n == 1 ? '1 run' : '$n runs';
-  static String liftCount(int n) => n == 1 ? '1 lift' : '$n lifts';
-  static const imported = 'Imported';
-  static const undoImport = 'Undo';
-  static const importReading = 'Reading your days';
-  static String importProgress(int done, int total) => '$done of $total files';
-  static String importDone(ImportResult r) {
+  String get importGpx => 'Import GPX files';
+  String season(int startYear) => 'Season $startYear/${(startYear + 1) % 100}';
+  String get allSeasons => 'All';
+  String get days => 'Days';
+  String dayCount(int n) => n == 1 ? '1 day' : '$n days';
+  String runCount(int n) => n == 1 ? '1 run' : '$n runs';
+  String liftCount(int n) => n == 1 ? '1 lift' : '$n lifts';
+  String get imported => 'Imported';
+  String get undoImport => 'Undo';
+  String get importReading => 'Reading your days';
+  String importProgress(int done, int total) => '$done of $total files';
+  String importDone(ImportResult r) {
     final fresh = r.imported + r.extended > 0;
     final known = r.duplicates;
     if (!fresh && known == 0) return 'No ski days found in these files.';
-    if (!fresh) return known == 1 ? 'This day was already there.' : 'All $known were already there.';
-    return '${[
-      if (r.imported > 0) '${dayCount(r.imported)} added',
-      if (r.extended > 0) '${dayCount(r.extended)} made longer',
-      if (known > 0) known == 1 ? '1 was already there' : '$known were already there',
-    ].join(', ')}.';
+    if (!fresh)
+      return known == 1 ? 'This day was already there.' : 'All $known were already there.';
+    return '${[if (r.imported > 0) '${dayCount(r.imported)} added', if (r.extended > 0) '${dayCount(r.extended)} made longer', if (known > 0) known == 1 ? '1 was already there' : '$known were already there'].join(', ')}.';
   }
 
-  static String importUnreadable(List<String> files) {
+  String importUnreadable(List<String> files) {
     final more = files.length - 3;
     return 'Could not be read: ${files.take(3).join(', ')}${more > 0 ? ' and $more more' : ''}';
   }
 
-  static const importFailed = 'The files could not be read. Choose GPX files or a zip of them.';
-  static const avgSkiSpeed = 'Average speed skiing';
-  static const liftDistanceLong = 'Distance on lifts';
-  static const totalDistanceLong = 'Distance in total';
-  static const highestPoint = 'Highest point';
-  static const lowestPoint = 'Lowest point';
-  static const steepestPart = 'Steepest part';
-  static const avgSlope = 'Average steepness skiing';
-  static const deleteKeep = 'Keep it';
-  static String over(String length) => 'Over $length';
-  static const chartHint = 'Touch the chart to see one moment, also on the map.';
-  static String chartAt(String time, String distance) => '$time, after $distance';
-  static const rename = 'Rename';
-  static const renameTitle = 'Name of this day';
-  static const share = 'Share as GPX';
-  static const shareFailed = 'Sharing did not work. Try again.';
-  static const delete = 'Delete';
-  static const deleteTitle = 'Delete this day?';
-  static const deleteText = 'The track and all its numbers are removed for good.';
-  static const sessionMissing = 'This day could not be opened.';
-  static const more = 'More';
-  static const colorBySpeed = 'Speed';
-  static const colorBySteepness = 'Steepness';
-  static const chartTitle = 'Course of the day';
-  static const chartAltitude = 'Altitude';
-  static const chartSpeed = 'Speed';
-  static const chartByDistance = 'Distance';
-  static const chartByTime = 'Time';
-  static const fastRide = 'Fastest stretch';
-  static const fastRideText = 'Average speed over the whole stretch.';
-  static const numbers = 'Numbers';
-  static const recordTime = 'Total time';
-  static const showOnMap = 'Show on map';
+  String get importFailed => 'The files could not be read. Choose GPX files or a zip of them.';
+  String get avgSkiSpeed => 'Average speed skiing';
+  String get liftDistanceLong => 'Distance on lifts';
+  String get totalDistanceLong => 'Distance in total';
+  String get highestPoint => 'Highest point';
+  String get lowestPoint => 'Lowest point';
+  String get steepestPart => 'Steepest part';
+  String get avgSlope => 'Average steepness skiing';
+  String get deleteKeep => 'Keep it';
+  String over(String length) => 'Over $length';
+  String get chartHint => 'Touch the chart to see one moment, also on the map.';
+  String chartAt(String time, String distance) => '$time, after $distance';
+  String get rename => 'Rename';
+  String get renameTitle => 'Name of this day';
+  String get share => 'Share as GPX';
+  String get shareFailed => 'Sharing did not work. Try again.';
+  String get delete => 'Delete';
+  String get deleteTitle => 'Delete this day?';
+  String get deleteText => 'The track and all its numbers are removed for good.';
+  String get sessionMissing => 'This day could not be opened.';
+  String get more => 'More';
+  String get colorBySpeed => 'Speed';
+  String get colorBySteepness => 'Steepness';
+  String get chartTitle => 'Course of the day';
+  String get chartAltitude => 'Altitude';
+  String get chartSpeed => 'Speed';
+  String get chartByDistance => 'Distance';
+  String get chartByTime => 'Time';
+  String get fastRide => 'Fastest stretch';
+  String get fastRideText => 'Average speed over the whole stretch.';
+  String get numbers => 'Numbers';
+  String get recordTime => 'Total time';
+  String get showOnMap => 'Show on map';
 
   // map
-  static const locateMe = 'Go to my position';
-  static const fitAll = 'Show everybody';
-  static const layers = 'Map colours';
-  static const colorPistes = 'Colour pistes by';
-  static const byDifficulty = 'Difficulty';
-  static const bySteepness = 'Steepness';
-  static const steepnessNote =
+  String get locateMe => 'Go to my position';
+  String get fitAll => 'Show everybody';
+  String get layers => 'Map colours';
+  String get colorPistes => 'Colour pistes by';
+  String get byDifficulty => 'Difficulty';
+  String get bySteepness => 'Steepness';
+  String get steepnessNote =>
       'Steepness of the piste itself, from terrain data. It says nothing about avalanche danger.';
-  static const noPosition = 'Your position is not known yet. Go outside or wait a moment.';
-  static const attribution = '© OpenStreetMap, OpenMapTiles, OpenSkiMap';
-  static const mapOffline = 'No connection. Lifts and pistes come from the last visit.';
-  static const mapLoading = 'Loading lifts and pistes';
+  String get noPosition => 'Your position is not known yet. Go outside or wait a moment.';
+  String get attribution => '© OpenStreetMap, OpenMapTiles, OpenSkiMap';
+  String get mapOffline => 'No connection. Lifts and pistes come from the last visit.';
+  String get mapLoading => 'Loading lifts and pistes';
 
   // friends
-  static const pausedSharing = 'Position hidden';
-  static String sittingOut(String since) => 'Sitting out since $since';
-  static const noPositionYet = 'No position yet';
-  static String onLift(String name) => 'On $name';
-  static const onALift = 'On a lift';
-  static String skiingOn(String name) => 'Skiing ${_piste(name)}';
+  String get pausedSharing => 'Position hidden';
+  String sittingOut(String since) => 'Sitting out since $since';
+  String get noPositionYet => 'No position yet';
+  String onLift(String name) => 'On $name';
+  String get onALift => 'On a lift';
+  String skiingOn(String name) => 'Skiing ${_piste(name)}';
 
   /// "Piste 11" in the middle of a sentence.
-  static String _piste(String name) => name.startsWith('Piste') ? name.toLowerCase() : name;
-  static const skiingOff = 'Skiing off piste';
-  static const takingBreak = 'Taking a break';
-  static String takingBreakSince(String min) => 'Break for $min';
-  static String seen(String ago) => 'Seen $ago';
-  static const probablyHere = 'probably here';
-  static String at(String name, String time) => '$name at $time';
-  static String since(String name, String time) => '$name since $time';
-  static const distance = 'Distance';
-  static const lastPlace = 'Last known place';
-  static String ifTheyStayOn(String piste) => 'If they stay on ${_piste(piste)}';
-  static const ifTheyGoOn = 'If they go on soon';
-  static const ifTheyTurnOff = 'If they turn off before';
-  static const meetThere = 'Meet there';
-  static const toTheTop = 'to the top';
-  static const toTheBottom = 'to the bottom';
-  static String probablyAt(String place) =>
+  String _piste(String name) => name.startsWith('Piste') ? name.toLowerCase() : name;
+  String get skiingOff => 'Skiing off piste';
+  String get takingBreak => 'Taking a break';
+  String takingBreakSince(String min) => 'Break for $min';
+  String seen(String ago) => 'Seen $ago';
+  String get probablyHere => 'probably here';
+  String at(String name, String time) => '$name at $time';
+  String since(String name, String time) => '$name since $time';
+  String get distance => 'Distance';
+  String get lastPlace => 'Last known place';
+  String ifTheyStayOn(String piste) => 'If they stay on ${_piste(piste)}';
+  String get ifTheyGoOn => 'If they go on soon';
+  String get ifTheyTurnOff => 'If they turn off before';
+  String get meetThere => 'Meet there';
+  String get toTheTop => 'to the top';
+  String get toTheBottom => 'to the bottom';
+  String probablyAt(String place) =>
       'Probably at the ${place.replaceFirst(RegExp('^[TB]'), place[0].toLowerCase())}';
-  static String standingOnLift(String name) => 'On $name, not moving';
-  static String stoppedOn(String piste) => 'Stopped on ${_piste(piste)}';
-  static String estimatedSince(String ago) => 'Last seen $ago, estimated';
-  static String lastSeen(String ago) => 'Last seen $ago';
-  static String lastSeenOn(String ago, String on) => 'Last seen $ago on ${_piste(on)}';
-  static String lastSeenBattery(String ago, int percent) =>
-      'Last seen $ago, battery was $percent %';
-  static String away(String distance) => '$distance away';
-  static String lowBattery(int percent) => 'Battery $percent %';
-  static const youNotSharing = 'Press Start so your friends see you';
-  static const youNotSharingPaused = 'Paused. Friends see where you stopped.';
-  static const showMe = 'Show me';
-  static String headCount(int n) => n == 1 ? 'Only you' : '$n people';
-  static const youPaused = 'Nobody sees where you are.';
-  static const youSitOut = 'You are sitting out. The others plan without you.';
-  static const joinInAgain = 'Join in';
-  static const alone = 'Nobody else is here yet. Invite your friends.';
-  static String offline(String ago) => 'No connection. Last update $ago.';
-  static const connecting = 'Connecting';
+  String standingOnLift(String name) => 'On $name, not moving';
+  String stoppedOn(String piste) => 'Stopped on ${_piste(piste)}';
+  String estimatedSince(String ago) => 'Last seen $ago, estimated';
+  String lastSeen(String ago) => 'Last seen $ago';
+  String lastSeenOn(String ago, String on) => 'Last seen $ago on ${_piste(on)}';
+  String lastSeenBattery(String ago, int percent) => 'Last seen $ago, battery was $percent %';
+  String away(String distance) => '$distance away';
+  String lowBattery(int percent) => 'Battery $percent %';
+  String get youNotSharing => 'Press Start so your friends see you';
+  String get youNotSharingPaused => 'Paused. Friends see where you stopped.';
+  String get showMe => 'Show me';
+  String headCount(int n) => n == 1 ? 'Only you' : '$n people';
+  String get youPaused => 'Nobody sees where you are.';
+  String get youSitOut => 'You are sitting out. The others plan without you.';
+  String get joinInAgain => 'Join in';
+  String get alone => 'Nobody else is here yet. Invite your friends.';
+  String offline(String ago) => 'No connection. Last update $ago.';
+  String get connecting => 'Connecting';
 
   // meeting
-  static const whereToMeet = 'Where should we meet?';
-  static const meetHere = 'Meet here';
-  static const meetTitle = 'Good places to meet';
-  static const meetNote = 'Times are estimates for the pistes each person skis.';
-  static const meetNeedsGroup = 'Create or join a group first to set a meeting point.';
-  static const meetSearching = 'Looking for places everybody can reach';
-  static String liftTop(String lift) => 'Top of $lift';
-  static String liftBottom(String lift) => 'Bottom of $lift';
-  static String pisteBottom(String piste) => 'Bottom of ${_piste(piste)}';
-  static const meetHereTitle = 'Meet at this place?';
-  static String meetWithout(List<String> names) =>
-      'Without ${names.join(' and ')}: no current position.';
-  static const meetWho = 'Who is coming?';
-  static const meetTooFew = 'Choose at least two people.';
-  static String meetHardPiste(String name, String distance, String color) =>
+  String get whereToMeet => 'Where should we meet?';
+  String get meetHere => 'Meet here';
+  String get meetTitle => 'Good places to meet';
+  String get meetNote => 'Times are estimates for the pistes each person skis.';
+  String get meetNeedsGroup => 'Create or join a group first to set a meeting point.';
+  String get meetSearching => 'Looking for places everybody can reach';
+  String liftTop(String lift) => 'Top of $lift';
+  String liftBottom(String lift) => 'Bottom of $lift';
+  String pisteBottom(String piste) => 'Bottom of ${_piste(piste)}';
+  String get meetHereTitle => 'Meet at this place?';
+  String meetWithout(List<String> names) => 'Without ${names.join(' and ')}: no current position.';
+  String get meetWho => 'Who is coming?';
+  String get meetTooFew => 'Choose at least two people.';
+  String meetHardPiste(String name, String distance, String color) =>
       '$name has to ski $distance of $color piste.';
-  static String meetHardPisteYou(String distance, String color) =>
+  String meetHardPisteYou(String distance, String color) =>
       'You have to ski $distance of $color piste.';
-  static String meetNeedsLift(String name) => '$name needs a lift, which may already be closed.';
-  static const meetNeedsLiftYou = 'You need a lift, which may already be closed.';
-  static const meetNeedLift = 'Some need a lift, which may already be closed.';
-  static const meetTimes = 'How long it takes';
-  static const meetMoved = 'Meeting point set.';
-  static String meetReplaceTitle(String old) => 'Replace “$old”?';
-  static String meetReplaceText(String place) => 'The meeting point would then be “$place”.';
-  static const meetReplace = 'Replace';
-  static const meetKeep = 'Keep it';
-  static String youSki(Difficulty hardest) =>
-      'You ski up to ${difficultyColors[hardest]!.toLowerCase()}';
-  static const change = 'Change';
-  static const meetNone =
+  String meetNeedsLift(String name) => '$name needs a lift, which may already be closed.';
+  String get meetNeedsLiftYou => 'You need a lift, which may already be closed.';
+  String get meetNeedLift => 'Some need a lift, which may already be closed.';
+  String get meetTimes => 'How long it takes';
+  String get meetMoved => 'Meeting point set.';
+  String meetReplaceTitle(String old) => 'Replace “$old”?';
+  String meetReplaceText(String place) => 'The meeting point would then be “$place”.';
+  String get meetReplace => 'Replace';
+  String get meetKeep => 'Keep it';
+  String youSki(Difficulty hardest) => 'You ski up to ${difficultyColors[hardest]!.toLowerCase()}';
+  String get change => 'Change';
+  String get meetNone =>
       'No place found that everybody can reach. Long-press the map to choose one yourself.';
-  static const meetPoint = 'Meeting point';
-  static String meetBy(String name) => 'Set by $name';
-  static const meetClear = 'Remove';
-  static const meetOwnName = 'Name of the place';
-  static const meetOwnDefault = 'Meeting point';
-  static String meetWait(String time) => 'Longest wait $time';
-  static const placeKinds = {
+  String get meetPoint => 'Meeting point';
+  String meetBy(String name) => 'Set by $name';
+  String get meetClear => 'Remove';
+  String get meetOwnName => 'Name of the place';
+  String get meetOwnDefault => 'Meeting point';
+  String meetWait(String time) => 'Longest wait $time';
+  Map<PlaceKind, String> get placeKinds => const {
     PlaceKind.hut: 'Hut',
     PlaceKind.restaurant: 'Restaurant',
     PlaceKind.cafe: 'Café',
     PlaceKind.bar: 'Bar',
     PlaceKind.toilets: 'Toilets',
   };
-  static String placeAway(String time) => '$time from here';
-  static const placeHere = 'You are here';
-  static const placeNoWay = 'No way there found on your pistes';
-  static const alreadyThere = 'there';
-  static const noRoute = 'no way found';
+  String placeAway(String time) => '$time from here';
+  String get placeHere => 'You are here';
+  String get placeNoWay => 'No way there found on your pistes';
+  String get alreadyThere => 'there';
+  String get noRoute => 'no way found';
 
   // groups
-  static const noGroupTitle = 'Ski with friends';
-  static const noGroupText = 'See each other on the map.';
-  static String lostGroupTitle(String name) => 'You are no longer in “$name”';
-  static String groupOverTitle(String name) => '“$name” has ended';
-  static const groupOverText = 'Nobody sees you any more.';
-  static const lostGroupText =
+  String get noGroupTitle => 'Ski with friends';
+  String get noGroupText => 'See each other on the map.';
+  String lostGroupTitle(String name) => 'You are no longer in “$name”';
+  String groupOverTitle(String name) => '“$name” has ended';
+  String get groupOverText => 'Nobody sees you any more.';
+  String get lostGroupText =>
       'The group has ended, or an admin removed you. Nobody there sees you any more.';
-  static const createGroup = 'Create group';
-  static const joinGroup = 'Join group';
-  static const invite = 'Invite';
-  static const inviteTitle = 'Invite friends';
-  static const inviteText = 'Send the link, or let them scan the code.';
-  static const inviteShare = 'Send invite';
-  static String inviteMessage(String link) => 'Ski with me today: $link';
-  static const inviteCopy = 'Copy link';
-  static const copied = 'Link copied.';
-  static const groupName = 'Group name';
-  static String groupOf(String name) => '$name’s group';
-  static const otherServer = 'Use another server';
-  static const server = 'Server';
-  static const serverHint = 'ski.example.org';
-  static const serverHelp = 'Your own server, or that of a friend.';
-  static const serverInvalid = 'Type an address like ski.example.org.';
-  static String serverFound(String name) => 'Connected to $name';
-  static const createCode = 'Code for new groups';
-  static const createCodeHelp = 'This server asks for a code. Get it from whoever runs it.';
-  static const duration = 'How long';
-  static const durationToday = 'Today';
-  static const durationTomorrow = 'Tomorrow';
-  static String durationDays(int n) => '$n days';
-  static String groupLasts(String night) => 'Until $night. The group then ends by itself.';
-  static const joinScan = 'Scan QR code';
-  static const joinOr = 'or';
-  static const joinPaste = 'Paste invite link';
-  static const joinInvalid = 'This is not an invite link. Ask for the link or QR code again.';
-  static const scanText = 'Point the camera at the QR code on your friend’s phone.';
-  static const scanDenied =
+  String get createGroup => 'Create group';
+  String get joinGroup => 'Join group';
+  String get invite => 'Invite';
+  String get inviteTitle => 'Invite friends';
+  String get inviteText => 'Send the link, or let them scan the code.';
+  String get inviteShare => 'Send invite';
+  String inviteMessage(String link) => 'Ski with me today: $link';
+  String get inviteCopy => 'Copy link';
+  String get copied => 'Link copied.';
+  String get groupName => 'Group name';
+  String groupOf(String name) => '$name’s group';
+  String get otherServer => 'Use another server';
+  String get server => 'Server';
+  String get serverHint => 'ski.example.org';
+  String get serverHelp => 'Your own server, or that of a friend.';
+  String get serverInvalid => 'Type an address like ski.example.org.';
+  String serverFound(String name) => 'Connected to $name';
+  String get createCode => 'Code for new groups';
+  String get createCodeHelp => 'This server asks for a code. Get it from whoever runs it.';
+  String get duration => 'How long';
+  String get durationToday => 'Today';
+  String get durationTomorrow => 'Tomorrow';
+  String durationDays(int n) => '$n days';
+  String groupLasts(String night) => 'Until $night. The group then ends by itself.';
+  String get joinScan => 'Scan QR code';
+  String get joinOr => 'or';
+  String get joinPaste => 'Paste invite link';
+  String get joinInvalid => 'This is not an invite link. Ask for the link or QR code again.';
+  String get scanText => 'Point the camera at the QR code on your friend’s phone.';
+  String get scanDenied =>
       'The camera is not allowed. Allow it in the phone settings, or paste the link.';
-  static String joinNamed(String group) => 'Join “$group”?';
-  static const joinConfirmTitle = 'Join this group?';
-  static String joinConfirmText(int members, String night) =>
+  String joinNamed(String group) => 'Join “$group”?';
+  String get joinConfirmTitle => 'Join this group?';
+  String joinConfirmText(int members, String night) =>
       '${members == 1 ? '1 person' : '$members people'}, until $night';
-  static const joinConfirmNote = 'They see where you are while you record.';
-  static String joinLeavesOld(String name) => 'You leave “$name”.';
-  static const join = 'Join';
-  static const leaveGroup = 'Leave group';
-  static const leaveTitle = 'Leave this group?';
-  static const leaveText = 'Your position is deleted from the server. Your recording goes on.';
-  static const leave = 'Leave';
-  static const sitOut = 'Sit out for a while';
-  static const sitOutText = 'Meeting points are planned without you. You stay on the map.';
-  static const hideMe = 'Hide my position';
-  static const hideMeText = 'Nobody sees where you are. Recording goes on.';
-  static const admin = 'Admin';
-  static const follower = 'Following in the browser';
-  static const leaveOut = 'Leave out for now';
-  static const leaveOutText = 'Meeting points are planned without them. They stay on the map.';
-  static const countIn = 'Count in again';
-  static const countInText = 'Meeting points are planned with them again.';
-  static const makeAdmin = 'Make admin';
-  static const dropAdmin = 'No longer admin';
-  static const removeMember = 'Remove from group';
-  static String removeTitle(String name) => 'Remove $name from the group?';
-  static const removeText =
+  String get joinConfirmNote => 'They see where you are while you record.';
+  String joinLeavesOld(String name) => 'You leave “$name”.';
+  String get join => 'Join';
+  String get leaveGroup => 'Leave group';
+  String get leaveTitle => 'Leave this group?';
+  String get leaveText => 'Your position is deleted from the server. Your recording goes on.';
+  String get leave => 'Leave';
+  String get sitOut => 'Sit out for a while';
+  String get sitOutText => 'Meeting points are planned without you. You stay on the map.';
+  String get hideMe => 'Hide my position';
+  String get hideMeText => 'Nobody sees where you are. Recording goes on.';
+  String get admin => 'Admin';
+  String get follower => 'Following in the browser';
+  String get leaveOut => 'Leave out for now';
+  String get leaveOutText => 'Meeting points are planned without them. They stay on the map.';
+  String get countIn => 'Count in again';
+  String get countInText => 'Meeting points are planned with them again.';
+  String get makeAdmin => 'Make admin';
+  String get dropAdmin => 'No longer admin';
+  String get removeMember => 'Remove from group';
+  String removeTitle(String name) => 'Remove $name from the group?';
+  String get removeText =>
       'They no longer see anybody here. The invite link changes, so the old one stops working.';
-  static const remove = 'Remove';
-  static const memberGone = 'No longer in the group';
-  static const editGroup = 'Change group';
-  static const lastsUntil = 'How long it lasts';
-  static const dayEarlier = 'One day less';
-  static const dayLater = 'One day more';
-  static const endGroup = 'End group for everyone';
-  static String endTitle(String name) => 'End “$name” for everyone?';
-  static const endText = 'Nobody sees each other any more. Everybody keeps their own recordings.';
-  static String groupEnds(String night) => 'Until $night';
-  static String groupError(String code) => switch (code) {
+  String get remove => 'Remove';
+  String get memberGone => 'No longer in the group';
+  String get editGroup => 'Change group';
+  String get lastsUntil => 'How long it lasts';
+  String get dayEarlier => 'One day less';
+  String get dayLater => 'One day more';
+  String get endGroup => 'End group for everyone';
+  String endTitle(String name) => 'End “$name” for everyone?';
+  String get endText => 'Nobody sees each other any more. Everybody keeps their own recordings.';
+  String groupEnds(String night) => 'Until $night';
+  String groupError(String code) => switch (code) {
     'offline' => 'No connection. Check your reception and try again.',
     'not_a_server' => 'No group server at this address. Check the spelling.',
     'incompatible' => 'This server runs another version. Update the app or the server.',
@@ -404,7 +407,7 @@ abstract final class S {
   };
 
   // lifts and pistes
-  static const liftTypes = {
+  Map<LiftType, String> get liftTypes => const {
     LiftType.chairLift: 'Chairlift',
     LiftType.gondola: 'Gondola',
     LiftType.cableCar: 'Cable car',
@@ -419,18 +422,18 @@ abstract final class S {
     LiftType.magicCarpet: 'Magic carpet',
     LiftType.other: 'Lift',
   };
-  static const rideTime = 'Ride time';
-  static String estimateSource(LiftEstimate e) => switch (e.source) {
+  String get rideTime => 'Ride time';
+  String estimateSource(LiftEstimate e) => switch (e.source) {
     LiftEstimateSource.mine => e.samples == 1 ? 'from your ride' : 'from your ${e.samples} rides',
     LiftEstimateSource.group => 'from ${e.samples} rides of groups',
     LiftEstimateSource.mapData => 'from map data',
     LiftEstimateSource.guess => 'estimated from the type of lift',
   };
-  static String rideTimeSource(LiftEstimate e) => 'Ride time ${estimateSource(e)}';
-  static const heightProfile = 'Height profile';
-  static String seats(int n) => '$n seats';
-  static String persons(int n) => '$n persons';
-  static const difficulties = {
+  String rideTimeSource(LiftEstimate e) => 'Ride time ${estimateSource(e)}';
+  String get heightProfile => 'Height profile';
+  String seats(int n) => '$n seats';
+  String persons(int n) => '$n persons';
+  Map<Difficulty, String> get difficulties => const {
     Difficulty.novice: 'Beginner',
     Difficulty.easy: 'Easy',
     Difficulty.intermediate: 'Medium',
@@ -440,53 +443,53 @@ abstract final class S {
     Difficulty.freeride: 'Ski route',
     Difficulty.unknown: 'Not graded',
   };
-  static const difficultyColors = {
+  Map<Difficulty, String> get difficultyColors => const {
     Difficulty.novice: 'Green',
     Difficulty.easy: 'Blue',
     Difficulty.intermediate: 'Red',
     Difficulty.advanced: 'Black',
   };
-  static String pisteNumbers(List<String> refs) => 'Pistes ${refs.join(', ')}';
-  static String pisteNumber(String ref) => 'Piste $ref';
-  static const unnamedPiste = 'Piste without a name';
-  static const steepnessAlong = 'Steepness from top to bottom';
-  static const noProfile = 'No height data for this one.';
+  String pisteNumbers(List<String> refs) => 'Pistes ${refs.join(', ')}';
+  String pisteNumber(String ref) => 'Piste $ref';
+  String get unnamedPiste => 'Piste without a name';
+  String get steepnessAlong => 'Steepness from top to bottom';
+  String get noProfile => 'No height data for this one.';
 
   // settings
-  static const yourName = 'Your name';
-  static const nameMissing = 'Type your name, so friends know who you are.';
-  static const yourColor = 'Your colour';
-  static String colorNumber(int n) => 'Colour $n';
-  static const hardestPiste = 'Hardest piste you ski';
-  static const hardestPisteText = 'Meeting points only use pistes up to this one.';
-  static const appearance = 'Appearance';
-  static const themes = {
+  String get yourName => 'Your name';
+  String get nameMissing => 'Type your name, so friends know who you are.';
+  String get yourColor => 'Your colour';
+  String colorNumber(int n) => 'Colour $n';
+  String get hardestPiste => 'Hardest piste you ski';
+  String get hardestPisteText => 'Meeting points only use pistes up to this one.';
+  String get appearance => 'Appearance';
+  Map<ThemeChoice, String> get themes => const {
     ThemeChoice.system: 'Phone',
     ThemeChoice.light: 'Light',
     ThemeChoice.dark: 'Dark',
   };
-  static const units = 'Units';
-  static const unitNames = {Units.metric: 'km, m', Units.imperial: 'mi, ft'};
-  static const shareLiftTimes = 'Share lift ride times';
-  static const shareLiftTimesText =
+  String get units => 'Units';
+  Map<Units, String> get unitNames => const {Units.metric: 'km, m', Units.imperial: 'mi, ft'};
+  String get shareLiftTimes => 'Share lift ride times';
+  String get shareLiftTimesText =>
       'Sends “lift, 7:40 min” to your group’s server, without name or date. Makes arrival times better for all.';
-  static const keepScreenOn = 'Keep screen on';
-  static const keepScreenOnText = 'While recording. Uses clearly more battery.';
-  static const reliability = 'Reliable recording';
-  static const reliabilityOk = 'Everything is set.';
-  static const about = 'About, licences and map data';
-  static String version(String v) => 'Version $v';
-  static const demoOn = 'Demo day on. Long-press the version again to end it.';
-  static const demoOff = 'Demo day off.';
-  static const demoBadge = 'Demo';
+  String get keepScreenOn => 'Keep screen on';
+  String get keepScreenOnText => 'While recording. Uses clearly more battery.';
+  String get reliability => 'Reliable recording';
+  String get reliabilityOk => 'Everything is set.';
+  String get about => 'About, licences and map data';
+  String version(String v) => 'Version $v';
+  String get demoOn => 'Demo day on. Long-press the version again to end it.';
+  String get demoOff => 'Demo day off.';
+  String get demoBadge => 'Demo';
 
   // about
-  static const aboutTitle = 'About';
-  static const aboutText =
+  String get aboutTitle => 'About';
+  String get aboutText =>
       'Ski Together is free, open source and without ads. Your days stay on this phone. Only a group you join sees where you are, and its server keeps nothing but your newest position.';
-  static const aboutData = 'Map data';
-  static const aboutLicenses = 'Open-source licences';
-  static const dataSources = [
+  String get aboutData => 'Map data';
+  String get aboutLicenses => 'Open-source licences';
+  List<(String, String, String)> get dataSources => const [
     (
       'OpenStreetMap contributors',
       'Lifts, pistes and map, ODbL',
@@ -500,47 +503,46 @@ abstract final class S {
       'https://github.com/tilezen/joerd/blob/master/docs/attribution.md',
     ),
   ];
-  static const linkFailed = 'The page could not be opened.';
+  String get linkFailed => 'The page could not be opened.';
 
   // first start
-  static const welcome = 'Skiing alone or together?';
-  static const solo = 'Just me';
-  static const soloText = 'Record my runs and lifts';
-  static const withFriends = 'With friends';
-  static const withFriendsText = 'See each other on the map';
-  static const friendsName = 'What do your friends call you?';
+  String get welcome => 'Skiing alone or together?';
+  String get solo => 'Just me';
+  String get soloText => 'Record my runs and lifts';
+  String get withFriends => 'With friends';
+  String get withFriendsText => 'See each other on the map';
+  String get friendsName => 'What do your friends call you?';
 
   // asked when Start is pressed
-  static const askTitles = {
+  Map<RecordingIssue, String> get askTitles => const {
     RecordingIssue.locationPermission: 'Your location draws your track',
     RecordingIssue.preciseLocation: 'It needs your exact location',
     RecordingIssue.locationServiceOff: 'Location is switched off',
   };
-  static const askTexts = {
+  Map<RecordingIssue, String> get askTexts => const {
     RecordingIssue.locationPermission:
         'It stays on this phone. Only a group you join sees where you are.',
     RecordingIssue.preciseLocation: 'With a rough one, a lift and a piste look the same.',
     RecordingIssue.locationServiceOff: 'Turn it on for this phone to record.',
   };
-  static const keepTitle = 'Keep recording with the screen off';
-  static const keepText =
+  String get keepTitle => 'Keep recording with the screen off';
+  String get keepText =>
       'Android likes to stop apps in your pocket. Allow this, so your day is complete.';
-  static const prepareTitle = 'Get ready for the slopes';
-  static const prepareText = 'Do this now, and keep your gloves on at the lift.';
-  static const prepareSteps = {
+  String get prepareTitle => 'Get ready for the slopes';
+  String get prepareText => 'Do this now, and keep your gloves on at the lift.';
+  Map<RecordingIssue, String> get prepareSteps => const {
     RecordingIssue.locationPermission: 'Location, to draw your track and find lifts and runs',
     RecordingIssue.preciseLocation: 'Exact location, to tell lifts and pistes apart',
     RecordingIssue.locationServiceOff: 'Location switched on',
     RecordingIssue.notificationPermission: 'A notification, so you see that it records',
     RecordingIssue.batteryOptimization: 'No battery limits, to go on with the screen off',
-    RecordingIssue.backgroundLocation:
-        'Location all the time, to go on if Android closes the app',
+    RecordingIssue.backgroundLocation: 'Location all the time, to go on if Android closes the app',
   };
-  static const allow = 'Allow';
+  String get allow => 'Allow';
 
   // how it works
-  static const howTitle = 'How it works';
-  static const how = [
+  String get howTitle => 'How it works';
+  List<(String, String)> get how => const [
     (
       'What is recorded',
       'From Start to Stop, your phone stores where you are, about once a second. From that the app finds runs, lifts and breaks, and matches them to the ski map. Everything stays on this phone until you share or delete it.',
@@ -562,23 +564,23 @@ abstract final class S {
       'It comes from terrain heights and your own track. It says nothing about avalanche danger.',
     ),
   ];
-  static const howServer = 'Run your own server';
-  static const howServerText =
+  String get howServer => 'Run your own server';
+  String get howServerText =>
       'The app and its server are open source. The server is one small program; the project page explains how to set it up.';
-  static const howServerOpen = 'Open project page';
-  static String offlineOffer(String area) => 'Save map of $area?';
-  static String offlineOfferText(int mb) => 'Works offline, about $mb MB';
-  static const offlineKeep = 'Save';
-  static String offlineLoading(String area) => 'Saving map of $area';
-  static String offlineFailed(String area) => 'Map of $area not saved';
-  static const offlineFailedText = 'Try again with a better connection.';
-  static const offlineTitle = 'Offline map';
-  static String offlineKept(int mb, String date) => '$mb MB, saved $date';
-  static String offlineKeepArea(String area, int mb) => 'Save map of $area, about $mb MB';
-  static const offlineNowhere = 'Open the app at a ski area to save its map.';
-  static const offlineContents = 'Roads, places, woods and water. Hill shading needs a connection.';
-  static const refresh = 'Refresh';
-  static const samsungTitle = 'On Samsung phones';
-  static const samsungText =
+  String get howServerOpen => 'Open project page';
+  String offlineOffer(String area) => 'Save map of $area?';
+  String offlineOfferText(int mb) => 'Works offline, about $mb MB';
+  String get offlineKeep => 'Save';
+  String offlineLoading(String area) => 'Saving map of $area';
+  String offlineFailed(String area) => 'Map of $area not saved';
+  String get offlineFailedText => 'Try again with a better connection.';
+  String get offlineTitle => 'Offline map';
+  String offlineKept(int mb, String date) => '$mb MB, saved $date';
+  String offlineKeepArea(String area, int mb) => 'Save map of $area, about $mb MB';
+  String get offlineNowhere => 'Open the app at a ski area to save its map.';
+  String get offlineContents => 'Roads, places, woods and water. Hill shading needs a connection.';
+  String get refresh => 'Refresh';
+  String get samsungTitle => 'On Samsung phones';
+  String get samsungText =>
       'If a day still ends early: open the battery settings of your phone and add Ski Together to the apps that never sleep.';
 }

@@ -19,7 +19,7 @@ class AboutPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text(S.aboutTitle)),
+    appBar: AppBar(title: Text(S.aboutTitle)),
     body: ListView(
       children: [
         Section(child: Text(S.aboutText, style: Theme.of(context).textTheme.bodyLarge)),
@@ -44,7 +44,7 @@ class AboutPage extends StatelessWidget {
         Section(
           child: OutlinedButton(
             onPressed: () => showLicensePage(context: context, applicationName: S.appName),
-            child: const Text(S.aboutLicenses),
+            child: Text(S.aboutLicenses),
           ),
         ),
       ],

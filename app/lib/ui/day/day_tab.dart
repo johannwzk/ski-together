@@ -79,7 +79,7 @@ class _Title extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(S.tabDay),
+        Text(S.tabDay),
         if (live.status == RecorderStatus.recording && started != null)
           Text(live.gpsOk ? S.recordingSince(context.fmt.time(started)) : S.noGps, style: small),
       ],
@@ -99,7 +99,7 @@ class _Timeline extends StatelessWidget {
       title: S.dayTimeline,
       padding: const EdgeInsets.fromLTRB(0, 18, 0, 8),
       child: segments.isEmpty
-          ? const Padding(padding: EdgeInsets.fromLTRB(20, 0, 20, 16), child: Text(S.dayEmpty))
+          ? Padding(padding: EdgeInsets.fromLTRB(20, 0, 20, 16), child: Text(S.dayEmpty))
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -149,7 +149,7 @@ class _Idle extends StatelessWidget {
                     context,
                     MaterialPageRoute<void>(builder: (_) => SessionPage(id: today.id)),
                   ),
-                  child: const Text(S.showDay),
+                  child: Text(S.showDay),
                 ),
               ),
             ],

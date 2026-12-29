@@ -132,7 +132,7 @@ class _CreateGroupSheetState extends State<CreateGroupSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SheetHeader(S.createGroup),
+        SheetHeader(S.createGroup),
         if (_askName) ...[
           NameField(controller: _myName, error: _nameError),
           const SizedBox(height: 14),
@@ -141,7 +141,7 @@ class _CreateGroupSheetState extends State<CreateGroupSheet> {
           controller: _name,
           textCapitalization: TextCapitalization.sentences,
           maxLength: 40,
-          decoration: const InputDecoration(hintText: S.groupName, counterText: ''),
+          decoration: InputDecoration(hintText: S.groupName, counterText: ''),
         ),
         const SizedBox(height: 18),
         SegmentedButton<int>(

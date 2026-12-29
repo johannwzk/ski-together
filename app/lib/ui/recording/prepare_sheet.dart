@@ -78,7 +78,7 @@ class _PrepareSheetState extends State<PrepareSheet> {
         const SizedBox(height: 8),
         BusyButton(label: S.allow, onPressed: _allow),
         const SizedBox(height: 4),
-        TextButton(onPressed: _later, child: const Text(S.later)),
+        TextButton(onPressed: _later, child: Text(S.later)),
       ],
     ),
   );

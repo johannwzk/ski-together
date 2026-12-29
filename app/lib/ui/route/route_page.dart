@@ -302,9 +302,9 @@ class _Menu extends StatelessWidget {
         _Action.stop => _stop(context),
       },
       itemBuilder: (_) => [
-        const PopupMenuItem(value: _Action.change, height: 60, child: Text(RouteS.change)),
+        PopupMenuItem(value: _Action.change, height: 60, child: Text(RouteS.change)),
         if (watch.isOwn && admin)
-          const PopupMenuItem(value: _Action.share, height: 60, child: Text(RouteS.share)),
+          PopupMenuItem(value: _Action.share, height: 60, child: Text(RouteS.share)),
         PopupMenuItem(
           value: _Action.stop,
           height: 60,

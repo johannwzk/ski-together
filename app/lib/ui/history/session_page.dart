@@ -105,8 +105,8 @@ class _SessionPageState extends State<SessionPage> {
               tooltip: S.more,
               onSelected: (action) => action(),
               itemBuilder: (_) => [
-                PopupMenuItem(value: () => _rename(name), child: const Text(S.rename)),
-                PopupMenuItem(value: _delete, child: const Text(S.delete)),
+                PopupMenuItem(value: () => _rename(name), child: Text(S.rename)),
+                PopupMenuItem(value: _delete, child: Text(S.delete)),
               ],
             ),
           ],
@@ -115,7 +115,7 @@ class _SessionPageState extends State<SessionPage> {
           future: _detail,
           builder: (context, loaded) => switch (loaded) {
             AsyncSnapshot(:final data?) => _content(context, data),
-            AsyncSnapshot(connectionState: ConnectionState.done) => const Center(
+            AsyncSnapshot(connectionState: ConnectionState.done) => Center(
               child: Text(S.sessionMissing),
             ),
             _ => const Center(child: CircularProgressIndicator()),
@@ -207,7 +207,7 @@ class _RenameSheetState extends State<_RenameSheet> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const SheetHeader(S.renameTitle),
+      SheetHeader(S.renameTitle),
       TextField(
         controller: _name,
         autofocus: true,

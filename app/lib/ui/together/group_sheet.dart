@@ -70,16 +70,16 @@ class GroupSheet extends StatelessWidget {
             contentPadding: EdgeInsets.zero,
             value: view.me?.away ?? false,
             onChanged: (away) => tellErrors(context, () => context.services.group.setAway(away)),
-            title: const Text(S.sitOut),
-            subtitle: const Text(S.sitOutText),
+            title: Text(S.sitOut),
+            subtitle: Text(S.sitOutText),
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: view.me?.paused ?? false,
             onChanged: (hide) =>
                 tellErrors(context, () => context.services.group.setSharingPaused(hide)),
-            title: const Text(S.hideMe),
-            subtitle: const Text(S.hideMeText),
+            title: Text(S.hideMe),
+            subtitle: Text(S.hideMeText),
           ),
           const SizedBox(height: 14),
           for (final m in group.members)
@@ -92,14 +92,14 @@ class GroupSheet extends StatelessWidget {
           OutlinedButton.icon(
             onPressed: () => _leave(context),
             icon: const Icon(Icons.logout_rounded),
-            label: const Text(S.leaveGroup),
+            label: Text(S.leaveGroup),
           ),
           if (admin) ...[
             const SizedBox(height: 6),
             TextButton(
               onPressed: () => _end(context, group.name),
               style: TextButton.styleFrom(foregroundColor: context.colors.danger),
-              child: const Text(S.endGroup),
+              child: Text(S.endGroup),
             ),
           ],
         ],

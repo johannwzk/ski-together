@@ -39,7 +39,7 @@ class SavedRoutesSheet extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 10,
         children: [
-          const SheetHeader(RouteS.savedRoutes),
+          SheetHeader(RouteS.savedRoutes),
           for (final route in book.saved)
             Material(
               color: context.colors.sunken,

@@ -18,7 +18,7 @@ class LayersSheet extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const SheetHeader(S.colorPistes),
+      SheetHeader(S.colorPistes),
       _Choice(
         title: S.byDifficulty,
         selected: value == PisteColoring.difficulty,
@@ -34,7 +34,7 @@ class LayersSheet extends StatelessWidget {
         title: S.bySteepness,
         selected: value == PisteColoring.steepness,
         onTap: () => Navigator.pop(context, PisteColoring.steepness),
-        child: const Column(
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [StepLegend(steepnessSteps), SizedBox(height: 10), Text(S.steepnessNote)],
         ),

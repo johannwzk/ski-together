@@ -81,11 +81,11 @@ class NoGroupPanel extends StatelessWidget {
             children: [
               FilledButton(
                 onPressed: () => createGroup(context, issues),
-                child: const Text(S.createGroup),
+                child: Text(S.createGroup),
               ),
               OutlinedButton(
                 onPressed: () => showSkiSheet<void>(context, (_) => const JoinGroupSheet()),
-                child: const Text(S.joinGroup),
+                child: Text(S.joinGroup),
               ),
               const PlanRouteButton(),
             ],

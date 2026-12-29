@@ -13,7 +13,7 @@ class HowPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text(S.howTitle)),
+      appBar: AppBar(title: Text(S.howTitle)),
       body: ListView(
         children: [
           for (final (title, body) in S.how)
@@ -30,7 +30,7 @@ class HowPage extends StatelessWidget {
                 const SizedBox(height: 14),
                 OutlinedButton(
                   onPressed: () => openLink(context, projectUrl),
-                  child: const Text(S.howServerOpen),
+                  child: Text(S.howServerOpen),
                 ),
               ],
             ),
