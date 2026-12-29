@@ -54,8 +54,8 @@ class TextsDe extends Texts {
       : '${names.sublist(0, names.length - 1).join(', ')} und ${names.last}';
   String get tonight => 'heute Nacht';
   String get tomorrowNight => 'morgen Nacht';
-  String weekdayNight(int weekday) =>
-      '${const ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'][weekday - 1]}nacht';
+  String weekdayNight(int weekday) => '${weekdayNames[weekday - 1]}nacht';
+  List<String> get weekdayNames => const ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
   List<String> get weekdays => const ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
   // recording
@@ -646,11 +646,45 @@ class TextsDe extends Texts {
 
   String get noticeSkiTimeStarted => 'Aufzeichnung gestartet';
   String noticeSkiTimeStartedText(String from, String to) =>
-      'Jeden Tag von $from bis $to. Tippe hier für deinen Tag.';
+      'Eingestellt von $from bis $to. Tippe hier für deinen Tag.';
   String get noticeSkiTimeStartedChannel => 'Aufzeichnung von selbst gestartet';
   String get noticeSkiTimeTap => 'Tippen, um aufzuzeichnen';
   String get noticeSkiTimeTapText => 'Dein Handy lässt die App nicht von selbst starten.';
   String get noticeSkiTimeTapChannel => 'Erinnerung an die Aufzeichnung';
+
+  // recording by itself
+  String get skiTimes => 'Von selbst aufzeichnen';
+  String get skiTimesOff => 'Aus';
+  String get everyDay => 'Täglich';
+  String skiTimesFromTo(Set<int> days, String from, String to) =>
+      '${skiDays(days)} von $from bis $to';
+  String skiTimesText(Set<int> days, String from, String to) =>
+      '${skiTimesFromTo(days, from, to)}, auch wenn die App geschlossen ist.';
+  String get skiTimesDays => 'Tage';
+  String get skiTimesFrom => 'Von';
+  String get skiTimesTo => 'Bis';
+  String get skiTimesLastDay => 'Letzter Tag';
+  String get skiTimesMissing => 'Das Handy kann nicht von selbst starten';
+  String skiTimesMissingText(String from) =>
+      'Bis das erlaubt ist, bekommst du um $from eine Benachrichtigung zum Antippen.';
+  String get skiTimesMissingNoNotice => 'Bis das erlaubt ist, drücke selbst auf Start.';
+  String get goodToKnow => 'Gut zu wissen';
+  List<String> skiTimesNotes(String to) => [
+    'Nach $to endet die Aufzeichnung, sobald du 10 Minuten weder Ski noch Lift gefahren bist.',
+    'Pause und Stopp gehen wie immer. Nach Stopp startet sie an diesem Tag nicht noch einmal.',
+    'Tage ohne Lift oder Abfahrt werden nicht gespeichert.',
+    'Während der Aufzeichnung sieht deine Gruppe, wo du bist.',
+  ];
+  String get skiTimesOffer => 'Morgen von selbst starten?';
+  String skiTimesToday(String from) => 'Startet von selbst um $from';
+  String get skiTimesTodayText => 'Drücke Start, wenn du früher anfangen willst.';
+  String get skipToday => 'Heute nicht';
+  String get skiTimesSkipped => 'Startet heute nicht von selbst';
+  String get skiTimesSkippedText => 'Du kannst trotzdem Start drücken.';
+  String startAfterAll(String from) => 'Doch um $from starten';
+  String skiTimesTomorrow(String from) => 'Startet morgen um $from von selbst';
+  String skiTimesNext(int weekday, String from) =>
+      'Startet am ${weekdayNames[weekday - 1]} um $from von selbst';
 }
 
 class RouteTextsDe extends RouteTexts {

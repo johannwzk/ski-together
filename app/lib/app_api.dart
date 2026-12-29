@@ -135,7 +135,7 @@ abstract class SkiTimesController {
   /// Local date, may be in the past.
   ValueListenable<DateTime?> get skipped;
 
-  /// false takes it back; within the times recording then starts right away.
+  /// False takes it back; within the times recording then starts right away.
   Future<void> skipToday(bool skip);
 
   /// What keeps recording from starting by itself, to be fixed with

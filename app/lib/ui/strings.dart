@@ -64,8 +64,8 @@ class Texts {
       : '${names.sublist(0, names.length - 1).join(', ')} and ${names.last}';
   String get tonight => 'tonight';
   String get tomorrowNight => 'tomorrow night';
-  String weekdayNight(int weekday) =>
-      '${const ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][weekday - 1]} night';
+  String weekdayNight(int weekday) => '${weekdayNames[weekday - 1]} night';
+  List<String> get weekdayNames => const ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   List<String> get weekdays => const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
   // recording
@@ -661,9 +661,67 @@ class Texts {
 
   String get noticeSkiTimeStarted => 'Recording started';
   String noticeSkiTimeStartedText(String from, String to) =>
-      'Every day from $from to $to. Tap to see your day.';
+      'Set from $from to $to. Tap to see your day.';
   String get noticeSkiTimeStartedChannel => 'Recording started by itself';
   String get noticeSkiTimeTap => 'Tap to start recording';
   String get noticeSkiTimeTapText => 'Your phone does not let the app start by itself.';
   String get noticeSkiTimeTapChannel => 'Reminder to start recording';
+
+  // recording by itself
+  String get skiTimes => 'Record by itself';
+  String get skiTimesOff => 'Off';
+  String get everyDay => 'Every day';
+
+  /// "Every day", "Mon, Tue" or "Mon–Fri", at the beginning of a sentence.
+  String skiDays(Set<int> days) {
+    if (days.length == 7) return everyDay;
+    String name(int day) => weekdays[day - 1];
+    final parts = <String>[];
+    for (var day = 1; day <= 7; day++) {
+      if (!days.contains(day)) continue;
+      final first = day;
+      while (days.contains(day + 1)) {
+        day++;
+      }
+      parts.addAll(
+        day - first < 2 ? [for (var d = first; d <= day; d++) name(d)] : ['${name(first)}–${name(day)}'],
+      );
+    }
+    final text = parts.join(', ');
+    return text[0].toUpperCase() + text.substring(1);
+  }
+
+  String skiTimesFromTo(Set<int> days, String from, String to) =>
+      '${skiDays(days)} from $from to $to';
+  String skiTimesText(Set<int> days, String from, String to) =>
+      '${skiTimesFromTo(days, from, to)}, even when the app is closed.';
+  String get skiTimesDays => 'Days';
+  String get skiTimesFrom => 'From';
+  String get skiTimesTo => 'To';
+  String get skiTimesLastDay => 'Last day';
+  String get skiTimesMissing => 'The phone cannot start by itself';
+  String skiTimesMissingText(String from) =>
+      'Until this is allowed, you get a notification to tap at $from.';
+
+  /// Notifications are not allowed either.
+  String get skiTimesMissingNoNotice => 'Until this is allowed, press Start yourself.';
+  String get goodToKnow => 'Good to know';
+  List<String> skiTimesNotes(String to) => [
+    'After $to it stops as soon as you have not skied or taken a lift for 10 minutes.',
+    'Pause and Stop work as always. After Stop it does not start again on that day.',
+    'Days without a lift or a run are not kept.',
+    'While it records, your group sees where you are.',
+  ];
+  String get skiTimesOffer => 'Start tomorrow without a tap?';
+  String skiTimesToday(String from) => 'Starts by itself at $from';
+  String get skiTimesTodayText => 'Press Start if you want to begin earlier.';
+  String get skipToday => 'Not today';
+  String get skiTimesSkipped => 'Does not start by itself today';
+  String get skiTimesSkippedText => 'You can still press Start.';
+  String startAfterAll(String from) => 'Start at $from after all';
+  String skiTimesTomorrow(String from) => 'Starts by itself tomorrow at $from';
+
+  /// [weekday] like [DateTime.weekday], within the next seven days.
+  String skiTimesNext(int weekday, String from) =>
+      'Starts by itself on ${weekdayNames[weekday - 1]} at $from';
 }

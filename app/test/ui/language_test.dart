@@ -43,6 +43,7 @@ void main() {
       'daysAgo',
       'noticeNumbers',
       'count',
+      'skiDays',
     };
 
     for (final l in Language.values.where((l) => l != Language.en)) {

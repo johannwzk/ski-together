@@ -53,21 +53,22 @@ def set_up(minutes, length, background=True, days=range(1, 8), skip=False):
     for p in ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "POST_NOTIFICATIONS"] + ["ACCESS_BACKGROUND_LOCATION"] * background:
         adb("shell", "pm", "grant", APP, "android.permission." + p)
     adb("shell", "dumpsys", "deviceidle", "whitelist", "+" + APP)
+    # Android deletes the alarms of an app that was cleared, on a phone that has just
+    # started only half a minute later.
+    adb("shell", "am", "wait-for-broadcast-idle", timeout=180)
     open_app()
     time.sleep(8)
     _, minute = phone_time()
     begin = minute + minutes
+    order = f"/data/data/{APP}/files/order"
     with tempfile.NamedTemporaryFile("w") as f:
         json.dump({"from": begin, "to": begin + length, "days": list(days), "skip": skip}, f)
         f.flush()
-        adb("push", f.name, f"/data/data/{APP}/files/order.json", check=True)
-    adb("shell", "am", "force-stop", APP)
-    owner = adb("shell", "stat", "-c", "%u:%g", f"/data/data/{APP}/files").strip()
-    adb("shell", "chown", owner, f"/data/data/{APP}/files/order.json")
-    adb("shell", "restorecon", f"/data/data/{APP}/files/order.json")
-    time.sleep(5)  # a slow emulator removes the alarms of a stopped app late
-    open_app()
-    time.sleep(8)
+        adb("push", f.name, order, check=True)
+    adb("shell", "chown", adb("shell", "stat", "-c", "%u:%g", f"/data/data/{APP}/files").strip(), order)
+    adb("shell", "restorecon", order)
+    adb("shell", "mv", order, order + ".json")
+    time.sleep(4)
     now, minute = phone_time()
     midnight = now - minute * 60 - int(adb("shell", "date", "+%S"))
     print("ski times", rows("ski.db", "SELECT * FROM kv WHERE k LIKE 'skiTimes%'"), "alarm", alarm(), flush=True)
@@ -127,9 +128,11 @@ def swipe_away():
 
 
 def kill():
+    before = alarm()
     if pid := adb("shell", "pidof", APP).strip():
         adb("shell", "kill", "-9", pid)
     time.sleep(3)
+    check("its alarm stays", alarm() == before != [], f"{before} {alarm()}")
     check("the app is gone", not adb("shell", "pidof", APP).strip())
 
 

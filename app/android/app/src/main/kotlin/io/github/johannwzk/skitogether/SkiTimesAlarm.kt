@@ -77,10 +77,10 @@ object SkiTimesAlarm {
         val alarm = PendingIntent.getBroadcast(
             context, 1, Intent(context, Receiver::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        alarms.cancel(alarm)
         val from = kept(context).getInt(FROM, 0)
         val next = (0..7).map { today(from, daysLater = it) }
-            .firstOrNull { it > System.currentTimeMillis() && isDay(context, it) } ?: return
+            .firstOrNull { it > System.currentTimeMillis() && isDay(context, it) } ?: return alarms.cancel(alarm)
+        // Takes the place of the one before, so that there is no moment without one.
         try {
             // Allowed without a permission of its own to an app that is exempt from the
             // battery optimization, and without that the recorder may not start either.
