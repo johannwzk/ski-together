@@ -49,11 +49,8 @@ void main() {
     client = RecorderClient(db: db, host: host, now: () => t0, onSessionEnded: () => ended++);
   });
 
-  LiveSnapshot live({bool saveFailed = false}) => LiveSnapshot(
-    status: RecorderStatus.recording,
-    sessionId: session.id,
-    saveFailed: saveFailed,
-  );
+  LiveSnapshot live({bool saveFailed = false}) =>
+      LiveSnapshot(status: RecorderStatus.recording, sessionId: session.id, saveFailed: saveFailed);
 
   /// Presses stop with a recorder that does not answer.
   Future<void> stop(WidgetTester tester) async {

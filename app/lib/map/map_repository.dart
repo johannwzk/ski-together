@@ -101,10 +101,13 @@ class MapRepository {
       if (now().difference(stat.modified) < maxAge) return false;
     }
     final response = await client
-        .get(url, headers: {
-          if (exists && stat.size > _empty.length)
-            'if-modified-since': HttpDate.format(stat.modified),
-        })
+        .get(
+          url,
+          headers: {
+            if (exists && stat.size > _empty.length)
+              'if-modified-since': HttpDate.format(stat.modified),
+          },
+        )
         .timeout(const Duration(seconds: 20));
     switch (response.statusCode) {
       case 200:

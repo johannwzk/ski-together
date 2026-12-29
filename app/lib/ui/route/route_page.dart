@@ -35,7 +35,7 @@ class _RoutePageState extends State<RoutePage> {
   final _map = SkiMapController();
   final _current = GlobalKey();
   RouteTrack? _shown;
-  int? _picked;
+  StepGroup? _picked;
 
   RouteWatch get _watch => widget.watch;
 
@@ -81,14 +81,15 @@ class _RoutePageState extends State<RoutePage> {
 
   void _fit(List<GeoPoint> points) => _map.fit(points, padding: _padding);
 
-  void _pick(int step) {
-    final again = _picked == step;
-    setState(() => _picked = again ? null : step);
-    _fit(again ? _shown!.lineFrom(0) : _lineOf(step));
+  void _pick(StepGroup group) {
+    final again = _picked == group;
+    setState(() => _picked = again ? null : group);
+    _fit(again ? _shown!.lineFrom(0) : _lineOf(group));
   }
 
-  List<GeoPoint> _lineOf(int step) => [
-    for (final part in _shown!.plan.steps[step].parts) ...part.line,
+  List<GeoPoint> _lineOf(StepGroup group) => [
+    for (final step in _shown!.plan.steps.getRange(group.first, group.last + 1))
+      for (final part in step.parts) ...part.line,
   ];
 
   @override
@@ -121,7 +122,7 @@ class _RoutePageState extends State<RoutePage> {
               child: track == null ? _unknown(route) : _steps(track),
             ),
           ),
-          if (_watch.isStray)
+          if (_watch.isApart || _watch.isStray)
             Material(
               color: context.colors.surface,
               elevation: 8,
@@ -170,24 +171,29 @@ class _RoutePageState extends State<RoutePage> {
         : forecast.metres > 0
         ? forecast.step
         : 0;
+    Widget row(StepGroup group) {
+      final (:first, :last) = group;
+      final step = track.plan.steps[first];
+      final isNow = first <= now && now <= last;
+      final current = isNow && forecast.metres > 0;
+      return _StepRow(
+        key: isNow ? _current : null,
+        time: last < now || current ? null : context.fmt.time(forecast.startOf(first)),
+        title: step.title,
+        via: step.viaTitles,
+        mark: RouteMark(piste: step.piste, down: step.down, faded: last < now),
+        passed: last < now,
+        current: current,
+        picked: group == _picked,
+        members: [for (var i = first; i <= last; i++) ...?members[i]],
+        onTap: () => _pick(group),
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final (i, step) in track.plan.steps.indexed)
-          _StepRow(
-            key: i == now ? _current : null,
-            time: i < now || (i == now && forecast.metres > 0)
-                ? null
-                : context.fmt.time(forecast.startOf(i)),
-            title: step.title,
-            via: step.viaTitles,
-            mark: RouteMark(piste: step.piste, down: step.down, faded: i < now),
-            passed: i < now,
-            current: i == now && forecast.metres > 0,
-            picked: i == _picked,
-            members: members[i] ?? const [],
-            onTap: () => _pick(i),
-          ),
+        for (final group in track.plan.groups) row(group),
         _StepRow(
           time: context.fmt.time(forecast.end),
           title: forecast.isDone ? RouteS.done : RouteS.theEnd,
@@ -236,7 +242,7 @@ class _StepRow extends StatelessWidget {
           child: Row(
             children: [
               SizedBox(
-                width: MediaQuery.textScalerOf(context).scale(50) + 12,
+                width: MediaQuery.textScalerOf(context).scale(context.fmt.use24h ? 50 : 76) + 12,
                 child: time != null
                     ? Text(time!, style: text.titleMedium)
                     : Align(

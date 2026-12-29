@@ -38,7 +38,9 @@ fitting HTTP status. Codes: `bad_request`, `unauthorized`, `wrong_create_code`, 
 `{"type": "group", "group": GroupState}` at once and again whenever anything changes,
 at most about once a second. `{"type": "ended"}` means the group is over, or that
 this member was removed. The client sends
-nothing; both sides use WebSocket pings to notice a dead connection.
+nothing, or the server hangs up; both sides use WebSocket pings to notice a dead connection.
+A slow phone may miss states in between, but gets the newest. A member can have three
+connections; a fourth replaces the oldest.
 
 ## Members
 

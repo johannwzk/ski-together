@@ -19,7 +19,8 @@ abstract final class RouteS {
   static const full = 'This route is long enough.';
   static String down(String lift) => '$lift down';
   static String via(List<String> names) => 'via ${names.join(', ')}';
-  static String count(int lifts, int runs) => '${S.liftCount(lifts)}, ${S.runCount(runs)}';
+  static String count(int lifts, int runs) =>
+      [if (lifts > 0) S.liftCount(lifts), if (runs > 0 || lifts == 0) S.runCount(runs)].join(', ');
   static String about(String duration, String until) => 'about $duration, until $until';
   static String hard(String distance, String color) => '$distance of $color piste';
 
@@ -64,6 +65,7 @@ abstract final class RouteS {
   static const goOnFrom = 'Go on from here';
   static const theGroup = 'The group';
   static const noWayBack = 'No way back found. Is your position right?';
+  static String onPiste(String piste) => 'On $piste';
   static String pisteStart(String piste) => 'Start of $piste';
   static String pisteEnd(String piste) => 'End of $piste';
   static const walk = 'On foot';

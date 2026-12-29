@@ -91,6 +91,7 @@ abstract final class S {
 
   // live numbers
   static const speed = 'Speed';
+  static const fastest = 'Fastest';
   static const maxSpeed = 'Max speed';
   static const avgSpeed = 'Average';
   static const now = 'Now';
@@ -278,6 +279,9 @@ abstract final class S {
       '$name has to ski $distance of $color piste.';
   static String meetHardPisteYou(String distance, String color) =>
       'You have to ski $distance of $color piste.';
+  static String meetNeedsLift(String name) => '$name needs a lift, which may already be closed.';
+  static const meetNeedsLiftYou = 'You need a lift, which may already be closed.';
+  static const meetNeedLift = 'Some need a lift, which may already be closed.';
   static const meetTimes = 'How long it takes';
   static const meetSet = 'Set for everybody';
   static const meetMoved = 'Meeting point set for everybody.';

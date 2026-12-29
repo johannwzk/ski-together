@@ -91,8 +91,9 @@ class RouteTrack {
   static const _nearM = 70.0;
 
   /// Follows someone along the route. [last] is what this returned for the
-  /// position before, null for the first one; then [startAt], when the route
-  /// began, helps to tell the laps of a repeated lift apart.
+  /// position before, null for the first one. Until they are on the route,
+  /// [startAt], when it began, helps to tell the laps of a repeated lift apart,
+  /// and those on their way from those who are there by chance.
   ///
   /// Small detours and breaks change nothing. Whoever skips a step is found
   /// again further on.
@@ -102,18 +103,7 @@ class RouteTrack {
     final here = _candidates(position);
     final from = last ?? RouteProgress._(metres: 0, seenAt: position.time, arrivedAt: position.time);
 
-    if (last == null || !last.hasStarted) {
-      final since = startAt == null ? 0.0 : _secondsBetween(startAt, position.time);
-      final expected = math.max(0.0, since);
-      double lateness((double, double) c) {
-        final seconds = secondsTo(c.$1, pace) - expected;
-        // People are late more often than early.
-        return c.$2 + (seconds > 0 ? seconds * 2 : -seconds);
-      }
-
-      final best = _least(here, lateness);
-      return best == null ? from._off(position, _distance(position.geo, 0)) : from._at(this, best.$1, position);
-    }
+    if (last == null || !last.hasStarted) return _begin(position, here, from, startAt);
 
     // How far one may have come since. Lifts and pistes are hardly ever left,
     // so a jump to another lap needs a reason.
@@ -145,6 +135,50 @@ class RouteTrack {
     }
     return from._off(position, _distance(position.geo, last.metres));
   }
+
+  /// Someone's first place on the route.
+  ///
+  /// Who happens to ski on a later piste when the route begins is not on the way
+  /// yet. They count once the others can be there too, or once they have come
+  /// along a whole step in the order of the route.
+  RouteProgress _begin(
+      LivePosition position, List<(double, double)> here, RouteProgress from, DateTime? startAt) {
+    final pace = position.pace ?? 1;
+    final expected =
+        startAt == null ? 0.0 : math.max(0.0, _secondsBetween(startAt, position.time));
+    double early((double, double) c) => secondsTo(c.$1, pace) - expected;
+    // People are late more often than early.
+    double lateness((double, double) c) => c.$2 + (early(c) > 0 ? early(c) * 2 : -early(c));
+
+    // The longer they are under way, the further they may be ahead of the plan.
+    final limit = startAt == null ? double.infinity : _earlySeconds + expected / 2;
+    final best = _least(here.where((c) => stepAt(c.$1) == 0 || early(c) <= limit), lateness);
+    if (best != null) return from._at(this, best.$1, position);
+
+    var guess = from._guess;
+    if (guess case (:final progress, :final step)) {
+      final next = locate(position, last: progress), nextStep = stepAt(next.metres);
+      final off = next.offSince;
+      if (off != null && _secondsBetween(off, position.time) > 5 * 60) {
+        guess = null;
+      } else if (nextStep > stepAt(progress.metres) + 1) {
+        // Skipped some, so the guess was wrong.
+        guess = (progress: next, step: nextStep);
+      } else if (next.isOnRoute && nextStep > step + 1) {
+        return from._at(this, next.metres, position);
+      } else {
+        guess = (progress: next, step: step);
+      }
+    }
+    if (guess == null) {
+      if (_least(here, lateness) case final place?) {
+        guess = (progress: from._at(this, place.$1, position), step: stepAt(place.$1));
+      }
+    }
+    return from._off(position, _distance(position.geo, 0), guess: guess);
+  }
+
+  static const _earlySeconds = 5 * 60;
 
   /// Places on the route close to [position], as metres along it and off it.
   List<(double, double)> _candidates(LivePosition position) {
@@ -229,6 +263,7 @@ class RouteProgress {
     this.hasStarted = false,
     this.isDone = false,
     this._elsewhereSince,
+    this._guess,
   });
 
   /// Along the route. Keeps its value while someone is off the route.
@@ -250,6 +285,9 @@ class RouteProgress {
   final DateTime? _onRouteAt;
   final DateTime? _elsewhereSince;
 
+  /// Where they would be, had they begun at that step of all places.
+  final ({RouteProgress progress, int step})? _guess;
+
   bool get isOnRoute => offSince == null;
 
   /// When they were last seen on the route.
@@ -268,7 +306,8 @@ class RouteProgress {
     );
   }
 
-  RouteProgress _off(LivePosition position, double metresOff, {DateTime? elsewhereSince}) =>
+  RouteProgress _off(LivePosition position, double metresOff,
+          {DateTime? elsewhereSince, ({RouteProgress progress, int step})? guess}) =>
       RouteProgress._(
         metres: metres,
         seenAt: position.time,
@@ -280,6 +319,7 @@ class RouteProgress {
         // The end is the end, wherever one goes for lunch.
         isDone: isDone,
         elsewhereSince: elsewhereSince,
+        guess: guess,
       );
 }
 

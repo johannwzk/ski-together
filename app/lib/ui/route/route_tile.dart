@@ -36,9 +36,11 @@ class RouteTile extends StatelessWidget {
     }
     final steps = watch.track!.plan.steps;
     final begun = forecast.metres > 0;
-    final next = begun ? forecast.step + 1 : 0;
-    final isLast = next >= steps.length;
-    final step = steps[isLast ? steps.length - 1 : next];
+    final next = begun
+        ? watch.track!.plan.groups.where((group) => group.first > forecast.step).firstOrNull?.first
+        : 0;
+    final isLast = next == null;
+    final step = steps[next ?? steps.length - 1];
     return Column(
       children: [
         _Tile(

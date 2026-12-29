@@ -17,9 +17,9 @@ const _reachM = 10000.0;
 /// Largest side, for ski areas that span several valleys.
 const _maxSideM = 32000.0;
 
-// Measured with the download on the emulator, see tour.py.
-const _bytesPerTile = 40000;
-const _fontBytes = 10000000;
+// Measured with the download on the emulator, see bad_reception.py.
+const _bytesPerTile = 35000;
+const _fontBytes = 4300000;
 
 /// The ski area at [at], as far as [map] is loaded there. Between areas about
 /// equally near it is the one with the most lifts.

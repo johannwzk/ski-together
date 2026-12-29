@@ -11,16 +11,18 @@ class JsonFile {
   final Duration delay;
   Timer? _timer;
   Object? Function()? _pending;
+  bool _failing = false;
 
-  Object? read() {
-    if (!_file.existsSync()) return null;
+  /// Passes on what was saved, if anything.
+  void load(void Function(Map<String, Object?> json) use) {
+    if (!_file.existsSync()) return;
     try {
-      return jsonDecode(_file.readAsStringSync());
-    } on FormatException {
+      use((jsonDecode(_file.readAsStringSync()) as Map).cast());
+    } on Object catch (e) {
+      if (e is FileSystemException) rethrow;
       // Keep the unreadable file for a look and start fresh instead of refusing to run.
       _file.renameSync('${_file.path}.damaged');
       stderr.writeln('Could not read ${_file.path}, moved it aside.');
-      return null;
     }
   }
 
@@ -39,8 +41,13 @@ class JsonFile {
       final temp = File('${_file.path}.new')
         ..writeAsStringSync(jsonEncode(content()), flush: true);
       temp.renameSync(_file.path);
+      _failing = false;
     } on FileSystemException catch (e) {
-      stderr.writeln('Could not save ${_file.path}: ${e.osError?.message ?? e.message}');
+      // It tries again until it works; saying so once is enough.
+      if (!_failing) {
+        stderr.writeln('Could not save ${_file.path}: ${e.osError?.message ?? e.message}');
+      }
+      _failing = true;
       save(content);
     }
   }

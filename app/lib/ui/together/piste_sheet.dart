@@ -52,7 +52,7 @@ class PisteSheet extends StatelessWidget {
           const SizedBox(height: 10),
           ProfileChart(
             heights: profile,
-            stepM: piste.profileStepM,
+            lengthM: lineLengthM(piste.line),
             stepsDeg: [
               for (var i = 0; i + 1 < profile.length; i++)
                 slope.stepsDeg[((i + 0.5) * piste.profileStepM / slope.stepM).floor().clamp(

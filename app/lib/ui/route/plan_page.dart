@@ -456,7 +456,7 @@ class _TopBar extends StatelessWidget {
               IconButton(
                 tooltip: RouteS.startOver,
                 onPressed: onStartOver,
-                icon: const Icon(Icons.delete_outline_rounded),
+                icon: const Icon(Icons.restart_alt_rounded),
               ),
           ],
         ),

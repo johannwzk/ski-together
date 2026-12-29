@@ -130,6 +130,59 @@ void main() {
     });
   });
 
+  group('the first place on the route', () {
+    RouteProgress first(GeoPoint p, num minutes, {String? lift}) =>
+        track.locate(_seen(p, minutes, lift: lift), startAt: _start);
+
+    test('is not a lift far ahead where someone happens to be', () {
+      var progress = first(at(1000, 200), 1, lift: 'east');
+      expect(progress.hasStarted, isFalse);
+      expect(progress.metres, 0);
+      // Up, down the piste next to it, and up again.
+      for (final (i, p) in [at(1000, 1100), at(1200, 600), at(1020, 10), at(1000, 700)].indexed) {
+        progress = track.locate(_seen(p, 4 + 3 * i, lift: i % 3 == 0 ? 'east' : null),
+            last: progress, startAt: _start);
+        expect(progress.hasStarted, isFalse, reason: 'place $i');
+      }
+      progress = track.locate(_seen(at(0, 100), 40, lift: 'west'), last: progress, startAt: _start);
+      expect(progress.hasStarted, isTrue);
+      expect(progress.isOnRoute, isTrue);
+    });
+
+    test('may be in the middle, once the others can be there', () {
+      final due = track.secondsTo(track.stepStartM(7), 1) / 60;
+      var progress = first(at(1000, 0), 5);
+      expect(progress.hasStarted, isFalse);
+      progress = track.locate(_seen(at(1000, 5), due - 5), last: progress, startAt: _start);
+      expect(progress.hasStarted, isTrue);
+      expect(progress.metres, closeTo(track.stepStartM(7), 60));
+      expect(track.stepAt(first(at(1000, 600), due + 30, lift: 'east').metres), 7);
+    });
+
+    test('is the start for whoever is a little early', () {
+      expect(first(at(0, 600), -5, lift: 'west').hasStarted, isTrue);
+      expect(first(at(0, 0), -15).hasStarted, isTrue);
+    });
+
+    test('is believed after a whole step in the right order', () {
+      // The group was on the traverse already when it shared the route.
+      RouteProgress? progress;
+      final begun = track.stepStartM(5) + 200;
+      final times = RouteForecast(track, pace: 1, now: _start);
+      for (var m = begun; m < track.metres - 100; m += 100) {
+        final minutes = times.timeAt(m).difference(times.timeAt(begun)).inSeconds / 60;
+        final lift = track.stepAt(m) == 7 ? 'east' : null;
+        progress = track.locate(_seen(track.placeAt(m), minutes, lift: lift),
+            last: progress, startAt: _start);
+        if (m < track.stepEndM(6) - 100) expect(progress.hasStarted, isFalse, reason: '$m');
+        if (m > track.stepStartM(7) + 100) {
+          expect(progress.metres, closeTo(m, 60));
+          expect(progress.hasStarted, isTrue);
+        }
+      }
+    });
+  });
+
   group('forecast', () {
     test('starts now or as planned', () {
       final now = RouteForecast(track, pace: 1, now: _start);
@@ -188,6 +241,45 @@ void main() {
       expect(ids([ahead, fresh(a)]), {'ahead'});
       expect(ids([ahead, fresh(a)], leader: 'a'), {'a'});
       expect(ids([]), isNull);
+    });
+  });
+
+  group('the group, right after sharing,', () {
+    RouteMember seen(String id, GeoPoint p, num minutes, {String? lift, RouteMember? before}) =>
+        RouteMember(
+            id,
+            track.locate(_seen(p, minutes, lift: lift),
+                last: before?.progress, startAt: _start));
+
+    test('is nowhere while nobody is at the start', () {
+      final all = [seen('a', at(-600, 0), 0), seen('b', at(1000, 600), 0, lift: 'east')];
+      expect(groupOnRoute(track, all, _start), isNull);
+    });
+
+    test('is at the start, whatever a friend elsewhere does', () {
+      final group = groupOnRoute(
+          track,
+          [
+            seen('a', at(0, 0), 0),
+            seen('b', at(10, 5), 0),
+            seen('c', at(1000, 600), 0, lift: 'east'),
+            seen('d', at(1010, 700), 0, lift: 'east'),
+            seen('e', at(1000, 300), 0, lift: 'east'),
+          ],
+          _start)!;
+      expect(group.memberIds, {'a', 'b'});
+      expect(group.progress.metres, lessThan(60));
+    });
+
+    test('takes in a late joiner when it comes by', () {
+      final due = track.secondsTo(track.stepStartM(7), 1) / 60;
+      var joiner = seen('joiner', at(1000, 0), 5);
+      final a = seen('a', at(0, 300), 5, lift: 'west');
+      expect(groupOnRoute(track, [a, joiner], _min(5))!.memberIds, {'a'});
+      joiner = seen('joiner', at(1000, 0), due, before: joiner);
+      final there = RouteMember('a',
+          track.locate(_seen(track.placeAt(track.stepStartM(7) - 300), due), startAt: _start));
+      expect(groupOnRoute(track, [there, joiner], _min(due))!.memberIds, {'a', 'joiner'});
     });
   });
 
