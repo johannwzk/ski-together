@@ -2,16 +2,18 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/colors.dart';
 
-/// A white block on the grey page with an optional title. Sections run the full
-/// width and are separated by the page colour, not by floating cards.
+/// A block of content on the page, with an optional title.
 class Section extends StatelessWidget {
   const Section({
     super.key,
     this.title,
     this.trailing,
     required this.child,
-    this.padding = const EdgeInsets.fromLTRB(20, 18, 20, 20),
+    this.padding = const EdgeInsets.fromLTRB(16, 16, 16, 18),
   });
+
+  static const margin = EdgeInsets.fromLTRB(12, 12, 12, 0);
+  static const shape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(16)));
 
   final String? title;
   final Widget? trailing;
@@ -19,32 +21,37 @@ class Section extends StatelessWidget {
   final EdgeInsets padding;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    margin: const EdgeInsets.only(bottom: 10),
-    color: context.colors.surface,
-    padding: padding,
-    child: title == null
-        ? child
-        : Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: EdgeInsets.only(
-                  bottom: 14,
-                  left: padding.left == 0 ? 20 : 0,
-                  right: padding.right == 0 ? 20 : 0,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(child: SectionTitle(title!)),
-                    ?trailing,
-                  ],
-                ),
-              ),
-              child,
-            ],
-          ),
+  Widget build(BuildContext context) => Padding(
+    padding: margin,
+    child: Material(
+      color: context.colors.surface,
+      shape: shape,
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: padding,
+        child: SizedBox(width: double.infinity, child: title == null ? child : _titled()),
+      ),
+    ),
+  );
+
+  Widget _titled() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Padding(
+        padding: EdgeInsets.only(
+          bottom: 10,
+          left: padding.left == 0 ? 16 : 0,
+          right: padding.right == 0 ? 16 : 0,
+        ),
+        child: Row(
+          children: [
+            Expanded(child: SectionTitle(title!)),
+            ?trailing,
+          ],
+        ),
+      ),
+      child,
+    ],
   );
 }
 

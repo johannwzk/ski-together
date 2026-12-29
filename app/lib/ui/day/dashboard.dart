@@ -97,7 +97,6 @@ class Dashboard extends StatelessWidget {
           ),
         ]),
         if (!recording) Section(child: TimeSplit(stats: s)),
-        const SizedBox(height: 10),
       ],
     );
   }
@@ -140,29 +139,27 @@ class _Tile extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 14, 12, 14),
+      padding: const EdgeInsets.fromLTRB(16, 8, 12, 9),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(label, style: text.titleSmall!.copyWith(color: context.colors.soft)),
+          MeasureText(value, size: 46),
           const SizedBox(height: 4),
-          MeasureText(value, size: 54),
-          const SizedBox(height: 8),
           for (final (name, v) in notes)
             Padding(
-              padding: const EdgeInsets.only(top: 3),
+              padding: const EdgeInsets.only(top: 1),
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      name,
-                      style: text.labelMedium,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(name, style: text.labelMedium, maxLines: 1),
                     ),
                   ),
                   const SizedBox(width: 6),
-                  Text('$v', style: text.titleSmall),
+                  Text('$v', style: text.titleSmall!.copyWith(height: 1.15)),
                 ],
               ),
             ),

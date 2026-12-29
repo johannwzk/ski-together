@@ -19,6 +19,7 @@ class SkiColors extends ThemeExtension<SkiColors> {
     required this.warnFill,
     required this.warnInk,
     required this.danger,
+    required this.header,
   });
 
   static const light = SkiColors(
@@ -34,6 +35,7 @@ class SkiColors extends ThemeExtension<SkiColors> {
     warnFill: Color(0xFFFFE9B8),
     warnInk: Color(0xFF3D2A00),
     danger: Color(0xFFB3261E),
+    header: Color(0xFF12324D),
   );
 
   static const dark = SkiColors(
@@ -49,6 +51,24 @@ class SkiColors extends ThemeExtension<SkiColors> {
     warnFill: Color(0xFF4A3600),
     warnInk: Color(0xFFFFE3A3),
     danger: Color(0xFFFF9A8F),
+    header: Color(0xFF1A3D5A),
+  );
+
+  /// For everything that stands on [header]: light on night blue in both modes.
+  SkiColors get onHeader => SkiColors(
+    page: header,
+    surface: header,
+    sunken: const Color(0xFF2A5070),
+    ink: Colors.white,
+    soft: const Color(0xFFC9DAE8),
+    line: const Color(0xFF39607F),
+    run: dark.run,
+    lift: const Color(0xFF9DB4C6),
+    rest: const Color(0xFF4A6E8B),
+    warnFill: dark.warnFill,
+    warnInk: dark.warnInk,
+    danger: dark.danger,
+    header: header,
   );
 
   /// Signal yellow of the start button, the same in both modes.
@@ -69,6 +89,9 @@ class SkiColors extends ThemeExtension<SkiColors> {
   final Color warnFill;
   final Color warnInk;
   final Color danger;
+
+  /// The night sky above the snow: headers with the title of a screen.
+  final Color header;
 
   @override
   SkiColors copyWith() => this;

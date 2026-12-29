@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app_api.dart';
 import '../clock.dart';
+import '../common/header_title.dart';
 import '../common/section.dart';
 import '../history/session_page.dart';
 import '../recording/issues.dart';
@@ -22,6 +23,12 @@ class DayTab extends StatelessWidget {
 
   final RecordingIssues issues;
 
+  static String? _state(BuildContext context, LiveSnapshot live) {
+    final started = live.startedAt;
+    if (live.status != RecorderStatus.recording || started == null) return null;
+    return live.gpsOk ? S.recordingSince(context.fmt.time(started)) : S.noGps;
+  }
+
   @override
   Widget build(BuildContext context) {
     final recorder = context.services.recorder;
@@ -31,10 +38,7 @@ class DayTab extends StatelessWidget {
         final idle = live.status == RecorderStatus.idle;
         return Scaffold(
           appBar: AppBar(
-            title: _Title(live: live),
-            toolbarHeight: 72,
-            titleSpacing: 20,
-            backgroundColor: context.colors.surface,
+            title: HeaderTitle(S.tabDay, below: _state(context, live)),
             actions: const [SettingsButton()],
           ),
           body: Column(
@@ -67,26 +71,6 @@ class DayTab extends StatelessWidget {
   }
 }
 
-class _Title extends StatelessWidget {
-  const _Title({required this.live});
-
-  final LiveSnapshot live;
-
-  @override
-  Widget build(BuildContext context) {
-    final started = live.startedAt;
-    final small = Theme.of(context).textTheme.bodySmall;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(S.tabDay),
-        if (live.status == RecorderStatus.recording && started != null)
-          Text(live.gpsOk ? S.recordingSince(context.fmt.time(started)) : S.noGps, style: small),
-      ],
-    );
-  }
-}
-
 class _Timeline extends StatelessWidget {
   const _Timeline({required this.live});
 
@@ -97,14 +81,14 @@ class _Timeline extends StatelessWidget {
     final segments = live.segments;
     return Section(
       title: S.dayTimeline,
-      padding: const EdgeInsets.fromLTRB(0, 18, 0, 8),
+      padding: const EdgeInsets.fromLTRB(0, 12, 0, 8),
       child: segments.isEmpty
-          ? Padding(padding: EdgeInsets.fromLTRB(20, 0, 20, 16), child: Text(S.dayEmpty))
+          ? Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: Text(S.dayEmpty))
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                   child: TimelineBar(segments: segments),
                 ),
                 SegmentList(
