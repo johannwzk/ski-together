@@ -98,13 +98,14 @@ class Skier(threading.Thread):
         up, wait, down = 170, 15, 90
         for i in range(10**6):
             t = i % (up + wait + down)
+            # The app trusts the speed the GPS reports, here in knots.
             if t < up:
-                p = between(BOTTOM, TOP, t / up)
+                p, knots = between(BOTTOM, TOP, t / up), 16
             elif t < up + wait:
-                p = TOP
+                p, knots = TOP, 0
             else:
-                p = between(TOP, BOTTOM, (t - up - wait) / down)
-            subprocess.run(["adb", "emu", "geo", "fix", f"{p[1]:.6f}", f"{p[0]:.6f}", f"{p[2]:.0f}", "10"],
+                p, knots = between(TOP, BOTTOM, (t - up - wait) / down), 30
+            subprocess.run(["adb", "emu", "geo", "fix", f"{p[1]:.6f}", f"{p[0]:.6f}", f"{p[2]:.0f}", "10", str(knots)],
                            capture_output=True)
             time.sleep(1)
 
@@ -179,7 +180,10 @@ try:
     for i in range(4):  # battery and background pages differ between Android versions
         if find("Pause", 4):
             break
-        if not tap("(?i)^allow$|allow all the time", 4, needed=False):
+        if find("Location permission|(?i)allow all the time", 1):
+            tap("(?i)allow all the time", 1, needed=False)
+            adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        elif not tap("(?i)^allow$", 3, needed=False):
             adb("shell", "input", "keyevent", "KEYCODE_BACK")
         shoot(f"09-android-{i}")
     if not find("Pause", 20):
@@ -194,7 +198,7 @@ try:
     adb("shell", "input", "keyevent", "KEYCODE_BACK")
     tap("My day")
     shoot("13-my-day")
-    time.sleep(100)
+    time.sleep(150)
     shoot("14-my-day-later")
     tap("Together")
     time.sleep(4)
@@ -208,7 +212,7 @@ try:
     time.sleep(2)
     tap("^Stop$")
     shoot("18-stop")
-    tap("^Stop$|^Finish$|^Save$", 5, needed=False)
+    tap("End and save", 8)
     tap("History")
     shoot("19-history")
 
@@ -216,6 +220,8 @@ try:
     me = [m for m in state if m["name"] == "Alex"]
     if not me:
         failed.append("the others do not see the new member")
+    elif not me[0].get("position"):
+        failed.append("the others do not see where the new member is")
     print(json.dumps(state, indent=1))
     if f"Process: {APP}" in adb("logcat", "-d", "-b", "crash"):
         failed.append("the app crashed")
