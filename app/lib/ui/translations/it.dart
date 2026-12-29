@@ -199,8 +199,6 @@ class TextsIt extends Texts {
   String get avgSlope => 'Pendenza media sugli sci';
   String get deleteKeep => 'Tieni';
   String over(String length) => 'Su $length';
-  String get chartHint => 'Tocca il grafico per i dettagli.';
-  String chartAt(String time, String distance) => '$time, dopo $distance';
   String get rename => 'Rinomina';
   String get renameTitle => 'Nome di questa giornata';
   String get share => 'Condividi in GPX';

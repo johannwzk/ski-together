@@ -4,6 +4,7 @@ import '../../app_api.dart';
 import '../clock.dart';
 import '../common/header_title.dart';
 import '../common/section.dart';
+import '../history/day_track.dart';
 import '../history/session_page.dart';
 import '../recording/issues.dart';
 import '../recording/record_controls.dart';
@@ -79,6 +80,12 @@ class _Timeline extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final segments = live.segments;
+    Future<void> open(int index) async {
+      final points = await context.services.recorder.currentTrack();
+      if (!context.mounted || points.isEmpty) return;
+      await openSegment(context, DayTrack(points, segments, here: live.last?.geo), index);
+    }
+
     return Section(
       title: S.dayTimeline,
       padding: const EdgeInsets.fromLTRB(0, 10, 0, 8),
@@ -89,16 +96,9 @@ class _Timeline extends StatelessWidget {
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                  child: TimelineBar(segments: segments),
+                  child: TimelineBar(segments: segments, onTap: open),
                 ),
-                SegmentList(
-                  segments: segments,
-                  onTap: (index) async {
-                    final points = await context.services.recorder.currentTrack();
-                    if (!context.mounted) return;
-                    await openSegment(context, segments: segments, points: points, index: index);
-                  },
-                ),
+                SegmentList(segments: segments, onTap: open, here: live.last?.geo),
               ],
             ),
     );

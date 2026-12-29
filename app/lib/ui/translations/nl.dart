@@ -197,8 +197,6 @@ class TextsNl extends Texts {
   String get avgSlope => 'Gemiddelde helling tijdens het skiën';
   String get deleteKeep => 'Behouden';
   String over(String length) => 'Over $length';
-  String get chartHint => 'Tik op de grafiek voor details.';
-  String chartAt(String time, String distance) => '$time, na $distance';
   String get rename => 'Naam wijzigen';
   String get renameTitle => 'Naam van deze dag';
   String get share => 'Delen als GPX';

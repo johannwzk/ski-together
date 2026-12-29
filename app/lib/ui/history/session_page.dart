@@ -13,10 +13,11 @@ import '../day/timeline_bar.dart';
 import '../format.dart';
 import '../services.dart';
 import '../strings.dart';
+import 'day_track.dart';
 import 'fast_ride.dart';
 import 'numbers.dart';
-import 'session_map.dart';
 import 'track_charts.dart';
+import 'track_view.dart';
 
 /// Everything about one recorded or imported day.
 class SessionPage extends StatefulWidget {
@@ -31,8 +32,9 @@ class SessionPage extends StatefulWidget {
 class _SessionPageState extends State<SessionPage> {
   Future<SessionDetail?>? _detail;
 
-  /// Where the finger is on the chart, shown on the map.
-  final _marked = ValueNotifier<GeoPoint?>(null);
+  /// The moment chosen with the slider or in the charts.
+  final _cursor = ValueNotifier(0.0);
+  DayTrack? _track;
 
   @override
   void didChangeDependencies() {
@@ -42,7 +44,7 @@ class _SessionPageState extends State<SessionPage> {
 
   @override
   void dispose() {
-    _marked.dispose();
+    _cursor.dispose();
     super.dispose();
   }
 
@@ -117,55 +119,43 @@ class _SessionPageState extends State<SessionPage> {
   );
 
   Widget _content(BuildContext context, SessionDetail day) {
-    void open(int index) =>
-        openSegment(context, segments: day.segments, points: day.points, index: index);
+    final track = _track ??= DayTrack(day.points, day.segments);
+    void open(int index) => openSegment(context, track, index);
     final hasRuns = day.segments.any((s) => s.kind == SegmentKind.run);
-    return LayoutBuilder(
-      builder: (context, box) => Column(
-        children: [
-          SizedBox(
-            height: box.maxHeight * 0.42,
-            child: SessionMap(day: day, marked: _marked),
+    final hasTrack = track.profile.length > 1;
+    final details = ListView(
+      children: [
+        Section(child: Numbers(day: day)),
+        if (day.segments.isNotEmpty)
+          Section(
+            title: S.dayTimeline,
+            child: TimelineBar(segments: day.segments, onTap: open),
           ),
-          Expanded(
-            child: ListView(
-              children: [
-                Section(child: Numbers(day: day)),
-                Section(
-                  title: S.time,
-                  child: TimeSplit(stats: day.summary.stats),
-                ),
-                if (day.points.length > 2)
-                  Section(
-                    title: S.chartTitle,
-                    child: TrackCharts(points: day.points, marked: _marked),
-                  ),
-                if (hasRuns)
-                  Section(
-                    title: S.fastRide,
-                    child: FastRide(day: day),
-                  ),
-                if (day.segments.isNotEmpty)
-                  Section(
-                    title: S.dayTimeline,
-                    padding: const EdgeInsets.fromLTRB(0, 18, 0, 8),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-                          child: TimelineBar(segments: day.segments),
-                        ),
-                        SegmentList(segments: day.segments, onTap: open, newestFirst: false),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
+        if (hasTrack)
+          Section(
+            title: S.chartTitle,
+            child: TrackCharts(day: track, cursor: _cursor),
           ),
-        ],
-      ),
+        Section(
+          title: S.time,
+          child: TimeSplit(stats: day.summary.stats),
+        ),
+        if (hasRuns)
+          Section(
+            title: S.fastRide,
+            child: FastRide(day: day),
+          ),
+        if (day.segments.isNotEmpty)
+          Section(
+            title: S.runsAndLifts,
+            padding: const EdgeInsets.fromLTRB(0, 18, 0, 8),
+            child: SegmentList(segments: day.segments, onTap: open, newestFirst: false),
+          ),
+      ],
     );
+    return hasTrack
+        ? TrackView(day: track, cursor: _cursor, onOpen: open, child: details)
+        : details;
   }
 }
 

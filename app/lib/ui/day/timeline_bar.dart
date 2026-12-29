@@ -17,56 +17,98 @@ Color segmentColor(BuildContext context, SegmentKind kind) => switch (kind) {
 /// took, with the clock below. Runs are full height, so the rhythm of the day
 /// shows even without colours.
 class TimelineBar extends StatelessWidget {
-  const TimelineBar({super.key, required this.segments, this.selected});
+  const TimelineBar({
+    super.key,
+    required this.segments,
+    this.selected,
+    this.onTap,
+    this.legend = true,
+  });
 
   final List<Segment> segments;
   final int? selected;
+  final void Function(int index)? onTap;
+  final bool legend;
+
+  /// Seconds the whole width stands for. The first minutes of a day must not
+  /// fill all of it.
+  static int _span(List<Segment> segments) =>
+      math.max(segments.last.end.difference(segments.first.start).inSeconds, 45 * 60);
+
+  /// The bar meant by a tap at [x]. Next to a wide bar a finger also reaches
+  /// one that is only a few pixels wide.
+  static int barAt(List<Segment> segments, double x, double width) {
+    const finger = 14.0;
+    final scale = width / _span(segments);
+    double away(Segment s) {
+      final from = s.start.difference(segments.first.start).inSeconds * scale;
+      final half = s.duration.inSeconds * scale / 2;
+      return (x - from - half).abs() / math.max(half, finger);
+    }
+
+    var best = 0;
+    for (var i = 1; i < segments.length; i++) {
+      if (away(segments[i]) < away(segments[best])) best = i;
+    }
+    return best;
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final style = Theme.of(context).textTheme.labelMedium!;
     return Column(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Semantics(
           label: S.dayTimeline,
-          child: SizedBox(
-            height: 60 + MediaQuery.textScalerOf(context).scale(16),
-            child: CustomPaint(
-              painter: _TimelinePainter(
-                segments: segments,
-                selected: selected,
-                colors: {for (final k in SegmentKind.values) k: segmentColor(context, k)},
-                ink: c.ink,
-                line: c.line,
-                label: style,
-                scaler: MediaQuery.textScalerOf(context),
-                time: context.fmt.time,
+          child: LayoutBuilder(
+            builder: (context, box) => GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapUp: onTap == null
+                  ? null
+                  : (d) => onTap!(barAt(segments, d.localPosition.dx, box.maxWidth)),
+              child: SizedBox(
+                height: 60 + MediaQuery.textScalerOf(context).scale(16),
+                child: CustomPaint(
+                  painter: _TimelinePainter(
+                    segments: segments,
+                    selected: selected,
+                    colors: {for (final k in SegmentKind.values) k: segmentColor(context, k)},
+                    ink: c.ink,
+                    line: c.line,
+                    label: style,
+                    scaler: MediaQuery.textScalerOf(context),
+                    time: context.fmt.time,
+                  ),
+                ),
               ),
             ),
           ),
         ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 18,
-          runSpacing: 4,
-          children: [
-            for (final (kind, name) in [
-              (SegmentKind.run, S.runs),
-              (SegmentKind.lift, S.lifts),
-              (SegmentKind.rest, S.breaks),
-            ])
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(width: 12, height: 12, color: segmentColor(context, kind)),
-                  const SizedBox(width: 7),
-                  Text(name, style: style),
-                ],
-              ),
-          ],
-        ),
+        if (legend) ...[
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 18,
+            runSpacing: 4,
+            children: [
+              for (final (kind, name) in [
+                (SegmentKind.run, S.runs),
+                (SegmentKind.lift, S.lifts),
+                (SegmentKind.rest, S.breaks),
+              ])
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(width: 12, height: 12, color: segmentColor(context, kind)),
+                    const SizedBox(width: 7),
+                    Text(name, style: style),
+                  ],
+                ),
+            ],
+          ),
+        ],
       ],
     );
   }
@@ -97,9 +139,8 @@ class _TimelinePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final start = segments.first.start, end = segments.last.end;
-    // The first minutes of a day must not fill the whole bar.
-    final span = math.max(end.difference(start).inSeconds, 45 * 60);
+    final start = segments.first.start;
+    final span = TimelineBar._span(segments);
     double x(DateTime t) => t.difference(start).inSeconds / span * size.width;
 
     for (final (i, s) in segments.indexed) {

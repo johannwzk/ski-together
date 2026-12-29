@@ -206,8 +206,6 @@ class TextsFr extends Texts {
   String get avgSlope => 'Pente moyenne à ski';
   String get deleteKeep => 'Garder';
   String over(String length) => 'Sur $length';
-  String get chartHint => 'Touche le graphique pour les détails.';
-  String chartAt(String time, String distance) => '$time, après $distance';
   String get rename => 'Renommer';
   String get renameTitle => 'Nom de cette journée';
   String get share => 'Partager en GPX';

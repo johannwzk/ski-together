@@ -7,16 +7,23 @@ import '../strings.dart';
 import '../theme/colors.dart';
 import 'timeline_bar.dart';
 
-/// "Versingbahn", "Pistes 24, 32, 30", "Off piste" or "Break".
-String segmentTitle(Segment s, SkiMap map) {
-  if (s.kind == SegmentKind.rest) return S.segmentRest;
+/// "Versingbahn", "Pistes 24, 32, 30", "Off piste", "Break" or "Break / wait".
+/// [here] is where the person is, if the day is not over.
+String segmentTitle(List<Segment> segments, int index, SkiMap map, {GeoPoint? here}) {
+  final s = segments[index];
+  if (s.kind == SegmentKind.rest) {
+    return isWait(segments, index, here: here, map: map) ? S.segmentWait : S.segmentRest;
+  }
   if (s.kind == SegmentKind.lift) {
     return map.featureTitle(s.featureId) ?? s.featureName ?? S.segmentLift;
   }
-  final refs = <String>[for (final id in s.featureIds) ?map.pisteById[id]?.ref];
-  if (refs.length > 1) return S.pisteNumbers(refs);
-  return map.featureTitle(s.featureId) ?? s.featureName ?? S.offPiste;
+  final refs = <String>{for (final id in s.featureIds) ...?map.pisteById[id]?.refs};
+  return refs.length > 1 ? S.pisteNumbers([...refs]) : partTitle(s, map);
 }
+
+/// One piste of a run: "Piste 24" or "Off piste".
+String partTitle(Segment part, SkiMap map) =>
+    map.featureTitle(part.featureId) ?? part.featureName ?? S.offPiste;
 
 /// Newest first while the day runs; a tap shows the stretch on the map.
 class SegmentList extends StatelessWidget {
@@ -25,6 +32,7 @@ class SegmentList extends StatelessWidget {
     required this.segments,
     required this.onTap,
     this.newestFirst = true,
+    this.here,
   });
 
   final List<Segment> segments;
@@ -32,26 +40,36 @@ class SegmentList extends StatelessWidget {
 
   final bool newestFirst;
 
+  /// Where the person is, if the day is not over.
+  final GeoPoint? here;
+
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      for (final (i, s) in newestFirst ? segments.indexed.toList().reversed : segments.indexed)
-        SegmentTile(segment: s, onTap: () => onTap(i)),
-    ],
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: context.services.mapData.view,
+    builder: (context, view, _) => Column(
+      children: [
+        for (final (i, s) in newestFirst ? segments.indexed.toList().reversed : segments.indexed)
+          SegmentTile(
+            segment: s,
+            title: segmentTitle(segments, i, view.map, here: here),
+            onTap: () => onTap(i),
+          ),
+      ],
+    ),
   );
 }
 
 class SegmentTile extends StatelessWidget {
-  const SegmentTile({super.key, required this.segment, required this.onTap});
+  const SegmentTile({super.key, required this.segment, required this.title, required this.onTap});
 
   final Segment segment;
+  final String title;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final fmt = context.fmt;
     final text = Theme.of(context).textTheme;
-    final map = context.services.mapData.view.value.map;
     final s = segment;
     final details = switch (s.kind) {
       SegmentKind.run => ['${fmt.distance(s.distanceM)}', S.downBy('${fmt.ele(s.descentM)}')],
@@ -80,7 +98,7 @@ class SegmentTile extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(segmentTitle(s, map), style: text.titleSmall),
+                    Text(title, style: text.titleSmall),
                     Text(facts([fmt.time(s.start), ...details]), style: text.bodySmall),
                   ],
                 ),
