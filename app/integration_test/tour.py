@@ -212,13 +212,15 @@ try:
     tap("Together")
     tap("^Back$", 8)
     # The panel may rest lower than the button, and a slow emulator may lose a swipe.
-    for _ in range(3):
+    for swipes in range(1, 4):
         adb("shell", "input", "swipe", "540", "1700", "540", "500", "300")
         time.sleep(1)
         if find("Plan a route", 3):
+            # More than one: the panel may have let go of the finger again.
+            print(f"swipes until the panel was up: {swipes}", flush=True)
             break
     if tap("Plan a route"):
-        time.sleep(3)
+        time.sleep(10)
         shoot("13-plan-a-route")
         adb("shell", "input", "keyevent", "KEYCODE_BACK")
         time.sleep(2)
