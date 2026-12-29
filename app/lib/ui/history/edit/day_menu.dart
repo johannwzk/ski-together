@@ -31,6 +31,8 @@ class DayMenu extends StatelessWidget {
     final messenger = ScaffoldMessenger.of(context);
     final detail = await context.services.sessions.load(day.id);
     if (detail == null || detail.points.length < 2) return;
+    // It would lie over the button there, and undo something else.
+    messenger.removeCurrentSnackBar();
     final undo = await navigator.push(
       MaterialPageRoute<Undo>(
         builder: (_) => CutPage(day: detail, split: split),

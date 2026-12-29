@@ -66,6 +66,8 @@ class _PhotoPageState extends State<PhotoPage> {
         appBar: AppBar(
           backgroundColor: Colors.black,
           foregroundColor: Colors.white,
+          iconTheme: const IconThemeData(color: Colors.white),
+          actionsIconTheme: const IconThemeData(color: Colors.white),
           systemOverlayStyle: SystemUiOverlayStyle.light,
           title: Text(
             photos.length < 2 ? '' : S.photo(_shown + 1, photos.length),

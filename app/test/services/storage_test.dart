@@ -11,7 +11,6 @@ import 'package:skitogether/data/database.dart';
 import 'package:skitogether/data/session_store.dart';
 import 'package:skitogether/data/settings_store.dart';
 import 'package:skitogether/map/map_repository.dart';
-import 'package:sqlite3/sqlite3.dart' show sqlite3;
 
 import 'helpers.dart';
 import 'old_schema.dart';

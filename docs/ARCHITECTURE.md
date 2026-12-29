@@ -34,7 +34,7 @@
 
 | Folder | Job |
 |---|---|
-| `lib/data/` | SQLite storage (sessions, points, segments, own lift rides), settings, GPX import/export |
+| `lib/data/` | SQLite storage (sessions, points, segments, own lift rides, notes, photos), settings, GPX import/export, backup |
 | `lib/recording/` | Foreground-service isolate: GPS and barometer to disk, live detection, sending the position |
 | `lib/group/` | Group membership, HTTP client, WebSocket listener for the UI |
 | `lib/map/` | Map-data download and cache, MapLibre style and layers |
@@ -55,6 +55,17 @@ GitHub Actions and served from GitHub Pages. Phones only download the cells arou
   WebSocket for friends only while the app is on screen.
 
 Both open the same SQLite file in WAL mode. The recorder is the only writer of the active session.
+
+## Days, edits and backups
+
+- **Nothing recorded is destroyed by an edit.** Cutting marks points as `hidden`. Splitting and
+  joining write new sessions and leave the old ones as `replaced`, which is what undo brings back.
+- **A backup** is a zip with a copy of the database: finished days with notes and photos, settings
+  and routes, never the group. Restoring goes through the GPX import, so days that are already there
+  are recognised and none is lost.
+- **Photos** are small copies inside the database, so they follow every edit and every backup.
+- **Database changes** are steps at the end of `AppDb._steps`. `test/services/old_schema.dart` holds the
+  tables of the first releases; updating from them must keep every day.
 
 ## Conventions
 

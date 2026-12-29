@@ -90,26 +90,39 @@ class DayNotes extends StatelessWidget {
           ],
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Row(
-              children: [
-                if (day.note.isEmpty) ...[
-                  Expanded(child: _Add(Icons.edit_outlined, S.noteAdd, () => _write(context))),
-                  const SizedBox(width: 10),
-                ],
-                Expanded(
-                  child: _Add(
-                    Icons.add_photo_alternate_outlined,
-                    S.photosAdd,
-                    () => _addPhotos(context),
-                  ),
-                ),
-              ],
-            ),
+            child: _SideBySide([
+              if (day.note.isEmpty) _Add(Icons.edit_outlined, S.noteAdd, () => _write(context)),
+              _Add(Icons.add_photo_alternate_outlined, S.photosAdd, () => _addPhotos(context)),
+            ]),
           ),
         ],
       ),
     );
   }
+}
+
+/// Buttons next to each other, or below each other if a language or large text needs it.
+class _SideBySide extends StatelessWidget {
+  const _SideBySide(this.buttons);
+
+  final List<_Add> buttons;
+
+  static const _gap = 10.0;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, room) {
+      final width = (room.maxWidth - _gap * (buttons.length - 1)) / buttons.length;
+      final row = buttons.every((b) => b.widthIn(context) <= width);
+      return Flex(
+        direction: row ? Axis.horizontal : Axis.vertical,
+        crossAxisAlignment: row ? CrossAxisAlignment.center : CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        spacing: _gap,
+        children: [for (final b in buttons) row ? Expanded(child: b) : b],
+      );
+    },
+  );
 }
 
 class _Add extends StatelessWidget {
@@ -119,15 +132,32 @@ class _Add extends StatelessWidget {
   final String label;
   final VoidCallback onPressed;
 
+  static const _side = 12.0, _gap = 8.0, _icon = 24.0;
+
+  /// What it needs to show its text in one line.
+  double widthIn(BuildContext context) {
+    final text = TextPainter(
+      text: TextSpan(
+        text: label,
+        style: Theme.of(context).outlinedButtonTheme.style?.textStyle?.resolve(const {}),
+      ),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final width = text.width;
+    text.dispose();
+    return width + 2 * _side + _gap + _icon + 4;
+  }
+
   @override
   Widget build(BuildContext context) => OutlinedButton(
     onPressed: onPressed,
-    style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12)),
+    style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: _side)),
     child: Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(icon),
-        const SizedBox(width: 8),
+        Icon(icon, size: _icon),
+        const SizedBox(width: _gap),
         Flexible(child: Text(label, textAlign: TextAlign.center)),
       ],
     ),

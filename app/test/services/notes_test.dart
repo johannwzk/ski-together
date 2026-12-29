@@ -37,12 +37,9 @@ void main() {
   }
 
   /// Note and photos of a day, the photos by their first byte.
-  (String, List<int>) added(AppDb db, String id) {
+  List<Object> added(AppDb db, String id) {
     final row = db.session(id)!;
-    return (
-      row.note,
-      [for (final p in db.photoIds()[row.key] ?? const <int>[]) db.photo(p)!.first],
-    );
+    return [row.note, for (final p in db.photoIds()[row.key] ?? const <int>[]) db.photo(p)!.first];
   }
 
   DateTime minute(int m) => t0.add(Duration(minutes: m));
@@ -51,11 +48,11 @@ void main() {
     final day = record(db, way(0, 60), photos: [1, 2, 3]);
     final second = db.photoIds()[day.key]![1];
     final undo = db.removePhoto(second)!;
-    expect(added(db, day.id), ('', [1, 3]));
+    expect(added(db, day.id), ['', 1, 3]);
     expect(db.removePhoto(second), isNull);
     undo();
     undo();
-    expect(added(db, day.id), ('', [1, 2, 3]));
+    expect(added(db, day.id), ['', 1, 2, 3]);
     db.addPhotos('gone', [picture(9)]);
     expect(db.photoIds(), hasLength(1));
   });
@@ -63,22 +60,22 @@ void main() {
   test('note and photos come along when a day is cut, split and joined', () {
     final day = record(db, way(0, 60), note: 'Powder', photos: [1, 2]);
     db.cut(day.id, minute(0), minute(50));
-    expect(added(db, day.id), ('Powder', [1, 2]));
+    expect(added(db, day.id), ['Powder', 1, 2]);
 
     final [first, second] = db.split(day.id, minute(30))!;
-    expect(added(db, first), ('Powder', [1, 2]));
-    expect(added(db, second), ('', <int>[]));
+    expect(added(db, first), ['Powder', 1, 2]);
+    expect(added(db, second), ['']);
 
     db
       ..setNote(second, 'Fog')
       ..addPhotos(second, [picture(2), picture(3)]);
     final joined = db.join(second, first)!;
-    expect(added(db, joined), ('Powder\n\nFog', [1, 2, 3]));
+    expect(added(db, joined), ['Powder\n\nFog', 1, 2, 3]);
 
     db.undoChange(added: [joined], replaced: [first, second]);
-    expect(added(db, second), ('Fog', [2, 3]));
+    expect(added(db, second), ['Fog', 2, 3]);
     db.undoChange(added: [first, second], replaced: [day.id]);
-    expect(added(db, day.id), ('Powder', [1, 2]));
+    expect(added(db, day.id), ['Powder', 1, 2]);
   });
 
   group('a backup', () {
@@ -98,7 +95,7 @@ void main() {
       restore(fresh);
       restore(fresh);
       expect(fresh.finishedSessions(), hasLength(1));
-      expect(added(fresh, day.id), ('Powder', [1, 2]));
+      expect(added(fresh, day.id), ['Powder', 1, 2]);
     });
 
     test('adds what a day has none of, and leaves the rest as it is', () {
@@ -110,8 +107,8 @@ void main() {
       db.setNote(b.id, '');
       db.addPhotos(b.id, [picture(2)]);
       restore(db);
-      expect(added(db, a.id), ('New', [1]));
-      expect(added(db, b.id), ('Old', [1, 2]));
+      expect(added(db, a.id), ['New', 1]);
+      expect(added(db, b.id), ['Old', 1, 2]);
     });
   });
 
@@ -124,8 +121,8 @@ void main() {
     final whole = File('${dir.path}/day.gpx')..writeAsStringSync(writeGpx('Whole', way(0, 60)));
     final done = importFiles(db, [(name: 'day.gpx', path: whole.path)]);
     expect(done.result.extended, 1);
-    expect(added(db, db.finishedSessions().single.id), ('Powder', [1]));
+    expect(added(db, db.finishedSessions().single.id), ['Powder', 1]);
     db.undoChange(added: done.added, replaced: done.replaced);
-    expect(added(db, short.id), ('Powder', [1]));
+    expect(added(db, short.id), ['Powder', 1]);
   });
 }
