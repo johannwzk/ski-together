@@ -53,8 +53,16 @@ check "an update keeps the code" grep -q "$code" /tmp/second
 check "an update keeps groups" wait_for ski.localhost "/j/$invite"
 check "imported once" test "$(grep -c ski-together /etc/caddy/Caddyfile)" = 1
 
+run ski.localhost --open >/tmp/third
+check "an update does not open it by itself" grep -q "To let anyone create groups" /tmp/third
+check "still needs the code" grep -q '"createCodeRequired":true' <(wait_for ski.localhost /healthz; site ski.localhost /api/info)
+
 if run 'bad..domain{' 2>/dev/null; then echo "accepted a bad domain"; exit 1; fi
 
+run --uninstall
+run ski.localhost --open >/tmp/open
+check "open to anyone" grep -q "Anyone who knows the address" /tmp/open
+check "no code required" grep -q '"createCodeRequired":false' <(wait_for ski.localhost /healthz; site ski.localhost /api/info)
 run --uninstall
 check "uninstalled" test ! -e /opt/ski-together -a ! -e /var/lib/ski-together -a ! -e /etc/caddy/ski-together.caddy
 check "the other site survived" test "$(site other.localhost /)" = "other site"

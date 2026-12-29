@@ -43,6 +43,22 @@ In `/etc/ski-together.env`; run `systemctl restart ski-together` after a change.
 Forward everything for the domain to the port above, allow WebSockets, and set
 `X-Forwarded-For` and `X-Forwarded-Proto`.
 
+## Open to everybody
+
+With an empty `SKI_CREATE_CODE` strangers can create groups too, but only see groups they have an
+invite for. So that nobody can use up the server, these limits count per address (with IPv6 per
+/64 network):
+
+- 10 new groups at once, then one per hour. Not with a code.
+- 20 tries at once with invite codes, then one every ten seconds.
+- 200 requests at once, then five per second; each has one minute to finish.
+- 100 live connections, 500 in all, 3 per member. Each takes about 250 KB.
+
+What it stores: groups, names, meeting points and routes in `groups.json` until the group ends (at
+the latest after 14 days), and how long lifts take in `lift-times.json`, without names. Positions are
+only kept in memory, the newest one of each person for at most six hours. The log holds no names,
+addresses or invite codes.
+
 ## Develop
 
 `dart run bin/server.dart` starts it on port 8770, `dart test` runs the tests. The protocol is

@@ -1,3 +1,15 @@
+import 'dart:io';
+
+/// Under which name limits count an address. With IPv6 everybody has a whole /64 network, so
+/// single addresses would limit nobody.
+String clientKey(String address) {
+  final ip = InternetAddress.tryParse(address);
+  if (ip == null || ip.type != InternetAddressType.IPv6) return address;
+  final bytes = ip.rawAddress;
+  final isIPv4 = bytes.take(10).every((b) => b == 0) && bytes[10] == 0xff && bytes[11] == 0xff;
+  return isIPv4 ? bytes.skip(12).join('.') : '${bytes.take(8).join('.')}/64';
+}
+
 /// Allows [burst] requests at once and refills one every [refill].
 class RateLimiter {
   RateLimiter({required this.burst, required this.refill, DateTime Function()? now})

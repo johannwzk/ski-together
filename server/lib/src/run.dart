@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'config.dart';
@@ -12,7 +13,13 @@ Future<void> runServer(List<String> args, {WebFiles? web}) async {
   }
   final config = ServerConfig.fromEnvironment();
   final server = SkiServer(config, web: web);
-  await server.start();
+  // An unexpected error must not end the server for all groups.
+  final started = Completer<void>();
+  runZonedGuarded(
+    () => server.start().then(started.complete, onError: started.completeError),
+    (e, stack) => stderr.writeln('Unexpected error: ${e.runtimeType}\n$stack'),
+  );
+  await started.future;
   stdout.writeln(
     'Ski Together $serverVersion on ${config.bind}:${server.port}, '
     'creating groups ${config.createCode.isEmpty ? 'is open to everyone' : 'needs the code'}',
