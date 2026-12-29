@@ -78,6 +78,9 @@ enum class Notice(
             .setContentIntent(PendingIntent.getActivity(
                 context, 0, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
             .setAutoCancel(true)
+            // Otherwise Android may bundle it with the recorder's own one, and a tap
+            // on the bundle only opens the app.
+            .setGroup(channel)
         if (this == STILL_PAUSED) {
             val resume = PendingIntent.getBroadcast(
                 context, id, Intent(context, ContinueReceiver::class.java),
