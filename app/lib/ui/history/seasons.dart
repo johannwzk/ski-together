@@ -16,6 +16,7 @@ class Totals {
   late final double skiDistanceM = _sum((s) => s.skiDistanceM);
   late final double descentM = _sum((s) => s.descentM);
   late final double maxSpeed = days.fold(0, (best, d) => math.max(best, d.stats.maxSpeed ?? 0));
+  late final double mostDescentM = days.fold(0, (most, d) => math.max(most, d.stats.descentM));
   late final int runCount = days.fold(0, (sum, d) => sum + d.stats.runCount);
   late final Duration skiTime = days.fold(Duration.zero, (sum, d) => sum + d.stats.skiTime);
 

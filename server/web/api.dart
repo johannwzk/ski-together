@@ -4,14 +4,16 @@ import 'dart:js_interop';
 import 'package:web/web.dart' as web;
 
 class ApiFailure implements Exception {
-  const ApiFailure(this.status, this.message);
+  const ApiFailure(this.status, this.code);
 
   /// 0 when the server could not be reached.
   final int status;
-  final String message;
+
+  /// What went wrong, in the words of the server's protocol; see `Texts.failure`.
+  final String code;
 }
 
-const _unreachable = ApiFailure(0, 'No connection. Please try again.');
+const _unreachable = ApiFailure(0, 'offline');
 
 /// Calls the server this page came from.
 Future<Map<String, Object?>> callServer(
@@ -39,7 +41,7 @@ Future<Map<String, Object?>> callServer(
     throw _unreachable;
   }
   if (json is! Map<String, Object?>) throw _unreachable;
-  if (status != 200) throw ApiFailure(status, '${json['message']}');
+  if (status != 200) throw ApiFailure(status, '${json['error']}');
   return json;
 }
 
@@ -47,7 +49,7 @@ Future<Map<String, Object?>> callServer(
 Future<Object?> loadJson(String url) async {
   final (status, text) = await _fetch(url, web.RequestInit());
   if (status == 404) return null;
-  if (status != 200) throw ApiFailure(status, 'Loading failed.');
+  if (status != 200) throw ApiFailure(status, 'internal');
   return jsonDecode(text);
 }
 

@@ -6,6 +6,7 @@ import 'dart:js_interop_unsafe';
 import 'package:ski_core/ski_core.dart';
 import 'package:web/web.dart' as web;
 
+import 'dom.dart';
 import 'icons.dart';
 import 'scene.dart';
 import 'status.dart';
@@ -198,7 +199,8 @@ class FriendMap {
   set meet(MeetPoint? meet) => _set(
     'meet',
     collection([
-      if (meet != null) point(meet.geo, {'label': meet.label}),
+      if (meet != null)
+        point(meet.geo, {'label': meet.label.isEmpty ? '' : t.meetTitle(meet.label)}),
     ]),
   );
 

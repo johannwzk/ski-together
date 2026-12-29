@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 import 'package:skitogether/app_api.dart';
 import 'package:skitogether/group/copied_invite.dart';
@@ -30,7 +30,7 @@ void main() {
   setUpUi();
 
   int tab(WidgetTester tester) =>
-      tester.widget<IndexedStack>(find.byType(IndexedStack).first).index!;
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex;
 
   testWidgets('the link of the own group leads to the friends', (tester) async {
     final world = await tester.openApp();

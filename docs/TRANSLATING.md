@@ -14,6 +14,7 @@ use. Corrections by people who ski in the language are the best help there is.
 |---|---|
 | English | `Texts` in `app/lib/ui/strings.dart`, for the route planner `RouteTexts` in `app/lib/ui/route/route_strings.dart` |
 | The others | `app/lib/ui/translations/de.dart`, `fr.dart`, `it.dart`, `nl.dart`: classes that override the English texts |
+| Pages in the browser | `server/lib/src/texts.dart`: all languages of a text side by side, in the language of the browser |
 | In the code | `S.start`, `RouteS.title`: always in the language in use |
 
 - **A new text** goes into `Texts` in English. Until a language has it, English is

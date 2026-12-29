@@ -31,7 +31,7 @@ Future<Parts> loadParts(String base) async {
       ..addEventListener('load', ((web.Event _) => loaded.complete()).toJS)
       ..addEventListener(
         'error',
-        ((web.Event _) => loaded.completeError(const ApiFailure(0, 'No map.'))).toJS,
+        ((web.Event _) => loaded.completeError(const ApiFailure(0, 'offline'))).toJS,
       ),
   );
   final styles = loadJson('${base}map_style.json');
@@ -89,7 +89,7 @@ class Follower {
         className: 'round everybody',
         children: [icon(everybodyIcon)],
         onClick: _showEverybody,
-      )..setAttribute('aria-label', 'Show everybody'),
+      )..setAttribute('aria-label', t.showEverybody),
       _panel.root,
       _menu.root,
     ],
@@ -168,14 +168,14 @@ class Follower {
     } on ApiFailure catch (e) {
       if (_over) return;
       if (e.status == 401 || e.status == 404) {
-        _end('You are not in this group any more. It has ended, or you were taken out.');
+        _end(t.outOfGroup);
         return;
       }
       _failures++;
     } finally {
       _asking = false;
     }
-    setText(_notice, 'No connection. Showing the last known positions.');
+    setText(_notice, t.noConnection);
     show(_notice, _failures > 1);
     _next?.cancel();
     if (web.document.hidden) return;
@@ -203,7 +203,7 @@ class Follower {
       for (final m in group.members)
         if (m.id != ownId && !watches(m)) m,
     ];
-    _friends = [for (final m in inOrder(shown, now)) viewOf(m, _ski, now)];
+    _friends = [for (final m in inOrder(shown, now)) viewOf(t, m, _ski, now)];
     if (_following != null && _friends.every((f) => f.member.id != _following)) _following = null;
     _panel
       ..update(group, ownId, _friends, _following)
@@ -227,7 +227,7 @@ class Follower {
   FriendView? _ownView(GroupState group) {
     final at = _sharing.position?.geo, own = _own(group);
     if (at == null || own == null) return null;
-    return FriendView(member: own, status: '', at: at, label: 'You');
+    return FriendView(member: own, status: '', at: at, label: t.you);
   }
 
   Member? _own(GroupState group) => group.members.where((m) => m.id == ownId).firstOrNull;
@@ -312,7 +312,7 @@ class Follower {
         if (f.member.id == _following) f.member.name,
     ];
     show(_chip, name.isNotEmpty);
-    if (name.isNotEmpty) setText(_followed, 'Following ${name.first}');
+    if (name.isNotEmpty) setText(_followed, t.following(name.first));
   }
 
   void _showEverybody({bool first = false}) {

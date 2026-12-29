@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'colors.dart';
@@ -17,8 +18,43 @@ abstract final class SkiText {
   );
 }
 
-ThemeData skiTheme(Brightness brightness) {
-  final c = brightness == Brightness.dark ? SkiColors.dark : SkiColors.light;
+/// The signs in the bars of the system, readable on a background of this [brightness].
+SystemUiOverlayStyle systemBars(Brightness brightness) {
+  final signs = brightness == Brightness.dark ? Brightness.light : Brightness.dark;
+  return SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarBrightness: brightness,
+    statusBarIconBrightness: signs,
+    systemNavigationBarColor: Colors.transparent,
+    systemNavigationBarIconBrightness: signs,
+    systemNavigationBarContrastEnforced: false,
+  );
+}
+
+ThemeData skiTheme(Brightness brightness) =>
+    _theme(brightness, brightness == Brightness.dark ? SkiColors.dark : SkiColors.light);
+
+final _headerThemes = {
+  for (final c in [SkiColors.light, SkiColors.dark]) c.header: _theme(Brightness.dark, c.onHeader),
+};
+
+/// A block in the colour of the headers, with everything on it dressed for that.
+class HeaderBlock extends StatelessWidget {
+  const HeaderBlock({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Theme(
+    data: _headerThemes[context.colors.header]!,
+    child: AnnotatedRegion(
+      value: systemBars(Brightness.dark),
+      child: ColoredBox(color: context.colors.header, child: child),
+    ),
+  );
+}
+
+ThemeData _theme(Brightness brightness, SkiColors c) {
   final scheme = ColorScheme(
     brightness: brightness,
     primary: c.ink,
@@ -76,14 +112,15 @@ ThemeData skiTheme(Brightness brightness) {
     splashFactory: InkRipple.splashFactory,
     dividerTheme: DividerThemeData(color: c.line, space: 1, thickness: 1),
     appBarTheme: AppBarTheme(
-      backgroundColor: c.page,
-      foregroundColor: c.ink,
+      backgroundColor: c.header,
+      foregroundColor: Colors.white,
+      systemOverlayStyle: systemBars(Brightness.dark),
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      toolbarHeight: 60,
-      titleTextStyle: text.headlineSmall!.copyWith(fontFamily: 'Barlow'),
-      iconTheme: IconThemeData(color: c.ink, size: 26),
+      toolbarHeight: 64,
+      titleTextStyle: text.headlineSmall!.copyWith(fontFamily: 'Barlow', color: Colors.white),
+      iconTheme: const IconThemeData(color: Colors.white, size: 26),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
@@ -137,12 +174,14 @@ ThemeData skiTheme(Brightness brightness) {
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: c.surface,
       surfaceTintColor: Colors.transparent,
-      indicatorColor: c.ink,
+      indicatorColor: c.header,
       height: 72,
       elevation: 0,
       iconTheme: WidgetStateProperty.resolveWith(
-        (s) =>
-            IconThemeData(size: 26, color: s.contains(WidgetState.selected) ? c.surface : c.soft),
+        (s) => IconThemeData(
+          size: 26,
+          color: s.contains(WidgetState.selected) ? Colors.white : c.soft,
+        ),
       ),
       labelTextStyle: WidgetStateProperty.resolveWith(
         (s) => TextStyle(
@@ -203,7 +242,7 @@ ThemeData skiTheme(Brightness brightness) {
       ),
     ),
     listTileTheme: ListTileThemeData(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16),
       iconColor: c.ink,
       titleTextStyle: text.titleSmall!.copyWith(fontFamily: 'Barlow'),
       subtitleTextStyle: text.bodySmall!.copyWith(fontFamily: 'Barlow'),

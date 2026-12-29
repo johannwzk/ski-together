@@ -30,7 +30,7 @@ class Panel {
         el('div', className: 'grip'),
         _title,
         el('button', className: 'round flat', children: [icon(menuIcon)], onClick: onMenu)
-          ..setAttribute('aria-label', 'More'),
+          ..setAttribute('aria-label', t.more),
       ],
     );
     _list = el(
@@ -67,8 +67,8 @@ class Panel {
     'div',
     className: 'alone',
     children: [
-      el('p', text: 'Nobody else is here yet.'),
-      el('button', className: 'main', text: 'Invite friends', onClick: () => onInvite()),
+      el('p', text: t.nobodyYet),
+      el('button', className: 'main', text: t.inviteFriends, onClick: () => onInvite()),
     ],
   );
 
@@ -83,39 +83,31 @@ class Panel {
   );
 
   void sharing(bool on, String? trouble) {
-    setText(_shareTitle, on ? 'Sharing your location' : 'Share my location');
-    setText(
-      _shareNote,
-      trouble ??
-          (on
-              ? 'Stops when your phone locks. Tap to stop now.'
-              : 'Only while this page is open. It stops when your phone locks.'),
-    );
+    setText(_shareTitle, on ? t.sharing : t.share);
+    setText(_shareNote, trouble ?? (on ? t.sharingNote : t.shareNote));
     _share.setAttribute('aria-pressed', '$on');
   }
 
   void update(GroupState group, String ownId, List<FriendView> friends, String? followed) {
     setText(_title, group.name);
-    String by(String id) {
-      if (id == ownId) return ', set by you';
-      final names = [
-        for (final m in group.members)
-          if (m.id == id) m.name,
-      ];
-      return names.isEmpty ? '' : ', set by ${names.first}';
-    }
-
     final meet = group.meet;
     show(_meet, meet != null);
     if (meet != null) {
-      setText(_meetTitle, meet.label.isEmpty ? 'Meeting point' : meet.label);
+      setText(_meetTitle, t.meetTitle(meet.label));
       final at = meet.at;
-      setText(_meetNote, 'Meet here${at == null ? '' : ' at ${clock(at)}'}${by(meet.byMemberId)}');
+      setText(
+        _meetNote,
+        t.meetHere(
+          at: at == null ? null : clock(at),
+          name: group.members.where((m) => m.id == meet.byMemberId).firstOrNull?.name,
+          own: meet.byMemberId == ownId,
+        ),
+      );
     }
     final route = group.route;
     show(_route, route != null);
     if (route != null) {
-      setText(_routeTitle, route.name.isEmpty ? 'Route' : route.name);
+      setText(_routeTitle, route.name.isEmpty ? t.route : route.name);
       setText(_routeNote, _stepsOf(route));
     }
 
@@ -146,7 +138,7 @@ class Panel {
         if (watches(m)) m.name,
     ];
     show(_watchers, watching.isNotEmpty);
-    setText(_watchers, 'Also following in the browser: ${watching.join(', ')}');
+    setText(_watchers, t.alsoInBrowser(watching.join(', ')));
     if (!_moving && (_followed != followed || _at == Pull.half || _covered == 0)) {
       _followed = followed;
       pull(_at);
@@ -156,7 +148,8 @@ class Panel {
   /// The lifts and pistes in their order. The first stop is only where the route begins.
   static String _stepsOf(SharedRoute route) => [
     for (final s in route.stops.skip(1))
-      if (s.label.isNotEmpty) s.label,
+      // "Piste" and its number stay on one line.
+      if (s.label.isNotEmpty) t.meetTitle(s.label).replaceAll(RegExp(r' (?=\d)'), '\u00a0'),
   ].join(' \u203a ');
 
   // Pulling the list up and down.
