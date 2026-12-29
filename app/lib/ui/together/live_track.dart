@@ -6,10 +6,8 @@ import 'package:ski_core/ski_core.dart';
 import '../../app_api.dart';
 import '../map/map_scene.dart';
 
-/// Own track of the running session as lines for the map.
-///
-/// Fixes closer than a few metres are left out, and only the short tail changes
-/// with every fix, so a full day does not slow the map down.
+/// The run being skied, or the one before the lift, as a thin line for the map.
+/// Older runs would only hide the pistes; My day and History show them.
 class LiveTrack extends ChangeNotifier {
   LiveTrack(this._recorder) {
     _recorder.live.addListener(_onLive);
@@ -17,81 +15,65 @@ class LiveTrack extends ChangeNotifier {
   }
 
   static const _minStepM = 8.0;
-  static const _tailLength = 120;
 
   /// A hole this long means recording was paused: no line across it.
   static const _gap = Duration(minutes: 2);
 
   final RecorderController _recorder;
   String? _sessionId;
-  bool _loading = false;
-  Color _color = const Color(0xFF000000);
-  List<List<GeoPoint>> _lines = [];
+  DateTime? _runStart;
   DateTime? _lastTime;
-  int _tailStart = 0;
+  bool _loading = false;
+  List<GeoPoint> _points = [];
+  Color color = const Color(0xFF000000);
 
-  List<TrackLine> settled = const [];
-  List<TrackLine> tail = const [];
-
-  List<GeoPoint> get points => [for (final l in _lines) ...l];
-
-  set color(Color value) {
-    if (value == _color) return;
-    _color = value;
-    _settle();
-  }
+  /// The same list as long as nothing changes, so that the map is left alone.
+  List<TrackLine> lines = const [];
 
   void _onLive() {
     final live = _recorder.live.value;
-    if (live.sessionId != _sessionId) {
+    final run = live.segments.where((s) => s.kind == SegmentKind.run).lastOrNull;
+    if (live.sessionId != _sessionId || run?.start != _runStart) {
       _sessionId = live.sessionId;
-      _lines = [];
-      _lastTime = null;
-      _settle();
-      notifyListeners();
-      if (_sessionId != null) _load(_sessionId!);
+      _runStart = run?.start;
+      _load();
       return;
     }
     final last = live.last;
-    if (_loading || last == null || last.time == _lastTime) return;
-    if (!_add(last)) return;
-    if (_lines.last.length - _tailStart > _tailLength || _tailStart == 0) _settle();
-    _updateTail();
-    notifyListeners();
+    final onRun = live.segments.lastOrNull?.kind == SegmentKind.run;
+    if (_loading || !onRun || last == null || last.time == _lastTime) return;
+    if (_add(last)) _show();
   }
 
-  Future<void> _load(String id) async {
+  Future<void> _load() async {
+    _points = [];
+    _lastTime = null;
+    _show();
+    final id = _sessionId, start = _runStart;
+    if (id == null || start == null) return;
     _loading = true;
-    final points = await _recorder.currentTrack();
+    final track = await _recorder.currentTrack();
+    if (id != _sessionId || start != _runStart) return;
     _loading = false;
-    if (id != _sessionId) return;
-    points.forEach(_add);
-    _settle();
-    notifyListeners();
+    final run = _recorder.live.value.segments.where((s) => s.kind == SegmentKind.run).lastOrNull;
+    final end = run?.end ?? start;
+    track.where((p) => !p.time.isBefore(start) && !p.time.isAfter(end)).forEach(_add);
+    _show();
   }
 
   bool _add(TrackPoint p) {
-    final pause = _lastTime == null || p.time.difference(_lastTime!) > _gap;
+    final paused = _lastTime != null && p.time.difference(_lastTime!) > _gap;
+    if (paused) _points = [];
     _lastTime = p.time;
-    if (pause) {
-      _lines.add([p.geo]);
-      _tailStart = 0;
-      return true;
-    }
-    if (distanceM(_lines.last.last, p.geo) < _minStepM) return false;
-    _lines.last.add(p.geo);
+    if (_points.isNotEmpty && distanceM(_points.last, p.geo) < _minStepM) return false;
+    _points.add(p.geo);
     return true;
   }
 
-  /// Moves everything into the part of the track that stays as it is.
-  void _settle() {
-    settled = [for (final l in _lines) TrackLine(List.of(l), _color)];
-    _tailStart = _lines.isEmpty ? 0 : _lines.last.length - 1;
-    _updateTail();
+  void _show() {
+    lines = _points.length < 2 ? const [] : [TrackLine(List.of(_points), color, width: 0.55)];
+    notifyListeners();
   }
-
-  void _updateTail() =>
-      tail = [if (_lines.isNotEmpty) TrackLine(_lines.last.sublist(_tailStart), _color)];
 
   @override
   void dispose() {

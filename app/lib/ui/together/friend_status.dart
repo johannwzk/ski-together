@@ -8,6 +8,9 @@ import '../strings.dart';
 /// Positions older than this are shown grey, with their age.
 const oldAfter = Duration(minutes: 3);
 
+/// Percent from which on the others are told.
+const lowBattery = 20;
+
 bool isOld(LivePosition p) => uiNow().difference(p.time) > oldAfter;
 
 /// "On Versingbahn, top in 3 min": what a friend is doing, in one line.
@@ -15,7 +18,13 @@ String friendStatus(Member member, MapDataController mapData, Fmt fmt) {
   final p = member.position;
   if (member.paused) return S.pausedSharing;
   if (p == null) return S.noPositionYet;
-  if (isOld(p)) return S.lastSeen(fmt.ago(p.time));
+  if (isOld(p)) {
+    final battery = p.battery;
+    // Most likely the reason for the silence.
+    return battery != null && battery <= lowBattery
+        ? S.lastSeenBattery(fmt.ago(p.time), battery)
+        : S.lastSeen(fmt.ago(p.time));
+  }
   return activityText(p.activity, p.geo, p.time, mapData, fmt);
 }
 

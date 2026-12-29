@@ -27,6 +27,7 @@ class TimeSplit extends StatelessWidget {
         SizedBox(
           height: 16,
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 2,
             children: [
               for (final (_, time, color) in parts)

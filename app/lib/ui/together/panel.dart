@@ -13,7 +13,7 @@ const panelMiddle = 0.55;
 /// Share of the height that keeps the buttons and the first line in view.
 double panelMin(BuildContext context) {
   final height = MediaQuery.sizeOf(context).height;
-  return (186 / height).clamp(0.2, 0.45);
+  return (182 / height).clamp(0.2, 0.45);
 }
 
 /// Pulled up from the bottom of the map. The recording buttons stay on top of
@@ -79,7 +79,7 @@ class TogetherPanel extends StatelessWidget {
             SliverToBoxAdapter(
               child: view.inGroup
                   ? GroupPanel(view: view, me: me, onShow: onShow, onMeet: onMeet)
-                  : const NoGroupPanel(),
+                  : NoGroupPanel(issues: issues, lostGroup: view.lostGroup),
             ),
           ],
         ),

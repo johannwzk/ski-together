@@ -29,11 +29,17 @@ class RecordingIssues extends ChangeNotifier {
   List<RecordingIssue> get missing => [..._needed.where(_all.contains)];
   List<RecordingIssue> get recommended => [..._useful.where(_all.contains)];
 
+  /// Turned down with "Later": not offered again until the app starts anew.
+  bool get postponed => _postponed;
+
   /// What the banner shows. Nobody is bothered before Start was pressed: Start
-  /// asks for what it needs. A warning appears when a running recording is in
-  /// danger, and a hint between two days.
+  /// asks for what it needs. While recording a warning appears, a quiet one when
+  /// the phone may stop it in the pocket. Between two days there is a hint.
   RecordingIssue? get shown {
-    if (_services.recorder.live.value.status != RecorderStatus.idle) return missing.firstOrNull;
+    if (_services.recorder.live.value.status != RecorderStatus.idle) {
+      return missing.firstOrNull ??
+          recommended.where((i) => i != RecordingIssue.notificationPermission).firstOrNull;
+    }
     if (_postponed || _services.sessions.sessions.value.isEmpty) return null;
     return recommended.firstOrNull;
   }

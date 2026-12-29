@@ -91,7 +91,7 @@ class DemoWorld {
 
   DateTime get now => start.add(Duration(seconds: elapsed));
 
-  AppServices get services => AppServices(
+  late final services = AppServices(
     recorder: recorder,
     sessions: sessions,
     group: group,
@@ -131,8 +131,9 @@ class DemoRecorder implements RecorderController {
   late final int _startIndex;
   late RecorderStatus _status;
 
-  /// Problems reported by [checkIssues]; tests set some.
+  /// Problems reported by [checkIssues] and [live]; tests set some.
   List<RecordingIssue> issues = [];
+  bool saveFailed = false;
 
   @override
   final ValueNotifier<LiveSnapshot> live = ValueNotifier(
@@ -174,6 +175,7 @@ class DemoRecorder implements RecorderController {
           ? null
           : _world.now.add(Duration(seconds: ((1 - fraction) * demoRideSeconds(lift!)).round())),
       gpsOk: true,
+      saveFailed: saveFailed,
       pointCount: i + 1,
     );
   }
@@ -312,6 +314,7 @@ class DemoGroup implements GroupController {
   final DemoWorld _world;
   bool _inGroup;
   bool _mePaused = false;
+  String? _lostGroup;
   final Map<String, DateTime> _awaySince = {};
   MeetPoint? _meet;
   String _groupName = 'See on Saturday';
@@ -393,7 +396,7 @@ class DemoGroup implements GroupController {
 
   void _publish() {
     if (!_inGroup) {
-      view.value = const GroupView();
+      view.value = GroupView(lostGroup: _lostGroup);
       return;
     }
     final live = _world.recorder.live.value;
@@ -466,8 +469,9 @@ class DemoGroup implements GroupController {
   @override
   Future<void> leave() async => _setInGroup(false);
 
-  void _setInGroup(bool value) {
+  void _setInGroup(bool value, {String? lost}) {
     _inGroup = value;
+    _lostGroup = lost;
     _meet = null;
     _awaySince.clear();
     _publish();
@@ -512,7 +516,7 @@ class DemoGroup implements GroupController {
   Future<void> updateGroup({String? name, DateTime? expiresAt}) async {}
 
   @override
-  Future<void> endGroup() async => _setInGroup(false);
+  Future<void> endGroup() async => _setInGroup(false, lost: _groupName);
 
   @override
   Future<void> setAdmin(String memberId, bool admin) async {}

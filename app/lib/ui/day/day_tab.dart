@@ -4,9 +4,9 @@ import '../../app_api.dart';
 import '../clock.dart';
 import '../common/section.dart';
 import '../history/session_page.dart';
-import '../recording/issue_banner.dart';
 import '../recording/issues.dart';
 import '../recording/record_controls.dart';
+import '../recording/recording_notes.dart';
 import '../services.dart';
 import '../settings/settings_page.dart';
 import '../strings.dart';
@@ -33,12 +33,14 @@ class DayTab extends StatelessWidget {
           appBar: AppBar(
             title: _Title(live: live),
             toolbarHeight: 72,
+            titleSpacing: 20,
             backgroundColor: context.colors.surface,
             actions: const [SettingsButton()],
           ),
           body: Column(
             children: [
-              IssueBanner(issues: issues),
+              if (live.status == RecorderStatus.paused) PausedBand(live: live),
+              RecordingNotes(issues: issues, live: live),
               Expanded(
                 child: idle
                     ? const _Idle()
@@ -78,9 +80,7 @@ class _Title extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(S.tabDay),
-        if (live.status == RecorderStatus.paused)
-          Text(S.paused, style: small)
-        else if (live.status == RecorderStatus.recording && started != null)
+        if (live.status == RecorderStatus.recording && started != null)
           Text(live.gpsOk ? S.recordingSince(context.fmt.time(started)) : S.noGps, style: small),
       ],
     );

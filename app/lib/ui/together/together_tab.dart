@@ -9,8 +9,8 @@ import '../common/sheets.dart';
 import '../map/map_hit.dart';
 import '../map/map_scene.dart';
 import '../map/ski_map_view.dart';
-import '../recording/issue_banner.dart';
 import '../recording/issues.dart';
+import '../recording/recording_notes.dart';
 import '../services.dart';
 import '../settings/about_page.dart';
 import '../strings.dart';
@@ -52,6 +52,7 @@ class _TogetherTabState extends State<TogetherTab> {
 
   /// So that "3 min ago" goes on counting while nothing else happens.
   late final Timer _clock;
+  Timer? _firstFix;
 
   @override
   void didChangeDependencies() {
@@ -63,7 +64,7 @@ class _TogetherTabState extends State<TogetherTab> {
     final known = _everybody();
     _initialFit = known.isNotEmpty ? known : _areaOr(_alps);
     _clock = Timer.periodic(const Duration(seconds: 15), (_) => setState(() {}));
-    if (known.isEmpty) unawaited(_goToFirstFix());
+    if (known.isEmpty) _goToFirstFix();
     if (_ownPosition case final at?) unawaited(_services.mapData.ensureAround(at));
   }
 
@@ -72,6 +73,7 @@ class _TogetherTabState extends State<TogetherTab> {
     if (_ready) {
       _track.dispose();
       _clock.cancel();
+      _firstFix?.cancel();
     }
     _panel.dispose();
     super.dispose();
@@ -103,16 +105,16 @@ class _TogetherTabState extends State<TogetherTab> {
   }
 
   /// Without a recording the phone may need a moment to know where it is.
-  Future<void> _goToFirstFix() async {
-    for (var i = 0; i < 8; i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 1500));
-      if (!mounted || _touched) return;
+  void _goToFirstFix() {
+    var triesLeft = 8;
+    _firstFix = Timer.periodic(const Duration(milliseconds: 1500), (timer) async {
+      if (_touched || triesLeft-- == 0) return timer.cancel();
       final at = await _map.myLocation();
-      if (!mounted || at == null) continue;
+      if (!mounted || at == null || !timer.isActive) return;
+      timer.cancel();
       unawaited(_services.mapData.ensureAround(at));
-      if (!_touched) _map.moveTo(at, minZoom: 13);
-      return;
-    }
+      _map.moveTo(at, minZoom: 13);
+    });
   }
 
   Future<void> _locate() async {
@@ -218,8 +220,7 @@ class _TogetherTabState extends State<TogetherTab> {
                   scene: MapScene(
                     skiMap: mapData.map,
                     coloring: _coloring,
-                    track: _track.settled,
-                    trackTail: _track.tail,
+                    track: _track.lines,
                     people: [
                       for (final m in view.others)
                         if (m.position case final p?)
@@ -247,7 +248,7 @@ class _TogetherTabState extends State<TogetherTab> {
                     QuickStats(live: live)
                   else
                     _StatusBarStrip(solid: widget.issues.shown != null),
-                  IssueBanner(issues: widget.issues),
+                  RecordingNotes(issues: widget.issues, live: live),
                 ],
               ),
               TogetherPanel(
@@ -301,7 +302,8 @@ class _TogetherTabState extends State<TogetherTab> {
                     if (picked != null) setState(() => _coloring = picked);
                   },
                 ),
-                MapButton(icon: Icons.groups_outlined, label: S.fitAll, onPressed: _fitAll),
+                if (_services.group.view.value.others.isNotEmpty)
+                  MapButton(icon: Icons.groups_outlined, label: S.fitAll, onPressed: _fitAll),
                 MapButton(icon: Icons.my_location_rounded, label: S.locateMe, onPressed: _locate),
               ],
             ),

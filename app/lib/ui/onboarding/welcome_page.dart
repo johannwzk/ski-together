@@ -3,17 +3,21 @@ import 'package:ski_core/ski_core.dart';
 
 import '../common/name_field.dart';
 import '../common/sheets.dart';
+import '../recording/issues.dart';
+import '../recording/prepare_sheet.dart';
 import '../services.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
-import '../together/create_group_sheet.dart';
+import '../together/enter_group.dart';
 import '../together/join_group_sheet.dart';
 import '../together/join_invite.dart';
 
 /// The very first screen: one question. Opened by an invite it asks only
 /// whether to join. Everything else is asked when it is needed.
 class WelcomePage extends StatefulWidget {
-  const WelcomePage({super.key});
+  const WelcomePage({super.key, required this.issues});
+
+  final RecordingIssues issues;
 
   @override
   State<WelcomePage> createState() => _WelcomePageState();
@@ -27,9 +31,16 @@ class _WelcomePageState extends State<WelcomePage> {
     return store.update(store.settings.value.copyWith(onboardingDone: true));
   }
 
+  /// To the map, and there the phone gets ready.
+  Future<void> _finishAndPrepare() async {
+    final navigator = Navigator.of(context);
+    await _finish();
+    if (navigator.mounted) await offerPrepare(navigator.context, widget.issues);
+  }
+
   void _answered(bool joined) {
     context.services.group.pendingInvite.value = null;
-    if (joined) _finish();
+    if (joined) _finishAndPrepare();
   }
 
   @override
@@ -47,8 +58,11 @@ class _WelcomePageState extends State<WelcomePage> {
             child: invite != null
                 ? JoinInvite(key: ValueKey(invite), invite: invite, onDone: _answered)
                 : _friends
-                ? _Friends(onReady: _finish)
-                : _Choice(onSolo: _finish, onFriends: () => setState(() => _friends = true)),
+                ? _Friends(issues: widget.issues, onReady: _finish)
+                : _Choice(
+                    onSolo: _finishAndPrepare,
+                    onFriends: () => setState(() => _friends = true),
+                  ),
           ),
         ),
       ),
@@ -171,8 +185,9 @@ class _BigChoice extends StatelessWidget {
 
 /// The name, then a new group or that of a friend.
 class _Friends extends StatefulWidget {
-  const _Friends({required this.onReady});
+  const _Friends({required this.issues, required this.onReady});
 
+  final RecordingIssues issues;
   final VoidCallback onReady;
 
   @override
@@ -189,16 +204,25 @@ class _FriendsState extends State<_Friends> {
     super.dispose();
   }
 
-  Future<void> _go(Widget sheet) async {
-    if (_name.text.trim().isEmpty) return setState(() => _error = S.nameMissing);
-    setState(() => _error = null);
+  Future<bool> _saveName() async {
+    final missing = _name.text.trim().isEmpty;
+    setState(() => _error = missing ? S.nameMissing : null);
+    if (missing) return false;
     FocusScope.of(context).unfocus();
-    final services = context.services;
-    await saveName(services.settings, _name.text);
-    if (!mounted) return;
-    await showSkiSheet<void>(context, (_) => sheet);
-    // The invite sheet of a new group now lies over the map.
-    if (services.group.view.value.inGroup && mounted) widget.onReady();
+    await saveName(context.services.settings, _name.text);
+    return mounted;
+  }
+
+  Future<void> _create() async {
+    if (await _saveName() && mounted) {
+      await createGroup(context, widget.issues, onCreated: widget.onReady);
+    }
+  }
+
+  Future<void> _join() async {
+    if (await _saveName() && mounted) {
+      await showSkiSheet<void>(context, (_) => const JoinGroupSheet());
+    }
   }
 
   @override
@@ -209,12 +233,9 @@ class _FriendsState extends State<_Friends> {
       const SizedBox(height: 18),
       NameField(controller: _name, error: _error, autofocus: true),
       const SizedBox(height: 22),
-      FilledButton(
-        onPressed: () => _go(const CreateGroupSheet()),
-        child: const Text(S.createGroup),
-      ),
+      FilledButton(onPressed: _create, child: const Text(S.createGroup)),
       const SizedBox(height: 10),
-      OutlinedButton(onPressed: () => _go(const JoinGroupSheet()), child: const Text(S.joinGroup)),
+      OutlinedButton(onPressed: _join, child: const Text(S.joinGroup)),
     ],
   );
 }

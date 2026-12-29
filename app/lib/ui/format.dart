@@ -103,6 +103,24 @@ class Fmt {
     return '$h:${_two(l.minute)} ${l.hour < 12 ? 'am' : 'pm'}';
   }
 
+  /// The night a group ends at [t]: "tonight", "Tuesday night", or the date when
+  /// it is further away.
+  String lastNight(DateTime t) {
+    // The hours after midnight belong to the evening before.
+    DateTime dayOf(DateTime t) {
+      final l = t.toLocal().subtract(const Duration(hours: 5));
+      return DateTime.utc(l.year, l.month, l.day);
+    }
+
+    final day = dayOf(t);
+    return switch (day.difference(dayOf(uiNow())).inDays) {
+      <= 0 => S.tonight,
+      1 => S.tomorrowNight,
+      < 7 => S.weekdayNight(day.weekday),
+      _ => date(DateTime(day.year, day.month, day.day)),
+    };
+  }
+
   /// "Sat, 16 January", with the year when it is not the current one.
   String date(DateTime t) {
     final l = t.toLocal();

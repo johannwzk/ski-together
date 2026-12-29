@@ -41,11 +41,15 @@ abstract final class S {
     'November',
     'December',
   ];
+  static const tonight = 'tonight';
+  static const tomorrowNight = 'tomorrow night';
+  static String weekdayNight(int weekday) =>
+      '${const ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][weekday - 1]} night';
   static const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
   // recording
   static const start = 'Start';
-  static const resume = 'Resume';
+  static const resume = 'Continue';
   static const pause = 'Pause';
   static const stop = 'Stop';
   static const stopTitle = 'End this day?';
@@ -54,6 +58,12 @@ abstract final class S {
   static const stopKeep = 'Keep recording';
   static const recording = 'Recording';
   static const paused = 'Paused';
+  static String pausedSince(String time) => 'Paused since $time';
+  static const pausedText = 'Nothing is recorded.';
+  static const saveFailed = 'Your day cannot be saved';
+  static const saveFailedText =
+      'The phone’s storage is probably full. Delete something; the app keeps trying.';
+  static const mayStop = 'Your phone may stop the recording';
   static const noGps = 'Waiting for GPS';
   static String recordingSince(String time) => 'Recording since $time';
 
@@ -106,7 +116,6 @@ abstract final class S {
   static const rest = 'Rest';
   static const runs = 'Runs';
   static const topIn = 'Top in';
-  static String max(String v) => 'max $v';
 
   // my day
   static const dayIdleTitle = 'Ready when you are';
@@ -207,9 +216,12 @@ abstract final class S {
   static String takingBreakSince(String min) => 'Break for $min';
   static const seen = 'On the mountain';
   static String lastSeen(String ago) => 'Last seen $ago';
+  static String lastSeenBattery(String ago, int percent) =>
+      'Last seen $ago, battery was $percent %';
   static String away(String distance) => '$distance away';
   static String lowBattery(int percent) => 'Battery $percent %';
-  static const youNotSharing = 'Start recording so the others can see you.';
+  static const youNotSharing = 'Press Start so your friends see you';
+  static const youNotSharingPaused = 'Paused. Friends see where you stopped.';
   static const showMe = 'Show me';
   static String headCount(int n) => n == 1 ? 'Only you' : '$n people';
   static const youPaused = 'You are hidden from the group.';
@@ -245,7 +257,10 @@ abstract final class S {
 
   // groups
   static const noGroupTitle = 'Ski with friends';
-  static const noGroupText = 'See each other on the map for as long as the group lasts.';
+  static const noGroupText = 'See each other on the map.';
+  static String lostGroupTitle(String name) => 'You are no longer in “$name”';
+  static const lostGroupText =
+      'The group has ended, or an admin removed you. Nobody there sees you any more.';
   static const createGroup = 'Create group';
   static const joinGroup = 'Join group';
   static const invite = 'Invite';
@@ -256,9 +271,8 @@ abstract final class S {
   static const inviteCopy = 'Copy link';
   static const copied = 'Link copied.';
   static const groupName = 'Group name';
-  static const groupNameHint = 'Skiing in See';
   static String groupOf(String name) => '$name’s group';
-  static String onServer(String host) => 'On $host. Use another server';
+  static const otherServer = 'Use another server';
   static const server = 'Server';
   static const serverHint = 'ski.example.org';
   static const serverHelp = 'Your own server, or that of a friend.';
@@ -268,21 +282,20 @@ abstract final class S {
   static const createCodeHelp = 'This server asks for a code. Get it from whoever runs it.';
   static const duration = 'How long';
   static const durationToday = 'Today';
-  static const durationTodayText = 'Until 4 am';
+  static const durationTomorrow = 'Tomorrow';
   static String durationDays(int n) => '$n days';
-  static String until(String date) => 'Until $date';
+  static String groupLasts(String night) => 'Until $night. The group then ends by itself.';
   static const joinScan = 'Scan QR code';
   static const joinOr = 'or';
   static const joinPaste = 'Paste invite link';
-  static const joinLinkHint = 'https://…/j/…';
   static const joinInvalid = 'This is not an invite link. Ask for the link or QR code again.';
   static const scanText = 'Point the camera at the QR code on your friend’s phone.';
   static const scanDenied =
       'The camera is not allowed. Allow it in the phone settings, or paste the link.';
   static String joinNamed(String group) => 'Join “$group”?';
   static const joinConfirmTitle = 'Join this group?';
-  static String joinConfirmText(int members, String until) =>
-      '${members == 1 ? '1 person' : '$members people'}, until $until';
+  static String joinConfirmText(int members, String night) =>
+      '${members == 1 ? '1 person' : '$members people'}, until $night';
   static const joinConfirmNote = 'They see where you are while you record.';
   static String joinLeavesOld(String name) => 'You leave “$name”.';
   static const join = 'Join';
@@ -292,7 +305,7 @@ abstract final class S {
   static const leave = 'Leave';
   static const hideMe = 'Hide my position';
   static const hideMeText = 'Recording goes on. The others see that you paused sharing.';
-  static String groupEnds(String date) => 'Ends $date';
+  static String groupEnds(String night) => 'Until $night';
   static String groupError(String code) => switch (code) {
     'offline' => 'No connection. Check your reception and try again.',
     'not_a_server' => 'No group server at this address. Check the spelling.',
@@ -301,6 +314,7 @@ abstract final class S {
     'not_found' => 'This group does not exist any more. Ask for a new invite.',
     'group_full' => 'This group is full.',
     'too_many_requests' => 'Too many attempts. Wait a minute and try again.',
+    'not_admin' => 'Only an admin of the group can do this.',
     'unauthorized' => 'You are no longer in this group. Join again with an invite.',
     'bad_request' => 'The server did not accept this. Check what you typed.',
     _ => 'The server has a problem. Try again in a moment.',
@@ -428,11 +442,16 @@ abstract final class S {
   static const keepTitle = 'Keep recording with the screen off';
   static const keepText =
       'Android likes to stop apps in your pocket. Allow this, so your day is complete.';
-  static const keepSteps = {
-    RecordingIssue.notificationPermission: 'Show a notification while recording',
-    RecordingIssue.batteryOptimization: 'Run without battery limits',
+  static const prepareTitle = 'Get ready for the slopes';
+  static const prepareText = 'Do this now, and keep your gloves on at the lift.';
+  static const prepareSteps = {
+    RecordingIssue.locationPermission: 'Location, to draw your track and find lifts and runs',
+    RecordingIssue.preciseLocation: 'Exact location, to tell lifts and pistes apart',
+    RecordingIssue.locationServiceOff: 'Location switched on',
+    RecordingIssue.notificationPermission: 'A notification, so you see that it records',
+    RecordingIssue.batteryOptimization: 'No battery limits, to go on with the screen off',
     RecordingIssue.backgroundLocation:
-        'Location “All the time”, to continue if Android closes the app',
+        'Location “all the time”, to go on if Android closes the app',
   };
   static const allow = 'Allow';
 

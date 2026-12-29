@@ -13,11 +13,14 @@ enum PisteColoring { difficulty, steepness }
 /// A piece of a recorded track in one colour.
 @immutable
 class TrackLine {
-  const TrackLine(this.points, this.color, {this.casing = const Color(0xFFFFFFFF)});
+  const TrackLine(this.points, this.color, {this.casing = const Color(0xFFFFFFFF), this.width = 1});
 
   final List<GeoPoint> points;
   final Color color;
   final Color casing;
+
+  /// Part of the usual width.
+  final double width;
 }
 
 /// A person on the map. [note] replaces the name when the position is old.
@@ -63,7 +66,6 @@ class MapScene {
     required this.skiMap,
     this.coloring = PisteColoring.difficulty,
     this.track = const [],
-    this.trackTail = const [],
     this.people = const [],
     this.me,
     this.meColor = 0x1E88E5,
@@ -75,10 +77,6 @@ class MapScene {
   final SkiMap skiMap;
   final PisteColoring coloring;
   final List<TrackLine> track;
-
-  /// The newest bit of a growing track, so that the long part before it does
-  /// not have to be sent to the map every second.
-  final List<TrackLine> trackTail;
   final List<MapPerson> people;
 
   /// Own position when the phone's own location dot is not used.
@@ -106,7 +104,6 @@ class MapScene {
       for (final l in skiMap.lifts) ...[_point(l.bottom), _point(l.top)],
     ]),
     'track': () => _tracks(track),
-    'tail': () => _tracks(trackTail),
     'people': () => _collection([
       for (final p in people)
         _point(p.at, {'icon': p.icon, 'label': p.note ?? p.name, 'order': p.old ? 0 : 1}),
@@ -126,7 +123,6 @@ class MapScene {
     'lifts': skiMap,
     'stations': skiMap,
     'track': track,
-    'tail': trackTail,
     'people': _ListKey(people),
     'me': (me, meColor),
     'meet': (meet, meetLabel),
@@ -170,7 +166,8 @@ Map<String, Object?> _line(List<GeoPoint> line, Map<String, Object?> properties)
 
 Map<String, Object?> _tracks(List<TrackLine> lines) => _collection([
   for (final t in lines)
-    if (t.points.length > 1) _line(t.points, {'color': hex(t.color), 'casing': hex(t.casing)}),
+    if (t.points.length > 1)
+      _line(t.points, {'color': hex(t.color), 'casing': hex(t.casing), 'width': t.width}),
 ]);
 
 Map<String, Object?> _piste(Piste p, bool dark) {

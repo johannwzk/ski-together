@@ -73,11 +73,7 @@ class _JoinGroupSheetState extends State<JoinGroupSheet> {
         autocorrect: false,
         onChanged: (_) => setState(() => _error = null),
         onSubmitted: (_) => _submit(),
-        decoration: InputDecoration(
-          labelText: S.joinPaste,
-          hintText: S.joinLinkHint,
-          errorText: _error,
-        ),
+        decoration: InputDecoration(hintText: S.joinPaste, errorText: _error),
       ),
       const SizedBox(height: 14),
       OutlinedButton(

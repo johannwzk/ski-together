@@ -4,21 +4,26 @@ import 'package:ski_core/ski_core.dart';
 import '../../app_api.dart';
 import '../clock.dart';
 import '../common/busy_button.dart';
+import '../common/labeled.dart';
 import '../common/name_field.dart';
 import '../common/sheets.dart';
 import '../config.dart';
 import '../services.dart';
 import '../strings.dart';
-import 'invite_sheet.dart';
+import '../theme/colors.dart';
 
-/// Groups end at four in the morning, when nobody skis any more.
+/// Who plans in the afternoon means the next day.
+bool get _startsTomorrow => uiNow().toLocal().hour >= 15;
+
+/// The end of a group that lasts for [days] ski days: four in the morning after
+/// the last one, when nobody skis any more.
 DateTime groupEnd(int days) {
   final now = uiNow().toLocal();
-  final tomorrow = now.hour < 4 ? 0 : 1;
-  return DateTime(now.year, now.month, now.day + tomorrow + days - 1, 4);
+  return DateTime(now.year, now.month, now.day + days + (_startsTomorrow ? 1 : 0), 4);
 }
 
-/// Everything is filled in, so that one tap makes a group for today. The server
+/// Everything is filled in, so that one tap makes a group for a week: long enough
+/// for a holiday, and nobody is seen unless they record. The server
 /// is a quiet line for those who run their own.
 class CreateGroupSheet extends StatefulWidget {
   const CreateGroupSheet({super.key});
@@ -36,7 +41,7 @@ class _CreateGroupSheetState extends State<CreateGroupSheet> {
     text: _me.lastServer.isEmpty ? defaultServer : _me.lastServer,
   );
   final _code = TextEditingController();
-  int _days = 1;
+  int _days = 7;
   bool _editServer = false;
   ServerInfo? _info;
   Uri? _checked;
@@ -117,10 +122,7 @@ class _CreateGroupSheetState extends State<CreateGroupSheet> {
       return;
     }
     if (!mounted) return;
-    // The first thing one does with a new group is to invite the others.
-    final navigator = Navigator.of(context);
-    navigator.pop();
-    await showSkiSheet<void>(navigator.context, (_) => const InviteSheet());
+    Navigator.pop(context, true);
   }
 
   @override
@@ -139,11 +141,7 @@ class _CreateGroupSheetState extends State<CreateGroupSheet> {
           controller: _name,
           textCapitalization: TextCapitalization.sentences,
           maxLength: 40,
-          decoration: const InputDecoration(
-            labelText: S.groupName,
-            hintText: S.groupNameHint,
-            counterText: '',
-          ),
+          decoration: const InputDecoration(hintText: S.groupName, counterText: ''),
         ),
         const SizedBox(height: 18),
         SegmentedButton<int>(
@@ -152,24 +150,28 @@ class _CreateGroupSheetState extends State<CreateGroupSheet> {
             for (final n in const [1, 3, 7])
               ButtonSegment(
                 value: n,
-                label: Text(n == 1 ? S.durationToday : S.durationDays(n), maxLines: 1),
+                label: Text(
+                  n > 1
+                      ? S.durationDays(n)
+                      : _startsTomorrow
+                      ? S.durationTomorrow
+                      : S.durationToday,
+                  maxLines: 1,
+                ),
               ),
           ],
           selected: {_days},
           onSelectionChanged: (s) => setState(() => _days = s.first),
         ),
         const SizedBox(height: 8),
-        Text(
-          _days == 1 ? S.durationTodayText : S.until('${fmt.date(end)}, ${fmt.time(end)}'),
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
+        Text(S.groupLasts(fmt.lastNight(end)), style: Theme.of(context).textTheme.bodySmall),
         if (_info?.createCodeRequired ?? false) ...[
           const SizedBox(height: 16),
           TextField(
             controller: _code,
             autocorrect: false,
             decoration: InputDecoration(
-              labelText: S.createCode,
+              hintText: S.createCode,
               helperText: S.createCodeHelp,
               helperMaxLines: 3,
               errorText: _codeError,
@@ -186,8 +188,8 @@ class _CreateGroupSheetState extends State<CreateGroupSheet> {
           TextButton(
             onPressed: () => setState(() => _editServer = true),
             child: Text(
-              S.onServer(parseServer(_server.text)?.host ?? _server.text),
-              textAlign: TextAlign.center,
+              S.otherServer,
+              style: Theme.of(context).textTheme.bodySmall!.copyWith(color: context.colors.soft),
             ),
           ),
         ],
@@ -195,24 +197,26 @@ class _CreateGroupSheetState extends State<CreateGroupSheet> {
     );
   }
 
-  Widget _serverField() => TextField(
-    controller: _server,
-    keyboardType: TextInputType.url,
-    autocorrect: false,
-    onChanged: (_) => setState(() {
-      _info = null;
-      _serverError = null;
-    }),
-    onEditingComplete: () {
-      FocusScope.of(context).unfocus();
-      _checkServer();
-    },
-    decoration: InputDecoration(
-      labelText: S.server,
-      hintText: S.serverHint,
-      helperText: _info == null ? S.serverHelp : S.serverFound(_info!.name),
-      errorText: _serverError,
-      errorMaxLines: 3,
+  Widget _serverField() => Labeled(
+    S.server,
+    child: TextField(
+      controller: _server,
+      keyboardType: TextInputType.url,
+      autocorrect: false,
+      onChanged: (_) => setState(() {
+        _info = null;
+        _serverError = null;
+      }),
+      onEditingComplete: () {
+        FocusScope.of(context).unfocus();
+        _checkServer();
+      },
+      decoration: InputDecoration(
+        hintText: S.serverHint,
+        helperText: _info == null ? S.serverHelp : S.serverFound(_info!.name),
+        errorText: _serverError,
+        errorMaxLines: 3,
+      ),
     ),
   );
 }

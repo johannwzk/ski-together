@@ -93,7 +93,6 @@ String buildMapStyle({required bool dark}) => jsonEncode({
       'lifts',
       'stations',
       'track',
-      'tail',
       'people',
       'me',
       'meet',
@@ -113,7 +112,7 @@ String buildMapStyle({required bool dark}) => jsonEncode({
 });
 
 /// Grows with the zoom level: pairs of zoom and size.
-List<Object> _byZoom(List<num> stops) => [
+List<Object> _byZoom(List<Object> stops) => [
   'interpolate',
   ['exponential', 1.5],
   ['zoom'],
@@ -362,20 +361,29 @@ List<Map<String, Object?>> _skiArea(_Land c, bool dark) {
         'circle-stroke-width': _byZoom([12, 1.2, 14, 2.4, 16, 3]),
       },
     },
-    for (final source in ['track', 'tail'])
-      for (final rim in [true, false])
-        {
-          'id': rim ? '$source-rim' : source,
-          'type': 'line',
-          'source': source,
-          'layout': round,
-          'paint': {
-            'line-color': ['get', rim ? 'casing' : 'color'],
-            'line-width': rim
-                ? _byZoom([10, 4, 14, 6.5, 16, 8])
-                : _byZoom([10, 2.2, 14, 3.6, 16, 5]),
-          },
+    for (final rim in [true, false])
+      {
+        'id': rim ? 'track-rim' : 'track',
+        'type': 'line',
+        'source': 'track',
+        'layout': round,
+        'paint': {
+          'line-color': ['get', rim ? 'casing' : 'color'],
+          'line-width': _byZoom([
+            for (final (zoom, width)
+                in rim
+                    ? const [(10, 4), (14, 6.5), (16, 8)]
+                    : const [(10, 2.2), (14, 3.6), (16, 5)]) ...[
+              zoom,
+              [
+                '*',
+                width,
+                ['get', 'width'],
+              ],
+            ],
+          ]),
         },
+      },
   ];
 }
 

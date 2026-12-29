@@ -38,13 +38,13 @@ class GroupPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final friends = _friends;
-    final recording = context.services.recorder.live.value.status == RecorderStatus.recording;
+    final status = context.services.recorder.live.value.status;
     final hidden = view.me?.paused ?? false;
     final meet = view.group!.meet;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _GroupHeader(view: view),
+        _GroupHeader(view: view, status: hidden ? null : status),
         if (view.link == GroupLink.offline) const _Note(S.offline, icon: Icons.cloud_off_rounded),
         if (hidden)
           _Note(
@@ -52,9 +52,7 @@ class GroupPanel extends StatelessWidget {
             icon: Icons.visibility_off_outlined,
             action: S.showMe,
             onAction: () => context.services.group.setSharingPaused(false),
-          )
-        else if (!recording)
-          const _Note(S.youNotSharing, icon: Icons.info_outline_rounded),
+          ),
         if (meet != null) _MeetTile(meet: meet, view: view, from: me, onTap: onMeet),
         for (final m in friends)
           FriendTile(member: m, from: me, onTap: () => onShow(m.position!.geo)),
@@ -78,17 +76,23 @@ class GroupPanel extends StatelessWidget {
 }
 
 class _GroupHeader extends StatelessWidget {
-  const _GroupHeader({required this.view});
+  const _GroupHeader({required this.view, required this.status});
 
   final GroupView view;
+
+  /// Null while the position is hidden, which the panel says by itself.
+  final RecorderStatus? status;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final group = view.group!;
-    final sub = view.link == GroupLink.connecting
-        ? S.connecting
-        : S.headCount(group.members.length);
+    final sub = switch (status) {
+      _ when view.link == GroupLink.connecting => S.connecting,
+      RecorderStatus.idle => S.youNotSharing,
+      RecorderStatus.paused => S.youNotSharingPaused,
+      _ => S.headCount(group.members.length),
+    };
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 8, 4),
       child: Row(

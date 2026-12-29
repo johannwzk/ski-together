@@ -1,9 +1,24 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ski_core/ski_core.dart';
+import 'package:skitogether/app_api.dart';
+import 'package:skitogether/ui/demo/demo_map.dart';
+import 'package:skitogether/ui/demo/demo_services.dart';
+import 'package:skitogether/ui/format.dart';
+import 'package:skitogether/ui/map/map_hit.dart';
+import 'package:skitogether/ui/map/ski_map_view.dart';
 import 'package:skitogether/ui/strings.dart';
 
 import 'harness.dart';
 
-/// Opens every main screen; with SHOTS set to a folder it also saves pictures.
+final _invite = Invite(server: Uri.parse('https://ski.example.org'), code: 'K7MQ2XHD');
+
+void _firstStart(DemoWorld world) {
+  world.settings.settings.value = const AppSettings();
+  world.sessions.clear();
+}
+
+/// Opens every screen; with SHOTS set to a folder it also saves pictures.
 void main() {
   setUpUi();
   for (final (suffix, dark, scale) in [
@@ -11,13 +26,188 @@ void main() {
     ('dark', true, 1.0),
     ('large', false, 1.3),
   ]) {
-    testWidgets('the three tabs, $suffix', (tester) async {
-      await tester.openApp(dark: dark, textScale: scale);
+    Future<DemoWorld> open(
+      WidgetTester tester, {
+      bool inGroup = true,
+      bool recording = true,
+      void Function(DemoWorld world)? prepare,
+    }) => tester.openApp(
+      dark: dark,
+      textScale: scale,
+      inGroup: inGroup,
+      recording: recording,
+      prepare: prepare,
+    );
+
+    testWidgets('three tabs, $suffix', (tester) async {
+      await open(tester);
       await tester.shoot('together-$suffix');
       await tester.tapText(S.tabDay);
       await tester.shoot('day-$suffix');
+      await tester.drag(find.text(S.maxSpeed).hitTestable(), const Offset(0, -700));
+      await tester.settle();
+      await tester.shoot('day-list-$suffix');
+      await tester.tap(find.text(S.segmentRest).hitTestable().first, warnIfMissed: false);
+      await tester.settle();
+      await tester.shoot('segment-$suffix');
+    });
+
+    testWidgets('paused and trouble, $suffix', (tester) async {
+      final world = await open(tester);
+      await tester.tapText(S.pause);
+      expect(find.text(S.pausedText).hitTestable(), findsOneWidget);
+      await tester.shoot('paused-$suffix');
+      await tester.tapText(S.tabDay);
+      await tester.shoot('paused-day-$suffix');
+      world.recorder.saveFailed = true;
+      await tester.tapText(S.resume);
+      expect(find.text(S.saveFailed).hitTestable(), findsOneWidget);
+      await tester.shoot('save-failed-$suffix');
+      await tester.tapText(S.tabTogether);
+      await world.group.endGroup();
+      await tester.settle();
+      await tester.pullUpPanel();
+      expect(find.text(S.lostGroupText).hitTestable(), findsOneWidget);
+      await tester.shoot('group-over-$suffix');
+    });
+
+    testWidgets('group, $suffix', (tester) async {
+      await open(tester);
+      await tester.pullUpPanel();
+      await tester.shoot('friends-$suffix');
+      await tester.scrollTo(S.whereToMeet);
+      await tester.tapText(S.whereToMeet);
+      await tester.shoot('suggestions-$suffix');
+      await tester.closeSheet();
+      await tester.tap(find.byTooltip(S.inviteTitle));
+      await tester.settle();
+      await tester.shoot('invite-$suffix');
+      await tester.closeSheet();
+      await tester.tap(find.byTooltip(S.more));
+      await tester.settle();
+      await tester.shoot('group-$suffix');
+    });
+
+    testWidgets('map sheets, $suffix', (tester) async {
+      await open(tester);
+      final view = tester.widget<SkiMapView>(find.byType(SkiMapView));
+      final lift = demoSkiMap.lifts.firstWhere((l) => l.type == LiftType.gondola);
+      final piste = demoSkiMap.pistes.firstWhere(
+        (p) => p.ref != null && p.difficulty == Difficulty.intermediate,
+      );
+      view.onTap!(MapHit(lift: lift));
+      await tester.settle();
+      await tester.shoot('lift-$suffix');
+      await tester.closeSheet();
+      view.onTap!(MapHit(piste: piste));
+      await tester.settle();
+      await tester.shoot('piste-$suffix');
+      expect(find.textContaining(pisteTitle(piste)), findsWidgets);
+      await tester.closeSheet();
+      view.onLongPress!(piste.line.last);
+      await tester.settle();
+      await tester.shoot('meet-here-$suffix');
+      await tester.closeSheet();
+      await tester.tap(find.byTooltip(S.layers));
+      await tester.settle();
+      await tester.shoot('layers-$suffix');
+    });
+
+    testWidgets('history, $suffix', (tester) async {
+      await open(tester);
       await tester.tapText(S.tabHistory);
       await tester.shoot('history-$suffix');
+      await tester.tapText('See');
+      await tester.shoot('session-$suffix');
+      await tester.drag(find.text(S.maxSpeed).hitTestable().first, const Offset(0, -560));
+      await tester.settle();
+      await tester.shoot('session-chart-$suffix');
+      await tester.drag(find.text(S.chartTitle).hitTestable().first, const Offset(0, -260));
+      await tester.settle();
+      await tester.shoot('session-runs-$suffix');
+    });
+
+    testWidgets('settings, $suffix', (tester) async {
+      await open(tester);
+      await tester.tapText(S.tabDay);
+      await tester.tap(find.byTooltip(S.settings).hitTestable());
+      await tester.settle();
+      await tester.shoot('settings-$suffix');
+      await tester.scrollTo(S.howTitle);
+      await tester.shoot('settings-end-$suffix');
+      await tester.tapText(S.howTitle);
+      await tester.shoot('how-$suffix');
+    });
+
+    testWidgets('first start alone, $suffix', (tester) async {
+      final world = await open(
+        tester,
+        inGroup: false,
+        recording: false,
+        prepare: (w) {
+          _firstStart(w);
+          w.recorder.issues = [
+            RecordingIssue.locationPermission,
+            RecordingIssue.notificationPermission,
+            RecordingIssue.batteryOptimization,
+            RecordingIssue.backgroundLocation,
+          ];
+        },
+      );
+      await tester.shoot('welcome-$suffix');
+      await tester.tapText(S.solo);
+      await tester.shoot('prepare-$suffix');
+      await tester.tapText(S.later);
+      await tester.shoot('alone-$suffix');
+      await tester.tapText(S.start);
+      await tester.shoot('ask-location-$suffix');
+      await tester.tapText(S.continueOn);
+      // Turned down once, so only a quiet line reminds of the rest.
+      expect(world.recorder.live.value.status, RecorderStatus.recording);
+      expect(find.text(S.mayStop).hitTestable(), findsOneWidget);
+      await tester.shoot('may-stop-$suffix');
+      await tester.tapText(S.mayStop);
+      await tester.shoot('keep-recording-$suffix');
+      await tester.tapText(S.allow);
+      expect(world.recorder.issues, isEmpty);
+      expect(find.text(S.mayStop), findsNothing);
+      await tester.tapText(S.stop);
+      await tester.shoot('stop-$suffix');
+      await tester.closeSheet();
+      await tester.tapText(S.tabHistory);
+      await tester.shoot('history-empty-$suffix');
+    });
+
+    testWidgets('first start with friends, $suffix', (tester) async {
+      await open(tester, inGroup: false, recording: false, prepare: _firstStart);
+      await tester.tapText(S.withFriends);
+      await tester.enterText(find.byType(TextField), 'Alex');
+      await tester.settle();
+      await tester.shoot('name-$suffix');
+      await tester.tapText(S.createGroup);
+      await tester.shoot('create-$suffix');
+      await tester.tap(find.widgetWithText(FilledButton, S.createGroup).hitTestable());
+      await tester.settle();
+      await tester.shoot('created-$suffix');
+    });
+
+    testWidgets('opened by an invite, $suffix', (tester) async {
+      final world = await open(
+        tester,
+        inGroup: false,
+        recording: false,
+        prepare: (w) {
+          _firstStart(w);
+          w.group.pendingInvite.value = _invite;
+        },
+      );
+      await tester.shoot('join-$suffix');
+      await tester.enterText(find.byType(TextField), 'Alex');
+      await tester.tapText(S.join);
+      expect(world.group.view.value.inGroup, isTrue);
+      expect(world.settings.settings.value.onboardingDone, isTrue);
+      expect(find.byType(SkiMapView), findsOneWidget);
+      await tester.shoot('joined-$suffix');
     });
   }
 }

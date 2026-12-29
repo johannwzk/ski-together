@@ -87,10 +87,7 @@ class _JoinInviteState extends State<JoinInvite> {
           preview == null ? S.joinConfirmTitle : S.joinNamed(preview.groupName),
           text: preview == null
               ? null
-              : S.joinConfirmText(
-                  preview.memberCount,
-                  '${fmt.date(preview.expiresAt)}, ${fmt.time(preview.expiresAt)}',
-                ),
+              : S.joinConfirmText(preview.memberCount, fmt.lastNight(preview.expiresAt)),
         ),
         if (preview == null && _error == null)
           const Padding(

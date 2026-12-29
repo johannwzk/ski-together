@@ -6,10 +6,12 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:skitogether/ui/app.dart';
 import 'package:skitogether/ui/clock.dart';
 import 'package:skitogether/ui/demo/demo_services.dart';
 import 'package:skitogether/ui/map/ski_map_view.dart';
+import 'package:skitogether/ui/recording/record_controls.dart';
 import 'package:skitogether/ui/together/meeting.dart';
 
 import 'painted_map.dart';
@@ -39,6 +41,13 @@ void setUpUi() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
     await loadFonts();
+    PackageInfo.setMockInitialValues(
+      appName: 'Ski Together',
+      packageName: 'io.github.johannwzk.skitogether',
+      version: '0.1.0',
+      buildNumber: '1',
+      buildSignature: '',
+    );
     SkiMapView.surfaceOverride = (view) => PaintedMap(view: view);
     Meeting.inBackground = false;
   });
@@ -60,9 +69,10 @@ extension UiTester on WidgetTester {
       ..padding = _bars
       ..viewPadding = _bars;
     platformDispatcher
+      // First, since only the other two tell the app that something changed.
+      ..alwaysUse24HourFormatTestValue = true
       ..platformBrightnessTestValue = dark ? Brightness.dark : Brightness.light
-      ..textScaleFactorTestValue = textScale
-      ..alwaysUse24HourFormatTestValue = true;
+      ..textScaleFactorTestValue = textScale;
     addTearDown(view.reset);
     addTearDown(platformDispatcher.clearAllTestValues);
     final world = DemoWorld(now: demoNow, running: false, inGroup: inGroup, recording: recording);
@@ -88,6 +98,31 @@ extension UiTester on WidgetTester {
 
   Future<void> tapText(String text) async {
     await tap(find.text(text).hitTestable().first);
+    await settle();
+  }
+
+  Future<void> pullUpPanel() async {
+    await drag(find.byType(BigButton).hitTestable().first, const Offset(0, -500));
+    await settle();
+  }
+
+  Future<void> scrollTo(String text) async {
+    await scrollUntilVisible(
+      find.text(text),
+      200,
+      // Text fields and segmented buttons may hold scrollables too.
+      scrollable: find
+          .byWidgetPredicate(
+            (w) => w is Scrollable && w.axis == Axis.vertical && w.restorationId == null,
+          )
+          .hitTestable()
+          .first,
+    );
+    await settle();
+  }
+
+  Future<void> closeSheet() async {
+    state<NavigatorState>(find.byType(Navigator).first).pop();
     await settle();
   }
 

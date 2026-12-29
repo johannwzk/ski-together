@@ -1,8 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app_api.dart';
+import '../common/sheets.dart';
+import '../services.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
 import 'issues.dart';
+import 'prepare_sheet.dart';
 
 /// One problem at a time, with the button that fixes it.
 class IssueBanner extends StatelessWidget {
@@ -16,6 +20,8 @@ class IssueBanner extends StatelessWidget {
     builder: (context, _) {
       final issue = issues.shown;
       if (issue == null) return const SizedBox.shrink();
+      final running = context.services.recorder.live.value.status != RecorderStatus.idle;
+      if (running && !issues.missing.contains(issue)) return _QuietHint(issues: issues);
       final c = context.colors;
       final text = Theme.of(context).textTheme;
       return Material(
@@ -60,4 +66,37 @@ class IssueBanner extends StatelessWidget {
       );
     },
   );
+}
+
+/// One calm line that stays as long as the recording is not safe in a pocket.
+class _QuietHint extends StatelessWidget {
+  const _QuietHint({required this.issues});
+
+  final RecordingIssues issues;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final style = Theme.of(context).textTheme.titleSmall!;
+    return Material(
+      color: c.sunken,
+      child: InkWell(
+        onTap: () => showSkiSheet<void>(
+          context,
+          (_) => PrepareSheet(issues: issues, title: S.keepTitle, text: S.keepText),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 13, 12, 13),
+          child: Row(
+            children: [
+              Icon(Icons.battery_alert_rounded, size: 22, color: c.soft),
+              const SizedBox(width: 12),
+              Expanded(child: Text(S.mayStop, style: style)),
+              Icon(Icons.chevron_right_rounded, color: c.soft),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

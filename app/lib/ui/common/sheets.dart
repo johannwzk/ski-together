@@ -60,8 +60,8 @@ class SheetHeader extends StatelessWidget {
   }
 }
 
-/// Asks before something that cannot be undone. The safe answer is the large
-/// one on top; the other one sits below, away from where the first tap was.
+/// Asks once more. The likely answer is the large one on top: to go on, or for
+/// something [dangerous] to leave things as they are.
 Future<bool> confirm(
   BuildContext context, {
   required String title,
@@ -77,19 +77,19 @@ Future<bool> confirm(
         children: [
           SheetHeader(title, text: text),
           FilledButton(
-            onPressed: () => Navigator.pop(context, false),
+            onPressed: () => Navigator.pop(context, !dangerous),
             style: FilledButton.styleFrom(minimumSize: const Size(64, 64)),
-            child: Text(keep),
+            child: Text(dangerous ? keep : action),
           ),
           const SizedBox(height: 12),
           OutlinedButton(
-            onPressed: () => Navigator.pop(context, true),
+            onPressed: () => Navigator.pop(context, dangerous),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size(64, 64),
               foregroundColor: dangerous ? scheme.error : null,
               side: dangerous ? BorderSide(color: scheme.error, width: 1.5) : null,
             ),
-            child: Text(action),
+            child: Text(dangerous ? action : keep),
           ),
         ],
       );

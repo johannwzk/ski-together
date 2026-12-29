@@ -49,6 +49,7 @@ ThemeData skiTheme(Brightness brightness) {
     fontFeatures: _tabular,
   );
   final text = TextTheme(
+    displaySmall: t(34, FontWeight.w700, height: 1.1),
     headlineMedium: t(28, FontWeight.w700, height: 1.15),
     headlineSmall: t(24, FontWeight.w700, height: 1.2),
     titleLarge: t(21, FontWeight.w600, height: 1.2),
@@ -115,6 +116,7 @@ ThemeData skiTheme(Brightness brightness) {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
+      floatingLabelBehavior: FloatingLabelBehavior.never,
       fillColor: c.sunken,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
       labelStyle: text.bodyMedium!.copyWith(color: c.soft),

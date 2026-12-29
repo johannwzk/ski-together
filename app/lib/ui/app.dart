@@ -8,6 +8,7 @@ import 'common/sheets.dart';
 import 'demo/demo_services.dart';
 import 'onboarding/welcome_page.dart';
 import 'recording/issues.dart';
+import 'recording/prepare_sheet.dart';
 import 'services.dart';
 import 'shell.dart';
 import 'strings.dart';
@@ -116,16 +117,14 @@ class _RootState extends State<_Root> {
     if (invite == null || _asking || context == null) return;
     if (!_services.settings.settings.value.onboardingDone) return;
     _asking = true;
-    await showSkiSheet<void>(
+    final joined = await showSkiSheet<bool>(
       context,
-      (context) => JoinInvite(invite: invite, onDone: (_) => Navigator.pop(context)),
+      (context) => JoinInvite(invite: invite, onDone: (yes) => Navigator.pop(context, yes)),
     );
     _asking = false;
-    if (pending.value == invite) {
-      pending.value = null;
-    } else {
-      await _askInvite();
-    }
+    if (pending.value != invite) return _askInvite();
+    pending.value = null;
+    if (joined == true && context.mounted) await offerPrepare(context, _issues);
   }
 
   @override
@@ -145,7 +144,9 @@ class _RootState extends State<_Root> {
           ThemeChoice.dark => ThemeMode.dark,
         },
         builder: (context, child) => widget.demo ? _DemoBadge(child: child!) : child!,
-        home: settings.onboardingDone || widget.demo ? Shell(issues: _issues) : const WelcomePage(),
+        home: settings.onboardingDone || widget.demo
+            ? Shell(issues: _issues)
+            : WelcomePage(issues: _issues),
       ),
     ),
   );

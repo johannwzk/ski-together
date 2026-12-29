@@ -91,11 +91,7 @@ class _SessionPageState extends State<SessionPage> {
             children: [
               Text(name),
               if (summary != null)
-                Text(
-                  '${context.fmt.date(summary.start)}, '
-                  '${context.fmt.time(summary.start)}–${context.fmt.time(summary.end)}',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
+                Text(context.fmt.date(summary.start), style: Theme.of(context).textTheme.bodySmall),
             ],
           ),
           actions: [

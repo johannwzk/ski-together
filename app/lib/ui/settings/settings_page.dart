@@ -3,6 +3,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:ski_core/ski_core.dart';
 
 import '../../app_api.dart';
+import '../common/labeled.dart';
 import '../common/name_field.dart';
 import '../common/section.dart';
 import '../common/sheets.dart';
@@ -82,7 +83,10 @@ class _SettingsPageState extends State<SettingsPage> {
               children: [
                 Focus(
                   onFocusChange: (focused) => focused ? null : _saveName(),
-                  child: NameField(controller: _name, onSubmitted: _saveName),
+                  child: Labeled(
+                    S.yourName,
+                    child: NameField(controller: _name, onSubmitted: _saveName),
+                  ),
                 ),
                 const SizedBox(height: 18),
                 _Label(S.yourColor),
@@ -203,8 +207,13 @@ class _Choice<T extends Object> extends StatelessWidget {
       for (final MapEntry(:key, value: label) in options.entries)
         ButtonSegment(
           value: key,
-          icon: icon?.call(key),
-          label: Text(label, maxLines: 1, softWrap: false),
+          label: icon == null
+              ? Text(label, maxLines: 1, softWrap: false)
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 5,
+                  children: [icon!(key), Text(label, maxLines: 1, softWrap: false)],
+                ),
         ),
     ],
     selected: {if (options.containsKey(value)) value},

@@ -40,7 +40,7 @@ class FriendTile extends StatelessWidget {
                     friendStatus(member, context.services.mapData, context.fmt),
                     style: text.bodyMedium!.copyWith(color: context.colors.soft),
                   ),
-                  if (battery != null && battery <= 20 && !faded)
+                  if (battery != null && battery <= lowBattery && !faded)
                     Text(
                       S.lowBattery(battery),
                       style: text.bodySmall!.copyWith(color: context.colors.danger),

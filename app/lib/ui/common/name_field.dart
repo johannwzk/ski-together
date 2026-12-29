@@ -29,7 +29,7 @@ class NameField extends StatelessWidget {
     textCapitalization: TextCapitalization.words,
     autofillHints: const [AutofillHints.givenName],
     onSubmitted: onSubmitted == null ? null : (_) => onSubmitted!(),
-    decoration: InputDecoration(labelText: S.yourName, errorText: error, counterText: ''),
+    decoration: InputDecoration(hintText: S.yourName, errorText: error, counterText: ''),
   );
 }
 

@@ -71,7 +71,7 @@ class _MeetHereSheetState extends State<MeetHereSheet> {
         controller: _name,
         maxLength: 60,
         textCapitalization: TextCapitalization.sentences,
-        decoration: const InputDecoration(labelText: S.meetOwnName, counterText: ''),
+        decoration: const InputDecoration(hintText: S.meetOwnName, counterText: ''),
       ),
       const SizedBox(height: 18),
       FutureBuilder(

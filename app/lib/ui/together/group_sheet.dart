@@ -36,10 +36,7 @@ class GroupSheet extends StatelessWidget {
         children: [
           SheetHeader(
             group.name,
-            text: [
-              S.groupEnds('${fmt.date(group.expiresAt)}, ${fmt.time(group.expiresAt)}'),
-              ?view.server?.host,
-            ].join('\n'),
+            text: [S.groupEnds(fmt.lastNight(group.expiresAt)), ?view.server?.host].join('\n'),
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,

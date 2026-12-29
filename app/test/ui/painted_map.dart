@@ -97,11 +97,11 @@ class _MapPainter extends CustomPainter {
     for (final l in scene.skiMap.lifts) {
       line(l.line, dark ? const Color(0xFFE8EFF3) : const Color(0xFF0E1A24), 2.4);
     }
-    for (final t in [...scene.track, ...scene.trackTail]) {
-      line(t.points, t.casing, 6);
+    for (final t in scene.track) {
+      line(t.points, t.casing, 6 * t.width);
     }
-    for (final t in [...scene.track, ...scene.trackTail]) {
-      line(t.points, t.color, 3.5);
+    for (final t in scene.track) {
+      line(t.points, t.color, 3.5 * t.width);
     }
     void dot(GeoPoint at, Color color, String text) {
       final o = camera.project(at, size);
