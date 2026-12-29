@@ -245,6 +245,7 @@ class _TogetherTabState extends State<TogetherTab> {
       if (!mounted || at == null || !timer.isActive) return;
       timer.cancel();
       unawaited(_services.mapData.ensureAround(at));
+      _services.offlineMap.located(at);
       _map.moveTo(at, minZoom: 13);
     });
   }

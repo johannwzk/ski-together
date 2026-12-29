@@ -8,6 +8,7 @@ import '../../app_api.dart';
 import '../clock.dart';
 import '../format.dart';
 import 'demo_map.dart';
+import 'demo_offline_map.dart';
 import 'demo_trip.dart';
 
 // Lifts and pistes of See used by the demo.
@@ -87,6 +88,7 @@ class DemoWorld {
   late final DemoGroup group;
   late final DemoSessions sessions = DemoSessions(start);
   final settings = DemoSettings();
+  final offlineMap = DemoOfflineMap();
   Timer? _timer;
 
   DateTime get now => start.add(Duration(seconds: elapsed));
@@ -98,6 +100,7 @@ class DemoWorld {
     mapData: DemoMapData(),
     settings: settings,
     routes: DemoRoutes(),
+    offlineMap: offlineMap,
   );
 
   /// Sets the clock of all screens and lets everybody move.

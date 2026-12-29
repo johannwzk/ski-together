@@ -8,6 +8,7 @@ import '../strings.dart';
 import '../theme/colors.dart';
 import 'enter_group.dart';
 import 'join_group_sheet.dart';
+import 'offline_map_row.dart';
 
 /// What the panel offers to somebody who skis alone so far.
 class NoGroupPanel extends StatelessWidget {
@@ -56,6 +57,7 @@ class NoGroupPanel extends StatelessWidget {
                   ],
                 ),
               ),
+              const OfflineMapRow(),
             ],
           ),
         ),

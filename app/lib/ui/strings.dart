@@ -544,6 +544,18 @@ abstract final class S {
   static const howServerText =
       'The app and its server are open source. The server is one small program; the project page explains how to set it up.';
   static const howServerOpen = 'Open project page';
+  static String offlineOffer(String area) => 'Save map of $area?';
+  static String offlineOfferText(int mb) => 'Works offline, about $mb MB';
+  static const offlineKeep = 'Save';
+  static String offlineLoading(String area) => 'Saving map of $area';
+  static String offlineFailed(String area) => 'Map of $area not saved';
+  static const offlineFailedText = 'Try again with a better connection.';
+  static const offlineTitle = 'Offline map';
+  static String offlineKept(int mb, String date) => '$mb MB, saved $date';
+  static String offlineKeepArea(String area, int mb) => 'Save map of $area, about $mb MB';
+  static const offlineNowhere = 'Open the app at a ski area to save its map.';
+  static const offlineContents = 'Roads, places, woods and water. Hill shading needs a connection.';
+  static const refresh = 'Refresh';
   static const samsungTitle = 'On Samsung phones';
   static const samsungText =
       'If a day still ends early: open Settings, Battery, Background usage limits, Never sleeping apps, and add Ski Together.';

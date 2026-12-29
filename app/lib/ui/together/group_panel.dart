@@ -14,6 +14,7 @@ import 'group_sheet.dart';
 import 'member_sheet.dart';
 import 'tell_errors.dart';
 import 'invite_sheet.dart';
+import 'offline_map_row.dart';
 import 'suggestions_sheet.dart';
 
 /// The group in the panel: its name, where to meet, and who is where.
@@ -95,6 +96,7 @@ class GroupPanel extends StatelessWidget {
               const RouteTile(),
               ...tiles.take(2),
               if (friends.isEmpty) const _Note(S.alone, icon: Icons.person_add_alt_outlined),
+              const OfflineMapRow(),
             ],
           ),
         ),

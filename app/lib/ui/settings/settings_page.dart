@@ -15,6 +15,7 @@ import '../together/layers_sheet.dart';
 import 'about_page.dart';
 import 'color_picker.dart';
 import 'how_page.dart';
+import 'offline_map_section.dart';
 
 class SettingsButton extends StatelessWidget {
   const SettingsButton({super.key});
@@ -151,6 +152,7 @@ class _SettingsPageState extends State<SettingsPage> {
             title: S.reliability,
             child: _Reliability(issues: _issues!),
           ),
+          const OfflineMapSection(),
           Section(
             padding: const EdgeInsets.symmetric(vertical: 6),
             child: Material(
