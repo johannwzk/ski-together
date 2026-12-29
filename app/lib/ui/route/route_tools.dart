@@ -33,6 +33,22 @@ class RouteTools {
     return _tools = inBackground ? compute(_build, input) : SynchronousFuture(_build(input));
   }
 
+  /// Where somebody starts who is at [at] now. High above the pistes and below
+  /// a cable they are riding, so they start at its top.
+  RouteStart startFrom(GeoPoint at) {
+    final near = planner.startNear(at);
+    if (near != null) return near;
+    Lift? riding;
+    var least = 80.0;
+    for (final lift in map.lifts) {
+      final d = projectOnLine(at, lift.line)?.distanceM ?? least;
+      if (d >= least) continue;
+      least = d;
+      riding = lift;
+    }
+    return riding == null ? RouteStart(at) : RouteStart(riding.top, lift: riding, atTop: true);
+  }
+
   static SkierProfile skierOf(AppServices services) => SkierProfile(
     maxDifficulty: services.settings.settings.value.maxDifficulty,
     speedFactor: services.sessions.pace,

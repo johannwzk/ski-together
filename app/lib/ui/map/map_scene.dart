@@ -7,6 +7,7 @@ import '../common/avatar.dart';
 import '../format.dart';
 import '../theme/colors.dart';
 import '../theme/map_colors.dart';
+import 'map_tag.dart';
 
 enum PisteColoring { difficulty, steepness }
 
@@ -71,6 +72,9 @@ class MapPerson {
   int get hashCode => Object.hash(id, name, color, at, old, guessed, note);
 }
 
+/// Not part of the map style: added with the first tag.
+const tagSource = 'tags';
+
 /// What a map shows on top of the landscape.
 @immutable
 class MapScene {
@@ -84,6 +88,7 @@ class MapScene {
     this.meet,
     this.meetLabel = '',
     this.highlight,
+    this.tags = const [],
   });
 
   final SkiMap skiMap;
@@ -101,6 +106,9 @@ class MapScene {
 
   /// Lift, piste or run that was tapped.
   final List<GeoPoint>? highlight;
+
+  /// On top of everything. Where two would cover each other, only one is drawn.
+  final List<MapTag> tags;
 
   /// GeoJSON for each source of the map style. Compare the [keys] first: only
   /// sources whose key changed have to be sent again.
@@ -129,6 +137,9 @@ class MapScene {
       if (meet != null) _point(meet!, {'label': meetLabel}),
     ]),
     'highlight': () => _collection([if (highlight != null) _line(highlight!, const {})]),
+    tagSource: () => _collection([
+      for (final (i, t) in tags.indexed) _point(t.at, {'icon': t.icon, 'order': i}),
+    ]),
   };
 
   Map<String, Object?> get keys => {
@@ -141,6 +152,7 @@ class MapScene {
     'me': (me, meColor),
     'meet': (meet, meetLabel),
     'highlight': highlight,
+    tagSource: _ListKey(tags),
   };
 }
 

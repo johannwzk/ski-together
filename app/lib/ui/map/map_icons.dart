@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../common/avatar.dart';
 import '../theme/colors.dart';
 import 'map_scene.dart';
+import 'map_tag.dart';
 
 /// Pixels per logical pixel of all images drawn for the map.
 const mapIconScale = 3.0;
@@ -73,6 +74,8 @@ Future<Uint8List> meetIcon() => _png(const Size(44, 54), (canvas) {
       flag,
     );
 });
+
+Future<Uint8List> tagIcon(MapTag tag) => _png(tag.size, tag.paint);
 
 /// A friend's circle with initials; grey with a coloured rim when old, hollow
 /// when they are only thought to be there.

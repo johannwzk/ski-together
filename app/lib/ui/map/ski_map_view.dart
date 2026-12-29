@@ -125,6 +125,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
   static const _redrawLayer = 'redraw';
   bool _redrawOn = true;
   Timer? _redraw;
+  bool _hasTags = false;
 
   @override
   void initState() {
@@ -158,6 +159,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
     if (map == null) return;
     _sent.clear();
     _images.clear();
+    _hasTags = false;
     await map.addImage(arrowImage, await arrowIcon(), false, mapIconScale);
     await map.addImage(meetImage, await meetIcon(), false, mapIconScale);
     await map.addBackgroundLayer(
@@ -184,15 +186,36 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
       if (!_images.add(person.icon)) continue;
       await map.addImage(person.icon, await personIcon(person, dark: dark), false, mapIconScale);
     }
+    for (final tag in scene.tags) {
+      if (!_images.add(tag.icon)) continue;
+      await map.addImage(tag.icon, await tagIcon(tag), false, mapIconScale);
+    }
+    if (scene.tags.isNotEmpty && !_hasTags) await _addTagLayer(map);
     final sources = scene.sources(dark: dark);
     var changed = false;
     for (final MapEntry(key: id, value: key) in scene.keys.entries) {
+      if (id == tagSource && !_hasTags) continue;
       if (_sent.containsKey(id) && _sent[id] == key) continue;
       await map.setGeoJsonSource(id, (sources[id]!() as Map).cast<String, dynamic>());
       _sent[id] = key;
       changed = true;
     }
     if (changed) _drawOnceMore();
+  }
+
+  Future<void> _addTagLayer(MapLibreMapController map) async {
+    await map.addGeoJsonSource(tagSource, {'type': 'FeatureCollection', 'features': <Object>[]});
+    await map.addSymbolLayer(
+      tagSource,
+      tagSource,
+      const SymbolLayerProperties(
+        iconImage: ['get', 'icon'],
+        iconPadding: 2,
+        symbolSortKey: ['get', 'order'],
+      ),
+      enableInteraction: false,
+    );
+    _hasTags = true;
   }
 
   /// A texture view shows a still map one frame late (flutter-maplibre-gl #1258),
