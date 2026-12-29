@@ -16,25 +16,26 @@ import 'helpers.dart';
 
 /// The server as people run it: compiled, in its own process.
 class ServerProcess {
-  ServerProcess(this.dir);
+  ServerProcess(this.exe, this.dir);
 
+  final String exe;
   final Directory dir;
   int port = 0;
   Process? _process;
 
-  Future<void> compile() async {
+  static Future<void> compile(String exe) async {
     // Not bin/dart, which would wait for the running `flutter test`.
     final dart = '${Platform.environment['FLUTTER_ROOT']}/bin/cache/dart-sdk/bin/dart';
     final built = await Process.run(dart, [
       ...['compile', 'exe', '--packages=.dart_tool/package_config.json'],
-      ...['../server/bin/server.dart', '-o', '${dir.path}/server'],
+      ...['../server/bin/server.dart', '-o', exe],
     ]);
     if (built.exitCode != 0) fail('${built.stdout}${built.stderr}');
   }
 
   Future<void> start() async {
     final process = _process = await Process.start(
-      '${dir.path}/server',
+      exe,
       const [],
       environment: {
         'SKI_PORT': '$port',
@@ -116,10 +117,15 @@ class Phone {
 }
 
 void main() {
+  late final String exe;
+  setUpAll(() async {
+    exe = '${tempDir().path}/server';
+    await ServerProcess.compile(exe);
+  });
+
   test('a day of two friends with the real server', () async {
     final dir = tempDir();
-    final server = ServerProcess(dir);
-    await server.compile();
+    final server = ServerProcess(exe, dir);
     await server.start();
     addTearDown(server.stop);
     final client = http.Client();
@@ -195,5 +201,86 @@ void main() {
       throwsA(isA<GroupException>().having((e) => e.code, 'code', 'not_found')),
     );
     expect(anna.view.others, isEmpty);
+  }, timeout: const Timeout(Duration(minutes: 1)));
+
+  test('admins look after a group on the real server', () async {
+    final dir = tempDir();
+    final server = ServerProcess(exe, dir);
+    await server.start();
+    addTearDown(server.stop);
+    final client = http.Client();
+    addTearDown(client.close);
+    final anna = await Phone.start(dir, 'Anna', client);
+    final ben = await Phone.start(dir, 'Ben', client);
+    Matcher fails(String code) =>
+        throwsA(isA<GroupException>().having((e) => e.code, 'code', code));
+
+    final firstEnd = DateTime.now().toUtc().add(const Duration(seconds: 4));
+    await anna.group.create(
+      server: Uri.parse('http://127.0.0.1:${server.port}'),
+      groupName: 'Crew',
+      expiresAt: firstEnd,
+      createCode: 'secret',
+    );
+    await ben.group.join(anna.group.invite!);
+    await ben.sees((v) => v.link == GroupLink.online);
+    final annaId = anna.view.myId!, benId = ben.view.myId!;
+
+    // Renamed and extended, it outlives the end first set.
+    final end = DateTime.now().toUtc().add(const Duration(hours: 8));
+    await anna.group.updateGroup(name: 'Powder', expiresAt: end);
+    expect(anna.view.group!.name, 'Powder', reason: 'no need to wait for the WebSocket');
+    await ben.sees((v) => v.group!.name == 'Powder');
+    expect(ben.view.group!.expiresAt.millisecondsSinceEpoch, end.millisecondsSinceEpoch);
+    await expectLater(
+      anna.group.updateGroup(expiresAt: end.add(const Duration(days: 30))),
+      fails('bad_request'),
+    );
+
+    // What only admins may do, and being one for a while.
+    const stops = [RouteStop(lat: 47, lon: 10, label: 'Hut')];
+    for (final forbidden in [
+      () => ben.group.updateGroup(name: 'Mine'),
+      () => ben.group.setAdmin(benId, true),
+      () => ben.group.setMemberAway(annaId, true),
+      () => ben.group.removeMember(annaId),
+      () => ben.group.setRoute('Tour', stops),
+      () => ben.group.clearRoute(),
+      () => ben.group.endGroup(),
+    ]) {
+      await expectLater(forbidden(), fails('not_admin'));
+    }
+    await expectLater(anna.group.setAdmin(annaId, false), fails('bad_request'));
+    await anna.group.setAdmin(benId, true);
+    await ben.sees((v) => v.me!.admin);
+    await ben.group.setRoute('Tour', stops, startAt: end.subtract(const Duration(hours: 7)));
+    await anna.sees((v) => v.group!.route?.startAt != null);
+    await anna.group.clearRoute();
+    await ben.sees((v) => v.group!.route == null);
+    await anna.group.setAdmin(benId, false);
+    await ben.sees((v) => !v.me!.admin);
+    await expectLater(ben.group.setRoute('Tour', stops), fails('not_admin'));
+
+    // Meeting at a time; everyone may set and clear it.
+    final at = DateTime.now().toUtc().add(const Duration(hours: 1));
+    await ben.group.setMeet(const GeoPoint(47, 10), 'Hut', at: at);
+    await anna.sees((v) => v.group!.meet?.at != null);
+    expect(anna.view.group!.meet!.at!.millisecondsSinceEpoch, at.millisecondsSinceEpoch);
+    await anna.group.clearMeet();
+    await ben.sees((v) => v.group!.meet == null);
+
+    await Future<void>.delayed(firstEnd.difference(DateTime.now()) + const Duration(seconds: 1));
+    await ben.group.setAway(true);
+    await anna.sees((v) => v.others.single.away);
+
+    // Over for everyone, also for a phone that is out of reach at that moment.
+    ben.group.setForeground(false);
+    final invite = anna.group.invite!;
+    await anna.group.endGroup();
+    expect(anna.view.inGroup, isFalse);
+    expect(anna.view.lostGroup, isNull);
+    ben.group.setForeground(true);
+    await ben.sees((v) => !v.inGroup && v.lostGroup == 'Powder');
+    await expectLater(ben.group.join(invite), fails('not_found'));
   }, timeout: const Timeout(Duration(minutes: 1)));
 }
