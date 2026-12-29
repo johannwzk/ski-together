@@ -1,0 +1,346 @@
+import 'dart:async';
+import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
+import 'dart:math' as math;
+
+import 'package:ski_core/ski_core.dart';
+import 'package:web/web.dart' as web;
+
+import 'api.dart';
+import 'dom.dart';
+import 'map.dart';
+import 'menu.dart';
+import 'panel.dart';
+import 'scene.dart';
+import 'status.dart';
+
+const _mapData = 'https://johannwzk.github.io/ski-together/cells/';
+
+/// How far around a place its lifts and pistes are loaded, in metres.
+const _around = 6000.0;
+
+/// What the map needs before it can start: MapLibre itself and the style.
+typedef Parts = ({String base, Map<String, Object?> styles});
+
+Future<Parts> loadParts(String base) async {
+  final loaded = Completer<void>();
+  web.document.head!.append(
+    web.HTMLScriptElement()
+      ..src = '${base}maplibre-gl.js'
+      ..addEventListener('load', ((web.Event _) => loaded.complete()).toJS)
+      ..addEventListener(
+        'error',
+        ((web.Event _) => loaded.completeError(const ApiFailure(0, 'No map.'))).toJS,
+      ),
+  );
+  final styles = loadJson('${base}map_style.json');
+  await Future.wait([loaded.future, styles]);
+  return (base: base, styles: (await styles)! as Map<String, Object?>);
+}
+
+/// The page once somebody has joined: map, list, and what keeps them up to date.
+class Follower {
+  Follower({
+    required this.code,
+    required this.ownId,
+    required this.token,
+    required this.parts,
+    required this.onEnd,
+  });
+
+  final String code;
+  final String ownId;
+  final String token;
+  final Future<Parts> parts;
+
+  /// The group is over for us; with a reason when it was not our wish.
+  final void Function(String? why) onEnd;
+
+  late final _panel = Panel(
+    onPerson: _toggle,
+    onMeet: _showMeet,
+    onRoute: _showRoute,
+    onMenu: () => _menu.open(),
+    onInvite: () => _menu.invite(),
+    onMoved: (height) => _root.style.setProperty('--up', '${height}px'),
+  );
+  late final _menu = Menu(link: '${web.window.location.origin}/j/$code', onLeave: _leave);
+  final _notice = el('p', className: 'notice')..setAttribute('role', 'status');
+  final _followed = el('span');
+  late final _chip = el(
+    'button',
+    className: 'chip',
+    children: [_followed, icon(closeIcon)],
+    onClick: () => _toggle(null),
+  );
+  late final web.HTMLElement _root = el(
+    'div',
+    className: 'follow',
+    children: [
+      el('div')..id = 'map',
+      el('div', className: 'above', children: [_notice, _chip]),
+      el('p', className: 'credits', text: '© OpenStreetMap, OpenMapTiles, OpenSkiMap'),
+      el(
+        'button',
+        className: 'round everybody',
+        children: [icon(everybodyIcon)],
+        onClick: _showEverybody,
+      )..setAttribute('aria-label', 'Show everybody'),
+      _panel.root,
+      _menu.root,
+    ],
+  );
+
+  FriendMap? _map;
+  GroupState? _group;
+  List<FriendView> _friends = const [];
+  String? _following;
+  SkiMap _ski = SkiMap.empty();
+  final _cells = <String, SkiMap>{};
+  bool _placed = false, _over = false, _asking = false, _loading = false;
+  int _failures = 0;
+  Timer? _next, _second;
+
+  /// Until then the map is on its way to the one to follow.
+  DateTime _arriving = DateTime(0);
+  (DateTime?, bool)? _drawnRoute;
+  var _route = (lines: const <List<GeoPoint>>[], places: const <GeoPoint>[]);
+
+  void start(GroupState? group) {
+    web.document.body!.append(_root);
+    show(_notice, false);
+    show(_chip, false);
+    if (group != null) _show(group);
+    unawaited(_startMap());
+    web.document.addEventListener('visibilitychange', ((web.Event _) => _wake()).toJS);
+    web.window.addEventListener('online', ((web.Event _) => _wake()).toJS);
+    _wake();
+  }
+
+  Future<void> _startMap() async {
+    try {
+      final (:base, :styles) = await parts;
+      _map = FriendMap(
+        base,
+        styles,
+        onPerson: (id) {
+          if (id != _following) _toggle(id);
+        },
+        onDragged: () => _toggle(null),
+      );
+      _map!.ski = _ski;
+      if (_group case final group?) _show(group);
+    } catch (_) {
+      // The list says where everybody is, also without a map.
+      _root.classList.add('no-map');
+      _panel.pull(Pull.full);
+    }
+  }
+
+  // Staying up to date, only while somebody looks.
+
+  void _wake() {
+    _next?.cancel();
+    _second?.cancel();
+    if (_over || web.document.hidden) return;
+    _second = Timer.periodic(const Duration(seconds: 1), (_) => _draw());
+    unawaited(_ask());
+  }
+
+  Future<void> _ask() async {
+    if (_asking) return;
+    _asking = true;
+    try {
+      final group = GroupState.fromJson(await callServer('GET', '/api/group', token: token));
+      if (_over) return;
+      _failures = 0;
+      _show(group);
+    } on ApiFailure catch (e) {
+      if (_over) return;
+      if (e.status == 401 || e.status == 404) {
+        _end('You are not in this group any more. It has ended, or you were taken out.');
+        return;
+      }
+      _failures++;
+    } finally {
+      _asking = false;
+    }
+    setText(_notice, 'No connection. Showing the last known positions.');
+    show(_notice, _failures > 1);
+    _next?.cancel();
+    if (web.document.hidden) return;
+    _next = Timer(Duration(seconds: math.min(30, 5 << math.min(_failures, 3))), _ask);
+  }
+
+  void _show(GroupState group) {
+    _group = group;
+    web.document.title = group.name;
+    _draw();
+    unawaited(_loadCells(group));
+  }
+
+  /// Everything that moves with time.
+  void _draw() {
+    final group = _group;
+    if (group == null || _over) return;
+    final now = DateTime.now();
+    final shown = [
+      for (final m in group.members)
+        if (m.id != ownId && !watches(m)) m,
+    ];
+    _friends = [for (final m in inOrder(shown, now)) viewOf(m, _ski, now)];
+    if (_following != null && _friends.every((f) => f.member.id != _following)) _following = null;
+    _panel.update(group, ownId, _friends, _following);
+    _drawChip();
+    final map = _map;
+    if (map == null) return;
+    map
+      ..friends = _friends
+      ..meet = group.meet;
+    _drawRoute(map, group.route);
+    if (_following != null) {
+      final arrived = now.isAfter(_arriving);
+      if (_followedAt case final at? when arrived) map.moveTo(at, coveredBy(_panel), ms: 1000);
+    } else if (!_placed) {
+      _showEverybody(first: true);
+    }
+  }
+
+  /// Finding the way takes a moment, so it is done once, when the map along it is there.
+  void _drawRoute(FriendMap map, SharedRoute? route) {
+    final cells = {
+      for (final s in route?.stops ?? const <RouteStop>[])
+        ...mapCellsAround(s.geo, radiusM: _around),
+    };
+    final known = cells.every(_cells.containsKey);
+    if (_drawnRoute case (final setAt, final wasKnown)
+        when setAt == route?.setAt && wasKnown == known) {
+      return;
+    }
+    _drawnRoute = (route?.setAt, known);
+    _route = route == null || !known
+        ? (lines: const [], places: const [])
+        : drawRoute(route, mergeSkiMaps([for (final c in cells) _cells[c]!]));
+    map.setRoute(_route.lines, _route.places);
+  }
+
+  /// Lifts and pistes around everybody, each cell once. What failed is asked for again
+  /// with the next positions.
+  Future<void> _loadCells(GroupState group) async {
+    if (_loading) return;
+    final places = [
+      for (final m in group.members) ?m.position?.geo,
+      ?group.meet?.geo,
+      for (final s in group.route?.stops ?? const <RouteStop>[]) s.geo,
+    ];
+    final missing = {for (final p in places) ...mapCellsAround(p, radiusM: _around)}
+        .difference(_cells.keys.toSet());
+    if (missing.isEmpty) return;
+    _loading = true;
+    await Future.wait([
+      for (final key in missing)
+        () async {
+          try {
+            final json = await loadJson('$_mapData$key.json');
+            _cells[key] = json == null ? SkiMap.empty() : decodeSkiMap((json as Map).cast());
+          } catch (_) {
+            // The next round tries again.
+          }
+        }(),
+    ]);
+    _loading = false;
+    if (_over) return;
+    _ski = mergeSkiMaps(_cells.values);
+    _map?.ski = _ski;
+    _draw();
+  }
+
+  // Looking at somebody or something.
+
+  GeoPoint? get _followedAt {
+    for (final f in _friends) {
+      if (f.member.id == _following) return f.at;
+    }
+    return null;
+  }
+
+  void _toggle(String? id) {
+    if (id == null && _following == null) return;
+    _following = id == _following ? null : id;
+    if (_followedAt case final at?) {
+      if (_group case final group?) _panel.update(group, ownId, _friends, _following);
+      _panel.pull(Pull.low);
+      _placed = true;
+      _arriving = DateTime.now().add(const Duration(milliseconds: 900));
+      _map?.moveTo(at, coveredBy(_panel), closer: true, ms: 800);
+    } else {
+      _following = null;
+    }
+    if (_group case final group?) _panel.update(group, ownId, _friends, _following);
+    _drawChip();
+  }
+
+  void _drawChip() {
+    final name = [
+      for (final f in _friends)
+        if (f.member.id == _following) f.member.name,
+    ];
+    show(_chip, name.isNotEmpty);
+    if (name.isNotEmpty) setText(_followed, 'Following ${name.first}');
+  }
+
+  void _showEverybody({bool first = false}) {
+    final points = [for (final f in _friends) ?f.at];
+    if (points.isEmpty) points.addAll([?_group?.meet?.geo]);
+    if (points.isEmpty) return;
+    _toggle(null);
+    _placed = true;
+    if (!first) _panel.pull(Pull.low);
+    _map?.fit(first ? crowd(points) : points, coveredBy(_panel));
+  }
+
+  void _showMeet() {
+    final meet = _group?.meet;
+    if (meet == null) return;
+    _toggle(null);
+    _placed = true;
+    _panel.pull(Pull.low);
+    _map?.moveTo(meet.geo, coveredBy(_panel), closer: true);
+  }
+
+  void _showRoute() {
+    final route = _group?.route;
+    if (route == null) return;
+    _toggle(null);
+    _placed = true;
+    _panel.pull(Pull.low);
+    _map?.fit([
+      for (final s in route.stops) s.geo,
+      for (final l in _route.lines) ...l,
+    ], coveredBy(_panel));
+  }
+
+  // Going.
+
+  Future<void> _leave() async {
+    try {
+      await callServer('POST', '/api/leave', token: token);
+    } on ApiFailure catch (e) {
+      if (e.status != 401) rethrow;
+    }
+    _end(null);
+  }
+
+  void _end(String? why) {
+    _over = true;
+    _next?.cancel();
+    _second?.cancel();
+    _root.remove();
+    onEnd(why);
+  }
+}
+
+/// Whether the page was opened from the home screen.
+bool get fromHomeScreen =>
+    web.window.matchMedia('(display-mode: standalone)').matches ||
+    web.window.navigator.getProperty<JSAny?>('standalone'.toJS).dartify() == true;

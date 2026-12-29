@@ -42,7 +42,10 @@ expires=$((($(date +%s) + 3600) * 1000))
 body="{\"groupName\":\"T\",\"memberName\":\"A\",\"color\":1,\"expiresAt\":$expires,\"createCode\":\"$code\"}"
 invite=$(curl -fsk --resolve ski.localhost:443:127.0.0.1 -d "$body" https://ski.localhost/api/groups |
   sed 's/.*"inviteCode":"\([A-Z0-9]*\)".*/\1/')
-check "invite page uses the public address" grep -q 'https%3A%2F%2Fski.localhost' <(site ski.localhost "/j/$invite")
+check "invite page uses the public address" grep -q 'https%3A%2F%2Fski.localhost' <(site ski.localhost "/j/$invite?get")
+page=$(site ski.localhost "/j/$invite")
+script=$(echo "$page" | sed -n 's/.*src="\(.*main\.js\)".*/\1/p')
+check "following in the browser is built in" test "$(site ski.localhost "$script" | wc -c)" -gt 10000
 
 run ski.localhost >/tmp/second
 check "an update keeps the code" grep -q "$code" /tmp/second

@@ -19,8 +19,9 @@ jobs:
         run: |
           case "$GITHUB_REF" in refs/tags/v*) version="${GITHUB_REF_NAME#v}";; *) version="dev-${GITHUB_SHA::7}";; esac
           dart pub get
+          dart run tool/build_web.dart
           for arch in x64 arm64; do
-            dart compile exe bin/server.dart -DSKI_VERSION="$version" --target-os linux --target-arch $arch \
+            dart compile exe build/server.dart -DSKI_VERSION="$version" --target-os linux --target-arch $arch \
               -o ski-together-server-linux-$arch
           done
       - name: Try the setup script on this machine

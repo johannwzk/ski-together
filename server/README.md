@@ -17,6 +17,11 @@ At the end it prints the code you need to create groups. Add `--open` if anyone 
 groups. Run the same two commands again to update; settings and groups stay.
 `sudo bash setup.sh --uninstall` removes everything.
 
+## Friends without the app
+
+An invite link opens the app on Android. On an iPhone or a computer the same link follows the
+group in the browser: a map with everybody on it, the meeting point and the route.
+
 ## Settings
 
 In `/etc/ski-together.env`; run `systemctl restart ski-together` after a change.
@@ -41,3 +46,14 @@ Forward everything for the domain to the port above, allow WebSockets, and set
 
 `dart run bin/server.dart` starts it on port 8770, `dart test` runs the tests. The protocol is
 in [docs/PROTOCOL.md](../docs/PROTOCOL.md).
+
+The page for following in the browser is in `web/`. It is packed into the released program:
+
+```sh
+dart run tool/build_web.dart
+dart compile exe build/server.dart -o ski-together-server
+```
+
+Started from `bin/server.dart`, the server works the same but does not offer that page.
+[MapLibre GL JS](https://github.com/maplibre/maplibre-gl-js) (BSD licence) is fetched once with a
+fixed version and checksum and served by the server itself.

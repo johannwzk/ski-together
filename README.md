@@ -20,7 +20,8 @@ on an Android phone (8 or newer) and open it. Android asks once whether your bro
 install apps. A newer version installs over the old one; your days stay.
 
 To ski with friends, one of you creates a group and sends the link. The others tap it,
-type a name and are in.
+type a name and are in. On an iPhone or a computer the same link shows everybody on a map in the
+browser.
 
 Groups use `ski.wieczorek.ai` unless you choose another server.
 [Setting up your own](server/README.md) takes two commands.

@@ -1,0 +1,51 @@
+import 'dart:js_interop';
+
+import 'package:web/web.dart' as web;
+
+/// Elements are built here and never from HTML text, so names stay names.
+web.HTMLElement el(
+  String tag, {
+  String? className,
+  String? text,
+  List<web.Element> children = const [],
+  void Function()? onClick,
+}) {
+  final e = web.document.createElement(tag) as web.HTMLElement;
+  if (className != null) e.className = className;
+  if (text != null) e.textContent = text;
+  if (e.isA<web.HTMLButtonElement>()) (e as web.HTMLButtonElement).type = 'button';
+  for (final child in children) {
+    e.append(child);
+  }
+  if (onClick != null) e.addEventListener('click', ((web.Event _) => onClick()).toJS);
+  return e;
+}
+
+web.HTMLElement sourceLink(String text, String href) => el('a', text: text)
+  ..setAttribute('href', href)
+  ..setAttribute('target', '_blank')
+  ..setAttribute('rel', 'noopener');
+
+/// A 24 px picture; its paths take the text colour.
+web.Element icon(String path) {
+  const ns = 'http://www.w3.org/2000/svg';
+  final shape = web.document.createElementNS(ns, 'path')..setAttribute('d', path);
+  return web.document.createElementNS(ns, 'svg')
+    ..setAttribute('viewBox', '0 0 24 24')
+    ..setAttribute('aria-hidden', 'true')
+    ..append(shape);
+}
+
+const closeIcon = 'M6 6L18 18M18 6L6 18';
+const menuIcon = 'M5 12h.01M12 12h.01M19 12h.01';
+const everybodyIcon = 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5';
+const flagIcon = 'M6 21V4M6 5L18 9L6 13';
+const routeIcon =
+    'M6 18a2 2 0 1 0 0 .01M18 6a2 2 0 1 0 0 .01M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7';
+
+/// Writes only what changed, so that nothing moves under a finger.
+void setText(web.Element e, String text) {
+  if (e.textContent != text) e.textContent = text;
+}
+
+void show(web.Element e, bool visible) => e.toggleAttribute('hidden', !visible);
