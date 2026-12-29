@@ -13,8 +13,13 @@ void main() {
   late SkiServer server;
   final http = HttpClient();
 
-  Future<void> boot({String createCode = '', WebFiles? web}) async {
-    final config = ServerConfig(port: 0, dataDir: dir.path, createCode: createCode);
+  Future<void> boot({String createCode = '', String appleTeam = '', WebFiles? web}) async {
+    final config = ServerConfig(
+      port: 0,
+      dataDir: dir.path,
+      createCode: createCode,
+      appleTeam: appleTeam,
+    );
     server = SkiServer(config, web: web);
     await server.start();
   }
@@ -408,6 +413,16 @@ void main() {
     final (status, body) = await raw('GET', '/.well-known/assetlinks.json');
     expect(status, 200);
     expect(body, contains('"package_name":"io.github.johannwzk.skitogether"'));
+  });
+
+  test('names the iPhone app only when its team is known', () async {
+    const path = '/.well-known/apple-app-site-association';
+    expect((await raw('GET', path)).$1, 404);
+    await server.stop();
+    await boot(appleTeam: 'ABCDE12345');
+    final (status, json) = await call('GET', path);
+    expect(status, 200);
+    expect('$json', contains('appIDs: [ABCDE12345.io.github.johannwzk.skitogether]'));
   });
 
   test('bad input is refused with a clear status', () async {

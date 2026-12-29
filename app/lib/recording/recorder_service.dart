@@ -37,7 +37,8 @@ abstract final class RecorderMessage {
 }
 
 /// Runs the foreground service. Android gives it its own isolate, which lives on
-/// when the app is swiped away and is started again when the process was killed.
+/// when the app is swiped away and is started again when the process was killed. On
+/// iOS it lives in the app itself, see docs/IOS.md.
 @pragma('vm:entry-point')
 void recorderEntryPoint() => FlutterForegroundTask.setTaskHandler(RecorderTask());
 
@@ -77,12 +78,7 @@ class RecorderTask extends TaskHandler {
   Future<void> onStart(DateTime timestamp, TaskStarter starter) async {
     _db = AppDb.open(await AppDb.defaultPath());
     _maps = MapRepository(dir: await MapRepository.defaultDir(), client: _client);
-    _recorder = Recorder(
-      db: _db,
-      source: PositionSource.forPlatform(),
-      onStatus: _onStatus,
-      onNotice: _notices.show,
-    );
+    _recorder = Recorder(db: _db, source: PhoneGps(), onStatus: _onStatus, onNotice: _notices.show);
     _sharer = PositionSharer(
       db: _db,
       recorder: _recorder,

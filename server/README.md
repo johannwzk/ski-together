@@ -37,6 +37,7 @@ In `/etc/ski-together.env`; run `systemctl restart ski-together` after a change.
 | `SKI_MAX_GROUPS`, `SKI_MAX_MEMBERS` | 500, 40 | Limits |
 | `SKI_APP_URL` | APK of the latest release | Download link on the invite page |
 | `SKI_APP_CERTIFICATE` | that of the official app | SHA-256 of your signing certificate, if you publish your own build of the app |
+| `SKI_APPLE_TEAM` | empty | Team ID of the Apple developer account that signs the iPhone app; without it invite links open in the browser there, see [docs/IOS.md](../docs/IOS.md) |
 
 ## Behind another web server
 

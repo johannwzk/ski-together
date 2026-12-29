@@ -95,10 +95,10 @@ class TextsDe extends Texts {
         'Erlaube den genauen Standort, sonst sind Lifte und Pisten nicht zu unterscheiden.',
     RecordingIssue.locationServiceOff: 'Schalte den Standort in den Einstellungen des Handys ein.',
     RecordingIssue.notificationPermission:
-        'Die Benachrichtigung zeigt, dass bei ausgeschaltetem Display aufgezeichnet wird.',
+        'Sie zeigen, ob aufgezeichnet oder unterbrochen wurde, und wo ihr euch trefft.',
     RecordingIssue.batteryOptimization:
         'Erlaube der App, ohne Einschränkung im Hintergrund zu laufen.',
-    RecordingIssue.backgroundLocation: 'Erlaube den Standort immer. Nur dann geht die Aufzeichnung von selbst weiter, falls Android die App schließt.',
+    RecordingIssue.backgroundLocation: 'Erlaube den Standort immer. Nur dann geht die Aufzeichnung von selbst weiter, falls dein Handy die App schließt.',
   };
 
   // live numbers

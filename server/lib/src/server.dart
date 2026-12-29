@@ -144,6 +144,20 @@ class SkiServer {
             },
           },
         ]);
+      case ('GET', ['.well-known', 'apple-app-site-association']):
+        if (config.appleTeam.isEmpty) throw _notFound;
+        return _send(r, 200, {
+          'applinks': {
+            'details': [
+              {
+                'appIDs': ['${config.appleTeam}.$iosBundle'],
+                'components': [
+                  {'/': '/j/*'},
+                ],
+              },
+            ],
+          },
+        });
       case ('GET', ['api', 'info']):
         return _send(r, 200, {
           'name': config.name,

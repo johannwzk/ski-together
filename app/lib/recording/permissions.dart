@@ -23,14 +23,12 @@ class RecordingPermissions {
       if (location && await Geolocator.getLocationAccuracy() == LocationAccuracyStatus.reduced)
         RecordingIssue.preciseLocation,
       if (!await Geolocator.isLocationServiceEnabled()) RecordingIssue.locationServiceOff,
-      if (Platform.isAndroid) ...[
-        if (!await Permission.notification.isGranted) RecordingIssue.notificationPermission,
-        if (!await Permission.ignoreBatteryOptimizations.isGranted)
-          RecordingIssue.batteryOptimization,
-      ],
+      if (!await Permission.notification.isGranted) RecordingIssue.notificationPermission,
+      // iOS has no such setting.
+      if (Platform.isAndroid && !await Permission.ignoreBatteryOptimizations.isGranted)
+        RecordingIssue.batteryOptimization,
       // Only makes sense, and can only be asked for, after the first one.
-      if (location && !await Permission.locationAlways.isGranted)
-        RecordingIssue.backgroundLocation,
+      if (location && !await Permission.locationAlways.isGranted) RecordingIssue.backgroundLocation,
     ];
   }
 

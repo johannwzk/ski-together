@@ -115,10 +115,10 @@ class TextsFr extends Texts {
         'Autorise la position exacte, sinon impossible de distinguer les remontées des pistes.',
     RecordingIssue.locationServiceOff: 'Active la localisation dans les réglages du téléphone.',
     RecordingIssue.notificationPermission:
-        'La notification montre que l’enregistrement tourne quand l’écran est éteint.',
+        'Elles montrent si l’enregistrement tourne ou s’est arrêté, et où se retrouver.',
     RecordingIssue.batteryOptimization:
         'Autorise l’appli à fonctionner en arrière-plan sans restriction.',
-    RecordingIssue.backgroundLocation: 'Autorise la position en permanence. C’est la seule façon de reprendre l’enregistrement si Android ferme l’appli.',
+    RecordingIssue.backgroundLocation: 'Autorise la position en permanence. C’est la seule façon de reprendre l’enregistrement si ton téléphone ferme l’appli.',
   };
 
   // live numbers

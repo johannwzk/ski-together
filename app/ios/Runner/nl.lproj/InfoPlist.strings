@@ -1,0 +1,4 @@
+"NSCameraUsageDescription" = "Om de QR-code van een uitnodiging te scannen.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Om je skidag op te nemen terwijl je telefoon in je zak zit, en vanzelf verder te gaan als de app is gesloten.";
+"NSLocationWhenInUseUsageDescription" = "Om je skidag op te nemen en je op de kaart te tonen.";
+"NSMotionUsageDescription" = "Om de hoogte nauwkeuriger te meten met de barometer.";

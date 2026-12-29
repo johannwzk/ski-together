@@ -1,0 +1,4 @@
+"NSCameraUsageDescription" = "Pour scanner le code QR d’une invitation.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Pour enregistrer ta journée de ski même avec le téléphone dans la poche, et reprendre tout seul si l’app a été fermée.";
+"NSLocationWhenInUseUsageDescription" = "Pour enregistrer ta journée de ski et te montrer sur la carte.";
+"NSMotionUsageDescription" = "Pour mesurer l’altitude plus précisément avec le baromètre.";

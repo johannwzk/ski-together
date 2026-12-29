@@ -33,6 +33,7 @@ fitting HTTP status. Codes: `bad_request`, `unauthorized`, `wrong_create_code`, 
 | `GET /f/{code}` | – | – | page for following in the browser |
 | `GET /web/{version}/{file}` | – | – | what that page consists of |
 | `GET /.well-known/assetlinks.json` | – | – | lets Android open invite links in the app directly |
+| `GET /.well-known/apple-app-site-association` | – | – | the same for iPhones; 404 unless the server knows the Apple team |
 
 `GET /api/ws` upgrades to a WebSocket (same bearer header). The server sends
 `{"type": "group", "group": GroupState}` at once and again whenever anything changes,

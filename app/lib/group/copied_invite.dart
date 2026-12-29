@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:ski_core/ski_core.dart';
@@ -13,6 +15,8 @@ const _kept = 'copiedInvite';
 /// Looks into the clipboard on the very first start only, never again. The invite is
 /// kept until [copiedInviteAnswered], for those who close the app before they answer.
 Future<Invite?> copiedInvite(AppDb db) async {
+  // The page copies nothing on an iPhone, and iOS would ask before it lets the app look.
+  if (Platform.isIOS) return null;
   if (db.getJson(_checked) == true) {
     final kept = db.getJson(_kept);
     return kept is String ? Invite.parse(kept) : null;
