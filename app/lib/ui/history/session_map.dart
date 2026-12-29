@@ -192,7 +192,6 @@ class _SessionMapState extends State<SessionMap> {
                       S.attribution,
                       textAlign: TextAlign.end,
                       style: small.copyWith(fontSize: 10),
-                      maxLines: 2,
                     ),
                   ),
                 ),

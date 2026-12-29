@@ -139,16 +139,24 @@ class _Idle extends StatelessWidget {
             ],
           );
         }
-        return Padding(
-          padding: const EdgeInsets.all(28),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(S.dayIdleTitle, style: text.headlineMedium),
-              const SizedBox(height: 10),
-              Text(S.dayIdleText, style: text.bodyLarge),
-            ],
+        // In the middle, and scrolls when a warning and large text leave little room.
+        return LayoutBuilder(
+          builder: (context, box) => SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minWidth: box.maxWidth, minHeight: box.maxHeight),
+              child: Padding(
+                padding: const EdgeInsets.all(28),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(S.dayIdleTitle, style: text.headlineMedium),
+                    const SizedBox(height: 10),
+                    Text(S.dayIdleText, style: text.bodyLarge),
+                  ],
+                ),
+              ),
+            ),
           ),
         );
       },

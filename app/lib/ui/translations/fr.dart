@@ -102,22 +102,24 @@ class TextsFr extends Texts {
   String get later => 'Plus tard';
   Map<RecordingIssue, String> get issueTitles => const {
     RecordingIssue.locationPermission: 'La position n’est pas autorisée',
-    RecordingIssue.preciseLocation: 'Seule la position approximative est autorisée',
+    RecordingIssue.preciseLocation: 'Position approximative seulement',
     RecordingIssue.locationServiceOff: 'La localisation est désactivée',
     RecordingIssue.notificationPermission: 'Les notifications sont désactivées',
     RecordingIssue.batteryOptimization: 'L’économie de batterie peut arrêter l’enregistrement',
-    RecordingIssue.backgroundLocation: 'L’enregistrement ne peut pas reprendre tout seul',
+    RecordingIssue.backgroundLocation: 'La position n’est pas autorisée en permanence',
   };
+  String get notAllAllowed => 'Tout n’est pas encore autorisé';
   Map<RecordingIssue, String> get issueTexts => const {
-    RecordingIssue.locationPermission: 'Sans elle, rien ne peut être enregistré.',
-    RecordingIssue.preciseLocation:
-        'Autorise la position exacte, sinon impossible de distinguer les remontées des pistes.',
-    RecordingIssue.locationServiceOff: 'Active la localisation dans les réglages du téléphone.',
+    RecordingIssue.locationPermission: 'Sans ta position, rien ne peut être enregistré.',
+    RecordingIssue.preciseLocation: 'Impossible d’enregistrer ta journée comme ça. La position est fausse d’un kilomètre ou plus.',
+    RecordingIssue.locationServiceOff:
+        'Rien n’est enregistré tant que la localisation est désactivée.',
     RecordingIssue.notificationPermission:
-        'La notification montre que l’enregistrement tourne quand l’écran est éteint.',
+        'Tu ne vois ni si l’enregistrement tourne, ni les nouveaux points de rendez-vous.',
     RecordingIssue.batteryOptimization:
-        'Autorise l’appli à fonctionner en arrière-plan sans restriction.',
-    RecordingIssue.backgroundLocation: 'Autorise la position en permanence. C’est la seule façon de reprendre l’enregistrement si Android ferme l’appli.',
+        'Quand l’écran est éteint, une partie de ta journée peut manquer.',
+    RecordingIssue.backgroundLocation:
+        'Si ton téléphone ferme l’appli, l’enregistrement ne reprend pas tout seul.',
   };
 
   // live numbers
@@ -161,6 +163,7 @@ class TextsFr extends Texts {
   String get segmentRun => 'Descente';
   String get segmentLift => 'Remontée';
   String get segmentRest => 'Pause';
+  String get segmentWait => 'Pause / attente';
   String get offPiste => 'Hors-piste';
 
   // history
@@ -225,6 +228,16 @@ class TextsFr extends Texts {
   String get numbers => 'Chiffres';
   String get recordTime => 'Durée totale';
   String get showOnMap => 'Voir sur la carte';
+
+  // a day in detail
+  String get runsAndLifts => 'Descentes et remontées';
+  String get momentSlider => 'Moment sur la carte';
+  String get largerMap => 'Agrandir la carte';
+  String get smallerMap => 'Réduire la carte';
+  String get runParts => 'Pistes de cette descente';
+  String partSteepness(String average, String steepest) => 'Pente $average, max $steepest';
+  String upTo(String speed) => 'max $speed';
+  String onAverage(String speed) => 'moyenne $speed';
 
   // map
   String get locateMe => 'Aller à ma position';
@@ -513,6 +526,10 @@ class TextsFr extends Texts {
   String colorNumber(int n) => 'Couleur $n';
   String get hardestPiste => 'La piste la plus dure que tu skies';
   String get hardestPisteText => 'Les rendez-vous ne passent que par des pistes jusqu’à celle-ci.';
+  String get askHardest => 'Quelles pistes aimes-\u2060tu ?';
+  String get askHardestText =>
+      'Pour les itinéraires et les points de rendez-vous. Tu peux changer plus tard.';
+  String upToPiste(Difficulty hardest) => 'Jusqu’aux ${difficultyColors[hardest]!.toLowerCase()}s';
   String get appearance => 'Apparence';
   Map<ThemeChoice, String> get themes => const {
     ThemeChoice.system: 'Téléphone',
@@ -574,8 +591,7 @@ class TextsFr extends Texts {
   Map<RecordingIssue, String> get askTexts => const {
     RecordingIssue.locationPermission:
         'Elle reste sur ce téléphone. Seul un groupe que tu rejoins voit où tu es.',
-    RecordingIssue.preciseLocation:
-        'Avec une position approximative, une remontée et une piste se ressemblent.',
+    RecordingIssue.preciseLocation: 'L’approximative est fausse d’un kilomètre ou plus, ta journée ne peut pas être enregistrée.',
     RecordingIssue.locationServiceOff: 'Active-la sur ce téléphone pour enregistrer.',
   };
   String get keepTitle => 'Enregistrer même quand l’écran est éteint';

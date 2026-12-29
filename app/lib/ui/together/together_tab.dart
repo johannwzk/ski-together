@@ -606,7 +606,7 @@ class _MapNotes extends StatelessWidget {
           child: Container(
             color: c.surface,
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            child: Text(S.attribution, style: style.copyWith(fontSize: 11), maxLines: 2),
+            child: Text(S.attribution, style: style.copyWith(fontSize: 11)),
           ),
         ),
       ],
