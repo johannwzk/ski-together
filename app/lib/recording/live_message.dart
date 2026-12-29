@@ -30,6 +30,7 @@ class LiveEncoder {
       'lift': s.liftFraction,
       'topAt': s.liftTopAt?.millisecondsSinceEpoch,
       'gps': s.gpsOk,
+      'saveFailed': s.saveFailed,
       'count': s.pointCount,
     };
   }
@@ -61,6 +62,7 @@ LiveSnapshot? decodeLive(Json m, LiveSnapshot previous) {
     liftFraction: m['lift'] as double?,
     liftTopAt: m['topAt'] == null ? null : utc(m['topAt']),
     gpsOk: m['gps']! as bool,
+    saveFailed: m['saveFailed']! as bool,
     pointCount: m['count']! as int,
   );
 }

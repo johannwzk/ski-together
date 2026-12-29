@@ -26,6 +26,7 @@ class LiveSnapshot {
     this.liftFraction,
     this.liftTopAt,
     this.gpsOk = false,
+    this.saveFailed = false,
     this.pointCount = 0,
   });
 
@@ -51,6 +52,10 @@ class LiveSnapshot {
 
   /// A usable fix arrived in the last 15 seconds.
   final bool gpsOk;
+
+  /// The newest fixes could not be written, most likely because the storage is
+  /// full. They are kept in memory and tried again every few seconds.
+  final bool saveFailed;
   final int pointCount;
 }
 

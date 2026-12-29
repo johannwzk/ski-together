@@ -147,6 +147,8 @@ void main() {
     run(r, 6, 6);
     expect(r.storageError, isNotNull);
     expect(r.snapshot().pointCount, 12);
+    const nothing = LiveSnapshot(status: RecorderStatus.idle);
+    expect(decodeLive(LiveEncoder().encode(r.snapshot()), nothing)!.saveFailed, isTrue);
     db = openDb(path);
     expect(db.points(s.key).length, 6);
   });

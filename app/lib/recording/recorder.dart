@@ -353,6 +353,7 @@ class Recorder {
       liftFraction: progress?.fraction,
       liftTopAt: progress?.topAt,
       gpsOk: _lastGoodFixTick != null && _ticks - _lastGoodFixTick! <= 15,
+      saveFailed: storageError != null,
       pointCount: _points.length,
     );
   }
