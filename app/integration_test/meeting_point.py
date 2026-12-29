@@ -56,7 +56,7 @@ def tap_notice(place, what):
     time.sleep(4)
     shoot(f"31-after-tapping-{place}")
     seen = " | ".join(map(words, nodes()))
-    check(f"{what} shows the meeting point", place in seen and "Ski day in See" in seen, seen)
+    check(f"{what} shows the meeting point", place in seen and "How long it takes" in seen, seen)
 
 
 network = Network()
