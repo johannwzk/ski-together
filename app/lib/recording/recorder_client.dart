@@ -71,7 +71,16 @@ class RecorderClient with WidgetsBindingObserver implements RecorderController {
     try {
       final open = db.openSession();
       if (open == null) {
-        if (_live.value.status != RecorderStatus.idle) _ended();
+        final live = _live.value;
+        if (live.status == RecorderStatus.idle) return;
+        if (live.saveFailed && await host.running) {
+          // Stopped, but it still has points that it could not store so far.
+          host.send(RecorderMessage.watch);
+          return;
+        }
+        final session = db.session(live.sessionId!);
+        if (session != null) db.finishSession(session.key);
+        _ended();
         return;
       }
       if (await host.running) {
@@ -159,18 +168,24 @@ class RecorderClient with WidgetsBindingObserver implements RecorderController {
     final open = db.openSession();
     if (open == null) return;
     db.setState(open.key, SessionState.finished);
-    if (await host.running) {
-      host.send(RecorderMessage.sync);
-      if (!await _reached(RecorderStatus.idle)) {
-        // The newest points exist only in the recorder. It ends the session itself
-        // as soon as it can store them.
-        if (_live.value.saveFailed) return;
-        await host.stop();
+    // Else the regular check would take it for ended while the recorder has yet to answer.
+    _checking = true;
+    try {
+      if (await host.running) {
+        host.send(RecorderMessage.sync);
+        if (!await _reached(RecorderStatus.idle)) {
+          // The newest points exist only in the recorder. It ends the session itself
+          // as soon as it can store them.
+          if (_live.value.saveFailed) return;
+          await host.stop();
+        }
       }
+      // Does nothing new when the recorder has done it already.
+      db.finishSession(open.key);
+      _ended();
+    } finally {
+      _checking = false;
     }
-    // Does nothing new when the recorder has done it already.
-    db.finishSession(open.key);
-    _ended();
   }
 
   Future<void> _apply(RecorderStatus wanted) async {
