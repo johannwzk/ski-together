@@ -20,8 +20,11 @@ Piste piste(String id, List<GeoPoint> line,
 
 const testArea = SkiArea(id: 'area', name: 'Testberg', center: GeoPoint(47, 10), country: 'AT');
 
-SkiMap mapOf({List<Lift> lifts = const [], List<Piste> pistes = const []}) =>
-    SkiMap(areas: const [testArea], lifts: lifts, pistes: pistes);
+SkiMap mapOf(
+        {List<Lift> lifts = const [],
+        List<Piste> pistes = const [],
+        List<SkiPlace> places = const []}) =>
+    SkiMap(areas: const [testArea], lifts: lifts, pistes: pistes, places: places);
 
 /// A track along [line] with a fix every [stepM] and [noiseM] of random error.
 List<TrackPoint> trackAlong(List<GeoPoint> line,

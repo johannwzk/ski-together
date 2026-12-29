@@ -70,6 +70,27 @@ void main() {
     expect(copy.pistes.last.isArea, isTrue);
   });
 
+  test('places survive JSON, may be missing and may be of an unknown kind', () {
+    final json = encodeSkiMap(SkiMap(areas: const [], lifts: const [], pistes: const [], places: [
+      const SkiPlace(id: 'n3', kind: PlaceKind.hut, point: GeoPoint(47.5, 10, 1525), name: 'Alm'),
+      const SkiPlace(id: 'w4', kind: PlaceKind.toilets, point: GeoPoint(47.5, 10, 1525)),
+      const SkiPlace(id: 'n5', kind: PlaceKind.bar, point: GeoPoint(47.5, 10), name: 'Bar'),
+      const SkiPlace(id: 'n6', kind: PlaceKind.cafe, point: GeoPoint(47.5, 10)),
+    ]));
+    (json['places']! as List).add(['n9', 'igloo', 47.5, 10]);
+    SkiMap read(Object json) =>
+        decodeSkiMap(jsonDecode(jsonEncode(json)) as Map<String, Object?>);
+
+    expect(read(json).places.map((p) => (p.id, p.kind, p.point.lat, p.point.ele, p.name)), [
+      ('n3', PlaceKind.hut, 47.5, 1525, 'Alm'),
+      ('w4', PlaceKind.toilets, 47.5, 1525, null),
+      ('n5', PlaceKind.bar, 47.5, null, 'Bar'),
+      ('n6', PlaceKind.cafe, 47.5, null, null),
+    ]);
+    expect(mergeSkiMaps([read(json), read(json)]).places, hasLength(4));
+    expect(read({...json}..remove('places')).places, isEmpty);
+  });
+
   test('other versions and damaged geometry are refused', () {
     expect(() => decodeSkiMap({'v': 99}), throwsFormatException);
     expect(

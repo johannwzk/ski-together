@@ -53,6 +53,7 @@ Map<String, Object?> encodeSkiMap(SkiMap map) => {
       'areas': [for (final a in map.areas) encodeSkiArea(a)],
       'lifts': [for (final l in map.lifts) encodeLift(l)],
       'pistes': [for (final p in map.pistes) encodePiste(p)],
+      if (map.places.isNotEmpty) 'places': [for (final p in map.places) encodePlace(p)],
     };
 
 /// Reads [encodeSkiMap]. Throws a [FormatException] for another format version.
@@ -64,6 +65,7 @@ SkiMap decodeSkiMap(Map<String, Object?> json) {
     areas: decodeSkiAreas(json),
     lifts: [for (final l in _list(json['lifts'])) _decodeLift(l as Map<String, Object?>)],
     pistes: [for (final p in _list(json['pistes'])) _decodePiste(p as Map<String, Object?>)],
+    places: [for (final p in _list(json['places'])) ?_decodePlace(p as List<Object?>)],
   );
 }
 
@@ -112,11 +114,23 @@ Map<String, Object?> encodePiste(Piste p) => {
       },
     };
 
+/// One place as in the `places` list of [encodeSkiMap]:
+/// `[id, kind, lat, lon, elevation?, name?]`.
+List<Object?> encodePlace(SkiPlace p) => [
+      p.id,
+      p.kind.name,
+      _round(p.point.lat, 1e5),
+      _round(p.point.lon, 1e5),
+      if (p.point.ele != null || p.name != null) p.point.ele?.round(),
+      ?p.name,
+    ];
+
 /// Joins cells into one map. Features that several cells contain appear once.
 SkiMap mergeSkiMaps(Iterable<SkiMap> maps) => SkiMap(
       areas: {for (final m in maps) for (final a in m.areas) a.id: a}.values.toList(),
       lifts: {for (final m in maps) for (final l in m.lifts) l.id: l}.values.toList(),
       pistes: {for (final m in maps) for (final p in m.pistes) p.id: p}.values.toList(),
+      places: {for (final m in maps) for (final p in m.places) p.id: p}.values.toList(),
     );
 
 Lift _decodeLift(Map<String, Object?> j) => Lift(
@@ -145,6 +159,19 @@ Piste _decodePiste(Map<String, Object?> j) {
     areaIds: _list(j['a']).cast<String>(),
     profile: heights == null ? const [] : [for (final h in _sums(_unpackInts(heights))) h / 10],
     profileStepM: (j['hs'] as num?)?.toDouble() ?? 25,
+  );
+}
+
+/// Null for a kind that only newer versions know.
+SkiPlace? _decodePlace(List<Object?> j) {
+  final kind = PlaceKind.parse(j[1] as String?);
+  if (kind == null) return null;
+  double? number(int i) => i < j.length ? (j[i] as num?)?.toDouble() : null;
+  return SkiPlace(
+    id: j[0] as String,
+    kind: kind,
+    point: GeoPoint(number(2)!, number(3)!, number(4)),
+    name: j.length > 5 ? j[5] as String? : null,
   );
 }
 

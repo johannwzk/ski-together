@@ -108,6 +108,32 @@ class Piste {
   final double profileStepM;
 }
 
+/// Kinds of [SkiPlace], best place for a longer break first.
+enum PlaceKind {
+  /// A staffed mountain hut.
+  hut,
+  restaurant,
+  cafe,
+  bar,
+  toilets;
+
+  static PlaceKind? parse(String? code) => values.where((k) => k.name == code).firstOrNull;
+}
+
+/// Somewhere to take a break, on or beside the pistes.
+class SkiPlace {
+  const SkiPlace({required this.id, required this.kind, required this.point, this.name});
+
+  final String id;
+  final PlaceKind kind;
+
+  /// With an elevation that is right to a few tens of metres.
+  final GeoPoint point;
+
+  /// Missing for most toilets and a few others.
+  final String? name;
+}
+
 class SkiArea {
   const SkiArea({required this.id, required this.name, required this.center, this.country});
 
@@ -121,11 +147,19 @@ class SkiArea {
 
 /// All lifts and pistes of the region the phone has loaded.
 class SkiMap {
-  SkiMap({required this.areas, required this.lifts, required this.pistes});
+  SkiMap({
+    required this.areas,
+    required this.lifts,
+    required this.pistes,
+    this.places = const [],
+  });
 
   final List<SkiArea> areas;
   final List<Lift> lifts;
   final List<Piste> pistes;
+
+  /// Huts and the like. Empty where the map data has none, see tool/map_data.
+  final List<SkiPlace> places;
 
   late final Map<String, Lift> liftById = {for (final l in lifts) l.id: l};
   late final Map<String, Piste> pisteById = {for (final p in pistes) p.id: p};
