@@ -5,7 +5,7 @@ says so when it is not allowed to.
 
 Usage: ski_times.py <apk built from ski_times_probe.dart> - <folder for logs> <day|nothing|restart|missing>
 """
-import datetime, json, re, subprocess, sys, tempfile, time
+import json, re, subprocess, sys, tempfile, time
 
 from emulator import *
 
@@ -271,9 +271,6 @@ def missing():
 
 adb("wait-for-device")
 become_root()
-# Noon is near, so that no test runs over midnight.
-hour = datetime.datetime.now(datetime.timezone.utc).hour
-adb("shell", "cmd", "alarm", "set-timezone", f"Etc/GMT{hour - 11:+d}")
 print("clock", adb("shell", "date").strip(), flush=True)
 install()
 mover = Mover()
