@@ -344,6 +344,9 @@ class Texts {
   String get change => 'Change';
   String get meetNone =>
       'No place found that everybody can reach. Long-press the map to choose one yourself.';
+  String get meetAnywhere => 'Anywhere';
+  String get meetRestaurants => 'Restaurants';
+  String get meetNoRestaurant => 'No restaurant on the map that you can reach.';
   String get meetPoint => 'Meeting point';
   String meetBy(String name) => 'Set by $name';
   String get meetByYou => 'Set by you';

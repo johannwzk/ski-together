@@ -3,9 +3,10 @@ import 'package:ski_core/ski_core.dart';
 
 import '../common/sheets.dart';
 import '../format.dart';
+import '../map/place_sign.dart';
+import '../route/route_here_button.dart';
 import '../services.dart';
 import '../strings.dart';
-import '../route/route_here_button.dart';
 import 'arrivals.dart';
 import 'meet_button.dart';
 import 'meet_title.dart';
@@ -43,6 +44,7 @@ class _PlaceSheetState extends State<PlaceSheet> {
       children: [
         SheetHeader(
           placeTitle(place),
+          leading: Icon(placeIcon(place.kind), size: 28),
           text: [
             if (place.name != null) kind,
             if (ele != null) context.fmt.ele(ele).toString(),
