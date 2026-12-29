@@ -55,19 +55,23 @@ class _TogetherPanelState extends State<TogetherPanel> {
   double _first = 0;
   double _content = 0;
   ScrollController? _scroll;
+  bool _touched = false;
   (double rest, double full)? _ends;
-  List<double> _stops = const [];
+  List<double> _stops = [];
 
-  /// Where the panel stops on its way to [full]. The same list as long as
-  /// nothing changes: for a new one the sheet lets go of the finger dragging it.
+  /// Where the panel stops on its way to [full]. A new list makes the sheet go
+  /// to the nearest stop, even out of the hand that is dragging it. So the list
+  /// only changes with the ends, and under a finger just its content does.
   List<double> _stopsTo(double full) {
     final ends = (widget.rest, full);
-    if (ends != _ends) {
-      _ends = ends;
-      // Not a second stop right beside the first or the last one.
-      _stops = [if (panelMiddle - widget.rest > 0.1 && full - panelMiddle > 0.1) panelMiddle];
-    }
-    return _stops;
+    if (ends == _ends) return _stops;
+    _ends = ends;
+    // Not a second stop right beside the first or the last one.
+    final stops = [if (panelMiddle - widget.rest > 0.1 && full - panelMiddle > 0.1) panelMiddle];
+    if (!_touched) return _stops = stops;
+    return _stops
+      ..clear()
+      ..addAll(stops);
   }
 
   /// Somebody else in the panel is read from the top.
@@ -96,8 +100,12 @@ class _TogetherPanelState extends State<TogetherPanel> {
       _content == 0 ? _panelMax : ((_buttons + _content) / height).clamp(widget.rest, _panelMax);
 
   @override
-  Widget build(BuildContext context) =>
-      LayoutBuilder(builder: (context, box) => _sheet(context, _full(box.maxHeight)));
+  Widget build(BuildContext context) => Listener(
+    onPointerDown: (_) => _touched = true,
+    onPointerUp: (_) => _touched = false,
+    onPointerCancel: (_) => _touched = false,
+    child: LayoutBuilder(builder: (context, box) => _sheet(context, _full(box.maxHeight))),
+  );
 
   Widget _sheet(BuildContext context, double full) {
     final c = context.colors;
