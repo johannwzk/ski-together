@@ -333,8 +333,8 @@ class TextsNl extends Texts {
   String placeAway(String time) => '$time hiervandaan';
   String get placeHere => 'Je bent hier';
   String get placeNoWay => 'Geen weg erheen over jouw pistes';
-  String get alreadyThere => 'er al';
-  String get noRoute => 'geen weg gevonden';
+  String get alreadyThere => 'Er al';
+  String get noRoute => 'Geen weg gevonden';
 
   // groups
   String get noGroupTitle => 'Skiën met vrienden';

@@ -30,8 +30,9 @@ class MapCamera {
   Offset project(GeoPoint p, Size size) =>
       (_mercator(p) - _mercator(center)) * _world + size.center(Offset.zero);
 
-  /// Whether [p] is on a map of [size], not only just.
-  bool shows(GeoPoint p, Size size) => (Offset.zero & size).deflate(20).contains(project(p, size));
+  /// Whether [p] is on a map of [size] without [padding], not only just.
+  bool shows(GeoPoint p, Size size, {EdgeInsets padding = EdgeInsets.zero}) =>
+      padding.deflateRect(Offset.zero & size).deflate(20).contains(project(p, size));
 
   GeoPoint unproject(Offset o, Size size) =>
       _unmercator(_mercator(center) + (o - size.center(Offset.zero)) / _world);

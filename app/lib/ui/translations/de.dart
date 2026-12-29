@@ -319,8 +319,8 @@ class TextsDe extends Texts {
   String placeAway(String time) => '$time von hier';
   String get placeHere => 'Du bist hier';
   String get placeNoWay => 'Kein Weg dorthin über deine Pisten';
-  String get alreadyThere => 'da';
-  String get noRoute => 'kein Weg gefunden';
+  String get alreadyThere => 'Da';
+  String get noRoute => 'Kein Weg gefunden';
 
   // groups
   String get noGroupTitle => 'Mit Freunden fahren';
