@@ -113,6 +113,48 @@ void main() {
     expect(server.groups.count, 0);
   });
 
+  test('messages and calls for help', () async {
+    final anna = await create();
+    final ben = await join(anna.group.inviteCode, 'Ben');
+    const place = {'lat': 47.0, 'lon': 10.5, 'ele': 2000};
+    final at = DateTime.now().millisecondsSinceEpoch - 1000;
+    Future<int> news() async =>
+        (await call('POST', '/api/position', token: anna.token, body: position())).$2['news']!
+            as int;
+    final before = await news();
+
+    var (status, json) = await call(
+      'PUT',
+      '/api/me/message',
+      token: ben.token,
+      body: {'kind': 'comeToMe', ...place},
+    );
+    expect(status, 200);
+    expect(GroupState.fromJson(json).members.last.message!.place, const GeoPoint(47, 10.5, 2000));
+    expect(await news(), greaterThan(before));
+
+    (status, json) = await call(
+      'PUT',
+      '/api/me/help/abc',
+      token: ben.token,
+      body: {...place, 'at': at, 'accuracy': 12},
+    );
+    expect(status, 200);
+    expect(GroupState.fromJson(json).members.last.help!.at.millisecondsSinceEpoch, at);
+
+    (_, json) = await call('DELETE', '/api/me/help/abc', token: ben.token);
+    expect(GroupState.fromJson(json).members.last.help, isNull);
+    (_, json) = await call('DELETE', '/api/me/message', token: ben.token);
+    expect(GroupState.fromJson(json).members.last.message, isNull);
+
+    Future<int> refused(String path, Json body) async =>
+        (await call('PUT', path, token: ben.token, body: body)).$1;
+    expect(await refused('/api/me/message', {'kind': 'shout'}), 400);
+    expect(await refused('/api/me/message', {'kind': 'waiting', 'lat': 'x', 'lon': 1}), 400);
+    expect(await refused('/api/me/help/abc', {...place}), 400);
+    expect(await refused('/api/me/help/${'a' * 40}', {'at': at}), 404);
+  });
+
   test('pausing removes the position at once and drops new ones', () async {
     final anna = await create();
     await call('POST', '/api/position', token: anna.token, body: position());
@@ -240,6 +282,10 @@ void main() {
       ('POST', '/api/position'),
       ('PUT', '/api/meet'),
       ('DELETE', '/api/meet'),
+      ('PUT', '/api/me/message'),
+      ('DELETE', '/api/me/message'),
+      ('PUT', '/api/me/help/a'),
+      ('DELETE', '/api/me/help/a'),
       ('POST', '/api/lift-times'),
     ]) {
       expect(

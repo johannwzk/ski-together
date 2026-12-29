@@ -23,9 +23,13 @@ fitting HTTP status. Codes: `bad_request`, `unauthorized`, `wrong_create_code`, 
 | `PUT /api/route` | admin | `{name, stops: [RouteStop], startAt?}` (1 to 60 stops) | `GroupState` |
 | `DELETE /api/route` | admin | – | `GroupState` |
 | `PATCH /api/me` | ✓ | any of `{name, color, paused, away, maxDifficulty}` | `GroupState` |
-| `POST /api/position` | ✓ | `LivePosition` | `{expiresAt}`, so that a phone in a pocket hears of an extension |
+| `POST /api/position` | ✓ | `LivePosition` | `{expiresAt, news}`, so that a phone in a pocket hears of an extension, and asks for the group only when something is new |
 | `PUT /api/meet` | ✓ | `{lat, lon, label, at?}` | `GroupState` |
 | `DELETE /api/meet` | ✓ | – | `GroupState` |
+| `PUT /api/me/message` | ✓ | `{kind, lat?, lon?, ele?}` | `GroupState` |
+| `DELETE /api/me/message` | ✓ | – | `GroupState` |
+| `PUT /api/me/help/{id}` | ✓ | `{at, lat?, lon?, ele?, accuracy?}` | `GroupState` |
+| `DELETE /api/me/help/{id}` | ✓ | – | `GroupState` |
 | `POST /api/leave` | ✓ | – | `{}` |
 | `POST /api/lift-times` | ✓ | `{rides: [{liftId, seconds}]}` | `{}` |
 | `POST /api/lift-times/query` | – | `{liftIds: [..]}` (max 1000) | `{times: [LiftTime]}` |
@@ -56,6 +60,22 @@ connections; a fourth replaces the oldest.
   seconds while it is visible, because browsers cannot send the bearer header with a WebSocket.
   Followers may send positions too; the page does so while it is visible and its reader wants it,
   and sets `paused` when they stop.
+
+## Messages and help
+
+Servers that know them say `canMessage: true` in the `GroupState`; older ones (up to 0.2) don't,
+and apps then don't offer them.
+
+- `kind` is one of `waiting`, `onBreak`, `goingOn`, `comeToMe`, `onMyWay`. A member's newest
+  message is in the group's state for half an hour. Four can be sent at once, then one every two
+  minutes; more get `too_many_requests`.
+- A call for help reaches the group only, not the rescue service. Its `id` is chosen by the
+  phone, which repeats the same request until it gets an answer, and later to move the place.
+  A call that was taken back stays so, even when an older request arrives late. After 12 hours it
+  ends by itself.
+- `news` is a number that changes whenever a phone in a pocket has something to look at: the
+  meeting point, a message, a call for help.
+- Like positions, the places of messages and calls are never written to disk.
 
 ## Routes
 

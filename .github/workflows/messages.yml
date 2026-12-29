@@ -1,0 +1,17 @@
+name: Messages (branch only)
+on:
+  push: { branches: [messages] }
+permissions: { contents: read }
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { dir: [packages/core, server, app] } }
+    defaults: { run: { working-directory: "${{ matrix.dir }}" } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, flutter-version: 3.50.4, cache: true }
+      - run: flutter pub get
+      - run: dart analyze
+        continue-on-error: true
+      - run: if [ "${{ matrix.dir }}" = app ]; then flutter test; else dart test; fi
