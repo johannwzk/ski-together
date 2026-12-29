@@ -11,6 +11,7 @@ export 'src/map_data.dart';
 export 'src/matching.dart';
 export 'src/meet.dart';
 export 'src/models.dart';
+export 'src/pace.dart';
 export 'src/protocol.dart';
 export 'src/router.dart';
 export 'src/segmentation.dart';

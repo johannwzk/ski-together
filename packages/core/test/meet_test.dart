@@ -51,6 +51,36 @@ void main() {
     expect(found.first.arrivalSeconds['a'], closeTo(150, 5));
   });
 
+  test('someone out of reach does not keep the others from meeting', () {
+    final found = suggestMeetings(router, map, [
+      MeetMember(id: 'far', position: at(20000, 20000)),
+      MeetMember(id: 'a', position: at(0, 1200)),
+      MeetMember(id: 'b', position: at(1000, 1200)),
+    ]);
+    expect(found, isNotEmpty);
+    for (final s in found) {
+      expect(s.arrivalSeconds.keys, unorderedEquals(['a', 'b']));
+      expect(s.leftOut, {'far': OutOfReach.startOffMap});
+    }
+  });
+
+  test('nor does someone on a piste that is too hard for them', () {
+    final hard = piste('Hard', [at(500, 1190), at(550, 800), at(1010, 60)],
+        difficulty: Difficulty.expert);
+    final all = mapOf(lifts: map.lifts, pistes: [...map.pistes, hard]);
+    final found = suggestMeetings(SkiRouter(all, rideSeconds: (_) => 300), all, [
+      MeetMember(
+          id: 'careful',
+          position: at(550, 700),
+          profile: const SkierProfile(maxDifficulty: Difficulty.easy)),
+      MeetMember(id: 'b', position: at(1000, 1200)),
+    ]);
+    expect(found, isNotEmpty);
+    expect(found.first.leftOut, isEmpty);
+    expect(found.first.aboveLimitM.keys, ['careful']);
+    expect(found.first.aboveLimitM['careful']!.keys, [Difficulty.expert]);
+  });
+
   test('is empty when there is no common place', () {
     expect(suggestMeetings(router, map, const []), isEmpty);
     expect(

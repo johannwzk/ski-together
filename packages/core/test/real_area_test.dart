@@ -30,12 +30,17 @@ void main() {
     expect(route.seconds, inInclusiveRange(3 * 60, 9 * 60));
   });
 
-  test('stays on easy pistes for beginners', () {
+  test('stays on easy pistes for beginners, or says how much is harder', () {
     const beginner = SkierProfile(maxDifficulty: Difficulty.easy);
     for (final from in map.lifts) {
       final reach = router.reachFrom(from.top, beginner);
       for (final to in map.lifts) {
-        for (final leg in reach.routeTo(to.bottom)?.legs ?? const <RouteLeg>[]) {
+        final route = reach.routeTo(to.bottom)!;
+        if (route.aboveLimitM.isNotEmpty) {
+          expect(route.aboveLimitM.keys.map((d) => d.index), everyElement(greaterThan(1)));
+          continue;
+        }
+        for (final leg in route.legs) {
           final difficulty = leg.piste?.difficulty;
           if (difficulty == null || difficulty == Difficulty.unknown) continue;
           expect(difficulty.index, lessThanOrEqualTo(Difficulty.easy.index));

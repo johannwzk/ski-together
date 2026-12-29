@@ -27,6 +27,7 @@ class NetAccess {
     this.sample = -1,
     this.walkSeconds = 0,
     this.skiSeconds = 0,
+    this.roughM = 0,
   });
 
   /// Where the walking meets the network.
@@ -40,9 +41,45 @@ class NetAccess {
   final int sample;
   final double walkSeconds;
   final double skiSeconds;
+
+  /// Metres of the walk through unknown ground: along a road, or off piste.
+  final double roughM;
 }
 
-typedef NetDestination = ({GeoPoint place, List<NetAccess> accesses});
+/// A place to go to and the ways to arrive there.
+class NetDestination {
+  NetDestination(this._net, this.place, this.accesses);
+
+  final SkiNetwork _net;
+  final GeoPoint place;
+  final List<NetAccess> accesses;
+
+  /// Longer walks, for when [accesses] do not lead there.
+  late final far = accesses.isEmpty
+      ? _net.farAccesses(place, leaving: false)
+      : _net.valleyAccesses(place, leaving: false);
+}
+
+/// Seconds a relaxed skier takes for [metres] that fall by [downSlope] metres
+/// per metre, with the short stops people make on the way.
+double relaxedSkiSeconds(Difficulty difficulty, double metres, double downSlope) {
+  const poling = 1.2, slow = 2.5, glides = 0.06;
+  final full = switch (difficulty) {
+    Difficulty.novice => 3.5,
+    Difficulty.easy => 4.5,
+    Difficulty.intermediate || Difficulty.unknown => 5.5,
+    Difficulty.advanced => 4.5,
+    Difficulty.expert => 3.5,
+    Difficulty.extreme => 2.5,
+    Difficulty.freeride => 3.0,
+  };
+  final speed = downSlope >= glides
+      ? full
+      : downSlope >= 0
+          ? slow + (full - slow) * downSlope / glides
+          : math.max(poling, slow + (slow - poling) * downSlope / 0.03);
+  return metres / speed;
+}
 
 /// Lifts and pistes joined into one graph.
 ///
@@ -181,18 +218,6 @@ class SkiNetwork {
     };
   }
 
-  /// Metres per second on slopes steep enough to glide, with the short stops
-  /// people make on the way.
-  static double _speedOn(Difficulty difficulty) => switch (difficulty) {
-        Difficulty.novice => 3.5,
-        Difficulty.easy => 4.5,
-        Difficulty.intermediate => 5.5,
-        Difficulty.advanced => 4.5,
-        Difficulty.expert => 3.5,
-        Difficulty.extreme => 2.5,
-        Difficulty.freeride || Difficulty.unknown => 3,
-      };
-
   void _timeSamples(int piste, int start, int end) {
     var seconds = 0.0;
     for (var i = start; i < end; i++) {
@@ -206,16 +231,8 @@ class SkiNetwork {
     }
   }
 
-  double _skiSeconds(int piste, double metres, double downSlope) {
-    const poling = 1.2, slow = 2.5, glides = 0.06;
-    final full = _speedOn(_difficulty[piste]);
-    final speed = downSlope >= glides
-        ? full
-        : downSlope >= 0
-            ? slow + (full - slow) * downSlope / glides
-            : math.max(poling, slow + (slow - poling) * downSlope / 0.03);
-    return metres / speed;
-  }
+  double _skiSeconds(int piste, double metres, double downSlope) =>
+      relaxedSkiSeconds(_difficulty[piste], metres, downSlope);
 
   static double _climb(GeoPoint a, GeoPoint b) =>
       a.ele == null || b.ele == null ? 0 : b.ele! - a.ele!;
@@ -445,9 +462,10 @@ class SkiNetwork {
     return GeoPoint(p.lat, p.lon, ele ?? p.ele);
   }
 
-  /// How someone standing at [from] can start.
-  List<NetAccess> accessFrom(GeoPoint from) {
-    final found = _accesses(_grounded(from), leaving: true);
+  /// How someone standing at [from] can start. Looks a little further when
+  /// nothing close by is [usable].
+  List<NetAccess> accessFrom(GeoPoint from, {bool Function(NetAccess)? usable}) {
+    final found = _accesses(_grounded(from), leaving: true, usable: usable);
     if (found.isNotEmpty || from.ele == null) return found;
     // Off the pistes nothing corrects the phone's height, so try without it.
     return _accesses(GeoPoint(from.lat, from.lon), leaving: true, farthestM: 150);
@@ -456,13 +474,15 @@ class SkiNetwork {
   /// How to arrive at [to].
   NetDestination accessTo(GeoPoint to) {
     final place = _grounded(to);
-    return (place: place, accesses: _accesses(place, leaving: false, farthestM: 400));
+    return NetDestination(this, place, _accesses(place, leaving: false, farthestM: 400));
   }
 
-  List<NetAccess> _accesses(GeoPoint place, {required bool leaving, double farthestM = 1000}) {
-    final found = <NetAccess>[];
+  List<NetAccess> _accesses(GeoPoint place,
+      {required bool leaving, double farthestM = 1000, bool Function(NetAccess)? usable}) {
+    var found = <NetAccess>[];
     for (final radius in const [_snapM, 150.0, 400.0, 1000.0]) {
-      if (radius > farthestM) break;
+      if (radius > farthestM || (radius > 150 && found.isNotEmpty)) break;
+      found = <NetAccess>[];
       for (final sample in _closestPerPiste(place, radius, leaving: leaving, max: 8)) {
         found.addAll(_onPiste(place, sample, leaving: leaving));
       }
@@ -476,19 +496,77 @@ class SkiNetwork {
           found.add(NetAccess(place: place, node: node, piste: area, skiSeconds: seconds));
         }
       }
-      if (found.isNotEmpty) break;
+      if (found.any(usable ?? (_) => true)) break;
     }
     return found;
   }
 
-  Iterable<NetAccess> _onPiste(GeoPoint place, int sample, {required bool leaving}) sync* {
+  /// Walks between [place] and everything within [radiusM], through whatever
+  /// lies between: for a hut, a village or deep snow away from the pistes.
+  List<NetAccess> farAccesses(GeoPoint place, {required bool leaving, double radiusM = 2000}) {
+    final closest = <int, ({int sample, double seconds})>{};
+    _sampleGrid.visit(place, radiusM, (j, _) {
+      final seconds = _roughWalk(place, _place[j], leaving: leaving);
+      if (seconds != null && seconds < (closest[_piste[j]]?.seconds ?? double.infinity)) {
+        closest[_piste[j]] = (sample: j, seconds: seconds);
+      }
+    });
+    return [
+      for (final MapEntry(key: piste, value: (:sample, :seconds)) in closest.entries)
+        if (map.pistes[piste].isArea)
+          for (final (node, ski) in _nearestInArea(piste, _place[sample], leaving: leaving))
+            NetAccess(
+                place: _place[sample],
+                node: node,
+                piste: piste,
+                walkSeconds: seconds,
+                skiSeconds: ski,
+                roughM: distanceM(place, _place[sample]))
+        else
+          ..._onPiste(place, sample, leaving: leaving, roughSeconds: seconds),
+      ..._walksToStations(place, radiusM, leaving: leaving),
+    ];
+  }
+
+  /// Walks along the valley floor between [place] and the lifts there.
+  List<NetAccess> valleyAccesses(GeoPoint place, {required bool leaving}) =>
+      _walksToStations(place, 1000, leaving: leaving, maxHeightM: 40).toList();
+
+  Iterable<NetAccess> _walksToStations(GeoPoint place, double radiusM,
+      {required bool leaving, double maxHeightM = double.infinity}) {
+    final found = <NetAccess>[];
+    _stationGrid.visit(place, radiusM, (s, metres) {
+      final station = _nodePlace[s];
+      final seconds = _roughWalk(place, station, leaving: leaving);
+      if (seconds == null || _climb(place, station).abs() > maxHeightM) return;
+      found.add(NetAccess(place: station, node: s, walkSeconds: seconds, roughM: metres));
+    });
+    return found;
+  }
+
+  /// Seconds on foot, with a detour, between [here] and [there], null when it
+  /// is too far up.
+  static double? _roughWalk(GeoPoint here, GeoPoint there, {required bool leaving}) {
+    final climb = leaving ? _climb(here, there) : _climb(there, here);
+    return climb > 200 ? null : 1.3 * distanceM(here, there) / 1.2 + math.max(0.0, climb) * 8;
+  }
+
+  /// Seconds to walk to [to] when both places lie on the same level.
+  double? valleyWalkSeconds(GeoPoint from, GeoPoint to) =>
+      distanceM(from, to) > 1000 || _climb(_grounded(from), to).abs() > 40
+          ? null
+          : _roughWalk(_grounded(from), to, leaving: true);
+
+  Iterable<NetAccess> _onPiste(GeoPoint place, int sample,
+      {required bool leaving, double? roughSeconds}) sync* {
     final piste = _piste[sample];
     // Within this distance a position is as good as on the piste.
     const onM = 25.0;
     final metres = distanceM(place, _place[sample]);
     final walk = metres <= onM
         ? metres / 10
-        : (leaving ? _walk(place, _place[sample]) : _walk(_place[sample], place))!;
+        : roughSeconds ??
+            (leaving ? _walk(place, _place[sample]) : _walk(_place[sample], place))!;
 
     final junctions = _junctions[piste];
     var after = 0;
@@ -502,6 +580,7 @@ class SkiNetwork {
           piste: piste,
           sample: sample,
           walkSeconds: walk,
+          roughM: roughSeconds == null ? 0 : metres,
           skiSeconds: junction == null ? 0 : (_seconds[junction] - _seconds[sample]).abs() * factor,
         );
     final below = after < junctions.length ? junctions[after] : null;

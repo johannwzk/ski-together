@@ -27,7 +27,7 @@ void main() {
     final route = router.route(at(0, 0), at(1000, 0), _anyone);
     expect(_names(route), ['west', 'traverse', 'east-run']);
     final ride = route!.legs.first;
-    expect(ride.seconds, inInclusiveRange(301, 450), reason: 'ride and a queue');
+    expect(ride.seconds, closeTo(300 + liftWaitSeconds(_west), 30), reason: 'ride and wait');
     expect(route.legs[1].seconds, inInclusiveRange(150, 400));
     expect(route.seconds, closeTo(route.legs.fold<double>(0, (s, l) => s + l.seconds), 1e-9));
   });
@@ -62,17 +62,48 @@ void main() {
     expect(fast.legs[1].seconds, lessThan(slow.legs[1].seconds * 0.7));
   });
 
-  test('keeps to the difficulty, or finds nothing', () {
-    final hard = SkiRouter(mapOf(lifts: [
-      _west,
-      _east,
-    ], pistes: [
-      _eastRun,
-      piste('traverse', _traverse.line, difficulty: Difficulty.advanced),
-    ]));
+  group('with a limit', () {
     const careful = SkierProfile(maxDifficulty: Difficulty.easy);
-    expect(hard.route(at(0, 0), at(1000, 0), careful), isNull);
-    expect(hard.route(at(0, 0), at(1000, 0), _anyone), isNotNull);
+    final hardTraverse = piste('hard', _traverse.line, difficulty: Difficulty.advanced);
+
+    test('goes beyond it when there is no other way, and says so', () {
+      final router = SkiRouter(mapOf(lifts: [_west, _east], pistes: [_eastRun, hardTraverse]));
+      final route = router.route(at(0, 0), at(1000, 0), careful)!;
+      expect(_names(route), ['west', 'hard', 'east-run']);
+      expect(route.aboveLimitM.keys, [Difficulty.advanced]);
+      expect(route.aboveLimitM.values.single, closeTo(lineLengthM(_traverse.line), 60));
+      expect(router.route(at(0, 0), at(1000, 0), _anyone)!.aboveLimitM, isEmpty);
+    });
+
+    test('keeps to it if there is any way, even a long one', () {
+      final detour = piste('detour', [
+        at(20, 1200), at(-900, 1100), at(-900, 1000), at(600, 850), at(1085, 630), //
+      ]);
+      final router =
+          SkiRouter(mapOf(lifts: [_west, _east], pistes: [_eastRun, hardTraverse, detour]));
+      final route = router.route(at(0, 0), at(1000, 0), careful)!;
+      expect(_names(route), contains('detour'));
+      expect(route.aboveLimitM, isEmpty);
+      expect(_names(router.route(at(0, 0), at(1000, 0), _anyone)), contains('hard'));
+    });
+
+    test('takes the shortest hard stretch', () {
+      final link = piste('link', [at(145, 620), at(600, 610), at(1090, 600)],
+          difficulty: Difficulty.advanced);
+      final router =
+          SkiRouter(mapOf(lifts: [_west, _east], pistes: [_westRun, _eastRun, hardTraverse, link]));
+      final route = router.route(at(0, 1200), at(1000, 0), careful)!;
+      expect(_names(route), ['west-run', 'link', 'east-run']);
+    });
+
+    test('leads away from the middle of a piste that is too hard', () {
+      final router = SkiRouter(mapOf(lifts: [_west, _east], pistes: [_eastRun, hardTraverse]));
+      final route = router.route(at(600, 900), at(1000, 0), careful)!;
+      expect(_names(route), ['hard', 'east-run']);
+      expect(route.aboveLimitM[Difficulty.advanced], closeTo(555, 60));
+      expect(router.route(at(300, 1050), at(600, 900), careful)!.aboveLimitM, isNotEmpty,
+          reason: 'also to a place on the same piste');
+    });
   });
 
   test('unmarked difficulty is judged by steepness', () {
@@ -80,11 +111,10 @@ void main() {
     final map = mapOf(
         lifts: [_east], pistes: [piste('run', _eastRun.line, difficulty: Difficulty.unknown)]);
     final from = at(1000, 1200), to = at(1000, 0);
-    expect(SkiRouter(map).route(from, to, const SkierProfile(maxDifficulty: Difficulty.easy)),
-        isNull);
-    expect(
-        SkiRouter(map).route(from, to, const SkierProfile(maxDifficulty: Difficulty.intermediate)),
-        isNotNull);
+    Map<Difficulty, double> above(Difficulty limit) =>
+        SkiRouter(map).route(from, to, SkierProfile(maxDifficulty: limit))!.aboveLimitM;
+    expect(above(Difficulty.easy).keys, [Difficulty.intermediate]);
+    expect(above(Difficulty.intermediate), isEmpty);
   });
 
   test('someone on a lift first rides to the top', () {
@@ -101,7 +131,31 @@ void main() {
   test('is null far away from everything and on an empty map', () {
     expect(router.route(at(9000, 9000), at(0, 0), _anyone), isNull);
     expect(router.route(at(0, 0), at(9000, 9000), _anyone), isNull);
-    expect(SkiRouter(SkiMap.empty()).route(at(0, 0), at(500, 0), _anyone), isNull);
+    expect(SkiRouter(SkiMap.empty()).route(at(0, 0), at(5000, 0), _anyone), isNull);
+  });
+
+  test('tells why a place is out of reach', () {
+    final reach = router.reachFrom(at(1100, 600), _anyone);
+    expect(reach.outOfReach(at(1000, 0)), isNull);
+    expect(reach.outOfReach(at(0, 0)), OutOfReach.notConnected);
+    expect(reach.outOfReach(at(9000, 9000)), OutOfReach.goalOffMap);
+    expect(router.reachFrom(at(9000, 9000), _anyone).outOfReach(at(0, 0)), OutOfReach.startOffMap);
+  });
+
+  test('walks to the lift from a village and to a hut', () {
+    final village = router.route(at(-900, -700, 1470), at(1000, 0), _anyone)!;
+    expect(village.legs.first.lift ?? village.legs.first.piste, isNull);
+    expect(village.legs.first.seconds, inInclusiveRange(15 * 60, 30 * 60));
+    expect(_names(village).skip(1), ['west', 'traverse', 'east-run']);
+    final hut = router.route(at(0, 0), at(1100, 1900, 1950), _anyone)!;
+    expect(_names(hut).last, isNull);
+  });
+
+  test('gets out of deep snow below the pistes', () {
+    // A gully between the two sides, 40 m higher than the valley.
+    final route = router.route(at(550, 250, 1540), at(1000, 0), _anyone);
+    expect(route, isNotNull);
+    expect(route!.seconds, lessThan(20 * 60));
   });
 
   test('walks over to a lift close by', () {

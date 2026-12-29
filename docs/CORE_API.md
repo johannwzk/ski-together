@@ -56,19 +56,62 @@ LiftRideEstimate estimateLiftRide(Lift lift, {List<int> ownSeconds = const [], L
 // router.dart
 class SkierProfile { final Difficulty maxDifficulty; final double speedFactor; }
 class RouteLeg { final Lift? lift; final Piste? piste; final double seconds; final List<GeoPoint> line; }
-class SkiRoute { final List<RouteLeg> legs; double get seconds; }
+class SkiRoute {
+  final List<RouteLeg> legs; double get seconds;
+  final Map<Difficulty, double> aboveLimitM;    // metres above maxDifficulty, hardest first
+}
 class SkiRouter {
-  SkiRouter(SkiMap map, {int Function(Lift)? rideSeconds});
+  SkiRouter(SkiMap map, {int Function(Lift)? rideSeconds, double Function(Lift) waitSeconds = liftWaitSeconds});
   SkiRoute? route(GeoPoint from, GeoPoint to, SkierProfile skier, {String? onLiftId});
-  // One search for many destinations: reach.secondsTo(place), reach.routeTo(place).
+  // One search for many destinations: reach.secondsTo(place), reach.routeTo(place),
+  // reach.outOfReach(place).
   RouteReach reachFrom(GeoPoint from, SkierProfile skier, {String? onLiftId});
 }
+enum OutOfReach { startOffMap, goalOffMap, notConnected }
+double liftWaitSeconds(Lift lift);              // queue and gathering
 // Building a router takes some 100 ms (use an isolate on the phone), a route a few ms.
-// A leg without lift and piste is a walk. No route: null, also for someone who stands
-// on a piste harder than their own maxDifficulty.
+// A leg without lift and piste is a walk.
 
 // meet.dart
 class MeetMember { final String id; final GeoPoint position; final SkierProfile profile; final String? onLiftId; }
-class MeetSuggestion { final String label; final GeoPoint place; final Map<String, double> arrivalSeconds; final double waitSeconds; }
+class MeetSuggestion {
+  final String label; final GeoPoint place;
+  final Map<String, double> arrivalSeconds; final double waitSeconds;
+  final Map<String, OutOfReach> leftOut;                       // by member id
+  final Map<String, Map<Difficulty, double>> aboveLimitM;      // by member id, only who needs it
+}
 List<MeetSuggestion> suggestMeetings(SkiRouter router, SkiMap map, List<MeetMember> members, {int max = 3});
+
+// pace.dart
+typedef RunPace = ({double seconds, double relaxedSeconds});
+List<RunPace> measureRuns(List<Segment> segments, List<TrackPoint> points, SkiMap map);
+double learnPace(Iterable<RunPace> runs);       // minPace 0.5 to maxPace 2, 1 with few runs
 ```
+
+## Routes beyond the limit
+
+`maxDifficulty` holds whenever there is a way within it. If there is none, for example for someone
+who already stands on a harder piste, the route goes above the limit as little as possible and
+`aboveLimitM` tells how much: `{intermediate: 300}` reads "includes 300 m of red". It is empty for
+a route within the limit; crossing a harder piste (up to 25 m) is not mentioned.
+
+People and places away from the pistes are joined to them on foot, up to 2 km and 200 m uphill.
+Such long walks are used only when nothing else works. `route` returns null only when a place is
+really out of reach, and `outOfReach` tells why: off the map, or not connected.
+
+Meeting suggestions are for as many people as possible. Whoever cannot come is in `leftOut` with
+the reason, and missing in `arrivalSeconds`. The list is empty when no two people can meet.
+
+## Times
+
+An estimate is skiing time divided by `speedFactor`, plus lift rides, plus `liftWaitSeconds` for
+each lift: 4 minutes for chairlifts and gondolas (queue below, gathering above), 2 for drag lifts,
+half a minute for carpets, 7 for cable cars and trains that run to a timetable. Lunch is not included.
+
+The app learns the speed factor from its own recordings:
+
+1. After `segmentTrack` it stores `measureRuns(segments, points, map)` with the session.
+2. `learnPace` of the runs of the last sessions is the own `SkierProfile.speedFactor`. The median
+   run decides; with fewer than three runs it is 1, and with little skiing it stays close to 1.
+3. The same number goes out as `LivePosition.pace`, because every phone works out the arrival of
+   all members. For others use `position.pace ?? 1`.

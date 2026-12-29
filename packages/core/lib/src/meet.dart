@@ -27,21 +27,34 @@ class MeetSuggestion {
     required this.place,
     required this.arrivalSeconds,
     required this.waitSeconds,
+    this.leftOut = const {},
+    this.aboveLimitM = const {},
   });
 
   /// For example "Bottom of Versingbahn".
   final String label;
   final GeoPoint place;
 
-  /// Seconds from now until each member arrives, by member id.
+  /// Seconds from now until each member arrives, by member id. Without those
+  /// who are [leftOut].
   final Map<String, double> arrivalSeconds;
 
   /// How long the first to arrive waits for the last.
   final double waitSeconds;
+
+  /// Members who cannot get here at all, and why.
+  final Map<String, OutOfReach> leftOut;
+
+  /// Members whose way goes beyond their limit, see [SkiRoute.aboveLimitM].
+  final Map<String, Map<Difficulty, double>> aboveLimitM;
 }
 
 /// Places everyone can reach soon and at about the same time, best first and
-/// clearly apart from each other. Empty when there is no such place.
+/// clearly apart from each other.
+///
+/// Someone out of reach, say in another ski area, does not keep the others from
+/// meeting: places are then for as many people as possible, and say who is
+/// [MeetSuggestion.leftOut]. Empty when no two people can meet.
 List<MeetSuggestion> suggestMeetings(
   SkiRouter router,
   SkiMap map,
@@ -53,40 +66,70 @@ List<MeetSuggestion> suggestMeetings(
     for (final m in members) router.reachFrom(m.position, m.profile, onLiftId: m.onLiftId),
   ];
 
-  final scored = <(double, MeetSuggestion)>[];
+  var most = math.min(2, members.length);
+  final scored = <({double score, _Place place, List<RouteArrival?> arrivals})>[];
   for (final place in _places(router, map)) {
     final arrivals = router.arrivals(people, place.place);
-    if (arrivals == null) continue;
-    final last = arrivals.reduce(math.max), wait = last - arrivals.reduce(math.min);
-    final mean = arrivals.reduce((a, b) => a + b) / arrivals.length;
+    final there = arrivals.nonNulls;
+    if (there.length < most) continue;
+    if (there.length > most) scored.clear();
+    most = there.length;
+    final seconds = there.map((a) => a.seconds);
+    final last = seconds.reduce(math.max), wait = last - seconds.reduce(math.min);
+    final mean = seconds.reduce((a, b) => a + b) / most;
+    // A second for each metre above someone's limit: 300 m of it are worth
+    // a place that takes five minutes longer.
+    final hardship = there.fold(0.0, (sum, a) => sum + a.hardship);
     scored.add((
-      last + wait + 0.2 * mean + place.handicap,
-      MeetSuggestion(
-        label: place.label,
-        place: place.place,
-        arrivalSeconds: {for (final (i, m) in members.indexed) m.id: arrivals[i]},
-        waitSeconds: wait,
-      ),
+      score: last + wait + 0.2 * mean + place.handicap + hardship,
+      place: place,
+      arrivals: arrivals,
     ));
   }
-  scored.sort((a, b) => a.$1.compareTo(b.$1));
+  scored.sort((a, b) => a.score.compareTo(b.score));
 
   const apartM = 300.0, muchWorse = 20 * 60;
   final chosen = <MeetSuggestion>[];
-  for (final (score, suggestion) in scored) {
-    if (chosen.length >= max || score > scored.first.$1 + muchWorse) break;
-    if (chosen.every((c) =>
-        c.label != suggestion.label && distanceM(c.place, suggestion.place) >= apartM)) {
-      chosen.add(suggestion);
+  for (final (:score, :place, :arrivals) in scored) {
+    if (chosen.length >= max || score > scored.first.score + muchWorse) break;
+    if (chosen.every((c) => c.label != place.label && distanceM(c.place, place.place) >= apartM)) {
+      chosen.add(_suggestion(members, people, place, arrivals));
     }
   }
   return chosen;
 }
 
+MeetSuggestion _suggestion(List<MeetMember> members, List<RouteReach> people, _Place place,
+    List<RouteArrival?> arrivals) {
+  final seconds = <String, double>{};
+  final leftOut = <String, OutOfReach>{};
+  final aboveLimitM = <String, Map<Difficulty, double>>{};
+  for (final (i, member) in members.indexed) {
+    final arrival = arrivals[i];
+    if (arrival == null) {
+      leftOut[member.id] = people[i].outOfReach(place.place)!;
+      continue;
+    }
+    seconds[member.id] = arrival.seconds;
+    if (arrival.hardship == 0) continue;
+    final above = people[i].routeTo(place.place)!.aboveLimitM;
+    if (above.isNotEmpty) aboveLimitM[member.id] = above;
+  }
+  return MeetSuggestion(
+    label: place.label,
+    place: place.place,
+    arrivalSeconds: seconds,
+    waitSeconds: seconds.values.reduce(math.max) - seconds.values.reduce(math.min),
+    leftOut: leftOut,
+    aboveLimitM: aboveLimitM,
+  );
+}
+
+typedef _Place = ({String label, GeoPoint place, double handicap});
+
 /// Places with a name. The handicap, in seconds, favours those that are easy to
 /// find and good to stand at.
-Iterable<({String label, GeoPoint place, double handicap})> _places(
-    SkiRouter router, SkiMap map) sync* {
+Iterable<_Place> _places(SkiRouter router, SkiMap map) sync* {
   for (final lift in map.lifts) {
     final name = lift.name ?? lift.ref;
     if (name == null) continue;

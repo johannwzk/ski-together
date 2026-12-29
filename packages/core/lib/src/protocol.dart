@@ -5,6 +5,7 @@
 library;
 
 import 'geo.dart';
+import 'pace.dart';
 import 'ski_map.dart';
 
 const int protocolVersion = 1;
@@ -61,6 +62,7 @@ class LivePosition {
     this.accuracy,
     this.battery,
     this.activity,
+    this.pace,
   });
 
   final double lat;
@@ -74,6 +76,10 @@ class LivePosition {
   final int? battery;
   final Activity? activity;
 
+  /// How fast this person usually skis, see [learnPace]. The phones of the others
+  /// need it to work out when everyone arrives. Null when not known.
+  final double? pace;
+
   GeoPoint get geo => GeoPoint(lat, lon, ele);
 
   Map<String, Object?> toJson() => _clean({
@@ -85,6 +91,7 @@ class LivePosition {
         'accuracy': accuracy,
         'battery': battery,
         'activity': activity?.toJson(),
+        'pace': pace,
       });
 
   static LivePosition fromJson(Map<String, Object?> j) => LivePosition(
@@ -98,6 +105,7 @@ class LivePosition {
         activity: j['activity'] == null
             ? null
             : Activity.fromJson((j['activity'] as Map).cast<String, Object?>()),
+        pace: _d(j['pace'])?.clamp(minPace, maxPace),
       );
 }
 

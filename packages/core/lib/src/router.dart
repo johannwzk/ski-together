@@ -3,16 +3,19 @@ import 'dart:typed_data';
 import 'geo.dart';
 import 'lift_times.dart';
 import 'network.dart';
+import 'pace.dart';
 import 'ski_map.dart';
 
 /// What someone skis and how fast.
+///
+/// A route goes beyond [maxDifficulty] only when there is no other way.
 class SkierProfile {
   const SkierProfile({this.maxDifficulty = Difficulty.advanced, this.speedFactor = 1});
 
-  /// Hardest piste a route may use.
+  /// Hardest piste this person likes to ski.
   final Difficulty maxDifficulty;
 
-  /// 1 is a relaxed holiday skier, 2 skis twice as fast.
+  /// 1 is a relaxed holiday skier, 2 skis twice as fast. See [learnPace].
   final double speedFactor;
 }
 
@@ -23,30 +26,71 @@ class RouteLeg {
   final Lift? lift;
   final Piste? piste;
 
-  /// Includes the usual queue for lifts.
+  /// For lifts this includes queue and gathering, see [liftWaitSeconds].
   final double seconds;
   final List<GeoPoint> line;
 }
 
 class SkiRoute {
-  const SkiRoute(this.legs);
+  const SkiRoute(this.legs, {this.aboveLimitM = const {}});
 
   final List<RouteLeg> legs;
+
+  /// Metres on pistes above the skier's limit, by difficulty, hardest first.
+  /// Empty when the route keeps to the limit; merely crossing a harder piste
+  /// does not count.
+  final Map<Difficulty, double> aboveLimitM;
+
   double get seconds => legs.fold(0, (sum, leg) => sum + leg.seconds);
 }
+
+/// Why there is no way to a place.
+enum OutOfReach {
+  /// The person is more than 2 km from all lifts and pistes on the map.
+  startOffMap,
+
+  /// The same for the place they want to go to.
+  goalOffMap,
+
+  /// Both are on the map, but nothing leads from one to the other: another ski
+  /// area, or up a slope without a lift.
+  notConnected,
+}
+
+/// When someone arrives, and how much the way asks of them.
+typedef RouteArrival = ({double seconds, double hardship});
+
+/// Usual seconds lost at a lift: the queue below, and gathering again above.
+///
+/// A cabin or train that runs to a timetable costs half the time between two.
+double liftWaitSeconds(Lift lift) => switch (lift.type) {
+      LiftType.magicCarpet || LiftType.ropeTow => 30,
+      LiftType.platter || LiftType.tBar || LiftType.jBar || LiftType.dragLift => 120,
+      LiftType.cableCar || LiftType.funicular || LiftType.railway => 420,
+      _ => 240,
+    };
 
 /// Fastest ways through the lifts and pistes of a map. Build it once per map;
 /// a route then takes a few milliseconds.
 class SkiRouter {
-  SkiRouter(SkiMap map, {int Function(Lift)? rideSeconds})
-      : _net = SkiNetwork(map),
+  SkiRouter(
+    SkiMap map, {
+    int Function(Lift)? rideSeconds,
+    this.waitSeconds = liftWaitSeconds,
+  })  : _net = SkiNetwork(map),
         _rideSeconds = rideSeconds ?? ((lift) => estimateLiftRide(lift).seconds);
 
   final SkiNetwork _net;
   final int Function(Lift) _rideSeconds;
 
-  /// The fastest way, or null when [to] cannot be reached within the skier's
-  /// limits. Someone on a lift ([onLiftId]) first rides it to the top.
+  /// Seconds lost at a lift besides the ride.
+  final double Function(Lift) waitSeconds;
+
+  /// The fastest way within the skier's limit. If there is none, one that goes
+  /// beyond it as little as possible, see [SkiRoute.aboveLimitM]. Null only when
+  /// [to] is out of reach, see [RouteReach.outOfReach].
+  ///
+  /// Someone on a lift ([onLiftId]) first rides it to the top.
   SkiRoute? route(GeoPoint from, GeoPoint to, SkierProfile skier, {String? onLiftId}) =>
       reachFrom(from, skier, onLiftId: onLiftId).routeTo(to);
 
@@ -54,16 +98,10 @@ class SkiRouter {
   RouteReach reachFrom(GeoPoint from, SkierProfile skier, {String? onLiftId}) =>
       RouteReach._(this, from, skier, onLiftId);
 
-  /// Seconds until each of [people] is at [to], null unless all can get there.
-  List<double>? arrivals(Iterable<RouteReach> people, GeoPoint to) {
+  /// When each of [people] is at [to], null for those who cannot get there.
+  List<RouteArrival?> arrivals(Iterable<RouteReach> people, GeoPoint to) {
     final destination = _net.accessTo(to);
-    final seconds = <double>[];
-    for (final person in people) {
-      final arrival = person._secondsTo(destination);
-      if (arrival == null) return null;
-      seconds.add(arrival);
-    }
-    return seconds;
+    return [for (final person in people) person._arrival(destination)];
   }
 
   /// Places where two pistes with different names meet.
@@ -72,30 +110,26 @@ class SkiRouter {
 
 /// Everything one skier can reach from one place.
 class RouteReach {
-  RouteReach._(this._router, GeoPoint from, this._skier, String? onLiftId)
-      : _cost = Float64List(_router._net.nodeCount)
-          ..fillRange(0, _router._net.nodeCount, double.infinity),
-        _cameFrom = List.filled(_router._net.nodeCount, null) {
+  RouteReach._(this._router, GeoPoint from, this._skier, String? onLiftId) {
     final lift = onLiftId == null ? null : _net.map.liftById[onLiftId];
     if (lift != null) {
       _from = lift.top;
       _firstLeg = _restOfRide(lift, from);
-      _access = [NetAccess(place: lift.top, node: _net.topOf(_net.map.lifts.indexOf(lift)))];
+      _lift = NetAccess(place: lift.top, node: _net.topOf(_net.map.lifts.indexOf(lift)));
     } else {
       _from = from;
-      _access = _net.accessFrom(from);
     }
-    _search();
   }
 
   final SkiRouter _router;
   final SkierProfile _skier;
-  final Float64List _cost;
-  final List<({int node, NetEdge? edge, NetAccess? start})?> _cameFrom;
   late final GeoPoint _from;
-  late final List<NetAccess> _access;
+  NetAccess? _lift;
   RouteLeg? _firstLeg;
   final _rides = <int, double>{};
+
+  late final _withinLimit = _Search(this, keepLimit: true);
+  late final _anyWay = _Search(this, keepLimit: false);
 
   SkiNetwork get _net => _router._net;
 
@@ -108,7 +142,13 @@ class RouteReach {
     );
   }
 
-  bool _allowed(int piste) => _net.difficultyOf(piste).index <= _skier.maxDifficulty.index;
+  /// How much worse a metre on [piste] is than one within the limit: 0 when it
+  /// is within, 1 for one level above, more than proportionally for the next.
+  double _hardness(int piste) {
+    if (piste < 0) return 0;
+    final above = _net.difficultyOf(piste).index - _skier.maxDifficulty.index;
+    return above <= 0 ? 0 : (above * above).toDouble();
+  }
 
   double _seconds(NetEdge e) => switch (e.kind) {
         NetEdgeKind.walk => e.seconds,
@@ -116,95 +156,208 @@ class RouteReach {
         NetEdgeKind.lift => _rides[e.feature] ??= _ride(_net.map.lifts[e.feature]),
       };
 
-  /// Riding plus a usual wait: a short queue, or for a cabin or a train that
-  /// runs to a timetable, half the time between two of them.
-  double _ride(Lift lift) =>
-      _router._rideSeconds(lift) +
-      switch (lift.type) {
-        LiftType.magicCarpet || LiftType.ropeTow => 20.0,
-        LiftType.platter || LiftType.tBar || LiftType.jBar || LiftType.dragLift => 45.0,
-        LiftType.cableCar || LiftType.funicular || LiftType.railway => 300.0,
-        _ => 90.0,
-      };
+  double _ride(Lift lift) => _router._rideSeconds(lift) + _router.waitSeconds(lift);
 
-  /// Seconds for getting on or off the network, infinite when too difficult.
-  double _accessSeconds(NetAccess a) => a.piste >= 0 && !_allowed(a.piste)
-      ? double.infinity
-      : a.walkSeconds + a.skiSeconds / _skier.speedFactor;
+  double _accessSeconds(NetAccess a) => a.walkSeconds + a.skiSeconds / _skier.speedFactor;
 
-  void _search() {
-    final queue = _Queue();
-    for (final start in _access) {
-      final node = start.node;
-      if (node == null) continue;
-      final cost = _accessSeconds(start);
-      if (cost < _cost[node]) {
-        _cost[node] = cost;
-        _cameFrom[node] = (node: -1, edge: null, start: start);
-        queue.add(cost, node);
+  _Arrival? _best(NetDestination to) => _withinLimit.best(to) ?? _anyWay.best(to);
+
+  RouteArrival? _arrival(NetDestination to) {
+    final best = _best(to);
+    return best == null
+        ? null
+        : (seconds: best.seconds + (_firstLeg?.seconds ?? 0), hardship: best.hardship);
+  }
+
+  /// Seconds until [to], null when out of reach.
+  double? secondsTo(GeoPoint to) => _arrival(_net.accessTo(to))?.seconds;
+
+  /// Why there is no way to [to], null when there is one.
+  OutOfReach? outOfReach(GeoPoint to) {
+    final destination = _net.accessTo(to);
+    if (_best(destination) != null) return null;
+    if (_anyWay.starts.isEmpty) return OutOfReach.startOffMap;
+    if (destination.accesses.isEmpty && destination.far.isEmpty) return OutOfReach.goalOffMap;
+    return OutOfReach.notConnected;
+  }
+
+  /// The way to [to], null when out of reach.
+  SkiRoute? routeTo(GeoPoint to) {
+    final best = _best(_net.accessTo(to));
+    return best?.search.route(best, to);
+  }
+}
+
+/// The best arrival: through [goal], straight down one piste when [direct] is
+/// set as well, or on foot when there is no goal.
+class _Arrival {
+  const _Arrival(this.search, this.seconds, this.hardship, {this.goal, this.direct});
+
+  final _Search search;
+  final double seconds;
+  final double hardship;
+  final NetAccess? goal;
+  final NetAccess? direct;
+
+  double get cost => _costOf(seconds, hardship);
+}
+
+/// Hardship counts metres above the limit. Half a minute each is a lot, yet does
+/// not send anyone through half the area to save a few of them.
+double _costOf(double seconds, double hardship) => seconds + 30 * hardship;
+
+/// The cheapest ways from one place to all nodes.
+class _Search {
+  _Search(this._reach, {required this.keepLimit}) {
+    final lift = _reach._lift;
+    if (lift != null) {
+      starts.add(lift);
+    } else {
+      starts.addAll(_net.accessFrom(_reach._from, usable: keepLimit ? _usable : null));
+      if (!keepLimit && starts.isNotEmpty) {
+        starts.addAll(_net.valleyAccesses(_reach._from, leaving: true));
       }
+    }
+    _run(starts);
+    // Nothing near, or only something that ends in the woods.
+    if (!keepLimit && lift == null && !_reachesLift) {
+      final far = _net.farAccesses(_reach._from, leaving: true);
+      starts.addAll(far);
+      _run(far);
+    }
+  }
+
+  /// Walking through unknown ground is the last resort, worse than any piste
+  /// that most people would call too hard.
+  static const _roughHardness = 25.0;
+
+  final RouteReach _reach;
+
+  /// Whether pistes above the limit and long walks are out of the question.
+  final bool keepLimit;
+  final starts = <NetAccess>[];
+
+  late final _seconds = Float64List(_net.nodeCount);
+  late final _hardship = Float64List(_net.nodeCount);
+  late final _cost = Float64List(_net.nodeCount)..fillRange(0, _net.nodeCount, double.infinity);
+  late final _cameFrom =
+      List<({int node, NetEdge? edge, NetAccess? start})?>.filled(_net.nodeCount, null);
+
+  SkiNetwork get _net => _reach._net;
+
+  bool _allowed(int piste) => !keepLimit || _reach._hardness(piste) == 0;
+  bool _usable(NetAccess a) => _allowed(a.piste);
+
+  bool get _reachesLift {
+    for (var i = 0; i < _net.map.lifts.length; i++) {
+      if (_cost[_net.bottomOf(i)].isFinite) return true;
+    }
+    return false;
+  }
+
+  double _accessHardship(NetAccess a, {required bool arriving}) {
+    final hardness = _reach._hardness(a.piste);
+    final skied = hardness == 0 || a.node == null
+        ? 0.0
+        : hardness * lineLengthM(_net.accessLine(a, arriving: arriving));
+    return skied + _roughHardness * a.roughM;
+  }
+
+  double _edgeHardship(int from, NetEdge edge) {
+    if (edge.kind != NetEdgeKind.ski) return 0;
+    final hardness = _reach._hardness(edge.feature);
+    return hardness == 0 ? 0 : hardness * lineLengthM(_net.lineOf(from, edge));
+  }
+
+  void _run(Iterable<NetAccess> starts) {
+    final queue = _Queue();
+    void arrive(int node, double seconds, double hardship,
+        ({int node, NetEdge? edge, NetAccess? start}) step) {
+      final cost = _costOf(seconds, hardship);
+      if (cost >= _cost[node]) return;
+      _cost[node] = cost;
+      _seconds[node] = seconds;
+      _hardship[node] = hardship;
+      _cameFrom[node] = step;
+      queue.add(cost, node);
+    }
+
+    for (final start in starts) {
+      final node = start.node;
+      if (node == null || !_usable(start)) continue;
+      arrive(node, _reach._accessSeconds(start), _accessHardship(start, arriving: false),
+          (node: -1, edge: null, start: start));
     }
     while (queue.isNotEmpty) {
       final (cost, node) = queue.removeFirst();
       if (cost > _cost[node]) continue;
       for (final edge in _net.edges[node]) {
         if (edge.kind == NetEdgeKind.ski && !_allowed(edge.feature)) continue;
-        final next = cost + _seconds(edge);
-        if (next < _cost[edge.to]) {
-          _cost[edge.to] = next;
-          _cameFrom[edge.to] = (node: node, edge: edge, start: null);
-          queue.add(next, edge.to);
-        }
+        arrive(edge.to, _seconds[node] + _reach._seconds(edge),
+            _hardship[node] + _edgeHardship(node, edge), (node: node, edge: edge, start: null));
       }
     }
   }
 
-  /// Seconds until [to], null when out of reach.
-  double? secondsTo(GeoPoint to) => _secondsTo(_net.accessTo(to));
-
-  double? _secondsTo(NetDestination to) {
-    final best = _best(to);
-    return best == null ? null : best.seconds + (_firstLeg?.seconds ?? 0);
-  }
-
-  /// The best arrival: through [goal], straight down one piste when [direct] is
-  /// set as well, or on foot when there is no goal.
-  ({double seconds, NetAccess? goal, NetAccess? direct})? _best(NetDestination to) {
-    var best = (
-      seconds: _net.directWalkSeconds(_from, to.place) ?? double.infinity,
-      goal: null as NetAccess?,
-      direct: null as NetAccess?,
-    );
-    for (final goal in to.accesses) {
-      final node = goal.node;
-      if (node != null && _cost[node] + _accessSeconds(goal) < best.seconds) {
-        best = (seconds: _cost[node] + _accessSeconds(goal), goal: goal, direct: null);
+  _Arrival? best(NetDestination to) {
+    _Arrival? best;
+    void offer(double seconds, double hardship, {NetAccess? goal, NetAccess? direct}) {
+      if (_costOf(seconds, hardship) < (best?.cost ?? double.infinity)) {
+        best = _Arrival(this, seconds, hardship, goal: goal, direct: direct);
       }
-      if (goal.piste < 0 || !_allowed(goal.piste)) continue;
-      for (final start in _access) {
+    }
+
+    final from = _reach._from;
+    final walk = _net.directWalkSeconds(from, to.place);
+    if (walk != null) offer(walk, 0);
+    if (!keepLimit) {
+      final far = _net.valleyWalkSeconds(from, to.place);
+      if (far != null) offer(far, _roughHardness * distanceM(from, to.place));
+    }
+    for (final goal in keepLimit ? to.accesses : to.accesses.followedBy(to.far)) {
+      if (!_usable(goal)) continue;
+      final node = goal.node;
+      if (node != null && _cost[node].isFinite) {
+        offer(_seconds[node] + _reach._accessSeconds(goal),
+            _hardship[node] + _accessHardship(goal, arriving: true),
+            goal: goal);
+      }
+      if (goal.piste < 0) continue;
+      for (final start in starts) {
         final ski = _net.directSkiSeconds(start, goal);
         if (ski == null) continue;
-        final seconds = start.walkSeconds + ski / _skier.speedFactor + goal.walkSeconds;
-        if (seconds < best.seconds) best = (seconds: seconds, goal: goal, direct: start);
+        final hardness = _reach._hardness(goal.piste);
+        offer(
+            start.walkSeconds + ski / _reach._skier.speedFactor + goal.walkSeconds,
+            _roughHardness * (start.roughM + goal.roughM) +
+                (hardness == 0 ? 0 : hardness * lineLengthM(_net.directLine(start, goal))),
+            goal: goal,
+            direct: start);
       }
     }
-    return best.seconds.isFinite ? best : null;
+    return best;
   }
 
-  /// The way to [to], null when out of reach.
-  SkiRoute? routeTo(GeoPoint to) {
-    final best = _best(_net.accessTo(to));
-    if (best == null) return null;
-    final legs = _Legs(_net, _allowed, _firstLeg);
+  /// The way of [best], one of this search's arrivals, to [to].
+  SkiRoute route(_Arrival best, GeoPoint to) {
+    final from = _reach._from, speed = _reach._skier.speedFactor;
+    final legs = _Legs(_net, _allowed, _reach._firstLeg);
+    final above = <Difficulty, double>{};
+    void ski(double seconds, List<GeoPoint> line, int piste) {
+      legs.add(seconds, line, piste: piste);
+      if (_reach._hardness(piste) == 0) return;
+      above.update(_net.difficultyOf(piste), (m) => m + lineLengthM(line),
+          ifAbsent: () => lineLengthM(line));
+    }
+
     final goal = best.goal, direct = best.direct;
     if (goal == null) {
-      legs.add(best.seconds, [_from, to]);
+      legs.add(best.seconds, [from, to]);
       return SkiRoute(legs.finish());
     }
     if (direct != null) {
-      legs.add(direct.walkSeconds, [_from, direct.place]);
-      legs.add(_net.directSkiSeconds(direct, goal)! / _skier.speedFactor,
-          _net.directLine(direct, goal), piste: goal.piste);
+      legs.add(direct.walkSeconds, [from, direct.place]);
+      ski(_net.directSkiSeconds(direct, goal)! / speed, _net.directLine(direct, goal), goal.piste);
     } else {
       final steps = <(int, NetEdge)>[];
       var step = _cameFrom[goal.node!]!;
@@ -213,19 +366,22 @@ class RouteReach {
         step = _cameFrom[step.node]!;
       }
       final start = step.start!;
-      legs.add(start.walkSeconds, [_from, start.place]);
-      legs.add(start.skiSeconds / _skier.speedFactor, _net.accessLine(start, arriving: false),
-          piste: start.piste);
-      for (final (from, edge) in steps.reversed) {
-        legs.add(_seconds(edge), _net.lineOf(from, edge),
-            lift: edge.kind == NetEdgeKind.lift ? edge.feature : -1,
-            piste: edge.kind == NetEdgeKind.ski ? edge.feature : -1);
+      legs.add(start.walkSeconds, [from, start.place]);
+      ski(start.skiSeconds / speed, _net.accessLine(start, arriving: false), start.piste);
+      for (final (node, edge) in steps.reversed) {
+        final seconds = _reach._seconds(edge), line = _net.lineOf(node, edge);
+        edge.kind == NetEdgeKind.ski
+            ? ski(seconds, line, edge.feature)
+            : legs.add(seconds, line, lift: edge.kind == NetEdgeKind.lift ? edge.feature : -1);
       }
-      legs.add(goal.skiSeconds / _skier.speedFactor, _net.accessLine(goal, arriving: true),
-          piste: goal.piste);
+      ski(goal.skiSeconds / speed, _net.accessLine(goal, arriving: true), goal.piste);
     }
     legs.add(goal.walkSeconds, [goal.place, to]);
-    return SkiRoute(legs.finish());
+
+    const crossingM = 25;
+    final hardest = above.entries.where((e) => e.value > crossingM).toList()
+      ..sort((a, b) => b.key.index.compareTo(a.key.index));
+    return SkiRoute(legs.finish(), aboveLimitM: Map.fromEntries(hardest));
   }
 }
 
