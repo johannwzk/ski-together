@@ -111,7 +111,7 @@ class PlanPanel extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                     ),
                     icon: const Icon(Icons.undo_rounded),
-                    label: Text(RouteS.undo),
+                    label: Text(RouteS.undoStep),
                   ),
                 ),
                 if (onFinish != null)
