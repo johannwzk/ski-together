@@ -40,7 +40,12 @@ records_for() { # <seconds> <description>
 }
 
 step "Install"
-adb root; sleep 3; adb wait-for-device
+# Restarts adb on the device; just after booting the connection may break.
+for _ in $(seq 10); do
+  adb root || true
+  sleep 3
+  [ "$(timeout 20 adb shell id -u | tr -d '\r')" = 0 ] && break
+done
 adb install -r "$1"
 for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION ACCESS_BACKGROUND_LOCATION POST_NOTIFICATIONS; do
   adb shell pm grant $app android.permission.$p
