@@ -1,0 +1,343 @@
+/// The contract between the screens (`lib/ui`) and everything underneath
+/// (`lib/data`, `lib/recording`, `lib/group`, `lib/map`).
+///
+/// Screens only use these types. Real implementations are wired up in
+/// `main.dart`; tests and the demo mode use fakes.
+library;
+
+import 'package:flutter/foundation.dart';
+import 'package:ski_core/ski_core.dart';
+
+// ---------------------------------------------------------------- recording
+
+enum RecorderStatus { idle, recording, paused }
+
+/// What the recorder publishes about once a second while recording.
+class LiveSnapshot {
+  const LiveSnapshot({
+    required this.status,
+    this.sessionId,
+    this.startedAt,
+    this.last,
+    this.stats = const TrackStats(),
+    this.activity = const Activity(kind: ActivityKind.unknown),
+    this.segments = const [],
+    this.slopeDeg,
+    this.liftFraction,
+    this.liftTopAt,
+    this.gpsOk = false,
+    this.pointCount = 0,
+  });
+
+  final RecorderStatus status;
+  final String? sessionId;
+  final DateTime? startedAt;
+
+  /// Newest fix.
+  final TrackPoint? last;
+  final TrackStats stats;
+  final Activity activity;
+
+  /// Finished segments plus the current one, oldest first.
+  final List<Segment> segments;
+
+  /// Steepness of the last few dozen metres, degrees, positive downhill.
+  /// Null when standing still, on a lift or unknown.
+  final double? slopeDeg;
+
+  /// 0..1 along the lift being ridden, and the expected arrival at its top.
+  final double? liftFraction;
+  final DateTime? liftTopAt;
+
+  /// A usable fix arrived in the last 15 seconds.
+  final bool gpsOk;
+  final int pointCount;
+}
+
+/// Something that would make recording unreliable, shown with a "fix" button.
+enum RecordingIssue {
+  locationPermission,
+  preciseLocation,
+  locationServiceOff,
+  notificationPermission,
+  batteryOptimization,
+}
+
+abstract class RecorderController {
+  ValueListenable<LiveSnapshot> get live;
+
+  /// Starts a session, or resumes the paused one. Throws [RecorderException]
+  /// when location is not allowed.
+  Future<void> start();
+  Future<void> pause();
+
+  /// Ends the session. It then shows up in history.
+  Future<void> stop();
+
+  Future<List<RecordingIssue>> checkIssues();
+
+  /// Opens the matching permission dialog or settings page.
+  Future<void> fixIssue(RecordingIssue issue);
+
+  /// Points of the running session so far, for drawing the track.
+  Future<List<TrackPoint>> currentTrack();
+}
+
+class RecorderException implements Exception {
+  const RecorderException(this.issue);
+  final RecordingIssue issue;
+}
+
+// ------------------------------------------------------------------ history
+
+/// One saved session without its points.
+class SessionSummary {
+  const SessionSummary({
+    required this.id,
+    required this.name,
+    required this.start,
+    required this.end,
+    required this.stats,
+    this.areaName,
+    this.imported = false,
+  });
+
+  final String id;
+  final String name;
+  final DateTime start;
+  final DateTime end;
+  final TrackStats stats;
+  final String? areaName;
+  final bool imported;
+}
+
+/// A session with everything the detail screen needs.
+class SessionDetail {
+  const SessionDetail({required this.summary, required this.points, required this.segments});
+
+  final SessionSummary summary;
+  final List<TrackPoint> points;
+  final List<Segment> segments;
+}
+
+class ImportResult {
+  const ImportResult({this.imported = 0, this.duplicates = 0, this.failed = const []});
+
+  final int imported;
+  final int duplicates;
+
+  /// Names of files that could not be read.
+  final List<String> failed;
+}
+
+abstract class SessionStore {
+  /// All saved sessions, newest first. Changes after import, stop, delete.
+  ValueListenable<List<SessionSummary>> get sessions;
+  Future<SessionDetail?> load(String id);
+  Future<void> rename(String id, String name);
+
+  /// Deletes for good. The UI asks first.
+  Future<void> delete(String id);
+
+  /// Lets the person choose GPX files (also zip archives of them) and imports.
+  /// Null when cancelled.
+  Future<ImportResult?> importGpx();
+
+  /// Opens the share sheet with a GPX file of the session.
+  Future<void> shareGpx(String id);
+}
+
+// ------------------------------------------------------------------- groups
+
+enum GroupLink { none, connecting, online, offline }
+
+class GroupView {
+  const GroupView({
+    this.link = GroupLink.none,
+    this.group,
+    this.myId,
+    this.server,
+    this.updatedAt,
+  });
+
+  /// [GroupLink.none] means: not in a group.
+  final GroupLink link;
+  final GroupState? group;
+  final String? myId;
+  final Uri? server;
+
+  /// When the last state arrived; older data is still shown while offline.
+  final DateTime? updatedAt;
+
+  bool get inGroup => group != null;
+
+  Member? get me {
+    for (final m in group?.members ?? const <Member>[]) {
+      if (m.id == myId) return m;
+    }
+    return null;
+  }
+
+  Iterable<Member> get others => (group?.members ?? const <Member>[]).where((m) => m.id != myId);
+}
+
+class ServerInfo {
+  const ServerInfo({required this.name, required this.createCodeRequired});
+  final String name;
+  final bool createCodeRequired;
+}
+
+class InvitePreview {
+  const InvitePreview({required this.groupName, required this.memberCount, required this.expiresAt});
+  final String groupName;
+  final int memberCount;
+  final DateTime expiresAt;
+}
+
+/// [code] is one of the codes in docs/PROTOCOL.md, or `offline`, `not_a_server`
+/// or `incompatible`.
+class GroupException implements Exception {
+  const GroupException(this.code, [this.message]);
+  final String code;
+  final String? message;
+}
+
+abstract class GroupController {
+  ValueListenable<GroupView> get view;
+
+  /// Invites opened from outside (link or QR scanned by the camera app).
+  /// Set back to null once handled.
+  ValueNotifier<Invite?> get pendingInvite;
+
+  Future<ServerInfo> serverInfo(Uri server);
+  Future<InvitePreview> preview(Invite invite);
+  Future<void> create({
+    required Uri server,
+    required String groupName,
+    required DateTime expiresAt,
+    String? createCode,
+  });
+  Future<void> join(Invite invite);
+  Future<void> leave();
+
+  /// Hides my position from the group without stopping the recording.
+  Future<void> setSharingPaused(bool paused);
+  Future<void> setMeet(GeoPoint where, String label, {DateTime? at});
+  Future<void> clearMeet();
+  Invite? get invite;
+}
+
+// ----------------------------------------------------------------- map data
+
+enum MapDataStatus { none, loading, ready, offline }
+
+class MapDataView {
+  const MapDataView({required this.status, required this.map});
+  final MapDataStatus status;
+  final SkiMap map;
+}
+
+/// Ride time of a lift as well as we know it.
+class LiftEstimate {
+  const LiftEstimate({required this.seconds, required this.source, this.samples = 0});
+  final int seconds;
+  final LiftEstimateSource source;
+  final int samples;
+}
+
+enum LiftEstimateSource { mine, group, mapData, guess }
+
+abstract class MapDataController {
+  ValueListenable<MapDataView> get view;
+
+  /// Loads the lifts and pistes around [center] from the cache, then refreshes
+  /// them from the network when they are old. Calls for the same place are cheap.
+  Future<void> ensureAround(GeoPoint center);
+
+  /// Ski areas by name, for looking at a place one is not at.
+  Future<List<SkiArea>> searchAreas(String query);
+
+  LiftEstimate liftEstimate(Lift lift);
+}
+
+// ----------------------------------------------------------------- settings
+
+enum ThemeChoice { system, light, dark }
+
+enum Units { metric, imperial }
+
+class AppSettings {
+  const AppSettings({
+    this.name = '',
+    this.color = 0x1E88E5,
+    this.maxDifficulty = Difficulty.advanced,
+    this.theme = ThemeChoice.system,
+    this.units = Units.metric,
+    this.lastServer = '',
+    this.shareLiftTimes = true,
+    this.keepScreenOn = false,
+    this.onboardingDone = false,
+  });
+
+  final String name;
+  final int color;
+  final Difficulty maxDifficulty;
+  final ThemeChoice theme;
+  final Units units;
+
+  /// Server typed last, to prefill the field. Empty on first use: the app
+  /// names no server of its own.
+  final String lastServer;
+
+  /// Send anonymous ride times ("lift X, 7:40") to the group's server.
+  final bool shareLiftTimes;
+  final bool keepScreenOn;
+  final bool onboardingDone;
+
+  AppSettings copyWith({
+    String? name,
+    int? color,
+    Difficulty? maxDifficulty,
+    ThemeChoice? theme,
+    Units? units,
+    String? lastServer,
+    bool? shareLiftTimes,
+    bool? keepScreenOn,
+    bool? onboardingDone,
+  }) =>
+      AppSettings(
+        name: name ?? this.name,
+        color: color ?? this.color,
+        maxDifficulty: maxDifficulty ?? this.maxDifficulty,
+        theme: theme ?? this.theme,
+        units: units ?? this.units,
+        lastServer: lastServer ?? this.lastServer,
+        shareLiftTimes: shareLiftTimes ?? this.shareLiftTimes,
+        keepScreenOn: keepScreenOn ?? this.keepScreenOn,
+        onboardingDone: onboardingDone ?? this.onboardingDone,
+      );
+}
+
+abstract class SettingsStore {
+  ValueListenable<AppSettings> get settings;
+  Future<void> update(AppSettings settings);
+}
+
+// ------------------------------------------------------------------- bundle
+
+/// Everything a screen may need, handed down with an InheritedWidget.
+class AppServices {
+  const AppServices({
+    required this.recorder,
+    required this.sessions,
+    required this.group,
+    required this.mapData,
+    required this.settings,
+  });
+
+  final RecorderController recorder;
+  final SessionStore sessions;
+  final GroupController group;
+  final MapDataController mapData;
+  final SettingsStore settings;
+}
