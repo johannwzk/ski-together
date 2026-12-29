@@ -252,6 +252,7 @@ class Texts {
   String get layers => 'Map colours';
   String get colorPistes => 'Colour pistes by';
   String get byDifficulty => 'Difficulty';
+  String get fadeHarder => 'Fade pistes harder than I ski';
   String get bySteepness => 'Steepness';
   String get steepnessNote => 'Steepness of the piste, not avalanche danger.';
   Map<SteepnessColors, String> get steepnessColors => const {

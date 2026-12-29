@@ -68,6 +68,7 @@ class RouteMap extends StatelessWidget {
               onMoved: services.mapData.ensureAround,
               scene: MapScene(
                 skiMap: services.mapData.view.value.map,
+                hardest: context.hardestShown,
                 track: lines,
                 people: [
                   if (friends)

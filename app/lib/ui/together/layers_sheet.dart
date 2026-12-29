@@ -5,6 +5,7 @@ import '../common/sheets.dart';
 import '../common/scale_legend.dart';
 import '../map/map_scene.dart';
 import '../services.dart';
+import '../settings/hardest_piste.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
 import '../theme/map_colors.dart';
@@ -46,6 +47,17 @@ class LayersSheet extends StatelessWidget {
           ],
         ),
       ),
+      const SizedBox(height: 8),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        value: context.settings.fadeHarder,
+        onChanged: (fade) {
+          final store = context.services.settings;
+          store.update(store.settings.value.copyWith(fadeHarder: fade));
+        },
+        title: Text(S.fadeHarder),
+      ),
+      if (context.settings.fadeHarder) const HardestPiste(),
     ],
   );
 }

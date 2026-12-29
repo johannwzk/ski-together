@@ -85,6 +85,7 @@ class MapScene {
     required this.skiMap,
     this.coloring = PisteColoring.difficulty,
     this.steepness = SteepnessColors.greenToRed,
+    this.hardest,
     this.track = const [],
     this.people = const [],
     this.me,
@@ -98,6 +99,9 @@ class MapScene {
   final SkiMap skiMap;
   final PisteColoring coloring;
   final SteepnessColors steepness;
+
+  /// Pistes harder than this are pale.
+  final Difficulty? hardest;
   final List<TrackLine> track;
 
   /// The last one is drawn on top.
@@ -123,13 +127,15 @@ class MapScene {
         skiMap,
         (d) => pisteColors(d, dark: dark),
         plain: coloring == PisteColoring.steepness,
+        hardest: hardest,
       ),
     ),
     'steepness': () => _collection([
       if (coloring == PisteColoring.steepness)
-        ..._steepness(skiMap, steepnessScale(steepness), dark: dark),
+        ..._steepness(skiMap, steepnessScale(steepness), dark: dark, hardest: hardest),
     ]),
-    'piste-names': () => _collection(pisteNameFeatures(skiMap, (d) => pisteColors(d, dark: dark))),
+    'piste-names': () =>
+        _collection(pisteNameFeatures(skiMap, (d) => pisteColors(d, dark: dark), hardest: hardest)),
     'lifts': () => _collection([
       for (final l in skiMap.lifts)
         geoJsonLine(l.line, {'name': liftTitle(l), 'named': l.name != null || l.ref != null}),
@@ -165,9 +171,9 @@ class MapScene {
   };
 
   Map<String, Object?> get keys => {
-    'pistes': (skiMap, coloring),
-    'steepness': (skiMap, coloring, steepness),
-    'piste-names': skiMap,
+    'pistes': (skiMap, coloring, hardest),
+    'steepness': (skiMap, coloring, steepness, hardest),
+    'piste-names': (skiMap, hardest),
     'lifts': skiMap,
     'stations': skiMap,
     'huts': skiMap,
@@ -211,19 +217,27 @@ Map<String, Object?> _tracks(List<TrackLine> lines) => _collection([
 
 /// The pistes cut into pieces of one shade each. All pieces of a shade are one
 /// feature, as a big ski area has far more pieces than a phone takes as features.
-List<Map<String, Object?>> _steepness(SkiMap skiMap, ColorScale scale, {required bool dark}) {
-  // The steeper shade lies on top where two meet.
-  final shades = SplayTreeMap<int, List<Object>>();
+List<Map<String, Object?>> _steepness(
+  SkiMap skiMap,
+  ColorScale scale, {
+  required bool dark,
+  required Difficulty? hardest,
+}) {
+  final harder = SplayTreeMap<int, List<Object>>(), usual = SplayTreeMap<int, List<Object>>();
   for (final (i, p) in skiMap.pistes.indexed) {
-    _addShades(shades, p, drawnPistes(skiMap)[i], scale);
+    _addShades(isHarder(p, hardest) ? harder : usual, p, drawnPistes(skiMap)[i], scale);
   }
   return [
-    for (final MapEntry(key: shade, value: lines) in shades.entries)
-      {
-        'type': 'Feature',
-        'properties': {'color': hex(scale.shade(shade, dark: dark))},
-        'geometry': {'type': 'MultiLineString', 'coordinates': lines},
-      },
+    for (final shades in [harder, usual])
+      for (final MapEntry(key: shade, value: lines) in shades.entries)
+        {
+          'type': 'Feature',
+          'properties': {
+            'color': hex(scale.shade(shade, dark: dark)),
+            if (shades == harder) 'pale': true,
+          },
+          'geometry': {'type': 'MultiLineString', 'coordinates': lines},
+        },
   ];
 }
 

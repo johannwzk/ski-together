@@ -457,13 +457,13 @@ const _slowSources = {'pistes', 'steepness', 'piste-names'};
 final _made = Expando<Map<Object, Future<Object?>>>();
 
 Future<Object?> _worked(MapScene scene, String id, {required bool dark}) {
-  final MapScene(:skiMap, :coloring, :steepness) = scene;
+  final MapScene(:skiMap, :coloring, :steepness, :hardest) = scene;
   final made = _made[skiMap] ??= {};
   final key = (id, scene.keys[id], dark);
   Future<Object?> work() async {
     try {
       return await compute(_work, (
-        scene: MapScene(skiMap: skiMap, coloring: coloring, steepness: steepness),
+        scene: MapScene(skiMap: skiMap, coloring: coloring, steepness: steepness, hardest: hardest),
         dark: dark,
         id: id,
       ));

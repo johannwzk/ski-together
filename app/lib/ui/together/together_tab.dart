@@ -566,6 +566,7 @@ class _TogetherTabState extends State<TogetherTab> {
                   skiMap: mapData.map,
                   coloring: _coloring,
                   steepness: me.steepness,
+                  hardest: context.hardestShown,
                   track: _lines,
                   people: _people(view, followed, forecast),
                   me: demo ? live.last?.geo : null,
