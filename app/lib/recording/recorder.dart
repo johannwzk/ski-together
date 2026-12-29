@@ -7,6 +7,15 @@ import '../data/database.dart';
 import '../data/lift_rides.dart';
 import 'position_source.dart';
 
+/// Something to tell the person while no screen is open.
+enum RecorderNotice {
+  /// Moving again, but recording is still paused.
+  stillPaused,
+
+  /// Nobody pressed stop, so the recorder ended the session.
+  savedByItself,
+}
+
 /// Records the open session: takes fixes, stores them, and knows what is going on.
 ///
 /// The database row decides what happens: whoever wants to pause or stop writes
@@ -14,7 +23,13 @@ import 'position_source.dart';
 /// lost with an isolate, and after the process was killed the recorder simply
 /// carries on with whatever session is open.
 class Recorder {
-  Recorder({required this.db, required this.source, this.now = _utcNow, this.onStatus});
+  Recorder({
+    required this.db,
+    required this.source,
+    this.now = _utcNow,
+    this.onStatus,
+    this.onNotice,
+  });
 
   final AppDb db;
   final PositionSource source;
@@ -23,12 +38,24 @@ class Recorder {
   /// Called when recording was paused, resumed or stopped.
   final void Function(RecorderStatus status)? onStatus;
 
+  final void Function(RecorderNotice notice)? onNotice;
+
   static DateTime _utcNow() => DateTime.now().toUtc();
 
   /// A session untouched for this long is over; continuing it would join two days.
   static const staleAfter = Duration(hours: 3);
   static const _forgottenPause = Duration(hours: 6);
+  static const _forgottenStop = Duration(hours: 3);
   static const _flushEveryTicks = 3;
+
+  /// While paused, a short look every few minutes whether the person has moved on.
+  /// By GPS, because positions from the mobile network are off by a kilometre or
+  /// more in the mountains.
+  static const _peekAfter = Duration(minutes: 20);
+  static const _peekEveryTicks = 180;
+  static const _peekTicks = 20;
+  static const _askAgainTicks = 1800;
+  static const _movedOnM = 400;
 
   /// How long without a fix until the GPS is switched off and on again. Grows,
   /// because in a tunnel or a hut there is simply no signal.
@@ -53,6 +80,13 @@ class Recorder {
   double? _pressure;
   int _pressureTick = 0;
   int _ridesFor = -1;
+  DateTime? _movedAt;
+  TrackPoint? _movingFrom;
+  StreamSubscription<TrackPoint>? _peek;
+  int _peekUntil = 0;
+  int _nextPeek = 0;
+  GeoPoint? _pausedPlace;
+  bool _endingByItself = false;
 
   /// Why the last write failed, until one succeeds again. Fixes stay in memory.
   Object? storageError;
@@ -108,12 +142,15 @@ class Recorder {
     if (wanted == RecorderStatus.recording) {
       db.putJson(_pausedKey, null);
       _restarts = 0;
+      _movedAt = now();
       _startGps();
     } else {
       if (db.getJson(_pausedKey) == null) {
         db.putJson(_pausedKey, now().millisecondsSinceEpoch);
       }
       _stopGps();
+      _pausedPlace = last?.geo;
+      _nextPeek = 0;
       _flush();
     }
     _keepAlive();
@@ -132,10 +169,12 @@ class Recorder {
   }
 
   void _load(SessionRow session) {
+    // Read first: if that fails, what is in memory must stay as it is.
+    final stored = db.points(session.key);
     _session = session;
     _points
       ..clear()
-      ..addAll(db.points(session.key));
+      ..addAll(stored);
     _stored = _points.length;
     _ownSeconds = db.ownLiftSeconds();
     _groupTimes = db.groupLiftTimes();
@@ -168,9 +207,13 @@ class Recorder {
     );
     _storeRides(segments);
     db.finishSession(s.key);
+    final saved = _points.isNotEmpty;
     _session = null;
     _points.clear();
+    _stored = 0;
     _status = RecorderStatus.idle;
+    if (_endingByItself && saved) onNotice?.call(RecorderNotice.savedByItself);
+    _endingByItself = false;
     onStatus?.call(_status);
     return true;
   }
@@ -178,6 +221,7 @@ class Recorder {
   // -------------------------------------------------------------------- GPS
 
   void _startGps() {
+    _endPeek();
     _gps?.cancel();
     _silentTicks = 0;
     _gps = source.fixes().listen(
@@ -198,6 +242,7 @@ class Recorder {
       _silenceTicks[_restarts < _silenceTicks.length ? _restarts : _silenceTicks.length - 1];
 
   void _stopGps() {
+    _endPeek();
     _gps?.cancel();
     _gps = null;
     _lastGoodFixTick = null;
@@ -231,6 +276,46 @@ class Recorder {
     );
     _points.add(point);
     _segmenter.add(point);
+    _noteMovement(point);
+  }
+
+  /// Faster than on foot over a minute: a lift, a run or the way home by car.
+  void _noteMovement(TrackPoint p) {
+    if ((p.accuracy ?? 0) > 50) return;
+    final from = _movingFrom;
+    final seconds = from == null ? 0 : p.time.difference(from.time).inSeconds;
+    if (from != null && seconds < 60) return;
+    _movingFrom = p;
+    if (from != null && distanceM(from.geo, p.geo) > seconds * 1.7) _movedAt = now();
+  }
+
+  void _peekWhilePaused() {
+    if (_peek != null) {
+      if (_ticks >= _peekUntil) _endPeek();
+      return;
+    }
+    if (_ticks < _nextPeek) return;
+    final since = _pausedSince;
+    if (since == null || now().difference(since) < _peekAfter) return;
+    _nextPeek = _ticks + _peekEveryTicks;
+    _peekUntil = _ticks + _peekTicks;
+    // Neither stored nor shared.
+    _peek = source.fixes().listen(_onPeek, onError: (_) {}, cancelOnError: false);
+  }
+
+  void _onPeek(TrackPoint p) {
+    if ((p.accuracy ?? 0) > 50) return;
+    _endPeek();
+    final from = _pausedPlace ??= p.geo;
+    if (distanceM(from, p.geo) < _movedOnM) return;
+    _pausedPlace = p.geo;
+    _nextPeek = _ticks + _askAgainTicks;
+    onNotice?.call(RecorderNotice.stillPaused);
+  }
+
+  void _endPeek() {
+    _peek?.cancel();
+    _peek = null;
   }
 
   void onPressure(double hPa) {
@@ -259,18 +344,49 @@ class Recorder {
         _startGps();
       }
       if (_ticks % 60 == 0) _storeRides(_segmenter.segments);
-    } else if (_status == RecorderStatus.paused && _ticks % 60 == 0) {
-      final since = db.getJson(_pausedKey) as int?;
-      if (since != null && now().millisecondsSinceEpoch - since > _forgottenPause.inMilliseconds) {
+    }
+    try {
+      if (_status == RecorderStatus.paused) _peekWhilePaused();
+      if (_status != RecorderStatus.idle && _ticks % 60 == 0 && _stopForgotten()) {
+        _endingByItself = true;
         stop();
       }
+    } catch (e) {
+      storageError = e;
     }
+  }
+
+  DateTime? get _pausedSince {
+    final since = db.getJson(_pausedKey) as int?;
+    return since == null ? null : DateTime.fromMillisecondsSinceEpoch(since, isUtc: true);
+  }
+
+  /// Nobody wants to find a night in the hotel in their ski day, or to be on the
+  /// group's map all night.
+  bool _stopForgotten() {
+    final time = now();
+    final paused = _status == RecorderStatus.paused ? _pausedSince : null;
+    if (paused != null && time.difference(paused) > _forgottenPause) return true;
+
+    final local = time.toLocal();
+    if (local.hour >= 17 || local.hour < 8) {
+      // Also the slow ones, which [_noteMovement] takes for walking.
+      final skied = _segmenter.segments.where((s) => s.kind != SegmentKind.rest).lastOrNull?.end;
+      var active = paused ?? _movedAt ?? _session!.start;
+      if (paused == null && skied != null && skied.isAfter(active)) active = skied;
+      if (time.difference(active) > _forgottenStop) return true;
+    }
+    // Four in the morning ends every day, except one that has only just begun.
+    var four = DateTime(local.year, local.month, local.day, 4);
+    if (four.isAfter(local)) four = DateTime(local.year, local.month, local.day - 1, 4);
+    return _session!.start.isBefore(four.subtract(const Duration(hours: 6)));
   }
 
   void _keepAlive() {
     if (_session == null) return;
     try {
       db.putJson(_aliveKey, now().millisecondsSinceEpoch);
+      if (_stored == _points.length) storageError = null;
     } catch (e) {
       storageError = e;
     }
@@ -282,8 +398,11 @@ class Recorder {
     final s = _session;
     if (s == null || _stored == _points.length) return true;
     try {
-      db.addPoints(s.key, _stored, _points.sublist(_stored));
-      _stored = _points.length;
+      if (db.addPoints(s.key, _stored, _points.sublist(_stored))) {
+        _stored = _points.length;
+      } else {
+        _load(s);
+      }
       storageError = null;
       return true;
     } catch (e) {

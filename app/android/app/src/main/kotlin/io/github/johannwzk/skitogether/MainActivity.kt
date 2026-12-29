@@ -6,6 +6,6 @@ class MainActivity : FlutterActivity() {
     override fun onResume() {
         super.onResume()
         // Being open is enough: the recorder continues by itself.
-        RecorderGuard.clearInterrupted(this)
+        Notice.INTERRUPTED.clear(this)
     }
 }

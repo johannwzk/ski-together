@@ -4,9 +4,6 @@ import android.Manifest.permission.ACCESS_BACKGROUND_LOCATION
 import android.app.ActivityManager
 import android.app.ActivityManager.RunningAppProcessInfo
 import android.app.AlarmManager
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -27,8 +24,6 @@ object RecorderGuard {
     /** Whether the recorder lives in this process. */
     var recorderRuns = false
 
-    private const val CHANNEL = "interrupted"
-    private const val NOTIFICATION = 7351
     private const val WATCH_EVERY_MS = 10 * 60 * 1000L
 
     /** To be called before anything else runs in a new process. */
@@ -40,7 +35,7 @@ object RecorderGuard {
         ForegroundServiceStatus.setData(context, ForegroundServiceAction.API_STOP)
         val me = RunningAppProcessInfo()
         ActivityManager.getMyMemoryState(me)
-        if (me.importance != RunningAppProcessInfo.IMPORTANCE_FOREGROUND) tellInterrupted(context)
+        if (me.importance != RunningAppProcessInfo.IMPORTANCE_FOREGROUND) Notice.INTERRUPTED.show(context)
     }
 
     /**
@@ -65,13 +60,10 @@ object RecorderGuard {
             if (mayStartInBackground(context)) {
                 RestartReceiver().onReceive(context, intent)
             } else {
-                tellInterrupted(context)
+                Notice.INTERRUPTED.show(context)
             }
         }
     }
-
-    fun clearInterrupted(context: Context) =
-        context.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION)
 
     private fun recordingExpected(context: Context) =
         !ForegroundServiceStatus.getData(context).isCorrectlyStopped()
@@ -84,25 +76,4 @@ object RecorderGuard {
         mayUseLocationInBackground(context) && (Build.VERSION.SDK_INT < 31 ||
             context.getSystemService(PowerManager::class.java)
                 .isIgnoringBatteryOptimizations(context.packageName))
-
-    private fun tellInterrupted(context: Context) {
-        val manager = context.getSystemService(NotificationManager::class.java)
-        val builder = if (Build.VERSION.SDK_INT >= 26) {
-            manager.createNotificationChannel(NotificationChannel(
-                CHANNEL, "Recording interrupted", NotificationManager.IMPORTANCE_HIGH))
-            Notification.Builder(context, CHANNEL)
-        } else {
-            @Suppress("DEPRECATION")
-            Notification.Builder(context).setPriority(Notification.PRIORITY_HIGH)
-        }
-        val open = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        manager.notify(NOTIFICATION, builder
-            .setSmallIcon(R.drawable.ic_recording)
-            .setContentTitle("Recording was interrupted")
-            .setContentText("Android stopped the app. Tap to continue your day.")
-            .setContentIntent(PendingIntent.getActivity(
-                context, 0, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
-            .setAutoCancel(true)
-            .build())
-    }
 }

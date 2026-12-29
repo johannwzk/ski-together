@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ski_core/ski_core.dart';
+import 'package:sqlite3/sqlite3.dart' show sqlite3;
 import 'package:skitogether/app_api.dart';
 import 'package:skitogether/data/database.dart';
 import 'package:skitogether/recording/live_message.dart';
@@ -12,15 +13,18 @@ void main() {
   late AppDb db;
   late FakeGps gps;
   late DateTime clock;
+  late List<RecorderNotice> notices;
 
   setUp(() {
     path = '${tempDir().path}/ski.db';
     db = openDb(path);
     gps = FakeGps();
     clock = t0;
+    notices = [];
   });
 
-  Recorder recorder([AppDb? on]) => Recorder(db: on ?? db, source: gps, now: () => clock);
+  Recorder recorder([AppDb? on]) =>
+      Recorder(db: on ?? db, source: gps, now: () => clock, onNotice: notices.add);
 
   /// Lets [seconds] pass from second [from] on, with a fix in each.
   void run(Recorder r, int from, int seconds, {bool fixes = true}) {
@@ -153,6 +157,39 @@ void main() {
     expect(db.points(s.key).length, 6);
   });
 
+  test('goes on saving after a second recorder has written the same session', () {
+    final first = recorder();
+    final s = start(first);
+    run(first, 0, 30);
+    final firstGps = gps;
+    gps = FakeGps();
+    final second = recorder(openDb(path))..sync();
+    run(second, 30, 30);
+    gps = firstGps;
+    run(first, 60, 30);
+    expect(first.storageError, isNull);
+    expect(first.snapshot().pointCount, 90);
+    expect([for (final p in db.points(s.key)) p.time], [for (var i = 0; i < 90; i++) fix(i).time]);
+  });
+
+  test('a stop that cannot be saved waits until it can, and loses nothing', () {
+    final r = recorder();
+    start(r);
+    run(r, 0, 30);
+    final raw = sqlite3.open(path);
+    addTearDown(raw.close);
+    raw.execute('ALTER TABLE points RENAME TO gone');
+    run(r, 30, 30);
+    r.stop();
+    expect(r.status, RecorderStatus.recording);
+    expect(r.snapshot().saveFailed, isTrue);
+    raw.execute('ALTER TABLE gone RENAME TO points');
+    run(r, 60, 3, fixes: false);
+    expect(r.status, RecorderStatus.idle);
+    expect(r.storageError, isNull);
+    expect(db.points(db.finishedSessions().single.key).length, 60);
+  });
+
   test('a session left open long ago is stale, a long lunch is not', () {
     final r = recorder();
     final s = start(r);
@@ -174,6 +211,115 @@ void main() {
     expect(db.finishedSessions().single.end, fix(59).time);
   });
 
+  test('while paused, asks once the person has moved on', () {
+    final r = recorder();
+    final s = start(r);
+    run(r, 0, 30);
+    r.pause();
+    run(r, 30, 1100, fixes: false);
+    expect(gps.on, isFalse);
+    run(r, 1130, 110, fixes: false);
+    expect(gps.on, isTrue);
+    gps.emit(fix(40));
+    expect(gps.on, isFalse);
+    expect(notices, isEmpty);
+    run(r, 1240, 180, fixes: false);
+    expect(gps.on, isTrue);
+    gps.emit(fix(100));
+    expect(notices, [RecorderNotice.stillPaused]);
+    run(r, 1420, 600, fixes: false);
+    expect(gps.on, isFalse);
+    expect(db.points(s.key).length, 30);
+
+    r.resume();
+    expect(gps.on, isTrue);
+    run(r, 2020, 10);
+    expect(db.points(s.key).length, greaterThan(37));
+  });
+
+  test('looks only briefly while paused in a place without signal', () {
+    final r = recorder();
+    start(r);
+    r.pause();
+    run(r, 0, 1201, fixes: false);
+    expect(gps.on, isTrue);
+    run(r, 1201, 20, fixes: false);
+    expect(gps.on, isFalse);
+  });
+
+  group('a forgotten stop', () {
+    DateTime local(int day, int hour, [int minute = 0]) =>
+        DateTime(2026, 1, day, hour, minute).toUtc();
+
+    Recorder startAt(DateTime time) {
+      clock = time;
+      final r = recorder();
+      db.createSession(name: 'Day', start: time);
+      r.sync();
+      return r;
+    }
+
+    /// Until [end], with a fix each minute, [speed] in m/s.
+    void pass(Recorder r, DateTime end, {double speed = 0, bool fixes = true}) {
+      while (clock.isBefore(end)) {
+        clock = clock.add(const Duration(minutes: 1));
+        if (fixes) {
+          final from = r.last?.lat ?? 45;
+          gps.emit(TrackPoint(time: clock, lat: from + speed * 60 / 111195, lon: 1, accuracy: 5));
+        }
+        for (var i = 0; i < 60; i++) {
+          r.tick();
+        }
+      }
+    }
+
+    test('ends after three hours still in the evening', () {
+      final r = startAt(local(10, 16));
+      pass(r, local(10, 17), speed: 15);
+      pass(r, local(10, 19, 55));
+      expect(r.status, RecorderStatus.recording);
+      expect(notices, isEmpty);
+      pass(r, local(10, 20, 5));
+      expect(r.status, RecorderStatus.idle);
+      expect(notices, [RecorderNotice.savedByItself]);
+    });
+
+    test('is none while still on the way home, until four in the morning', () {
+      final r = startAt(local(10, 16));
+      pass(r, local(11, 3, 55), speed: 25);
+      expect(r.status, RecorderStatus.recording);
+      pass(r, local(11, 4, 5), speed: 25);
+      expect(r.status, RecorderStatus.idle);
+      expect(notices, [RecorderNotice.savedByItself]);
+    });
+
+    test('is none on an early start or a long lunch', () {
+      final r = startAt(local(10, 3));
+      pass(r, local(10, 9), speed: 25);
+      pass(r, local(10, 14));
+      expect(r.status, RecorderStatus.recording);
+    });
+
+    test('counts from when recording was continued', () {
+      final r = startAt(local(10, 16));
+      pass(r, local(10, 17), speed: 15);
+      r.pause();
+      pass(r, local(10, 19, 50), fixes: false);
+      r.resume();
+      pass(r, local(10, 22, 40));
+      expect(r.status, RecorderStatus.recording);
+      pass(r, local(10, 23));
+      expect(r.status, RecorderStatus.idle);
+    });
+
+    test('goes unmentioned when nothing was recorded', () {
+      final r = startAt(local(10, 16));
+      pass(r, local(10, 20, 5), fixes: false);
+      expect(r.status, RecorderStatus.idle);
+      expect(notices, isEmpty);
+    });
+  });
+
   test('stopping without any fix leaves nothing behind', () {
     final r = recorder();
     start(r);
@@ -190,16 +336,22 @@ void main() {
     for (var i = 0; i < 600; i++) {
       // Down, then up slowly, then down again.
       final up = i >= 200 && i < 400;
-      final along = i < 200 ? i * 8.0 : up ? 1600 - (i - 200) * 4.0 : 800 + (i - 400) * 8.0;
+      final along = i < 200
+          ? i * 8.0
+          : up
+          ? 1600 - (i - 200) * 4.0
+          : 800 + (i - 400) * 8.0;
       clock = t0.add(Duration(seconds: i));
-      gps.emit(TrackPoint(
-        time: clock,
-        lat: 45 + along / 111195,
-        lon: 1,
-        ele: 2000 - along * 0.25,
-        speed: up ? 4 : 8,
-        accuracy: 4,
-      ));
+      gps.emit(
+        TrackPoint(
+          time: clock,
+          lat: 45 + along / 111195,
+          lon: 1,
+          ele: 2000 - along * 0.25,
+          speed: up ? 4 : 8,
+          accuracy: 4,
+        ),
+      );
       r.tick();
       final next = decodeLive(encoder.encode(r.snapshot()), seen);
       expect(next, isNotNull);

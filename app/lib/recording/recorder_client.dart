@@ -139,10 +139,7 @@ class RecorderClient with WidgetsBindingObserver implements RecorderController {
       final start = now();
       final local = start.toLocal();
       String two(int n) => n.toString().padLeft(2, '0');
-      db.createSession(
-        name: '${local.year}-${two(local.month)}-${two(local.day)}',
-        start: start,
-      );
+      db.createSession(name: '${local.year}-${two(local.month)}-${two(local.day)}', start: start);
     } else {
       db.setState(open.key, SessionState.recording);
     }
@@ -164,7 +161,12 @@ class RecorderClient with WidgetsBindingObserver implements RecorderController {
     db.setState(open.key, SessionState.finished);
     if (await host.running) {
       host.send(RecorderMessage.sync);
-      if (!await _reached(RecorderStatus.idle)) await host.stop();
+      if (!await _reached(RecorderStatus.idle)) {
+        // The newest points exist only in the recorder. It ends the session itself
+        // as soon as it can store them.
+        if (_live.value.saveFailed) return;
+        await host.stop();
+      }
     }
     // Does nothing new when the recorder has done it already.
     db.finishSession(open.key);
@@ -193,10 +195,7 @@ class RecorderClient with WidgetsBindingObserver implements RecorderController {
     }
 
     _live.addListener(check);
-    final result = await done.future.timeout(
-      const Duration(seconds: 6),
-      onTimeout: () => false,
-    );
+    final result = await done.future.timeout(const Duration(seconds: 6), onTimeout: () => false);
     _live.removeListener(check);
     return result;
   }

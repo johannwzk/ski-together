@@ -28,6 +28,7 @@ class ForegroundServiceHost implements RecorderHost {
       foregroundTaskOptions: ForegroundTaskOptions(
         eventAction: ForegroundTaskEventAction.nothing(),
         autoRunOnBoot: true,
+        autoRunOnMyPackageReplaced: true,
         allowAutoRestart: true,
         allowWakeLock: true,
         stopWithTask: false,
@@ -48,9 +49,7 @@ class ForegroundServiceHost implements RecorderHost {
       notificationIcon: const NotificationIcon(
         metaDataName: 'io.github.johannwzk.skitogether.NOTIFICATION_ICON',
       ),
-      notificationButtons: const [
-        NotificationButton(id: RecorderTask.stopButton, text: 'Stop'),
-      ],
+      notificationButtons: [RecorderTask.button(paused: paused)],
       callback: recorderEntryPoint,
     );
     return result is ServiceRequestSuccess || await running;

@@ -17,10 +17,14 @@ class SkiApplication : Application() {
 
     private inner class RecorderEngine : FlutterForegroundTaskLifecycleListener {
         private var gps: GpsChannel? = null
+        private var notices: NoticeChannel? = null
 
         override fun onEngineCreate(flutterEngine: FlutterEngine?) {
-            gps?.dispose()
-            gps = flutterEngine?.let { GpsChannel(this@SkiApplication, it.dartExecutor.binaryMessenger) }
+            onEngineWillDestroy()
+            flutterEngine?.dartExecutor?.binaryMessenger?.let {
+                gps = GpsChannel(this@SkiApplication, it)
+                notices = NoticeChannel(this@SkiApplication, it)
+            }
             RecorderGuard.recorderRuns = true
             RecorderGuard.watch(this@SkiApplication)
         }
@@ -28,6 +32,8 @@ class SkiApplication : Application() {
         override fun onEngineWillDestroy() {
             gps?.dispose()
             gps = null
+            notices?.dispose()
+            notices = null
             RecorderGuard.recorderRuns = false
         }
 

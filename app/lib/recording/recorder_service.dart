@@ -14,6 +14,7 @@ import 'live_message.dart';
 import 'position_sharer.dart';
 import 'position_source.dart';
 import 'recorder.dart';
+import 'recorder_notices.dart';
 
 /// Messages from the screens to the recorder.
 abstract final class RecorderMessage {
@@ -36,9 +37,14 @@ abstract final class RecorderMessage {
 void recorderEntryPoint() => FlutterForegroundTask.setTaskHandler(RecorderTask());
 
 class RecorderTask extends TaskHandler {
-  static const pauseButton = 'pause';
-  static const resumeButton = 'resume';
-  static const stopButton = 'stop';
+  static const _pauseButton = 'pause';
+  static const _resumeButton = 'resume';
+
+  /// There is no "Stop": too easy to hit in a pocket, and it cannot be undone.
+  static NotificationButton button({required bool paused}) => paused
+      ? const NotificationButton(id: _resumeButton, text: 'Continue')
+      : const NotificationButton(id: _pauseButton, text: 'Pause');
+
   static const _watchSeconds = 15;
   static const _notifyEverySeconds = 20;
 
@@ -48,6 +54,7 @@ class RecorderTask extends TaskHandler {
   late final MapRepository _maps;
   final _encoder = LiveEncoder();
   final _client = http.Client();
+  late final _notices = RecorderNotices(onContinue: () => _recorder.resume());
   Timer? _timer;
   StreamSubscription<BarometerEvent>? _barometer;
   int _tick = 0;
@@ -68,6 +75,7 @@ class RecorderTask extends TaskHandler {
       db: _db,
       source: PositionSource.forPlatform(),
       onStatus: _onStatus,
+      onNotice: _notices.show,
     );
     _sharer = PositionSharer(
       db: _db,
@@ -103,6 +111,7 @@ class RecorderTask extends TaskHandler {
 
   void _onStatus(RecorderStatus status) {
     _publish();
+    _notices.clearPaused();
     if (status == RecorderStatus.idle) {
       _timer?.cancel();
       unawaited(FlutterForegroundTask.stopService());
@@ -132,25 +141,19 @@ class RecorderTask extends TaskHandler {
       FlutterForegroundTask.updateService(
         notificationTitle: title,
         notificationText: text,
-        notificationButtons: [
-          paused
-              ? const NotificationButton(id: resumeButton, text: 'Resume')
-              : const NotificationButton(id: pauseButton, text: 'Pause'),
-          const NotificationButton(id: stopButton, text: 'Stop'),
-        ],
+        notificationButtons: [button(paused: paused)],
       ),
     );
   }
 
   @override
   void onNotificationButtonPressed(String id) {
+    if (!_ready) return;
     switch (id) {
-      case pauseButton:
+      case _pauseButton:
         _recorder.pause();
-      case resumeButton:
+      case _resumeButton:
         _recorder.resume();
-      case stopButton:
-        _recorder.stop();
     }
   }
 

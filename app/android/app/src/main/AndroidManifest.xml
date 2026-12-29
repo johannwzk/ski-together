@@ -67,6 +67,9 @@
         <receiver
             android:name=".RecorderGuard$WatchReceiver"
             android:exported="false" />
+        <receiver
+            android:name=".ContinueReceiver"
+            android:exported="false" />
         <meta-data
             android:name="io.github.johannwzk.skitogether.NOTIFICATION_ICON"
             android:resource="@drawable/ic_recording" />

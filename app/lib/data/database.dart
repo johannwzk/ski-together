@@ -301,8 +301,21 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
 
   // ----------------------------------------------------------------- points
 
-  void addPoints(int session, int firstIndex, List<TrackPoint> points) =>
-      transaction(() => _insertPoints(session, firstIndex, points));
+  /// Adds [points] behind the [stored] ones. Returns false when there were others
+  /// than that: a second recorder has written, or an earlier write succeeded
+  /// although it reported an error. Then only what is newer is added.
+  bool addPoints(int session, int stored, List<TrackPoint> points) => transaction(() {
+    final last = _db.select('SELECT i, t FROM points WHERE session = ? ORDER BY i DESC LIMIT 1', [
+      session,
+    ]).firstOrNull;
+    final next = last == null ? 0 : (last['i'] as int) + 1;
+    final expected = next == stored;
+    _insertPoints(session, next, [
+      for (final p in points)
+        if (expected || last == null || p.time.isAfter(utc(last['t']))) p,
+    ]);
+    return expected;
+  });
 
   void _insertPoints(int session, int firstIndex, List<TrackPoint> points) {
     final insert = _db.prepare('INSERT INTO points VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)');
