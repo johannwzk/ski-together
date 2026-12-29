@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
@@ -56,6 +58,7 @@ class SkiMapView extends StatelessWidget {
     this.onMoved,
     this.onPanned,
     this.nativeLocation = false,
+    this.keepsDrags = false,
     this.faded = false,
   });
 
@@ -79,6 +82,9 @@ class SkiMapView extends StatelessWidget {
 
   /// Show the phone's own location dot. Needs the location permission.
   final bool nativeLocation;
+
+  /// Every drag moves the map, also where a page around it could be swiped.
+  final bool keepsDrags;
 
   /// Pistes and lifts set back, so that a recorded track stands out.
   final bool faded;
@@ -293,6 +299,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
     final view = widget.view;
     return MapLibreMap(
       styleString: _style,
+      gestureRecognizers: {if (view.keepsDrags) const Factory(EagerGestureRecognizer.new)},
       initialCameraPosition: _position(_initial),
       onMapCreated: _created,
       // The default surface is built anew, white at first, whenever the app comes

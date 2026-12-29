@@ -7,6 +7,7 @@ import '../services.dart';
 import '../strings.dart';
 import 'arrivals.dart';
 import 'meet_button.dart';
+import 'meet_title.dart';
 import 'meeting.dart';
 
 /// After a long press on the map: name the place and set it for everybody.
@@ -22,6 +23,7 @@ class MeetHereSheet extends StatefulWidget {
 
 class _MeetHereSheetState extends State<MeetHereSheet> {
   final _name = TextEditingController();
+  late final String _suggested;
   Future<Map<String, double?>>? _arrivals;
 
   @override
@@ -29,17 +31,24 @@ class _MeetHereSheetState extends State<MeetHereSheet> {
     super.didChangeDependencies();
     if (_arrivals != null) return;
     final services = context.services;
-    _name.text =
+    _suggested =
         placeName(
           services.mapData.view.value.map,
           widget.at,
-          pisteTitle,
-          top: S.liftTop,
-          bottom: S.liftBottom,
+          (piste) => pisteTitle(piste, texts: sentTexts),
+          top: sentTexts.liftTop,
+          bottom: sentTexts.liftBottom,
         ) ??
-        S.meetOwnDefault;
+        sentTexts.meetPoint;
+    _name.text = meetTitle(_suggested);
     _arrivals = Meeting.of(services, widget.me).arrivals(widget.at);
   }
+
+  /// What others get, see [meetTitle].
+  String get _label => switch (_name.text.trim()) {
+    '' => sentTexts.meetPoint,
+    final name => name == meetTitle(_suggested) ? _suggested : name,
+  };
 
   @override
   void dispose() {
@@ -66,10 +75,7 @@ class _MeetHereSheetState extends State<MeetHereSheet> {
             : const SizedBox(height: 40),
       ),
       const SizedBox(height: 20),
-      MeetButton(
-        at: widget.at,
-        label: () => _name.text.trim().isEmpty ? S.meetOwnDefault : _name.text.trim(),
-      ),
+      MeetButton(at: widget.at, label: () => _label),
     ],
   );
 }

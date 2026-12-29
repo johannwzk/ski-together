@@ -11,11 +11,12 @@ import '../theme/colors.dart';
 import 'friend_status.dart';
 import 'friend_tile.dart';
 import 'group_sheet.dart';
-import 'member_sheet.dart';
-import 'tell_errors.dart';
 import 'invite_sheet.dart';
+import 'meet_title.dart';
+import 'member_sheet.dart';
 import 'offline_map_row.dart';
 import 'suggestions_sheet.dart';
+import 'tell_errors.dart';
 
 /// The group in the panel: its name, where to meet, and who is where.
 class GroupPanel extends StatelessWidget {
@@ -235,7 +236,7 @@ class _MeetTile extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        meet.label,
+                        meetTitle(meet.label),
                         style: text.titleMedium,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,

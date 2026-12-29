@@ -1,10 +1,12 @@
 import 'package:ski_core/ski_core.dart';
+import 'package:ski_together_server/src/texts.dart';
 import 'package:test/test.dart';
 
 import '../web/scene.dart';
 import '../web/status.dart';
 
 void main() {
+  const en = Texts('en'), de = Texts('de'), it = Texts('it');
   final now = DateTime.utc(2027, 1, 5, 11);
   const bottom = GeoPoint(47, 10.5), top = GeoPoint(47.01, 10.5);
   final map = SkiMap(
@@ -44,28 +46,46 @@ void main() {
   const run = Activity(kind: ActivityKind.run, featureId: 'p', featureName: 'Piste 11');
 
   test('says what somebody does and when they arrive', () {
-    final josh = viewOf(member('Josh', activity: run), map, now);
+    final josh = viewOf(en, member('Josh', activity: run), map, now);
     expect(josh.status, matches(r'^Skiing piste 11, bottom in ~\d+ min$'));
     expect(josh.note, isNull);
     expect(josh.label, 'Josh');
 
     const lift = Activity(kind: ActivityKind.lift, featureId: 'l');
-    final mia = viewOf(member('Mia', activity: lift, at: bottom), map, now);
+    final mia = viewOf(en, member('Mia', activity: lift, at: bottom), map, now);
     expect(mia.status, matches(r'^On Sunny, top in ~\d+ min$'));
   });
 
   test('says when a place is only estimated or old', () {
-    final later = viewOf(member('Josh', activity: run, ago: 80), map, now);
+    final later = viewOf(en, member('Josh', activity: run, ago: 80), map, now);
     expect(later.note, 'Estimated, last seen 1 min ago');
 
-    final old = viewOf(member('Ben', ago: 1500), map, now);
+    final old = viewOf(en, member('Ben', ago: 1500), map, now);
     expect(old.status, 'Last seen 25 min ago');
     expect(old.label, 'Ben, 25 min ago');
     expect(old.old, isTrue);
   });
 
+  test('says it in the language of the page', () {
+    final josh = member('Josh', activity: run);
+    expect(viewOf(de, josh, map, now).status, matches(r'^Fährt Piste 11, unten in ~\d+ min$'));
+    expect(viewOf(it, josh, map, now).status, matches(r'^Scia sulla pista 11, in fondo tra ~'));
+    expect(viewOf(de, member('Ben', ago: 1500), map, now).label, 'Ben, vor 25 min');
+  });
+
   test('works before the lifts and pistes are loaded', () {
-    final view = viewOf(member('Josh', activity: run), SkiMap.empty(), now);
+    for (final (title, status) in [
+      ('11', 'Fährt Piste 11'),
+      ('Talabfahrt', 'Fährt Talabfahrt'),
+      (null, 'Fährt abseits der Piste'),
+    ]) {
+      final skier = member(
+        'Mia',
+        activity: Activity(kind: ActivityKind.run, featureId: 'p', featureName: title),
+      );
+      expect(viewOf(de, skier, SkiMap.empty(), now).status, startsWith(status));
+    }
+    final view = viewOf(en, member('Josh', activity: run), SkiMap.empty(), now);
     expect(view.status, startsWith('Skiing piste 11'));
     expect(view.at, isNotNull);
   });
@@ -73,10 +93,10 @@ void main() {
   test('puts those who sit out last and shows no place of those who hide', () {
     final away = member('Anna', awaySince: now);
     final hidden = member('Ben', paused: true);
-    expect(viewOf(away, map, now).status, 'Sitting out since ${clock(now)}');
-    expect(viewOf(away, map, now).at, isNotNull);
-    expect(viewOf(hidden, map, now).status, 'Sharing paused');
-    expect(viewOf(hidden, map, now).at, isNull);
+    expect(viewOf(en, away, map, now).status, 'Sitting out since ${clock(now)}');
+    expect(viewOf(en, away, map, now).at, isNotNull);
+    expect(viewOf(en, hidden, map, now).status, 'Position hidden');
+    expect(viewOf(en, hidden, map, now).at, isNull);
     final order = inOrder([away, hidden, member('Zoe'), member('Mia', ago: 900)], now);
     expect([for (final m in order) m.name], ['Zoe', 'Mia', 'Ben', 'Anna']);
   });

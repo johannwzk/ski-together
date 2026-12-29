@@ -69,7 +69,6 @@ class _SegmentPageState extends State<SegmentPage> {
     final line = [for (final p in points) p.geo];
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: c.surface,
         title: Text(segmentTitle(_segment, map)),
         actions: [
           IconButton(

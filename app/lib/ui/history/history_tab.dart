@@ -7,7 +7,7 @@ import '../common/section.dart';
 import '../services.dart';
 import '../settings/settings_page.dart';
 import '../strings.dart';
-import '../theme/colors.dart';
+import '../theme/theme.dart';
 import 'import_sheet.dart';
 import 'month_section.dart';
 import 'seasons.dart';
@@ -31,8 +31,6 @@ class _HistoryTabState extends State<HistoryTab> {
     builder: (context, days, _) => Scaffold(
       appBar: AppBar(
         title: Text(S.tabHistory),
-        toolbarHeight: 72,
-        backgroundColor: context.colors.surface,
         actions: [
           if (days.isNotEmpty)
             IconButton(
@@ -51,13 +49,15 @@ class _HistoryTabState extends State<HistoryTab> {
     final seasons = groupDays(days, seasonOf);
     final season = seasons.containsKey(_picked) ? _picked! : seasons.keys.first;
     final months = groupDays(seasons[season]!, (t) => (t.toLocal().year, t.toLocal().month));
+    final totals = Totals(seasons[season]!);
     return ListView(
+      padding: const EdgeInsets.only(bottom: 16),
       children: [
-        Section(
+        HeaderBlock(
           child: _SeasonTotals(
             seasons: seasons.keys.toList(),
             season: season,
-            totals: Totals(seasons[season]!),
+            totals: totals,
             onSeason: (s) => setState(() => _picked = s),
           ),
         ),
@@ -66,6 +66,9 @@ class _HistoryTabState extends State<HistoryTab> {
             key: ValueKey(m.key),
             title: S.monthTitle(m.key.$2),
             days: m.value,
+            mostDescentM: totals.mostDescentM,
+            // The sums of an only month are those of the season above.
+            sums: months.length > 1,
             initiallyOpen: i == 0,
           ),
       ],
@@ -90,38 +93,45 @@ class _SeasonTotals extends StatelessWidget {
   Widget build(BuildContext context) {
     final fmt = context.fmt;
     final index = seasons.indexOf(season);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Expanded(child: SectionTitle(S.season(season))),
-            if (seasons.length > 1) ...[
-              IconButton(
-                tooltip: S.earlier,
-                onPressed: index == seasons.length - 1 ? null : () => onSeason(seasons[index + 1]),
-                icon: const Icon(Icons.chevron_left_rounded, size: 34),
-              ),
-              IconButton(
-                tooltip: S.laterOn,
-                onPressed: index == 0 ? null : () => onSeason(seasons[index - 1]),
-                icon: const Icon(Icons.chevron_right_rounded, size: 34),
-              ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(child: SectionTitle(S.season(season))),
+              if (seasons.length > 1) ...[
+                IconButton(
+                  tooltip: S.earlier,
+                  onPressed: index == seasons.length - 1
+                      ? null
+                      : () => onSeason(seasons[index + 1]),
+                  icon: const Icon(Icons.chevron_left_rounded, size: 34),
+                ),
+                IconButton(
+                  tooltip: S.laterOn,
+                  onPressed: index == 0 ? null : () => onSeason(seasons[index - 1]),
+                  icon: const Icon(Icons.chevron_right_rounded, size: 34),
+                ),
+              ],
             ],
-          ],
-        ),
-        const SizedBox(height: 10),
-        StatRow([
-          Stat(S.days, fmt.count(totals.dayCount), size: 46),
-          Stat(S.descentLabel, fmt.ele(totals.descentM), size: 46),
-        ]),
-        const SizedBox(height: 16),
-        StatRow([
-          Stat(S.skiDistance, fmt.far(totals.skiDistanceM)),
-          Stat(S.runs, fmt.count(totals.runCount)),
-          Stat(S.maxSpeed, fmt.speed(totals.maxSpeed)),
-        ]),
-      ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(flex: 2, child: Stat(S.days, fmt.count(totals.dayCount), size: 56)),
+              Expanded(flex: 5, child: Stat(S.descentLabel, fmt.ele(totals.descentM), size: 56)),
+            ],
+          ),
+          const SizedBox(height: 16),
+          StatRow([
+            Stat(S.skiDistance, fmt.far(totals.skiDistanceM)),
+            Stat(S.runs, fmt.count(totals.runCount)),
+            Stat(S.maxSpeed, fmt.speed(totals.maxSpeed)),
+          ]),
+        ],
+      ),
     );
   }
 }

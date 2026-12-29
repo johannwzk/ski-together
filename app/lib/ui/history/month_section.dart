@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app_api.dart';
 import '../common/measure_text.dart';
+import '../common/section.dart';
 import '../format.dart';
 import '../services.dart';
 import '../strings.dart';
@@ -16,11 +17,17 @@ class MonthSection extends StatefulWidget {
     super.key,
     required this.title,
     required this.days,
+    required this.mostDescentM,
+    this.sums = true,
     this.initiallyOpen = false,
   });
 
   final String title;
   final List<SessionSummary> days;
+
+  /// The season's best day fills the bars.
+  final double mostDescentM;
+  final bool sums;
   final bool initiallyOpen;
 
   @override
@@ -36,10 +43,12 @@ class _MonthSectionState extends State<MonthSection> {
     final fmt = context.fmt;
     final text = Theme.of(context).textTheme;
     final sums = Totals(widget.days);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
+    return Padding(
+      padding: Section.margin,
       child: Material(
         color: c.surface,
+        shape: Section.shape,
+        clipBehavior: Clip.antiAlias,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -48,7 +57,7 @@ class _MonthSectionState extends State<MonthSection> {
               child: InkWell(
                 onTap: () => setState(() => _open = !_open),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 14, 16),
+                  padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -63,19 +72,21 @@ class _MonthSectionState extends State<MonthSection> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 10),
-                      StatRow([
-                        Stat(S.skiing, fmt.duration(sums.skiTime), size: 26),
-                        Stat(S.skiDistance, fmt.far(sums.skiDistanceM), size: 26),
-                        Stat(S.maxSpeed, fmt.speed(sums.maxSpeed), size: 26),
-                      ]),
+                      if (widget.sums) ...[
+                        const SizedBox(height: 10),
+                        StatRow([
+                          Stat(S.skiing, fmt.duration(sums.skiTime), size: 26),
+                          Stat(S.skiDistance, fmt.far(sums.skiDistanceM), size: 26),
+                          Stat(S.maxSpeed, fmt.speed(sums.maxSpeed), size: 26),
+                        ]),
+                      ],
                     ],
                   ),
                 ),
               ),
             ),
             if (_open)
-              for (final d in widget.days) _DayTile(day: d),
+              for (final d in widget.days) _DayTile(day: d, mostDescentM: widget.mostDescentM),
           ],
         ),
       ),
@@ -84,9 +95,10 @@ class _MonthSectionState extends State<MonthSection> {
 }
 
 class _DayTile extends StatelessWidget {
-  const _DayTile({required this.day});
+  const _DayTile({required this.day, required this.mostDescentM});
 
   final SessionSummary day;
+  final double mostDescentM;
 
   @override
   Widget build(BuildContext context) {
@@ -95,16 +107,18 @@ class _DayTile extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final date = day.start.toLocal();
     final s = day.stats;
+    final title = dayTitle(day);
     return InkWell(
       onTap: () =>
           Navigator.push(context, MaterialPageRoute<void>(builder: (_) => SessionPage(id: day.id))),
       child: Container(
-        margin: const EdgeInsets.only(left: 20),
-        padding: const EdgeInsets.fromLTRB(0, 14, 14, 14),
+        margin: const EdgeInsets.only(left: 16),
+        padding: const EdgeInsets.fromLTRB(0, 14, 16, 14),
         decoration: BoxDecoration(
           border: Border(top: BorderSide(color: c.line)),
         ),
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ConstrainedBox(
               constraints: const BoxConstraints(minWidth: 46),
@@ -119,17 +133,29 @@ class _DayTile extends StatelessWidget {
             const SizedBox(width: 14),
             Expanded(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    dayTitle(day),
-                    style: text.titleSmall,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          title,
+                          style: text.titleSmall,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      MeasureText(fmt.ele(s.descentM), size: 26),
+                    ],
                   ),
-                  const SizedBox(height: 3),
+                  const SizedBox(height: 6),
+                  _Bar(share: mostDescentM == 0 ? 0 : s.descentM / mostDescentM),
+                  const SizedBox(height: 7),
                   Text(
                     [
+                      if (day.areaName case final area? when area != title) area,
                       S.runCount(s.runCount),
                       '${fmt.far(s.skiDistanceM)}',
                       '${fmt.speed(s.maxSpeed)}',
@@ -139,12 +165,33 @@ class _DayTile extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 10),
-            MeasureText(fmt.ele(s.descentM), size: 26),
-            Icon(Icons.chevron_right_rounded, color: c.soft),
           ],
         ),
       ),
     );
   }
+}
+
+/// How much of the season's best day a day has reached.
+class _Bar extends StatelessWidget {
+  const _Bar({required this.share});
+
+  final double share;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 8,
+    alignment: Alignment.centerLeft,
+    decoration: BoxDecoration(color: context.colors.sunken, borderRadius: BorderRadius.circular(4)),
+    child: FractionallySizedBox(
+      widthFactor: share.clamp(0.02, 1),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: context.colors.run,
+          borderRadius: BorderRadius.circular(4),
+        ),
+        child: const SizedBox.expand(),
+      ),
+    ),
+  );
 }

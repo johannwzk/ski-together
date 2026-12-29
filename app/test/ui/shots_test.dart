@@ -7,6 +7,7 @@ import 'package:skitogether/app_api.dart';
 import 'package:skitogether/ui/demo/demo_map.dart';
 import 'package:skitogether/ui/demo/demo_services.dart';
 import 'package:skitogether/ui/format.dart';
+import 'package:skitogether/ui/language.dart';
 import 'package:skitogether/ui/map/map_hit.dart';
 import 'package:skitogether/ui/map/ski_map_view.dart';
 import 'package:skitogether/ui/strings.dart';
@@ -23,29 +24,35 @@ void _firstStart(DemoWorld world) {
 /// Opens every screen; with SHOTS set to a folder it also saves pictures.
 void main() {
   setUpUi();
-  for (final (suffix, dark, scale) in [
-    ('light', false, 1.0),
-    ('dark', true, 1.0),
-    ('large', false, 1.3),
+  for (final (suffix, dark, scale, size, speaks) in [
+    ('light', false, 1.0, phone, Language.en),
+    ('dark', true, 1.0, phone, Language.en),
+    ('large', false, 1.3, phone, Language.de),
+    ('small', false, 1.0, smallPhone, Language.fr),
   ]) {
     Future<DemoWorld> open(
       WidgetTester tester, {
       bool inGroup = true,
       bool recording = true,
+      bool onMap = true,
       void Function(DemoWorld world)? prepare,
     }) => tester.openApp(
       dark: dark,
       textScale: scale,
+      size: size,
+      speaks: speaks,
       inGroup: inGroup,
       recording: recording,
+      onMap: onMap,
       prepare: prepare,
     );
 
     testWidgets('three tabs, $suffix', (tester) async {
-      await open(tester);
+      await open(tester, onMap: false);
+      await tester.shoot('day-$suffix');
+      await tester.tapText(S.tabTogether);
       await tester.shoot('together-$suffix');
       await tester.tapText(S.tabDay);
-      await tester.shoot('day-$suffix');
       await tester.drag(find.text(S.maxSpeed).hitTestable(), const Offset(0, -700));
       await tester.settle();
       await tester.shoot('day-list-$suffix');
@@ -179,8 +186,7 @@ void main() {
       await tester.shoot('history-$suffix');
       await tester.tapText('See');
       await tester.shoot('session-$suffix');
-      await tester.drag(find.text(S.maxSpeed).hitTestable().first, const Offset(0, -560));
-      await tester.settle();
+      await tester.scrollTo(S.chartTitle);
       await tester.shoot('session-chart-$suffix');
       await tester.drag(find.text(S.chartTitle).hitTestable().first, const Offset(0, -260));
       await tester.settle();
@@ -199,18 +205,13 @@ void main() {
       await tester.tapText(S.tabHistory);
       await tester.tap(find.byTooltip(S.importGpx));
       await tester.settle();
-      expect(find.text('12 of 26 files'), findsOneWidget);
+      expect(find.text(S.importProgress(12, 26)), findsOneWidget);
       await tester.shoot('import-reading-$suffix');
-      result.complete(
-        ImportResult(
-          imported: 23,
-          duplicates: 3,
-          failed: ['lift ticket.pdf', for (var i = 1; i < 12; i++) 'IMG_20$i.jpg'],
-        ),
-      );
+      final failed = ['lift ticket.pdf', for (var i = 1; i < 12; i++) 'IMG_20$i.jpg'];
+      result.complete(ImportResult(imported: 23, duplicates: 3, failed: failed));
       await tester.settle();
-      expect(find.text('23 days added, 3 were already there.'), findsOneWidget);
-      expect(find.textContaining('and 9 more'), findsOneWidget);
+      expect(find.text(S.importDone(ImportResult(imported: 23, duplicates: 3))), findsOneWidget);
+      expect(find.textContaining(S.importUnreadable(failed)), findsOneWidget);
       await tester.shoot('import-done-$suffix');
       await tester.tapText(S.undoImport);
       expect(undone, isTrue);

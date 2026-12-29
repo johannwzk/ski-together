@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import 'group_news.dart';
 import 'recorder.dart';
+import 'recorder_texts.dart';
 
 /// Notifications besides the one that shows that the recorder runs
 /// (`RecorderNotices.kt`).
@@ -20,6 +21,10 @@ class RecorderNotices {
     RecorderNotice.stillPaused => 'stillPaused',
     RecorderNotice.savedByItself => 'saved',
   });
+
+  /// In the language in use. Android keeps them for the notices it shows when
+  /// the app was stopped.
+  void setTexts() => _call('texts', noticeTexts());
 
   void clearPaused() => _call('clearPaused');
 

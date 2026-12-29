@@ -59,7 +59,9 @@ class Texts {
       '${weekdays[day.weekday - 1]}, ${day.day} ${months[day.month - 1]}${withYear ? ' ${day.year}' : ''}';
   String get decimalPoint => '.';
   String daysAgo(int n) => ago(dayCount(n));
-  String listOf(List<String> names) => names.join(' and ');
+  String listOf(List<String> names) => names.length < 2
+      ? names.join()
+      : '${names.sublist(0, names.length - 1).join(', ')} and ${names.last}';
   String get tonight => 'tonight';
   String get tomorrowNight => 'tomorrow night';
   String weekdayNight(int weekday) =>
@@ -262,9 +264,9 @@ class Texts {
   String estimatedSince(String ago) => 'Last seen $ago, estimated';
   String lastSeen(String ago) => 'Last seen $ago';
   String lastSeenOn(String ago, String on) => 'Last seen $ago on ${_piste(on)}';
-  String lastSeenBattery(String ago, int percent) => 'Last seen $ago, battery was $percent %';
+  String lastSeenBattery(String ago, int percent) => 'Last seen $ago, battery was $percent\u00A0%';
   String away(String distance) => '$distance away';
-  String lowBattery(int percent) => 'Battery $percent %';
+  String lowBattery(int percent) => 'Battery $percent\u00A0%';
   String get youNotSharing => 'Press Start so your friends see you';
   String get youNotSharingPaused => 'Paused. Friends see where you stopped.';
   String get showMe => 'Show me';
@@ -313,7 +315,6 @@ class Texts {
   String get meetByYou => 'Set by you';
   String get meetClear => 'Remove';
   String get meetOwnName => 'Name of the place';
-  String get meetOwnDefault => 'Meeting point';
   String meetWait(String time) => 'Longest wait $time';
   Map<PlaceKind, String> get placeKinds => const {
     PlaceKind.hut: 'Hut',
@@ -544,16 +545,16 @@ class Texts {
   };
   String get keepTitle => 'Keep recording with the screen off';
   String get keepText =>
-      'Android likes to stop apps in your pocket. Allow this, so your day is complete.';
+      'Phones like to stop apps in your pocket. Allow this, so your day is complete.';
   String get prepareTitle => 'Get ready for the slopes';
   String get prepareText => 'Do this now, and keep your gloves on at the lift.';
   Map<RecordingIssue, String> get prepareSteps => const {
     RecordingIssue.locationPermission: 'Location, to draw your track and find lifts and runs',
     RecordingIssue.preciseLocation: 'Exact location, to tell lifts and pistes apart',
     RecordingIssue.locationServiceOff: 'Location switched on',
-    RecordingIssue.notificationPermission: 'A notification, so you see that it records',
+    RecordingIssue.notificationPermission: 'Notifications, so you see whether it records',
     RecordingIssue.batteryOptimization: 'No battery limits, to go on with the screen off',
-    RecordingIssue.backgroundLocation: 'Location all the time, to go on if Android closes the app',
+    RecordingIssue.backgroundLocation: 'Location all the time, to go on if your phone closes the app',
   };
   String get allow => 'Allow';
 
@@ -611,7 +612,7 @@ class Texts {
   String noticeNumbers(int runs, String distance, String height, String? maxSpeed) =>
       [runCount(runs), distance, downBy(height), if (maxSpeed != null) 'max $maxSpeed'].join(' · ');
   String get noticeInterrupted => 'Recording was interrupted';
-  String get noticeInterruptedText => 'Android stopped the app. Tap to continue your day.';
+  String get noticeInterruptedText => 'Your phone stopped the app. Tap to continue your day.';
   String get noticeInterruptedChannel => 'Recording interrupted';
   String get noticeStillPaused => 'Still paused. Continue recording?';
   String get noticeStillPausedText => 'You are on the move again.';
@@ -619,4 +620,16 @@ class Texts {
   String get noticeSaved => 'Your day was saved';
   String get noticeSavedText => 'Recording ended by itself.';
   String get noticeSavedChannel => 'Day saved';
+
+  /// [by] and [place] are null when they are not known.
+  String noticeMeet(String? by, String? place, {required bool moved}) => switch ((by, place)) {
+    (null, null) => moved ? 'The meeting point was moved' : 'New meeting point',
+    (null, _) => moved ? 'Now meet at $place' : 'Meet at $place',
+    (_, null) => moved ? '$by moved the meeting point' : '$by set a meeting point',
+    (_, _) => moved ? '$by: now meet at $place' : '$by: meet at $place',
+  };
+  String noticeMeetTime(String time) => 'About $time for you';
+  String get noticeMeetTap => 'Tap to see it on the map';
+  String get noticeMeetChannel => 'Meeting point';
+  String get noticeMeetCancelled => 'Meeting point cancelled';
 }

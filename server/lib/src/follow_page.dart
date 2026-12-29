@@ -4,6 +4,7 @@ import 'package:crypto/crypto.dart';
 import 'package:ski_core/ski_core.dart';
 
 import 'invite_page.dart';
+import 'texts.dart';
 import 'web_files.dart';
 
 /// Hides the form at once for those who joined before, see `web/main.dart`.
@@ -32,32 +33,33 @@ final followHeaders = {
 
 /// The page for following a group in the browser. Without a [group] the invite is not
 /// valid any more, but whoever joined with it before still gets in.
-String followPage({required String code, required WebFiles files, GroupState? group}) {
+String followPage(Texts t, {required String code, required WebFiles files, GroupState? group}) {
   final base = files.base;
   final safeCode = escapeHtml(code);
-  final title = group == null ? 'Ski Together' : 'Join ${group.name}';
+  final title = group == null ? 'Ski Together' : t.join(group.name);
   final join = group == null
       ? '''
-<h1>This invite is not valid any more</h1>
-<p>The group has ended or the link is incomplete. Ask your friends for a new one.</p>
+<h1>${escapeHtml(t.inviteOver)}</h1>
+<p>${escapeHtml(t.inviteOverWhy)}</p>
 '''
       : '''
-<h1>Join ${escapeHtml(group.name)}</h1>
-<p>See on the map where your friends are. No app, no account.</p>
+<h1>${escapeHtml(title)}</h1>
+<p>${escapeHtml(t.followWhy)}</p>
 <form id="form">
-<label for="name">Your name</label>
+<label for="name">${escapeHtml(t.yourName)}</label>
 <input id="name" name="name" maxlength="40" autocomplete="given-name" autocapitalize="words"
   enterkeyhint="go" required>
 <p id="error" class="error" role="alert" hidden></p>
-<button class="main">Follow in the browser</button>
+<button class="main">${escapeHtml(t.followInBrowser)}</button>
 </form>
-<p class="small">Your friends see your name. They see where you are only if you share it.</p>
-<p class="small">Skiing with an Android phone? <a href="/j/$safeCode?get">Get the app</a></p>
-<noscript><p class="error">This page needs JavaScript.</p></noscript>
+<p class="small">${escapeHtml(t.whatFriendsSee)}</p>
+<p class="small">${escapeHtml(t.withAndroid)}
+<a href="/j/$safeCode?get">${escapeHtml(t.getApp)}</a></p>
+<noscript><p class="error">${escapeHtml(t.noScript)}</p></noscript>
 ''';
   return '''
 <!DOCTYPE html>
-<html lang="en" data-code="$safeCode" data-base="$base">
+<html lang="${t.language}" data-code="$safeCode" data-base="$base">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">

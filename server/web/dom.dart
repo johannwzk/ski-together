@@ -1,6 +1,10 @@
 import 'dart:js_interop';
 
+import 'package:ski_together_server/src/texts.dart';
 import 'package:web/web.dart' as web;
+
+/// In the language that the server has chosen for this page.
+final t = Texts((web.document.documentElement! as web.HTMLElement).lang);
 
 /// Elements are built here and never from HTML text, so names stay names.
 web.HTMLElement el(
