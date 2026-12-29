@@ -20,6 +20,7 @@ import 'position_source.dart';
 import 'recorder.dart';
 import 'recorder_notices.dart';
 import 'recorder_texts.dart';
+import 'ski_times.dart';
 
 /// Messages from the screens to the recorder.
 abstract final class RecorderMessage {
@@ -100,11 +101,21 @@ class RecorderTask extends TaskHandler {
     _ready = true;
     _readSettings();
 
-    final open = _db.openSession();
-    if (open == null || starter == TaskStarter.system && Recorder.isStale(_db, open, timestamp)) {
-      if (open != null) _db.finishSession(open.key);
-      await FlutterForegroundTask.stopService();
-      return;
+    var open = _db.openSession();
+    final skiTime = _db.skiTimeAt(timestamp);
+    if (open != null &&
+        (starter == TaskStarter.system || skiTime) &&
+        Recorder.isStale(_db, open, timestamp)) {
+      _db.finishLeftOpen(open);
+      open = null;
+    }
+    if (open == null) {
+      if (!skiTime) {
+        await FlutterForegroundTask.stopService();
+        return;
+      }
+      _db.startSkiTime(timestamp);
+      _notices.showSkiTime(_db.skiTimes!);
     }
     _recorder.sync();
     _listenToBarometer();
@@ -136,6 +147,7 @@ class RecorderTask extends TaskHandler {
     _notices.clearPaused();
     if (status == RecorderStatus.idle) {
       _timer?.cancel();
+      _notices.clearSkiTime();
       unawaited(FlutterForegroundTask.stopService());
     } else {
       _notify();

@@ -1,4 +1,6 @@
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
+import 'package:flutter_foreground_task/models/service_options.dart';
+import 'package:platform/platform.dart';
 
 import '../ui/strings.dart';
 import 'recorder_service.dart';
@@ -42,19 +44,36 @@ class ForegroundServiceHost implements RecorderHost {
 
   @override
   Future<bool> start({required bool paused}) async {
+    final options = _options(paused: paused);
     final result = await FlutterForegroundTask.startService(
-      serviceId: 7350,
-      serviceTypes: [ForegroundServiceTypes.location],
-      notificationTitle: paused ? S.noticePaused : S.noticeNoGps,
-      notificationText: S.noticeStart,
-      notificationIcon: const NotificationIcon(
-        metaDataName: 'io.github.johannwzk.skitogether.NOTIFICATION_ICON',
-      ),
-      notificationButtons: [RecorderTask.button(paused: paused)],
-      callback: recorderEntryPoint,
+      serviceId: options.serviceId,
+      serviceTypes: options.serviceTypes,
+      notificationTitle: options.notificationContentTitle,
+      notificationText: options.notificationContentText,
+      notificationIcon: options.notificationIcon,
+      notificationButtons: options.notificationButtons,
+      callback: options.callback,
     );
     return result is ServiceRequestSuccess || await running;
   }
+
+  /// With which Android can start the recorder while the app is closed.
+  Map<String, Object?> startArguments() => _options(paused: false).toJson(const LocalPlatform());
+
+  ServiceStartOptions _options({required bool paused}) => ServiceStartOptions(
+    serviceId: 7350,
+    serviceTypes: [ForegroundServiceTypes.location],
+    androidNotificationOptions: FlutterForegroundTask.androidNotificationOptions!,
+    iosNotificationOptions: FlutterForegroundTask.iosNotificationOptions!,
+    foregroundTaskOptions: FlutterForegroundTask.foregroundTaskOptions!,
+    notificationContentTitle: paused ? S.noticePaused : S.noticeNoGps,
+    notificationContentText: S.noticeStart,
+    notificationIcon: const NotificationIcon(
+      metaDataName: 'io.github.johannwzk.skitogether.NOTIFICATION_ICON',
+    ),
+    notificationButtons: [RecorderTask.button(paused: paused)],
+    callback: recorderEntryPoint,
+  );
 
   @override
   Future<void> restart() => FlutterForegroundTask.restartService();
