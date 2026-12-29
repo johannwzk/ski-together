@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
@@ -370,8 +371,12 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
   @override
   Future<GeoPoint?> myLocation() async {
     if (!widget.view.nativeLocation) return null;
-    final at = await _map?.requestMyLocationLatLng();
-    return at == null ? null : GeoPoint(at.latitude, at.longitude);
+    try {
+      final at = await _map?.requestMyLocationLatLng();
+      return at == null ? null : GeoPoint(at.latitude, at.longitude);
+    } on PlatformException {
+      return null; // The map is not ready yet, or already gone.
+    }
   }
 
   void _tap(math.Point<double> _, LatLng at) {

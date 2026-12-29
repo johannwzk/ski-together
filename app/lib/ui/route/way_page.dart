@@ -81,7 +81,8 @@ enum _Search { running, noPosition, noWay, found }
 
 class _WayPageState extends State<WayPage> {
   final _map = SkiMapController();
-  late final Timer _clock;
+  Timer? _next;
+  int _triesWithoutPosition = 0;
   var _search = _Search.running;
   bool _touched = false;
   GeoPoint? _me;
@@ -93,13 +94,12 @@ class _WayPageState extends State<WayPage> {
   @override
   void initState() {
     super.initState();
-    _clock = Timer.periodic(const Duration(seconds: 25), (_) => _find());
     WidgetsBinding.instance.addPostFrameCallback((_) => _find());
   }
 
   @override
   void dispose() {
-    _clock.cancel();
+    _next?.cancel();
     super.dispose();
   }
 
@@ -109,7 +109,12 @@ class _WayPageState extends State<WayPage> {
     final live = services.recorder.live.value;
     final at = live.last?.geo ?? await _map.myLocation();
     if (!mounted) return;
-    if (at == null) return setState(() => _search = _Search.noPosition);
+    _next = Timer(Duration(seconds: at == null ? 2 : 25), _find);
+    if (at == null) {
+      // The map itself needs a moment before it knows the position.
+      if (++_triesWithoutPosition > 3) setState(() => _search = _Search.noPosition);
+      return;
+    }
     final tools = await RouteTools.of(services);
     if (!mounted) return;
     final riding = RouteTools.ridingNow(live, services.mapData);
