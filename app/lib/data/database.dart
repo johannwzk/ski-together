@@ -9,7 +9,8 @@ import 'package:sqlite3/sqlite3.dart';
 
 import 'json_codec.dart';
 
-enum SessionState { recording, paused, finished }
+/// [replaced] sessions gave way to a longer import and only wait for its undo.
+enum SessionState { recording, paused, finished, replaced }
 
 /// A session row without its points.
 class SessionRow {
@@ -165,7 +166,8 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
   /// The recording or paused session, if any.
   SessionRow? openSession() {
     final rows = _db.select(
-      "SELECT $_columns FROM sessions WHERE state != 'finished' ORDER BY key DESC LIMIT 1",
+      "SELECT $_columns FROM sessions WHERE state IN ('recording', 'paused') "
+      'ORDER BY key DESC LIMIT 1',
     );
     return rows.isEmpty ? null : _row(rows.first);
   }
@@ -204,18 +206,61 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
     return session(id)!;
   }
 
-  /// Stores a complete imported session, all or nothing.
-  void addFinishedSession({required String name, required List<TrackPoint> points}) =>
+  /// Stores complete imported sessions, all or nothing, and returns their ids. The ones they
+  /// come [insteadOf] are only hidden, see [undoImport].
+  List<String> addFinishedSessions(
+    String name,
+    List<List<TrackPoint>> sessions, {
+    List<String> insteadOf = const [],
+  }) => transaction(() {
+    for (final id in insteadOf) {
+      _setStateOf(id, SessionState.replaced);
+    }
+    return [
+      for (final points in sessions)
+        () {
+          final row = createSession(
+            name: name,
+            start: points.first.time,
+            end: points.last.time,
+            state: SessionState.finished,
+            imported: true,
+          );
+          _insertPoints(row.key, 0, points);
+          return row.id;
+        }(),
+    ];
+  });
+
+  /// Removes what an import [added] and brings back what it [replaced].
+  void undoImport({required List<String> added, required List<String> replaced}) =>
       transaction(() {
-        final row = createSession(
-          name: name,
-          start: points.first.time,
-          end: points.last.time,
-          state: SessionState.finished,
-          imported: true,
-        );
-        _insertPoints(row.key, 0, points);
+        added.forEach(_delete);
+        for (final id in replaced) {
+          _setStateOf(id, SessionState.finished);
+        }
       });
+
+  /// Deletes what gave way to imports that nobody wants to undo any more.
+  void dropReplaced() => transaction(() {
+    final rows = _db.select("SELECT id FROM sessions WHERE state = 'replaced'");
+    for (final r in rows) {
+      _delete(r['id'] as String);
+    }
+  });
+
+  /// Saved sessions that share some time with the one from [start] to [end].
+  List<SessionRow> finishedBetween(DateTime start, DateTime end) => [
+    for (final r in _db.select(
+      "SELECT $_columns FROM sessions WHERE state = 'finished' AND start <= ? AND end >= ? "
+      'ORDER BY start',
+      [end.millisecondsSinceEpoch, start.millisecondsSinceEpoch],
+    ))
+      _row(r),
+  ];
+
+  void _setStateOf(String id, SessionState state) =>
+      _db.execute('UPDATE sessions SET state = ? WHERE id = ?', [state.name, id]);
 
   void setState(int key, SessionState state) =>
       _db.execute('UPDATE sessions SET state = ? WHERE key = ?', [state.name, key]);
@@ -283,7 +328,9 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
   void renameSession(String id, String name) =>
       _db.execute('UPDATE sessions SET name = ? WHERE id = ?', [name, id]);
 
-  void deleteSession(String id) => transaction(() {
+  void deleteSession(String id) => transaction(() => _delete(id));
+
+  void _delete(String id) {
     for (final table in ['points', 'lift_rides']) {
       _db.execute(
         'DELETE FROM $table WHERE session = (SELECT key FROM sessions WHERE id = ?)',
@@ -291,13 +338,7 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
       );
     }
     _db.execute('DELETE FROM sessions WHERE id = ?', [id]);
-  });
-
-  /// Whether a session with the same first and last moment is already stored.
-  bool hasSessionLike(DateTime start, DateTime end) => _db.select(
-    'SELECT 1 FROM sessions WHERE abs(start - ?) <= 2000 AND abs(end - ?) <= 2000 LIMIT 1',
-    [start.millisecondsSinceEpoch, end.millisecondsSinceEpoch],
-  ).isNotEmpty;
+  }
 
   // ----------------------------------------------------------------- points
 
@@ -380,6 +421,8 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
 
   /// Replaces the rides of a session, keeping what was already sent.
   void setLiftRides(int session, List<LiftRide> rides) => transaction(() {
+    // It may have been deleted while its rides were being computed.
+    if (_db.select('SELECT 1 FROM sessions WHERE key = ?', [session]).isEmpty) return;
     final sent = {
       for (final r in _db.select(
         'SELECT start FROM lift_rides WHERE session = ? AND sent = 1',

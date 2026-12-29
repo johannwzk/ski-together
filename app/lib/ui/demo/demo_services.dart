@@ -701,7 +701,10 @@ class DemoSessions implements SessionStore {
   }
 
   @override
-  Future<ImportResult?> importGpx() async => null;
+  Future<GpxImport?> importGpx() async => nextImport;
+
+  /// What choosing files leads to; there are none in the demo.
+  GpxImport? nextImport;
 
   @override
   Future<void> shareGpx(String id) async {}

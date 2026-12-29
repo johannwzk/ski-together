@@ -144,15 +144,24 @@ abstract final class S {
   static String runCount(int n) => n == 1 ? '1 run' : '$n runs';
   static String liftCount(int n) => n == 1 ? '1 lift' : '$n lifts';
   static const imported = 'Imported';
+  static const undoImport = 'Undo';
+  static const importReading = 'Reading your days';
+  static String importProgress(int done, int total) => '$done of $total files';
   static String importDone(ImportResult r) {
-    final parts = [
-      if (r.imported > 0) '${dayCount(r.imported)} imported',
-      if (r.duplicates > 0) '${r.duplicates} already here',
-      if (r.failed.isNotEmpty) 'could not read ${r.failed.join(', ')}',
-    ];
-    if (parts.isEmpty) return 'No ski days found in these files.';
-    final text = parts.join(', ');
-    return '${text[0].toUpperCase()}${text.substring(1)}.';
+    final fresh = r.imported + r.extended > 0;
+    final known = r.duplicates;
+    if (!fresh && known == 0) return 'No ski days found in these files.';
+    if (!fresh) return known == 1 ? 'This day was already there.' : 'All $known were already there.';
+    return '${[
+      if (r.imported > 0) '${dayCount(r.imported)} added',
+      if (r.extended > 0) '${dayCount(r.extended)} made longer',
+      if (known > 0) known == 1 ? '1 was already there' : '$known were already there',
+    ].join(', ')}.';
+  }
+
+  static String importUnreadable(List<String> files) {
+    final more = files.length - 3;
+    return 'Could not be read: ${files.take(3).join(', ')}${more > 0 ? ' and $more more' : ''}';
   }
 
   static const importFailed = 'The files could not be read. Choose GPX files or a zip of them.';

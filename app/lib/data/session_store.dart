@@ -16,6 +16,7 @@ import 'gpx_import.dart';
 
 class DbSessionStore implements SessionStore {
   DbSessionStore({required this.db, required this.analyzer, this.onLiftRides}) {
+    db.dropReplaced();
     _reload();
   }
 
@@ -97,36 +98,66 @@ class DbSessionStore implements SessionStore {
     onLiftRides?.call();
   }
 
+  Future<void> _lastImport = Future.value();
+
   @override
-  Future<ImportResult?> importGpx() async {
+  Future<GpxImport?> importGpx() async {
     final picked = await FilePicker.pickFiles();
     if (picked.isEmpty) return null;
-    final files = <NamedBytes>[];
-    final unreadable = <String>[];
-    for (final file in picked) {
-      try {
-        files.add((name: file.name, bytes: await file.readAsBytes()));
-      } catch (_) {
-        unreadable.add(file.name);
-      }
-    }
-    final result = await _import(db.path, files);
-    unawaited(refresh());
-    return ImportResult(
-      imported: result.imported,
-      duplicates: result.duplicates,
-      failed: [...unreadable, ...result.failed],
+    final progress = ValueNotifier<ImportProgress?>(null);
+    // One after the other: both could bring the same day.
+    final outcome = _lastImport.then((_) => _importPicked(picked, progress));
+    _lastImport = outcome.then((_) {}, onError: (_) {});
+    return GpxImport(
+      progress: progress,
+      result: outcome.then((o) => o.result),
+      undo: () async {
+        final done = await outcome;
+        db.undoImport(added: done.added, replaced: done.replaced);
+        _reload();
+        onLiftRides?.call();
+      },
     );
   }
 
-  static Future<ImportResult> _import(String path, List<NamedBytes> files) => Isolate.run(() {
-    final db = AppDb.open(path);
+  Future<ImportOutcome> _importPicked(
+    List<PlatformFile> picked,
+    ValueNotifier<ImportProgress?> progress,
+  ) async {
+    final folder = Directory(p.join((await getTemporaryDirectory()).path, 'import'));
+    if (folder.existsSync()) folder.deleteSync(recursive: true);
+    folder.createSync(recursive: true);
     try {
-      return importFiles(db, files);
+      final files = <ImportFile>[];
+      final unreadable = <String>[];
+      for (final (i, file) in picked.indexed) {
+        try {
+          // Android gives no path. Copying keeps a big archive out of memory.
+          final path = file.path ?? p.join(folder.path, '$i');
+          if (file.path == null) {
+            await file.readAsByteStream().cast<List<int>>().pipe(File(path).openWrite());
+          }
+          files.add((name: file.name, path: path));
+        } catch (_) {
+          unreadable.add(file.name);
+        }
+      }
+      final outcome = await importOffThread(db.path, files, (p) => progress.value = p);
+      return ImportOutcome(
+        result: ImportResult(
+          imported: outcome.result.imported,
+          extended: outcome.result.extended,
+          duplicates: outcome.result.duplicates,
+          failed: [...unreadable, ...outcome.result.failed],
+        ),
+        added: outcome.added,
+        replaced: outcome.replaced,
+      );
     } finally {
-      db.close();
+      unawaited(refresh());
+      unawaited(folder.delete(recursive: true).then((_) {}, onError: (_) {}));
     }
-  });
+  }
 
   @override
   Future<void> shareGpx(String id) async {

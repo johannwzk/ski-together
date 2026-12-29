@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
@@ -183,6 +185,36 @@ void main() {
       await tester.drag(find.text(S.chartTitle).hitTestable().first, const Offset(0, -260));
       await tester.settle();
       await tester.shoot('session-runs-$suffix');
+    });
+
+    testWidgets('import, $suffix', (tester) async {
+      final result = Completer<ImportResult>();
+      var undone = false;
+      final world = await open(tester);
+      (world.services.sessions as DemoSessions).nextImport = GpxImport(
+        progress: ValueNotifier((done: 12, total: 26)),
+        result: result.future,
+        undo: () async => undone = true,
+      );
+      await tester.tapText(S.tabHistory);
+      await tester.tap(find.byTooltip(S.importGpx));
+      await tester.settle();
+      expect(find.text('12 of 26 files'), findsOneWidget);
+      await tester.shoot('import-reading-$suffix');
+      result.complete(
+        ImportResult(
+          imported: 23,
+          duplicates: 3,
+          failed: ['lift ticket.pdf', for (var i = 1; i < 12; i++) 'IMG_20$i.jpg'],
+        ),
+      );
+      await tester.settle();
+      expect(find.text('23 days added, 3 were already there.'), findsOneWidget);
+      expect(find.textContaining('and 9 more'), findsOneWidget);
+      await tester.shoot('import-done-$suffix');
+      await tester.tapText(S.undoImport);
+      expect(undone, isTrue);
+      expect(find.text(S.undoImport), findsNothing);
     });
 
     testWidgets('settings, $suffix', (tester) async {

@@ -1,8 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
-import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -10,7 +8,6 @@ import 'package:ski_core/ski_core.dart';
 import 'package:skitogether/app_api.dart';
 import 'package:skitogether/data/analysis.dart';
 import 'package:skitogether/data/database.dart';
-import 'package:skitogether/data/gpx_import.dart';
 import 'package:skitogether/data/session_store.dart';
 import 'package:skitogether/data/settings_store.dart';
 import 'package:skitogether/map/map_repository.dart';
@@ -27,9 +24,6 @@ void main() {
     db = openDb('${dir.path}/ski.db');
   });
 
-  Uint8List gpx(int from, int count, {String name = 'Day'}) =>
-      utf8.encode(writeGpx(name, [for (var i = from; i < from + count; i++) fix(i)]));
-
   group('settings', () {
     test('are kept, and unknown values fall back', () async {
       await DbSettingsStore(db).update(
@@ -39,40 +33,6 @@ void main() {
       expect((read.name, read.units, read.maxDifficulty), ('Mia', Units.imperial, Difficulty.easy));
       db.putJson('settings', {'name': 'Mia', 'units': 'furlongs'});
       expect(readSettings(db).units, Units.metric);
-    });
-  });
-
-  group('import', () {
-    test('reads files and zips, and recognises duplicates', () {
-      final zip = ZipEncoder().encodeBytes(
-        Archive()
-          ..addFile(ArchiveFile.bytes('days/b.gpx', gpx(90000, 200)))
-          ..addFile(ArchiveFile.bytes('__MACOSX/._b.gpx', [1, 2, 3])),
-      );
-      final files = [
-        (name: 'a.gpx', bytes: gpx(0, 100)),
-        (name: 'all.zip', bytes: zip),
-        (name: 'holiday.gpx', bytes: utf8.encode('<html>')),
-      ];
-      final first = importFiles(db, files);
-      expect((first.imported, first.duplicates), (2, 0));
-      expect(first.failed, ['holiday.gpx']);
-      final second = importFiles(db, files);
-      expect((second.imported, second.duplicates), (0, 2));
-
-      final sessions = db.finishedSessions();
-      expect(sessions.map((s) => s.imported), everyElement(isTrue));
-      expect(db.points(sessions.last.key).length, 100);
-      expect(db.points(sessions.last.key)[7].speed, isNotNull);
-    });
-
-    test('joins the tracks of one day and orders them', () {
-      GpxTrack track(int from) =>
-          GpxTrack(name: 'T$from', points: [for (var i = from; i < from + 10; i++) fix(i)]);
-      final sessions = sessionsOf([track(5000), track(0), track(200000)], 'file');
-      expect(sessions.map((s) => s.points.length), [20, 10]);
-      expect(sessions.first.name, 'T0');
-      expect(sessions.first.points.first.time, t0);
     });
   });
 
@@ -87,7 +47,7 @@ void main() {
 
     test('computes totals without network and again once there is map data', () async {
       final day = skiRun(600);
-      importFiles(db, [(name: 'a.gpx', bytes: utf8.encode(writeGpx('Day', day)))]);
+      db.addFinishedSessions('Day', [day]);
       final offline = store(MockClient((_) => throw const SocketException('offline')));
       await offline.refresh();
       final summary = offline.sessions.value.single;
@@ -186,9 +146,8 @@ void main() {
       file.writeAsStringSync(jsonEncode(encodeSkiMap(map)));
     }
     for (var d = 0; d < 3; d++) {
-      db.addFinishedSession(
-        name: 'Day $d',
-        points: [
+      db.addFinishedSessions('Day $d', [
+        [
           for (final p in day)
             TrackPoint(
               time: p.time.add(Duration(days: d)),
@@ -199,7 +158,7 @@ void main() {
               accuracy: p.accuracy,
             ),
         ],
-      );
+      ]);
     }
     final sessions = DbSessionStore(db: db, analyzer: SessionAnalyzer(db: db, maps: maps));
     expect(sessions.pace, 1);
