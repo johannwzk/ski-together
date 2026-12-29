@@ -1,11 +1,11 @@
 import 'package:ski_core/ski_core.dart';
 
 import '../app_api.dart';
+import 'language.dart';
 
-/// The texts in the language in use: `S.plan`. Never keep one, it may change.
+/// The texts in the language in use: `S.start`. Never keep one, it may change.
 // ignore: non_constant_identifier_names
-Texts get S => _texts;
-Texts _texts = const Texts();
+Texts get S => language.texts;
 
 /// Every text of the app, in English. Add a text here and use it as `S.name`; the
 /// languages in `translations/` override it, and until they do it stays English.
@@ -50,6 +50,16 @@ class Texts {
     'November',
     'December',
   ];
+
+  /// Above the days of a month.
+  String monthTitle(int month) => months[month - 1];
+
+  /// "Sat, 16 January".
+  String date(DateTime day, {required bool withYear}) =>
+      '${weekdays[day.weekday - 1]}, ${day.day} ${months[day.month - 1]}${withYear ? ' ${day.year}' : ''}';
+  String get decimalPoint => '.';
+  String daysAgo(int n) => ago(dayCount(n));
+  String listOf(List<String> names) => names.join(' and ');
   String get tonight => 'tonight';
   String get tomorrowNight => 'tomorrow night';
   String weekdayNight(int weekday) =>
@@ -114,8 +124,8 @@ class Texts {
   String get liftDistance => 'On lifts';
   String get totalDistance => 'Total';
   String get descentLabel => 'Descent';
-  String get down => 'down';
-  String get up => 'up';
+  String downBy(String height) => '$height down';
+  String upBy(String height) => '$height up';
   String get ascent => 'Ascent';
   String get vertical => 'Vertical';
   String get length => 'Length';
@@ -161,8 +171,9 @@ class Texts {
     final fresh = r.imported + r.extended > 0;
     final known = r.duplicates;
     if (!fresh && known == 0) return 'No ski days found in these files.';
-    if (!fresh)
+    if (!fresh) {
       return known == 1 ? 'This day was already there.' : 'All $known were already there.';
+    }
     return '${[if (r.imported > 0) '${dayCount(r.imported)} added', if (r.extended > 0) '${dayCount(r.extended)} made longer', if (known > 0) known == 1 ? '1 was already there' : '$known were already there'].join(', ')}.';
   }
 
@@ -275,14 +286,15 @@ class Texts {
   String liftTop(String lift) => 'Top of $lift';
   String liftBottom(String lift) => 'Bottom of $lift';
   String pisteBottom(String piste) => 'Bottom of ${_piste(piste)}';
+  String pistesMeet(String one, String other) => 'Where ${_piste(one)} meets ${_piste(other)}';
   String get meetHereTitle => 'Meet at this place?';
-  String meetWithout(List<String> names) => 'Without ${names.join(' and ')}: no current position.';
+  String meetWithout(List<String> names) => 'Without ${listOf(names)}: no current position.';
   String get meetWho => 'Who is coming?';
   String get meetTooFew => 'Choose at least two people.';
-  String meetHardPiste(String name, String distance, String color) =>
-      '$name has to ski $distance of $color piste.';
-  String meetHardPisteYou(String distance, String color) =>
-      'You have to ski $distance of $color piste.';
+  String meetHardPiste(String name, String distance, Difficulty hardest) =>
+      '$name has to ski $distance of ${difficultyColors[hardest]!.toLowerCase()} piste.';
+  String meetHardPisteYou(String distance, Difficulty hardest) =>
+      'You have to ski $distance of ${difficultyColors[hardest]!.toLowerCase()} piste.';
   String meetNeedsLift(String name) => '$name needs a lift, which may already be closed.';
   String get meetNeedsLiftYou => 'You need a lift, which may already be closed.';
   String get meetNeedLift => 'Some need a lift, which may already be closed.';
@@ -298,6 +310,7 @@ class Texts {
       'No place found that everybody can reach. Long-press the map to choose one yourself.';
   String get meetPoint => 'Meeting point';
   String meetBy(String name) => 'Set by $name';
+  String get meetByYou => 'Set by you';
   String get meetClear => 'Remove';
   String get meetOwnName => 'Name of the place';
   String get meetOwnDefault => 'Meeting point';
@@ -468,6 +481,8 @@ class Texts {
     ThemeChoice.light: 'Light',
     ThemeChoice.dark: 'Dark',
   };
+  String get language => 'Language';
+  String get languageOfPhone => 'As on the phone';
   String get units => 'Units';
   Map<Units, String> get unitNames => const {Units.metric: 'km, m', Units.imperial: 'mi, ft'};
   String get shareLiftTimes => 'Share lift ride times';
@@ -583,4 +598,23 @@ class Texts {
   String get samsungTitle => 'On Samsung phones';
   String get samsungText =>
       'If a day still ends early: open the battery settings of your phone and add Ski Together to the apps that never sleep.';
+
+  // notifications
+  String get noticeChannel => 'Recording';
+  String get noticeChannelText => 'Shown while a ski day is being recorded';
+  String get noticePaused => 'Recording paused';
+  String get noticeNoGps => 'Recording, waiting for GPS';
+  String get noticeSaveFailed => 'Cannot save: free up storage';
+  String get noticeStart => 'Your ski day is saved as you go';
+  String noticeNumbers(int runs, String distance, String height, String? maxSpeed) =>
+      [runCount(runs), distance, downBy(height), if (maxSpeed != null) 'max $maxSpeed'].join(' · ');
+  String get noticeInterrupted => 'Recording was interrupted';
+  String get noticeInterruptedText => 'Android stopped the app. Tap to continue your day.';
+  String get noticeInterruptedChannel => 'Recording interrupted';
+  String get noticeStillPaused => 'Still paused. Continue recording?';
+  String get noticeStillPausedText => 'You are on the move again.';
+  String get noticeStillPausedChannel => 'Recording still paused';
+  String get noticeSaved => 'Your day was saved';
+  String get noticeSavedText => 'Recording ended by itself.';
+  String get noticeSavedChannel => 'Day saved';
 }

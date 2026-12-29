@@ -64,7 +64,7 @@ class _HistoryTabState extends State<HistoryTab> {
         for (final (i, m) in months.entries.indexed)
           MonthSection(
             key: ValueKey(m.key),
-            title: S.months[m.key.$2 - 1],
+            title: S.monthTitle(m.key.$2),
             days: m.value,
             initiallyOpen: i == 0,
           ),

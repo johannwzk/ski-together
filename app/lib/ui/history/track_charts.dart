@@ -110,7 +110,7 @@ class _TrackChartsState extends State<TrackCharts> {
   }
 }
 
-String _plain(double v) => v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1);
+String _plain(double v) => v == v.roundToDouble() ? '${v.round()}' : decimal(v, 1);
 
 /// A distance between grid lines that gives round numbers and about [lines] of them.
 double _roundStep(double span, int lines) {
