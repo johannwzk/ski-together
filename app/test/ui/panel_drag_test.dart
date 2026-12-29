@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:skitogether/ui/recording/record_controls.dart';
 import 'package:skitogether/ui/strings.dart';
 import 'package:skitogether/ui/together/panel.dart';
