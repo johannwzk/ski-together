@@ -81,6 +81,7 @@ try:
     check("still records", bool(find("Pause", 40)))
     shoot("41-after")
     check("the day is still there", days() == before, days())
+    tap("^Together")  # the new version opens on "My day"
     check_group("after")
     tap("History")
     time.sleep(3)

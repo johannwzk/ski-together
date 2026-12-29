@@ -44,6 +44,21 @@ def meet(place):
     return time.time()
 
 
+def tap_notice(place, what):
+    adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
+    adb("shell", "wm", "dismiss-keyguard")
+    time.sleep(3)
+    adb("shell", "input", "keyevent", "KEYCODE_HOME")
+    adb("shell", "cmd", "statusbar", "expand-notifications")
+    time.sleep(2)
+    shoot(f"30-notice-{place}")
+    tap(f"Lena: .*meet at {place}")
+    time.sleep(4)
+    shoot(f"31-after-tapping-{place}")
+    seen = " | ".join(map(words, nodes()))
+    check(f"{what} shows the meeting point", place in seen and "Ski day in See" in seen, seen)
+
+
 network = Network()
 network.start()
 server, token, code, lena = open_group(PROXY)
@@ -89,17 +104,10 @@ try:
     time.sleep(70)
     check("and once", shown() == 7, f"{shown()} times")
 
-    adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
-    adb("shell", "wm", "dismiss-keyguard")
-    time.sleep(3)
-    adb("shell", "input", "keyevent", "KEYCODE_HOME")
-    adb("shell", "cmd", "statusbar", "expand-notifications")
-    time.sleep(2)
-    shoot("30-notice")
-    tap("Lena: .*meet at Medrigalm")
-    time.sleep(4)
-    shoot("31-after-tapping")
-    check("tapping it shows the meeting point", bool(find("Medrigalm", 5)))
+    tap_notice("Medrigalm", "tapping it")
+    swipe_away()
+    told("tells after the app was swiped away", meet(PLACES[2]), "Bergstation", 50)
+    tap_notice("Bergstation", "starting the app from it")
     adb("shell", "input", "keyevent", "KEYCODE_HOME")
     adb("shell", "input", "keyevent", "KEYCODE_SLEEP")
     time.sleep(20)

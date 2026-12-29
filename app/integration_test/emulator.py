@@ -178,6 +178,14 @@ def open_app():
     adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
 
 
+def swipe_away():
+    """What the launcher calls when the card of the app is swiped away."""
+    task = re.search(rf"taskId=(\d+): {APP}", adb("shell", "am", "stack", "list"))
+    if task:
+        adb("shell", "am", "stack", "remove", task[1])
+        time.sleep(3)
+
+
 def join(address, code):
     adb("shell", f"am start -W -a android.intent.action.VIEW -d 'skitogether://join?server={address}&code={code}' {APP}"
         .replace("&", "\\&"))
