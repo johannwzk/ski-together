@@ -13,6 +13,7 @@ import '../map/map_scene.dart';
 import '../map/ski_map_view.dart';
 import '../recording/issues.dart';
 import '../recording/recording_notes.dart';
+import '../route/route_watch.dart';
 import '../services.dart';
 import '../settings/about_page.dart';
 import '../strings.dart';
@@ -46,6 +47,7 @@ class _TogetherTabState extends State<TogetherTab> {
   final _panel = DraggableScrollableController();
   late final AppServices _services;
   late final LiveTrack _track;
+  late final RouteWatch _route;
   late final List<GeoPoint> _initialFit;
   var _coloring = PisteColoring.difficulty;
   List<GeoPoint>? _highlight;
@@ -80,6 +82,7 @@ class _TogetherTabState extends State<TogetherTab> {
     _ready = true;
     _services = context.services;
     _track = LiveTrack(_services.recorder);
+    _route = RouteWatch(_services, widget.issues);
     _status = _services.recorder.live.value.status;
     _located = widget.issues.locationAllowed;
     _seekMe = _status != RecorderStatus.idle && _ownPosition == null;
@@ -99,6 +102,7 @@ class _TogetherTabState extends State<TogetherTab> {
       _services.recorder.live.removeListener(_onLive);
       widget.issues.removeListener(_onIssues);
       _track.dispose();
+      _route.dispose();
       _clock.cancel();
       _firstFix?.cancel();
     }
@@ -344,6 +348,17 @@ class _TogetherTabState extends State<TogetherTab> {
     ];
   }
 
+  List<TrackLine> _lines = const [];
+  (List<TrackLine>, List<TrackLine>)? _linesOf;
+
+  /// The route below my own track. The map draws again only for a new list.
+  void _mergeLines() {
+    final of = (_route.lines, _track.lines);
+    if (of == _linesOf) return;
+    _linesOf = of;
+    _lines = [...of.$1, ...of.$2];
+  }
+
   /// Room for the panel at rest and the numbers on top.
   EdgeInsets _mapPadding() => EdgeInsets.fromLTRB(56, 160, 108, _height * _rest + 40);
 
@@ -356,12 +371,15 @@ class _TogetherTabState extends State<TogetherTab> {
     final demo = Services.of(context).demo;
     final me = context.settings;
     _track.color = memberColor(me.color);
-    return Scaffold(
-      body: LayoutBuilder(
-        builder: (context, box) {
-          _height = box.maxHeight;
-          return _content(demo: demo, me: me);
-        },
+    return RouteScope(
+      watch: _route,
+      child: Scaffold(
+        body: LayoutBuilder(
+          builder: (context, box) {
+            _height = box.maxHeight;
+            return _content(demo: demo, me: me);
+          },
+        ),
       ),
     );
   }
@@ -372,6 +390,7 @@ class _TogetherTabState extends State<TogetherTab> {
       _services.group.view,
       _services.mapData.view,
       _track,
+      _route,
       widget.issues,
     ]),
     builder: (context, _) {
@@ -379,6 +398,7 @@ class _TogetherTabState extends State<TogetherTab> {
       final view = _services.group.view.value;
       final mapData = _services.mapData.view.value;
       final meet = view.group?.meet;
+      _mergeLines();
       final followed = _followedMember;
       final forecast = followed == null ? null : forecastOf(followed, _services.mapData);
       return PopScope(
@@ -402,7 +422,7 @@ class _TogetherTabState extends State<TogetherTab> {
                 scene: MapScene(
                   skiMap: mapData.map,
                   coloring: _coloring,
-                  track: _track.lines,
+                  track: _lines,
                   people: _people(view, followed, forecast),
                   me: demo ? live.last?.geo : null,
                   meColor: me.color,

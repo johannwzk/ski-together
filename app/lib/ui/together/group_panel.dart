@@ -4,6 +4,7 @@ import 'package:ski_core/ski_core.dart';
 import '../../app_api.dart';
 import '../common/height_reporter.dart';
 import '../common/sheets.dart';
+import '../route/route_tile.dart';
 import '../services.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
@@ -91,6 +92,7 @@ class GroupPanel extends StatelessWidget {
                       tellErrors(context, () => context.services.group.setSharingPaused(false)),
                 ),
               if (meet != null) _MeetTile(meet: meet, view: view, from: me, onTap: onMeet),
+              const RouteTile(),
               ...tiles.take(2),
               if (friends.isEmpty) const _Note(S.alone, icon: Icons.person_add_alt_outlined),
             ],
@@ -98,7 +100,7 @@ class GroupPanel extends StatelessWidget {
         ),
         ...tiles.skip(2),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
           child: friends.isEmpty
               ? FilledButton(
                   onPressed: () => showSkiSheet<void>(context, (_) => const InviteSheet()),
@@ -110,6 +112,7 @@ class GroupPanel extends StatelessWidget {
                   label: const Text(S.whereToMeet),
                 ),
         ),
+        const Padding(padding: EdgeInsets.fromLTRB(20, 0, 20, 24), child: PlanRouteButton()),
       ],
     );
   }

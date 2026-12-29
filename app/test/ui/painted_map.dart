@@ -137,6 +137,14 @@ class _MapPainter extends CustomPainter {
       );
     }
     if (scene.meet case final meet?) dot(meet, SkiColors.go, 'M');
+    for (final tag in scene.tags) {
+      final corner = camera.project(tag.at, size) - tag.size.center(Offset.zero);
+      canvas
+        ..save()
+        ..translate(corner.dx, corner.dy);
+      tag.paint(canvas);
+      canvas.restore();
+    }
   }
 
   @override
