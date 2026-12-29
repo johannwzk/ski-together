@@ -162,7 +162,7 @@ try:
         "expiresAt": int(time.time() + 86400) * 1000})
     code = group["group"]["inviteCode"]
     lena = api("POST", "/api/join", {"code": code, "memberName": "Lena", "color": 0xD81B9A})
-    Friend(group["token"], {"kind": "skiing", "featureName": "11"}, TOP, BOTTOM, 200).start()
+    Friend(group["token"], {"kind": "run", "featureName": "11"}, TOP, BOTTOM, 200).start()
     Friend(lena["token"], {"kind": "lift", "featureId": "w51842448", "featureName": "Medrigjochbahn"},
            BOTTOM, TOP, 300).start()
 
@@ -182,6 +182,7 @@ try:
         adb("shell", "input", "text", "Alex")
         adb("shell", "input", "keyevent", "KEYCODE_BACK")
     tap("^Join$")
+    tap("^Up to red$")
     find("Get ready")
     time.sleep(8)
     shoot("03-joined")
@@ -211,12 +212,20 @@ try:
     shoot("13-my-day")
     tap("Together")
     tap("^Back$", 8)
-    # The panel may rest lower than the button.
-    adb("shell", "input", "swipe", "540", "1700", "540", "500", "300")
-    time.sleep(1)
+    # The panel may rest lower than the button, and a slow emulator may lose a swipe.
+    for swipes in range(1, 4):
+        adb("shell", "input", "swipe", "540", "1700", "540", "500", "300")
+        time.sleep(1)
+        if find("Plan a route", 3):
+            # More than one: the panel may have let go of the finger again.
+            print(f"swipes until the panel was up: {swipes}", flush=True)
+            break
     if tap("Plan a route"):
-        time.sleep(3)
+        time.sleep(10)
         shoot("13-plan-a-route")
+        # The pistes have to be there; how long a slow emulator takes shows here.
+        time.sleep(25)
+        shoot("13-plan-a-route-later")
         adb("shell", "input", "keyevent", "KEYCODE_BACK")
         time.sleep(2)
     tap("My day")

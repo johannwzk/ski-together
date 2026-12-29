@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
@@ -40,6 +41,7 @@ class ProfileChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fmt = context.fmt;
+    final scale = steepnessScale(context.settings.steepness);
     final label = Theme.of(context).textTheme.labelMedium!;
     final high = heights.reduce(math.max), low = heights.reduce(math.min);
     return Column(
@@ -65,12 +67,7 @@ class ProfileChart extends StatelessWidget {
                     heights: heights,
                     colors: stepsDeg == null
                         ? null
-                        : [
-                            for (final deg in stepsDeg!)
-                              steepnessSteps.colors(dark: context.isDark)[steepnessSteps.stepOf(
-                                deg,
-                              )],
-                          ],
+                        : [for (final deg in stepsDeg!) scale.of(deg, dark: context.isDark)],
                     line: context.colors.ink,
                     fill: context.colors.sunken,
                     grid: context.colors.line,
@@ -147,5 +144,6 @@ class _ProfilePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_ProfilePainter old) => old.heights != heights || old.line != line;
+  bool shouldRepaint(_ProfilePainter old) =>
+      old.heights != heights || old.line != line || !listEquals(old.colors, colors);
 }

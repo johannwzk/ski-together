@@ -22,7 +22,7 @@ class RecordingNotes extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       if (live.saveFailed) const _SaveFailed(),
-      IssueBanner(issues: issues),
+      IssueBanner(issues: issues, live: live),
     ],
   );
 }

@@ -7,6 +7,7 @@ import 'package:skitogether/app_api.dart';
 import 'package:skitogether/ui/demo/demo_map.dart';
 import 'package:skitogether/ui/demo/demo_services.dart';
 import 'package:skitogether/ui/format.dart';
+import 'package:skitogether/ui/history/track_slider.dart';
 import 'package:skitogether/ui/language.dart';
 import 'package:skitogether/ui/map/map_hit.dart';
 import 'package:skitogether/ui/map/ski_map_view.dart';
@@ -186,11 +187,31 @@ void main() {
       await tester.shoot('history-$suffix');
       await tester.tapText('See');
       await tester.shoot('session-$suffix');
+      final slider = tester.getRect(find.byType(TrackSlider));
+      await tester.tapAt(Offset(slider.width * 0.47, slider.bottom - 24));
+      await tester.settle();
+      await tester.shoot('session-moved-$suffix');
       await tester.scrollTo(S.chartTitle);
       await tester.shoot('session-chart-$suffix');
       await tester.drag(find.text(S.chartTitle).hitTestable().first, const Offset(0, -260));
       await tester.settle();
       await tester.shoot('session-runs-$suffix');
+      final run = S.pisteNumbers(['24', '32', '30']);
+      await tester.scrollTo(run);
+      await tester.tapText(run);
+      await tester.shoot('run-$suffix');
+      await tester.scrollTo(S.runParts);
+      await tester.shoot('run-parts-$suffix');
+      await tester.tap(find.byTooltip(S.largerMap).hitTestable());
+      await tester.settle();
+      await tester.shoot('run-map-$suffix');
+      await tester.tap(find.byTooltip(S.smallerMap).hitTestable());
+      await tester.settle();
+      await tester.closeSheet();
+      await tester.scrollTo(S.segmentWait);
+      await tester.shoot('session-wait-$suffix');
+      await tester.tapText(S.segmentWait);
+      await tester.shoot('wait-$suffix');
     });
 
     testWidgets('import, $suffix', (tester) async {
@@ -247,6 +268,9 @@ void main() {
       );
       await tester.shoot('welcome-$suffix');
       await tester.tapText(S.solo);
+      await tester.shoot('hardest-$suffix');
+      await tester.tapText(S.upToPiste(Difficulty.intermediate));
+      expect(world.settings.settings.value.maxDifficulty, Difficulty.intermediate);
       await tester.shoot('prepare-$suffix');
       await tester.tapText(S.later);
       await tester.shoot('alone-$suffix');
@@ -255,13 +279,13 @@ void main() {
       await tester.tapText(S.continueOn);
       // Turned down once, so only a quiet line reminds of the rest.
       expect(world.recorder.live.value.status, RecorderStatus.recording);
-      expect(find.text(S.mayStop).hitTestable(), findsOneWidget);
+      expect(find.text(S.notAllAllowed).hitTestable(), findsOneWidget);
       await tester.shoot('may-stop-$suffix');
-      await tester.tapText(S.mayStop);
+      await tester.tapText(S.notAllAllowed);
       await tester.shoot('keep-recording-$suffix');
       await tester.tapText(S.allow);
       expect(world.recorder.issues, isEmpty);
-      expect(find.text(S.mayStop), findsNothing);
+      expect(find.text(S.notAllAllowed), findsNothing);
       await tester.tapText(S.stop);
       await tester.shoot('stop-$suffix');
       await tester.closeSheet();
@@ -280,6 +304,9 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, S.createGroup).hitTestable());
       await tester.settle();
       await tester.shoot('created-$suffix');
+      await tester.closeSheet();
+      await tester.tapText(S.upToPiste(Difficulty.easy));
+      expect(find.byType(BottomSheet), findsNothing);
     });
 
     testWidgets('opened by an invite, $suffix', (tester) async {
@@ -296,6 +323,7 @@ void main() {
       await tester.enterText(find.byType(TextField), 'Alex');
       await tester.tapText(S.join);
       expect(world.group.view.value.inGroup, isTrue);
+      await tester.tapText(S.upToPiste(Difficulty.advanced));
       expect(world.settings.settings.value.onboardingDone, isTrue);
       expect(find.byType(SkiMapView), findsOneWidget);
       await tester.shoot('joined-$suffix');

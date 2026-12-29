@@ -117,8 +117,8 @@ class TextsFr extends Texts {
       : '${names.sublist(0, names.length - 1).join(', ')} et ${names.last}';
   String get tonight => 'cette nuit';
   String get tomorrowNight => 'demain soir';
-  String weekdayNight(int weekday) =>
-      '${const ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'][weekday - 1]} soir';
+  String weekdayNight(int weekday) => '${weekdayNames[weekday - 1]} soir';
+  List<String> get weekdayNames => const ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
   List<String> get weekdays => const ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'];
 
   /// "jusqu’à samedi soir", but "jusqu’au sam. 16 janvier".
@@ -143,7 +143,6 @@ class TextsFr extends Texts {
   String get saveFailed => 'Impossible d’enregistrer ta journée';
   String get saveFailedText =>
       'La mémoire du téléphone est sans doute pleine. Supprime quelque chose, l’appli continue d’essayer.';
-  String get mayStop => 'Ton téléphone risque d’arrêter l’enregistrement';
   String get noGps => 'En attente du GPS';
   String recordingSince(String time) => 'Enregistrement depuis $time';
 
@@ -152,22 +151,24 @@ class TextsFr extends Texts {
   String get later => 'Plus tard';
   Map<RecordingIssue, String> get issueTitles => const {
     RecordingIssue.locationPermission: 'La position n’est pas autorisée',
-    RecordingIssue.preciseLocation: 'Seule la position approximative est autorisée',
+    RecordingIssue.preciseLocation: 'Position approximative seulement',
     RecordingIssue.locationServiceOff: 'La localisation est désactivée',
     RecordingIssue.notificationPermission: 'Les notifications sont désactivées',
     RecordingIssue.batteryOptimization: 'L’économie de batterie peut arrêter l’enregistrement',
-    RecordingIssue.backgroundLocation: 'L’enregistrement ne peut pas reprendre tout seul',
+    RecordingIssue.backgroundLocation: 'La position n’est pas autorisée en permanence',
   };
+  String get notAllAllowed => 'Tout n’est pas encore autorisé';
   Map<RecordingIssue, String> get issueTexts => const {
-    RecordingIssue.locationPermission: 'Sans elle, rien ne peut être enregistré.',
-    RecordingIssue.preciseLocation:
-        'Autorise la position exacte, sinon impossible de distinguer les remontées des pistes.',
-    RecordingIssue.locationServiceOff: 'Active la localisation dans les réglages du téléphone.',
+    RecordingIssue.locationPermission: 'Sans ta position, rien ne peut être enregistré.',
+    RecordingIssue.preciseLocation: 'Impossible d’enregistrer ta journée comme ça. La position est fausse d’un kilomètre ou plus.',
+    RecordingIssue.locationServiceOff:
+        'Rien n’est enregistré tant que la localisation est désactivée.',
     RecordingIssue.notificationPermission:
-        'La notification montre que l’enregistrement tourne quand l’écran est éteint.',
+        'Tu ne vois ni si l’enregistrement tourne, ni les nouveaux points de rendez-vous.',
     RecordingIssue.batteryOptimization:
-        'Autorise l’appli à fonctionner en arrière-plan sans restriction.',
-    RecordingIssue.backgroundLocation: 'Autorise la position en permanence. C’est la seule façon de reprendre l’enregistrement si Android ferme l’appli.',
+        'Quand l’écran est éteint, une partie de ta journée peut manquer.',
+    RecordingIssue.backgroundLocation:
+        'Si ton téléphone ferme l’appli, l’enregistrement ne reprend pas tout seul.',
   };
 
   // live numbers
@@ -175,7 +176,6 @@ class TextsFr extends Texts {
   String get maxSpeed => 'Vitesse max';
   String get avgSpeed => 'Moyenne';
   String get now => 'Actuelle';
-  String get degrees => 'degrés';
   String get steepness => 'Pente';
   String get steepest => 'Pente max';
   String get average => 'Moyenne';
@@ -212,6 +212,7 @@ class TextsFr extends Texts {
   String get segmentRun => 'Descente';
   String get segmentLift => 'Remontée';
   String get segmentRest => 'Pause';
+  String get segmentWait => 'Pause / attente';
   String get offPiste => 'Hors-piste';
 
   // history
@@ -254,8 +255,6 @@ class TextsFr extends Texts {
   String get steepestPart => 'Passage le plus raide';
   String get avgSlope => 'Pente moyenne à ski';
   String over(String length) => 'Sur $length';
-  String get chartHint => 'Touche le graphique pour les détails.';
-  String chartAt(String time, String distance) => '$time, après $distance';
   String get rename => 'Renommer';
   String get renameTitle => 'Nom de cette journée';
   String get share => 'Partager en GPX';
@@ -276,6 +275,16 @@ class TextsFr extends Texts {
   String get recordTime => 'Durée totale';
   String get showOnMap => 'Voir sur la carte';
 
+  // a day in detail
+  String get runsAndLifts => 'Descentes et remontées';
+  String get momentSlider => 'Moment sur la carte';
+  String get largerMap => 'Agrandir la carte';
+  String get smallerMap => 'Réduire la carte';
+  String get runParts => 'Pistes de cette descente';
+  String partSteepness(String average, String steepest) => 'Pente $average, max $steepest';
+  String upTo(String speed) => 'max $speed';
+  String onAverage(String speed) => 'moyenne $speed';
+
   // map
   String get locateMe => 'Aller à ma position';
   String get fitAll => 'Voir tout le monde';
@@ -283,8 +292,15 @@ class TextsFr extends Texts {
   String get colorPistes => 'Colorer les pistes selon';
   String get byDifficulty => 'Difficulté';
   String get bySteepness => 'Pente';
-  String get steepnessNote =>
-      'La pente de la piste elle-même, d’après le relief. Elle ne dit rien du risque d’avalanche.';
+  String get steepnessNote => 'Pente de la piste, pas le risque d’avalanche.';
+  String get steepnessColorsTitle => 'Couleurs de la pente';
+  Map<SteepnessColors, String> get steepnessColors => const {
+    SteepnessColors.greenToRed: 'Du vert au rouge',
+    SteepnessColors.blueToRed: 'Du bleu au rouge, aussi pour les daltoniens',
+    SteepnessColors.yellowToViolet: 'Du jaune au violet',
+    SteepnessColors.blues: 'Nuances de bleu',
+    SteepnessColors.grayToRed: 'Seul ce qui est raide en rouge',
+  };
   String get noPosition => 'Ta position n’est pas encore connue. Va dehors ou attends un instant.';
   String get mapOffline => 'Pas de connexion. Remontées et pistes datent de la dernière fois.';
   String get mapLoading => 'Chargement des remontées et des pistes';
@@ -556,6 +572,10 @@ class TextsFr extends Texts {
   String colorNumber(int n) => 'Couleur $n';
   String get hardestPiste => 'La piste la plus dure que tu skies';
   String get hardestPisteText => 'Les rendez-vous ne passent que par des pistes jusqu’à celle-ci.';
+  String get askHardest => 'Quelles pistes aimes-\u2060tu ?';
+  String get askHardestText =>
+      'Pour les itinéraires et les points de rendez-vous. Tu peux changer plus tard.';
+  String upToPiste(Difficulty hardest) => 'Jusqu’aux ${difficultyColors[hardest]!.toLowerCase()}s';
   String get appearance => 'Apparence';
   Map<ThemeChoice, String> get themes => const {
     ThemeChoice.system: 'Téléphone',
@@ -617,8 +637,7 @@ class TextsFr extends Texts {
   Map<RecordingIssue, String> get askTexts => const {
     RecordingIssue.locationPermission:
         'Elle reste sur ce téléphone. Seul un groupe que tu rejoins voit où tu es.',
-    RecordingIssue.preciseLocation:
-        'Avec une position approximative, une remontée et une piste se ressemblent.',
+    RecordingIssue.preciseLocation: 'L’approximative est fausse d’un kilomètre ou plus, ta journée ne peut pas être enregistrée.',
     RecordingIssue.locationServiceOff: 'Active-la sur ce téléphone pour enregistrer.',
   };
   String get keepTitle => 'Enregistrer même quand l’écran est éteint';
@@ -641,7 +660,7 @@ class TextsFr extends Texts {
   String get allow => 'Autoriser';
 
   // how it works
-  String get howTitle => 'Comment ça marche';
+  String get howTitle => 'Fonctionnement';
   List<(String, String)> get how => const [
     (
       'Ce qui est enregistré',
@@ -676,7 +695,7 @@ class TextsFr extends Texts {
   String get offlineFailedText => 'Réessaie avec une meilleure connexion.';
   String get offlineTitle => 'Carte hors connexion';
   String offlineKept(int mb, String date) => '$mb Mo, enregistrée le $date';
-  String offlineKeepArea(String area, int mb) => 'Enregistrer la carte : $area, environ $mb Mo';
+  String offlineKeepArea(String area, int mb) => 'Enregistrer la carte : $area, $mb Mo';
   String get offlineNowhere => 'Ouvre l’appli dans un domaine skiable pour enregistrer sa carte.';
   String get offlineContents =>
       'Routes, lieux, forêts et eau. Les ombres du relief demandent une connexion.';
@@ -690,6 +709,7 @@ class TextsFr extends Texts {
   String get noticeChannelText => 'S’affiche pendant l’enregistrement d’une journée de ski';
   String get noticePaused => 'Enregistrement en pause';
   String get noticeNoGps => 'Enregistrement, en attente du GPS';
+  String get noticeNotRecording => 'Rien n’est enregistré';
   String get noticeSaveFailed => 'Impossible d’enregistrer : libère de la mémoire';
   String get noticeStart => 'Ta journée de ski est enregistrée au fur et à mesure';
   String get noticeInterrupted => 'L’enregistrement a été interrompu';
@@ -713,6 +733,47 @@ class TextsFr extends Texts {
   String get noticeMeetTap => 'Touche ici pour le voir sur la carte';
   String get noticeMeetChannel => 'Point de rendez-vous';
   String get noticeMeetCancelled => 'Point de rendez-vous annulé';
+  String get noticeSkiTimeStarted => 'Enregistrement démarré';
+  String noticeSkiTimeStartedText(String from, String to) =>
+      'Réglé de $from à $to. Touche ici pour voir ta journée.';
+  String get noticeSkiTimeStartedChannel => 'Enregistrement démarré tout seul';
+  String get noticeSkiTimeTap => 'Touche ici pour enregistrer';
+  String get noticeSkiTimeTapText => 'Ton téléphone ne laisse pas l’appli démarrer toute seule.';
+  String get noticeSkiTimeTapChannel => 'Rappel pour enregistrer';
+
+  // recording by itself
+  String get skiTimes => 'Enregistrement auto';
+  String get skiTimesOff => 'Désactivé';
+  String get everyDay => 'Tous les jours';
+  String skiTimesFromTo(Set<int> days, String from, String to) => '${skiDays(days)} de $from à $to';
+  String skiTimesText(Set<int> days, String from, String to) =>
+      '${skiTimesFromTo(days, from, to)}, même quand l’appli est fermée.';
+  String get skiTimesDays => 'Jours';
+  String get skiTimesFrom => 'De';
+  String get skiTimesTo => 'À';
+  String get skiTimesLastDay => 'Dernier jour';
+  String get skiTimesMissing => 'Le téléphone ne peut pas démarrer tout seul';
+  String skiTimesMissingText(String from) =>
+      'Tant que ce n’est pas autorisé, tu reçois à $from une notification à toucher.';
+  String get skiTimesMissingNoNotice =>
+      'Tant que ce n’est pas autorisé, touche toi-même Démarrer.';
+  String get goodToKnow => 'Bon à savoir';
+  List<String> skiTimesNotes(String to) => [
+    'Après $to, l’enregistrement s’arrête dès que tu n’as ni skié ni pris de remontée pendant 10 minutes.',
+    'Pause et Arrêter marchent comme d’habitude. Après Arrêter, il ne reprend pas ce jour-là.',
+    'Les jours sans remontée ni descente ne sont pas gardés.',
+    'Pendant l’enregistrement, ton groupe voit où tu es.',
+  ];
+  String get skiTimesOffer => 'Démarrer tout seul demain ?';
+  String skiTimesToday(String from) => 'Démarre tout seul à $from';
+  String get skiTimesTodayText => 'Touche Démarrer si tu veux commencer plus tôt.';
+  String get skipToday => 'Pas aujourd’hui';
+  String get skiTimesSkipped => 'Ne démarre pas tout seul aujourd’hui';
+  String get skiTimesSkippedText => 'Tu peux quand même toucher Démarrer.';
+  String startAfterAll(String from) => 'Démarrer à $from';
+  String skiTimesTomorrow(String from) => 'Démarre tout seul demain à $from';
+  String skiTimesNext(int weekday, String from) =>
+      'Démarre tout seul ${weekdayNames[weekday - 1]} à $from';
 }
 
 class RouteTextsFr extends RouteTexts {
@@ -736,7 +797,7 @@ class RouteTextsFr extends RouteTexts {
   String get full => 'Cet itinéraire est assez long.';
   String down(String lift) => '$lift en descente';
   String via(List<String> names) => 'par ${names.join(', ')}';
-  String about(String duration, String until) => 'environ $duration, jusqu’à $until';
+  String about(String duration, String until) => 'environ $duration, jusqu’à\u00A0$until';
   String hard(String distance, Difficulty hardest) =>
       '$distance sur piste ${S.difficultyColors[hardest]!.toLowerCase()}';
 
@@ -761,7 +822,7 @@ class RouteTextsFr extends RouteTexts {
   String next(String name) => 'Ensuite : $name';
   String last(String name) => 'Dernier : $name';
   String first(String name) => 'Départ : $name';
-  String until(String name, String time) => '$name, jusqu’à $time';
+  String until(String name, String time) => '$name, jusqu’à\u00A0$time';
   String get done => 'Itinéraire terminé';
   String get theEnd => 'Fin';
   String get loading => 'Recherche du chemin';

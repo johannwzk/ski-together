@@ -21,16 +21,20 @@ class Measure {
       ? value
       : unit == '°' || unit == '%'
       ? '$value$unit'
-      : '$value $unit';
+      : '$value\u00A0$unit';
 }
 
 /// "1.2", or "1,2" where people write a comma.
 String decimal(double v, int digits) => v.toStringAsFixed(digits).replaceFirst('.', S.decimalPoint);
 
 /// Short facts on one line. Where it is too long it breaks between two of them, never between a
-/// number and its unit.
-String facts(Iterable<Object> parts) =>
-    parts.map((p) => _number.hasMatch('$p') ? '$p'.replaceAll(' ', '\u00a0') : '$p').join('  ·  ');
+/// number and its unit, nor inside "km/h".
+String facts(Iterable<Object> parts) => parts
+    .map(
+      (p) =>
+          _number.hasMatch('$p') ? '$p'.replaceAll(' ', '\u00a0').replaceAll('/', '/\u2060') : '$p',
+    )
+    .join('  ·  ');
 final _number = RegExp(r'^\d');
 
 /// Turns the metric values inside the app into text.

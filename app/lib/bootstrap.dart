@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:app_links/app_links.dart';
 import 'package:flutter/widgets.dart';
@@ -20,6 +21,7 @@ import 'map/region_store.dart';
 import 'recording/recorder_client.dart';
 import 'recording/recorder_host.dart';
 import 'recording/recorder_texts.dart';
+import 'recording/ski_times_client.dart';
 import 'ui/language.dart';
 
 /// Builds the real services. Call once, after the widget binding exists.
@@ -35,6 +37,7 @@ Future<AppServices> createServices() async {
 
   late final CachedMapDataController mapData;
   late final RecorderClient recorder;
+  late final SkiTimesClient? skiTimes;
   final sessions = DbSessionStore(
     db: db,
     analyzer: SessionAnalyzer(db: db, maps: maps),
@@ -42,10 +45,14 @@ Future<AppServices> createServices() async {
     onExtras: (extras, {required firstDays}) =>
         extras.takeOver(settings, routes, firstDays: firstDays),
   );
+  final host = ForegroundServiceHost();
   recorder = RecorderClient(
     db: db,
-    host: ForegroundServiceHost(),
-    onSessionEnded: () => unawaited(sessions.refresh()),
+    host: host,
+    onSessionEnded: () {
+      unawaited(sessions.refresh());
+      skiTimes?.refresh();
+    },
   );
   final group = GroupClient(
     db: db,
@@ -60,19 +67,46 @@ Future<AppServices> createServices() async {
     fetchLiftTimes: group.liftTimes,
   );
   settings.settings.addListener(recorder.notifySync);
+  skiTimes = Platform.isAndroid
+      ? SkiTimesClient(
+          db: db,
+          alarm: SkiTimesAlarm(host.startArguments),
+          groupEnd: () => group.view.value.group?.expiresAt,
+          onChanged: recorder.notifySkiTimes,
+        )
+      : null;
+  // Android shows their notices in the language of the app, which the screens
+  // change on hearing of the same event.
+  void refreshSkiTimes() => scheduleMicrotask(() => skiTimes?.refresh());
+  settings.settings.addListener(refreshSkiTimes);
   WidgetsBinding.instance.addObserver(
     _PhoneLanguage(() {
       rememberPhoneLanguage(db);
       recorder.notifySync();
+      refreshSkiTimes();
     }),
   );
 
   AppLifecycleListener(
-    onResume: () => group.setForeground(true),
-    onHide: () => group.setForeground(false),
+    onResume: () {
+      group.setForeground(true);
+      skiTimes?.refresh();
+    },
+    onHide: () {
+      group.setForeground(false);
+      // Android forgets alarms when an app is force-stopped, sometimes only
+      // seconds after it was opened again.
+      skiTimes?.refresh();
+    },
   );
   group.setForeground(true);
-  AppLinks().uriLinkStream.listen(group.openLink, onError: (_) {});
+  AppLinks().uriLinkStream.listen((link) {
+    if (link.scheme == 'skitogether' && link.host == 'day') {
+      skiTimes?.showDay.value = true;
+    } else {
+      group.openLink(link);
+    }
+  }, onError: (_) {});
   group.pendingInvite.addListener(() {
     if (group.pendingInvite.value == null) copiedInviteAnswered(db);
   });
@@ -102,6 +136,7 @@ Future<AppServices> createServices() async {
       group: group,
       client: client,
     ),
+    skiTimes: skiTimes,
   );
 }
 

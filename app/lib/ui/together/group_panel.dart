@@ -6,6 +6,7 @@ import '../common/height_reporter.dart';
 import '../common/sheets.dart';
 import '../route/route_tile.dart';
 import '../services.dart';
+import '../settings/hardest_piste.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
 import 'friend_status.dart';
@@ -136,7 +137,10 @@ class _WhereToMeet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => OutlinedButton.icon(
-    onPressed: () => showSkiSheet<void>(context, (_) => SuggestionsSheet(me: me)),
+    onPressed: () async {
+      await askHardestPiste(context);
+      if (context.mounted) await showSkiSheet<void>(context, (_) => SuggestionsSheet(me: me));
+    },
     icon: const Icon(Icons.flag_outlined),
     label: Text(S.whereToMeet),
   );

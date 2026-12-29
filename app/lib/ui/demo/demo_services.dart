@@ -90,6 +90,7 @@ class DemoWorld {
   late final DemoSessions sessions = DemoSessions(start);
   final settings = DemoSettings();
   final offlineMap = DemoOfflineMap();
+  final skiTimes = DemoSkiTimes();
   Timer? _timer;
 
   DateTime get now => start.add(Duration(seconds: elapsed));
@@ -103,6 +104,7 @@ class DemoWorld {
     routes: DemoRoutes(),
     backup: DemoBackup(),
     offlineMap: offlineMap,
+    skiTimes: skiTimes,
   );
 
   /// Sets the clock of all screens and lets everybody move.
@@ -219,6 +221,23 @@ class DemoRecorder implements RecorderController {
 
   @override
   Future<void> stop() async {
+    final day = live.value;
+    if (day.status != RecorderStatus.idle) {
+      _world.sessions.add(
+        SessionDetail(
+          summary: SessionSummary(
+            id: day.sessionId!,
+            name: 'See',
+            areaName: 'See',
+            start: day.startedAt!,
+            end: _world.now,
+            stats: day.stats,
+          ),
+          points: _trip.points.sublist(0, day.pointCount),
+          segments: day.segments,
+        ),
+      );
+    }
     _status = RecorderStatus.idle;
     _publish();
   }
@@ -655,11 +674,31 @@ DateTime demoExpiry(DateTime now) => DateTime(now.year, now.month, now.day + 1, 
 class DemoSettings implements SettingsStore {
   @override
   final ValueNotifier<AppSettings> settings = ValueNotifier(
-    const AppSettings(name: 'Alex', color: 0x1E88E5, onboardingDone: true),
+    const AppSettings(name: 'Alex', color: 0x1E88E5, pisteAsked: true, onboardingDone: true),
   );
 
   @override
   Future<void> update(AppSettings value) async => settings.value = value;
+}
+
+class DemoSkiTimes implements SkiTimesController {
+  /// Reported by [missing]; tests set some.
+  List<RecordingIssue> issues = [];
+
+  @override
+  final ValueNotifier<SkiTimes?> times = ValueNotifier(null);
+  @override
+  final ValueNotifier<bool> showDay = ValueNotifier(false);
+  @override
+  SkiTimes get suggestion => SkiTimes(lastDay: uiNow().add(const Duration(days: 6)));
+  @override
+  Future<void> save(SkiTimes? times) async => this.times.value = times;
+  @override
+  final ValueNotifier<DateTime?> skipped = ValueNotifier(null);
+  @override
+  Future<void> skipToday(bool skip) async => skipped.value = skip ? uiNow() : null;
+  @override
+  Future<List<RecordingIssue>> missing() async => issues;
 }
 
 class DemoRoutes implements RouteStore {
@@ -687,7 +726,13 @@ class DemoBackup implements Backup {
 class DemoSessions implements SessionStore {
   DemoSessions(DateTime now) {
     const short = [..._morning, DemoLeg.rest(38), ..._afternoon];
-    const long = [..._morning, DemoLeg.rest(45), ..._afternoon, ..._afternoon];
+    const long = [
+      ..._morning,
+      DemoLeg.rest(45),
+      ..._afternoon,
+      DemoLeg.rest(3),
+      ..._afternoon,
+    ];
     const valley = [
       DemoLeg.lift(_medrigjoch),
       DemoLeg.run(_valleyRun),
@@ -737,6 +782,11 @@ class DemoSessions implements SessionStore {
   void _publish() =>
       sessions.value = [for (final d in _details.values) d.summary]
         ..sort((a, b) => b.start.compareTo(a.start));
+
+  void add(SessionDetail day) {
+    _details[day.summary.id] = day;
+    _publish();
+  }
 
   @override
   Future<SessionDetail?> load(String id) => SynchronousFuture(_details[id]);

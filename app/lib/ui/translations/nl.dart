@@ -115,8 +115,8 @@ class TextsNl extends Texts {
       : '${names.sublist(0, names.length - 1).join(', ')} en ${names.last}';
   String get tonight => 'vannacht';
   String get tomorrowNight => 'morgennacht';
-  String weekdayNight(int weekday) =>
-      '${const ['maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag', 'zondag'][weekday - 1]}nacht';
+  String weekdayNight(int weekday) => '${weekdayNames[weekday - 1]}nacht';
+  List<String> get weekdayNames => const ['maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag', 'zondag'];
   List<String> get weekdays => const ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'];
 
   // recording
@@ -135,7 +135,6 @@ class TextsNl extends Texts {
   String get saveFailed => 'Je dag kan niet worden opgeslagen';
   String get saveFailedText =>
       'De opslag van je telefoon is waarschijnlijk vol. Verwijder iets, de app blijft het proberen.';
-  String get mayStop => 'Je telefoon kan de opname stoppen';
   String get noGps => 'Wachten op gps';
   String recordingSince(String time) => 'Opname sinds $time';
 
@@ -148,18 +147,19 @@ class TextsNl extends Texts {
     RecordingIssue.locationServiceOff: 'Locatie staat uit',
     RecordingIssue.notificationPermission: 'Meldingen staan uit',
     RecordingIssue.batteryOptimization: 'Batterijbesparing kan de opname stoppen',
-    RecordingIssue.backgroundLocation: 'De opname kan niet vanzelf herstarten',
+    RecordingIssue.backgroundLocation: 'Locatie is niet altijd toegestaan',
   };
+  String get notAllAllowed => 'Nog niet alles is toegestaan';
   Map<RecordingIssue, String> get issueTexts => const {
-    RecordingIssue.locationPermission: 'Zonder locatie kan er niets worden opgenomen.',
+    RecordingIssue.locationPermission: 'Zonder je locatie kan er niets worden opgenomen.',
     RecordingIssue.preciseLocation:
-        'Sta de exacte locatie toe, anders zijn liften en pistes niet te onderscheiden.',
-    RecordingIssue.locationServiceOff: 'Zet locatie aan in de instellingen van je telefoon.',
+        'Zo kan je dag niet worden opgenomen. De locatie zit er een kilometer of meer naast.',
+    RecordingIssue.locationServiceOff: 'Zolang locatie uit staat, wordt er niets opgenomen.',
     RecordingIssue.notificationPermission:
-        'De melding laat zien dat de opname loopt terwijl het scherm uit is.',
-    RecordingIssue.batteryOptimization:
-        'Sta toe dat de app zonder beperkingen op de achtergrond werkt.',
-    RecordingIssue.backgroundLocation: 'Sta locatie altijd toe. Alleen dan kan de opname vanzelf verdergaan als Android de app sluit.',
+        'Je ziet niet of de opname loopt en ook geen nieuw afspreekpunt.',
+    RecordingIssue.batteryOptimization: 'Met het scherm uit kan een deel van je dag ontbreken.',
+    RecordingIssue.backgroundLocation:
+        'Als je telefoon de app sluit, gaat de opname niet vanzelf verder.',
   };
 
   // live numbers
@@ -167,7 +167,6 @@ class TextsNl extends Texts {
   String get maxSpeed => 'Topsnelheid';
   String get avgSpeed => 'Gemiddeld';
   String get now => 'Nu';
-  String get degrees => 'graden';
   String get steepness => 'Helling';
   String get steepest => 'Steilst';
   String get average => 'Gemiddeld';
@@ -204,6 +203,7 @@ class TextsNl extends Texts {
   String get segmentRun => 'Afdaling';
   String get segmentLift => 'Lift';
   String get segmentRest => 'Pauze';
+  String get segmentWait => 'Pauze / wachten';
   String get offPiste => 'Buiten de piste';
 
   // history
@@ -236,16 +236,14 @@ class TextsNl extends Texts {
 
   String get importFailed =>
       'De bestanden konden niet worden gelezen. Kies GPX-bestanden of een zip daarvan.';
-  String get avgSkiSpeed => 'Gemiddelde snelheid tijdens het skiën';
+  String get avgSkiSpeed => 'Gemiddeld tijdens het skiën';
   String get liftDistanceLong => 'Afstand in liften';
   String get totalDistanceLong => 'Totale afstand';
   String get highestPoint => 'Hoogste punt';
   String get lowestPoint => 'Laagste punt';
   String get steepestPart => 'Steilste stuk';
-  String get avgSlope => 'Gemiddelde helling tijdens het skiën';
+  String get avgSlope => 'Helling gemiddeld';
   String over(String length) => 'Over $length';
-  String get chartHint => 'Tik op de grafiek voor details.';
-  String chartAt(String time, String distance) => '$time, na $distance';
   String get rename => 'Naam wijzigen';
   String get renameTitle => 'Naam van deze dag';
   String get share => 'Delen als GPX';
@@ -266,6 +264,16 @@ class TextsNl extends Texts {
   String get recordTime => 'Totale tijd';
   String get showOnMap => 'Op de kaart tonen';
 
+  // a day in detail
+  String get runsAndLifts => 'Afdalingen en liften';
+  String get momentSlider => 'Moment op de kaart';
+  String get largerMap => 'Grotere kaart';
+  String get smallerMap => 'Kleinere kaart';
+  String get runParts => 'Pistes van deze afdaling';
+  String partSteepness(String average, String steepest) => 'Helling $average, max $steepest';
+  String upTo(String speed) => 'max $speed';
+  String onAverage(String speed) => 'gemiddeld $speed';
+
   // map
   String get locateMe => 'Naar mijn locatie';
   String get fitAll => 'Iedereen tonen';
@@ -273,8 +281,15 @@ class TextsNl extends Texts {
   String get colorPistes => 'Pistes kleuren op';
   String get byDifficulty => 'Moeilijkheid';
   String get bySteepness => 'Helling';
-  String get steepnessNote =>
-      'De helling van de piste zelf, uit terreingegevens. Dit zegt niets over lawinegevaar.';
+  String get steepnessNote => 'Helling van de piste, niet het lawinegevaar.';
+  String get steepnessColorsTitle => 'Kleuren voor de helling';
+  Map<SteepnessColors, String> get steepnessColors => const {
+    SteepnessColors.greenToRed: 'Groen tot rood',
+    SteepnessColors.blueToRed: 'Blauw tot rood, ook voor kleurenblinden',
+    SteepnessColors.yellowToViolet: 'Geel tot violet',
+    SteepnessColors.blues: 'Blauwtinten',
+    SteepnessColors.grayToRed: 'Alleen steile stukken in rood',
+  };
   String get noPosition => 'Je locatie is nog niet bekend. Ga naar buiten of wacht even.';
   String get mapOffline => 'Geen verbinding. Liften en pistes zijn van de vorige keer.';
   String get mapLoading => 'Liften en pistes laden';
@@ -311,7 +326,8 @@ class TextsNl extends Texts {
   String estimatedSince(String ago) => 'Laatst gezien $ago, geschat';
   String lastSeen(String ago) => 'Laatst gezien $ago';
   String lastSeenOn(String ago, String on) => 'Laatst gezien $ago: ${_piste(on)}';
-  String lastSeenBattery(String ago, int percent) => 'Laatst gezien $ago, batterij was $percent\u00A0%';
+  String lastSeenBattery(String ago, int percent) =>
+      'Laatst gezien $ago, batterij was $percent\u00A0%';
   String away(String distance) => '$distance ver';
   String lowBattery(int percent) => 'Batterij $percent\u00A0%';
   String get youNotSharing => 'Druk op Start zodat je vrienden je zien';
@@ -535,6 +551,9 @@ class TextsNl extends Texts {
   String colorNumber(int n) => 'Kleur $n';
   String get hardestPiste => 'Moeilijkste piste die je skiet';
   String get hardestPisteText => 'Afspreekpunten gebruiken alleen pistes tot en met deze.';
+  String get askHardest => 'Welke pistes ski je graag?';
+  String get askHardestText => 'Voor routes en afspreekpunten. Je kunt het later wijzigen.';
+  String upToPiste(Difficulty hardest) => 'Tot en met ${difficultyColors[hardest]!.toLowerCase()}';
   String get appearance => 'Weergave';
   Map<ThemeChoice, String> get themes => const {
     ThemeChoice.system: 'Telefoon',
@@ -596,7 +615,7 @@ class TextsNl extends Texts {
     RecordingIssue.locationPermission:
         'Die blijft op deze telefoon. Alleen een groep waar je aan meedoet ziet waar je bent.',
     RecordingIssue.preciseLocation:
-        'Met een globale locatie lijken een lift en een piste hetzelfde.',
+        'De globale zit er een kilometer of meer naast, zo kan je dag niet worden opgenomen.',
     RecordingIssue.locationServiceOff: 'Zet locatie aan op deze telefoon om op te nemen.',
   };
   String get keepTitle => 'Blijven opnemen met het scherm uit';
@@ -643,14 +662,14 @@ class TextsNl extends Texts {
       'De app en de server zijn open source. De server is één klein programma. Op de projectpagina staat hoe je hem instelt.';
   String get howServerOpen => 'Projectpagina openen';
   String offlineOffer(String area) => 'Kaart van $area opslaan?';
-  String offlineOfferText(int mb) => 'Werkt offline, ongeveer $mb MB';
+  String offlineOfferText(int mb) => 'Werkt offline, ongeveer $mb\u00A0MB';
   String get offlineKeep => 'Opslaan';
   String offlineLoading(String area) => 'Kaart van $area wordt opgeslagen';
   String offlineFailed(String area) => 'Kaart van $area niet opgeslagen';
   String get offlineFailedText => 'Probeer het opnieuw met een betere verbinding.';
   String get offlineTitle => 'Offline kaart';
-  String offlineKept(int mb, String date) => '$mb MB, opgeslagen op $date';
-  String offlineKeepArea(String area, int mb) => 'Kaart van $area opslaan, ongeveer $mb MB';
+  String offlineKept(int mb, String date) => '$mb\u00A0MB, opgeslagen op $date';
+  String offlineKeepArea(String area, int mb) => 'Kaart van $area opslaan, $mb\u00A0MB';
   String get offlineNowhere => 'Open de app in een skigebied om de kaart ervan op te slaan.';
   String get offlineContents =>
       'Wegen, plaatsen, bos en water. De schaduw van het reliëf heeft verbinding nodig.';
@@ -664,6 +683,7 @@ class TextsNl extends Texts {
   String get noticeChannelText => 'Te zien terwijl een skidag wordt opgenomen';
   String get noticePaused => 'Opname gepauzeerd';
   String get noticeNoGps => 'Opname loopt, wachten op gps';
+  String get noticeNotRecording => 'Er wordt niets opgenomen';
   String get noticeSaveFailed => 'Opslaan lukt niet: maak opslag vrij';
   String get noticeStart => 'Je skidag wordt doorlopend opgeslagen';
   String get noticeInterrupted => 'De opname is onderbroken';
@@ -687,6 +707,47 @@ class TextsNl extends Texts {
   String get noticeMeetTap => 'Tik hier om het op de kaart te zien';
   String get noticeMeetChannel => 'Afspreekpunt';
   String get noticeMeetCancelled => 'Afspreekpunt geannuleerd';
+  String get noticeSkiTimeStarted => 'Opname gestart';
+  String noticeSkiTimeStartedText(String from, String to) =>
+      'Ingesteld van $from tot $to. Tik hier om je dag te zien.';
+  String get noticeSkiTimeStartedChannel => 'Opname vanzelf gestart';
+  String get noticeSkiTimeTap => 'Tik om op te nemen';
+  String get noticeSkiTimeTapText => 'Je telefoon laat de app niet vanzelf starten.';
+  String get noticeSkiTimeTapChannel => 'Herinnering om op te nemen';
+
+  // recording by itself
+  String get skiTimes => 'Vanzelf opnemen';
+  String get skiTimesOff => 'Uit';
+  String get everyDay => 'Elke dag';
+  String skiTimesFromTo(Set<int> days, String from, String to) =>
+      '${skiDays(days)} van $from tot $to';
+  String skiTimesText(Set<int> days, String from, String to) =>
+      '${skiTimesFromTo(days, from, to)}, ook als de app gesloten is.';
+  String get skiTimesDays => 'Dagen';
+  String get skiTimesFrom => 'Van';
+  String get skiTimesTo => 'Tot';
+  String get skiTimesLastDay => 'Laatste dag';
+  String get skiTimesMissing => 'De telefoon kan niet vanzelf starten';
+  String skiTimesMissingText(String from) =>
+      'Tot je dit toestaat, krijg je om $from een melding om op te tikken.';
+  String get skiTimesMissingNoNotice => 'Tot je dit toestaat, druk je zelf op Start.';
+  String get goodToKnow => 'Goed om te weten';
+  List<String> skiTimesNotes(String to) => [
+    'Na $to stopt de opname zodra je 10 minuten niet hebt geskied en geen lift hebt genomen.',
+    'Pauze en Stop werken zoals altijd. Na Stop start de opname die dag niet nog eens.',
+    'Dagen zonder lift of afdaling worden niet bewaard.',
+    'Tijdens de opname ziet je groep waar je bent.',
+  ];
+  String get skiTimesOffer => 'Morgen vanzelf starten?';
+  String skiTimesToday(String from) => 'Start vanzelf om $from';
+  String get skiTimesTodayText => 'Druk op Start als je eerder wilt beginnen.';
+  String get skipToday => 'Vandaag niet';
+  String get skiTimesSkipped => 'Start vandaag niet vanzelf';
+  String get skiTimesSkippedText => 'Je kunt nog steeds op Start drukken.';
+  String startAfterAll(String from) => 'Toch om $from starten';
+  String skiTimesTomorrow(String from) => 'Start morgen vanzelf om $from';
+  String skiTimesNext(int weekday, String from) =>
+      'Start ${weekdayNames[weekday - 1]} vanzelf om $from';
 }
 
 class RouteTextsNl extends RouteTexts {
@@ -710,7 +771,7 @@ class RouteTextsNl extends RouteTexts {
   String get full => 'Deze route is lang genoeg.';
   String down(String lift) => '$lift omlaag';
   String via(List<String> names) => 'via ${names.join(', ')}';
-  String about(String duration, String until) => 'ongeveer $duration, tot $until';
+  String about(String duration, String until) => 'ongeveer $duration, tot\u00A0$until';
   String hard(String distance, Difficulty hardest) => '$distance ${TextsNl._color(hardest)} piste';
 
   // saving and sharing
@@ -734,7 +795,7 @@ class RouteTextsNl extends RouteTexts {
   String next(String name) => 'Hierna: $name';
   String last(String name) => 'Laatste: $name';
   String first(String name) => 'Start: $name';
-  String until(String name, String time) => '$name, tot $time';
+  String until(String name, String time) => '$name, tot\u00A0$time';
   String get done => 'Route klaar';
   String get theEnd => 'Einde';
   String get loading => 'De weg zoeken';

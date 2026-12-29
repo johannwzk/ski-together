@@ -6,6 +6,7 @@ import '../app_api.dart';
 import '../data/database.dart';
 import '../data/lift_rides.dart';
 import 'position_source.dart';
+import 'ski_times.dart';
 
 /// Something to tell the person while no screen is open.
 enum RecorderNotice {
@@ -46,7 +47,12 @@ class Recorder {
   static const staleAfter = Duration(hours: 3);
   static const _forgottenPause = Duration(hours: 6);
   static const _forgottenStop = Duration(hours: 3);
+  static const _skiTimeRest = Duration(minutes: 10);
   static const _flushEveryTicks = 3;
+
+  /// With only the rough location allowed, Android moves every fix by a kilometre or more
+  /// and says so. That is no place to draw, count or show to friends.
+  static const _maxErrorM = 500;
 
   /// While paused, a short look every few minutes whether the person has moved on.
   /// By GPS, because positions from the mobile network are off by a kilometre or
@@ -204,18 +210,29 @@ class Recorder {
     final s = _session!;
     _stopGps();
     if (!_flush()) return false;
-    // Provisional; the history computes it again with the final algorithm.
+    db.skiTimeDone(now());
     final segments = _segmenter.segments;
-    db.setAnalysis(
-      s.key,
-      detection: 0,
-      stats: computeStats(_points, segments),
-      segments: segments,
-      areaName: _map.isEmpty ? null : areaOf(_points, _map)?.name,
-    );
-    _storeRides(segments);
-    db.finishSession(s.key);
-    final saved = _points.isNotEmpty;
+    // A day at home that nobody asked to record.
+    final empty =
+        _endingByItself &&
+        db.startedByItself(s) &&
+        !hasSkiing(segments) &&
+        !hasSkiing(segmentTrack(_points));
+    if (empty) {
+      db.deleteSession(s.id);
+    } else {
+      // Provisional; the history computes it again with the final algorithm.
+      db.setAnalysis(
+        s.key,
+        detection: 0,
+        stats: computeStats(_points, segments),
+        segments: segments,
+        areaName: _map.isEmpty ? null : areaOf(_points, _map)?.name,
+      );
+      _storeRides(segments);
+      db.finishSession(s.key);
+    }
+    final saved = _points.isNotEmpty && !empty;
     _session = null;
     _points.clear();
     _stored = 0;
@@ -241,6 +258,11 @@ class Recorder {
     );
   }
 
+  /// Whoever asked while only the rough location was allowed goes on getting that one.
+  void restartGps() {
+    if (_status == RecorderStatus.recording) _startGps();
+  }
+
   void _gpsBroken() {
     final limit = _silenceLimit;
     if (_silentTicks < limit - 10) _silentTicks = limit - 10;
@@ -260,6 +282,7 @@ class Recorder {
     if (_status != RecorderStatus.recording) return;
     _silentTicks = 0;
     _restarts = 0;
+    if ((raw.accuracy ?? 0) > _maxErrorM) return;
     if ((raw.accuracy ?? 0) <= 50) _lastGoodFixTick = _ticks;
 
     var time = raw.time.add(_clockShift);
@@ -376,10 +399,19 @@ class Recorder {
     final paused = _status == RecorderStatus.paused ? _pausedSince : null;
     if (paused != null && time.difference(paused) > _forgottenPause) return true;
 
+    DateTime? skiedUntil() =>
+        _segmenter.segments.where((s) => s.kind != SegmentKind.rest).lastOrNull?.end;
+
+    final skiTimeEnd = db.skiTimeEnd(_session!);
+    if (skiTimeEnd != null && !time.isBefore(skiTimeEnd)) {
+      final active = paused ?? skiedUntil() ?? _session!.start;
+      if (time.difference(active) > _skiTimeRest) return true;
+    }
+
     final local = time.toLocal();
     if (local.hour >= 17 || local.hour < 8) {
       // Also the slow ones, which [_noteMovement] takes for walking.
-      final skied = _segmenter.segments.where((s) => s.kind != SegmentKind.rest).lastOrNull?.end;
+      final skied = skiedUntil();
       var active = paused ?? _movedAt ?? _session!.start;
       if (paused == null && skied != null && skied.isAfter(active)) active = skied;
       if (time.difference(active) > _forgottenStop) return true;

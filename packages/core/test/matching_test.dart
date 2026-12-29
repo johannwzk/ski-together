@@ -1,4 +1,5 @@
 import 'package:ski_core/ski_core.dart';
+import 'package:ski_core/src/stats.dart' show measureSegment;
 import 'package:test/test.dart';
 
 import 'synthetic_map.dart';
@@ -149,6 +150,26 @@ void main() {
       expect(upper.descentM, closeTo(250, 15));
       expect(lower.descentM, closeTo(250, 15));
       expect(upper.avgSlopeDeg, closeTo(14, 1));
+    });
+
+    test('a stretch shared by two pistes belongs to the one skied', () {
+      Piste numbered(String id, String ref, double from, double to) => Piste(
+        id: id,
+        ref: ref,
+        difficulty: Difficulty.easy,
+        line: [at(0, from), at(0, to)],
+      );
+      final map = mapOf(pistes: [
+        numbered('a', '30', 2400, 1800),
+        numbered('b', '30, 32', 1800, 1200),
+        numbered('c', '30', 1200, 600),
+        numbered('d', '40', 600, 570),
+        numbered('e', '32', 570, 0),
+      ]);
+      final run = trackAlong([at(0, 2400), at(0, 0)]);
+      final whole = measureSegment(run, SegmentKind.run, 0, run.length - 1);
+      final parts = runParts(run, whole, map);
+      expect([for (final p in parts) map.pisteById[p.featureId]?.ref], ['30', '32']);
     });
 
     test('nearestPiste uses the heading', () {

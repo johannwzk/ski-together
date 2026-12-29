@@ -162,6 +162,9 @@ class BackupExtras {
         name: before.name.isEmpty ? null : before.name,
         lastServer: before.lastServer.isEmpty ? null : before.lastServer,
         onboardingDone: before.onboardingDone,
+        pisteAsked: before.pisteAsked || old.pisteAsked,
+        // Each phone has its own permissions.
+        refused: before.refused,
       );
       settingsStore.update(now);
     }

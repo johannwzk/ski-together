@@ -66,6 +66,9 @@ class _TogetherTabState extends State<TogetherTab> {
   String? _followed;
   bool _goAlong = false;
 
+  /// The panel is about to go to its rest, unless a finger moves it before.
+  bool _settling = false;
+
   /// The map goes to my position once it is known.
   bool _seekMe = false;
   late RecorderStatus _status;
@@ -132,6 +135,7 @@ class _TogetherTabState extends State<TogetherTab> {
     setState(() => _followed = id);
     _clock.cancel();
     _startClock();
+    _settling = true;
     unawaited(_settle(id));
   }
 
@@ -141,7 +145,7 @@ class _TogetherTabState extends State<TogetherTab> {
       await SchedulerBinding.instance.endOfFrame;
     }
     if (!mounted || id != _followed) return;
-    if (_panel.isAttached) {
+    if (_settling && _panel.isAttached) {
       unawaited(
         _panel.animateTo(_rest, duration: const Duration(milliseconds: 220), curve: Curves.easeOut),
       );
@@ -451,6 +455,7 @@ class _TogetherTabState extends State<TogetherTab> {
                 scene: MapScene(
                   skiMap: mapData.map,
                   coloring: _coloring,
+                  steepness: me.steepness,
                   track: _lines,
                   people: _people(view, followed, forecast),
                   me: demo ? live.last?.geo : null,
@@ -467,19 +472,25 @@ class _TogetherTabState extends State<TogetherTab> {
                 if (live.status != RecorderStatus.idle)
                   QuickStats(live: live)
                 else
-                  _StatusBarStrip(solid: widget.issues.shown != null),
+                  _StatusBarStrip(issues: widget.issues),
                 RecordingNotes(issues: widget.issues, live: live),
               ],
             ),
-            TogetherPanel(
-              controller: _panel,
-              rest: _rest,
-              onRestHeight: (height) => setState(() => _restHeight = height),
-              issues: widget.issues,
-              me: _ownPosition,
-              followed: followed,
-              onFollow: _follow,
-              onMeet: _openMeet,
+            NotificationListener<ScrollStartNotification>(
+              onNotification: (start) {
+                if (start.dragDetails != null) _settling = false;
+                return false;
+              },
+              child: TogetherPanel(
+                controller: _panel,
+                rest: _rest,
+                onRestHeight: (height) => setState(() => _restHeight = height),
+                issues: widget.issues,
+                me: _ownPosition,
+                followed: followed,
+                onFollow: _follow,
+                onMeet: _openMeet,
+              ),
             ),
           ],
         ),
@@ -546,17 +557,21 @@ class _TogetherTabState extends State<TogetherTab> {
 
 /// Keeps the clock and battery of the phone readable over the map.
 class _StatusBarStrip extends StatelessWidget {
-  const _StatusBarStrip({required this.solid});
+  const _StatusBarStrip({required this.issues});
 
-  final bool solid;
+  /// Their banner starts right below.
+  final RecordingIssues issues;
 
   @override
-  Widget build(BuildContext context) {
-    final height = SizedBox(height: MediaQuery.paddingOf(context).top, width: double.infinity);
-    return solid
-        ? ColoredBox(color: context.colors.warnFill, child: height)
-        : HeaderBlock(child: height);
-  }
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: issues,
+    builder: (context, _) {
+      final height = SizedBox(height: MediaQuery.paddingOf(context).top, width: double.infinity);
+      return issues.urgent.isNotEmpty
+          ? ColoredBox(color: context.colors.warnFill, child: height)
+          : HeaderBlock(child: height);
+    },
+  );
 }
 
 /// Map credits, required by the licences, and whether the ski map is current.
@@ -591,7 +606,7 @@ class _MapNotes extends StatelessWidget {
           child: Container(
             color: c.surface,
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            child: Text(S.attribution, style: style.copyWith(fontSize: 11), maxLines: 2),
+            child: Text(S.attribution, style: style.copyWith(fontSize: 11)),
           ),
         ),
       ],
