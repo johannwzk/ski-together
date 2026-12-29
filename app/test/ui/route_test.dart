@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
+import 'package:skitogether/app_api.dart';
 import 'package:skitogether/ui/demo/demo_services.dart' show DemoWorld;
 import 'package:skitogether/ui/map/map_camera.dart';
 import 'package:skitogether/ui/map/map_tag.dart';
@@ -60,6 +61,25 @@ extension on WidgetTester {
 }
 
 GeoPoint _middle(List<GeoPoint> line) => line[line.length ~/ 2];
+
+/// A map of one lift that takes ten minutes.
+class _OneLift extends Fake implements MapDataController {
+  _OneLift(this._lift);
+
+  final Lift _lift;
+
+  @override
+  late final view = ValueNotifier(
+    MapDataView(
+      status: MapDataStatus.ready,
+      map: SkiMap(areas: const [], lifts: [_lift], pistes: const []),
+    ),
+  );
+
+  @override
+  LiftEstimate liftEstimate(Lift lift) =>
+      const LiftEstimate(seconds: 600, source: LiftEstimateSource.guess);
+}
 
 void main() {
   setUpUi();
@@ -140,6 +160,30 @@ void main() {
     final start = tools.startFrom(riding);
     expect((start.lift?.id, start.atTop), (_medrig, true));
     expect(start.place, lift.top);
+  });
+
+  test('riding a gondola down is not riding up', () {
+    const lift = Lift(
+      id: 'g',
+      type: LiftType.gondola,
+      line: [GeoPoint(47, 10), GeoPoint(47.02, 10)],
+      twoWay: true,
+    );
+    bool? down({required double height, required int minutes}) => RouteTools.ridingNow(
+      LiveSnapshot(
+        status: RecorderStatus.recording,
+        last: TrackPoint(time: demoNow, lat: 47 + 0.02 * height, lon: 10),
+        activity: Activity(
+          kind: ActivityKind.lift,
+          featureId: lift.id,
+          since: demoNow.subtract(Duration(minutes: minutes)),
+        ),
+      ),
+      _OneLift(lift),
+    )?.down;
+    expect(down(height: 0.1, minutes: 9), isTrue);
+    expect(down(height: 0.9, minutes: 9), isFalse);
+    expect(down(height: 0.1, minutes: 1), isFalse);
   });
 
   testWidgets('names on the map never cover each other', (tester) async {
