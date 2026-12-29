@@ -24,7 +24,7 @@ String minuteOfDay(Fmt fmt, int minutes) => fmt.time(DateTime(2000, 1, 1, 0, min
 String skiTimesLine(Fmt fmt, SkiTimes times) =>
     S.skiTimesFromTo(times.days, minuteOfDay(fmt, times.from), minuteOfDay(fmt, times.to));
 
-/// What happens instead while the phone cannot start by itself.
+/// What happens instead while the app cannot start by itself.
 String missingText(Fmt fmt, SkiPlan plan) => plan.canAsk
     ? S.skiTimesMissingText(minuteOfDay(fmt, plan.times.from))
     : S.skiTimesMissingNoNotice;

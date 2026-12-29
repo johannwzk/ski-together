@@ -119,6 +119,35 @@ void main() {
       expect(tester.cutTexts, isEmpty);
     });
 
+    testWidgets('recording by itself fits on a small phone with large text: ${l.ownName}', (
+      tester,
+    ) async {
+      final world = await tester.openApp(
+        speaks: l,
+        textScale: 1.3,
+        size: smallPhone,
+        recording: false,
+        onMap: false,
+        now: DateTime(2026, 12, 29, 8, 12),
+        prepare: (w) => w.skiTimes.times.value = SkiTimes(
+          days: const {1, 2, 4, 5},
+          lastDay: DateTime(2027, 1, 3),
+        ),
+      );
+      expect(tester.cutTexts, isEmpty);
+      await tester.tapText(S.skipToday);
+      expect(tester.cutTexts, isEmpty);
+      world.skiTimes.issues = [RecordingIssue.backgroundLocation];
+      await tester.tap(find.byTooltip(S.settings).hitTestable());
+      await tester.settle();
+      await tester.scrollTo(S.skiTimes);
+      expect(tester.cutTexts, isEmpty);
+      await tester.tapText(S.skiTimes);
+      expect(tester.cutTexts, isEmpty);
+      await tester.scrollTo(S.goodToKnow);
+      expect(tester.cutTexts, isEmpty);
+    });
+
     testWidgets('a run fits on a small phone with large text: ${l.ownName}', (tester) async {
       await tester.openApp(speaks: l, textScale: 1.3, size: smallPhone);
       await tester.tapText(S.tabHistory);

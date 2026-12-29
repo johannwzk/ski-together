@@ -700,7 +700,7 @@ class Texts {
   String get skiTimesFrom => 'From';
   String get skiTimesTo => 'To';
   String get skiTimesLastDay => 'Last day';
-  String get skiTimesMissing => 'The phone cannot start by itself';
+  String get skiTimesMissing => 'The app cannot start by itself';
   String skiTimesMissingText(String from) =>
       'Until this is allowed, you get a notification to tap at $from.';
 

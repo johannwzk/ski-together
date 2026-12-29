@@ -68,7 +68,15 @@ class TextsNl extends Texts {
   String get tonight => 'vannacht';
   String get tomorrowNight => 'morgennacht';
   String weekdayNight(int weekday) => '${weekdayNames[weekday - 1]}nacht';
-  List<String> get weekdayNames => const ['maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag', 'zondag'];
+  List<String> get weekdayNames => const [
+    'maandag',
+    'dinsdag',
+    'woensdag',
+    'donderdag',
+    'vrijdag',
+    'zaterdag',
+    'zondag',
+  ];
   List<String> get weekdays => const ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'];
 
   // recording
@@ -682,7 +690,7 @@ class TextsNl extends Texts {
   String get skiTimesFrom => 'Van';
   String get skiTimesTo => 'Tot';
   String get skiTimesLastDay => 'Laatste dag';
-  String get skiTimesMissing => 'De telefoon kan niet vanzelf starten';
+  String get skiTimesMissing => 'De app kan niet vanzelf starten';
   String skiTimesMissingText(String from) =>
       'Tot je dit toestaat, krijg je om $from een melding om op te tikken.';
   String get skiTimesMissingNoNotice => 'Tot je dit toestaat, druk je zelf op Start.';
