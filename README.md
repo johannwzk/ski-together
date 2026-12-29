@@ -34,7 +34,7 @@ Groups use `ski.wieczorek.ai` unless you choose another server.
 | `server/` | The group server (Dart) |
 | `packages/core/` | Shared logic: tracks, detection, ski maps, routing, protocol |
 | `tool/` | Map-data preparation and helpers |
-| `docs/` | [Architecture](docs/ARCHITECTURE.md), [protocol](docs/PROTOCOL.md) |
+| `docs/` | [Architecture](docs/ARCHITECTURE.md), [protocol](docs/PROTOCOL.md), [translating](docs/TRANSLATING.md) |
 
 ## Licence and data
 

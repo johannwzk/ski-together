@@ -204,7 +204,7 @@ class TextsFr extends Texts {
   String get avgSlope => 'Pente moyenne à ski';
   String get deleteKeep => 'Garder';
   String over(String length) => 'Sur $length';
-  String get chartHint => 'Touche le graphique pour voir un moment, aussi sur la carte.';
+  String get chartHint => 'Touche le graphique pour les détails.';
   String chartAt(String time, String distance) => '$time, après $distance';
   String get rename => 'Renommer';
   String get renameTitle => 'Nom de cette journée';
@@ -396,6 +396,8 @@ class TextsFr extends Texts {
       'L’appareil photo n’est pas autorisé. Autorise-le dans les réglages du téléphone, ou colle le lien.';
   String joinNamed(String group) => 'Rejoindre « $group » ?';
   String get joinConfirmTitle => 'Rejoindre ce groupe ?';
+  String get inviteOver => 'Cette invitation n’est plus valable';
+  String get inviteOverText => 'Demande une nouvelle invitation à tes amis.';
   String joinConfirmText(int members, String night) =>
       '${members == 1 ? '1 personne' : '$members personnes'}, ${_until(night)}';
   String get joinConfirmNote => 'Le groupe voit où tu es pendant que tu enregistres.';
@@ -573,7 +575,7 @@ class TextsFr extends Texts {
   };
   String get keepTitle => 'Enregistrer même quand l’écran est éteint';
   String get keepText =>
-      'Android aime arrêter les applis dans ta poche. Autorise ceci pour que ta journée soit complète.';
+      'Les téléphones aiment arrêter les applis dans la poche. Autorise ceci pour que ta journée soit complète.';
   String get prepareTitle => 'Prépare-toi pour les pistes';
   String get prepareText => 'Fais-le maintenant, et garde tes gants à la remontée.';
   Map<RecordingIssue, String> get prepareSteps => const {
@@ -582,11 +584,11 @@ class TextsFr extends Texts {
     RecordingIssue.preciseLocation: 'La position exacte, pour distinguer les remontées des pistes',
     RecordingIssue.locationServiceOff: 'La localisation activée',
     RecordingIssue.notificationPermission:
-        'Une notification, pour voir que l’enregistrement tourne',
+        'Les notifications, pour voir si l’enregistrement tourne',
     RecordingIssue.batteryOptimization:
         'Pas de limite de batterie, pour continuer quand l’écran est éteint',
     RecordingIssue.backgroundLocation:
-        'La position en permanence, pour continuer si Android ferme l’appli',
+        'La position en permanence, pour continuer si ton téléphone ferme l’appli',
   };
   String get allow => 'Autoriser';
 
@@ -644,7 +646,7 @@ class TextsFr extends Texts {
   String get noticeStart => 'Ta journée de ski est enregistrée au fur et à mesure';
   String get noticeInterrupted => 'L’enregistrement a été interrompu';
   String get noticeInterruptedText =>
-      'Android a arrêté l’appli. Touche ici pour continuer ta journée.';
+      'Ton téléphone a arrêté l’appli. Touche ici pour continuer ta journée.';
   String get noticeInterruptedChannel => 'Enregistrement interrompu';
   String get noticeStillPaused => 'Encore en pause. Reprendre l’enregistrement ?';
   String get noticeStillPausedText => 'Tu es de nouveau en mouvement.';

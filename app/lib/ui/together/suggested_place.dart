@@ -32,7 +32,9 @@ class SuggestedPlace extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     // Long names need the whole width then.
-    final largeText = MediaQuery.textScalerOf(context).scale(10) > 11.5;
+    // Names like "Ascherhütteabfahrt" need the whole width of a small phone.
+    final narrow =
+        MediaQuery.textScalerOf(context).scale(10) > 11.5 || MediaQuery.sizeOf(context).width < 380;
     final name = Text(meetTitle(suggestion.label), style: text.titleMedium);
     final button = BusyButton(label: S.meetHere, onPressed: onPressed, quiet: !best);
     return Container(
@@ -43,7 +45,7 @@ class SuggestedPlace extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (largeText)
+          if (narrow)
             name
           else
             Row(
@@ -71,7 +73,7 @@ class SuggestedPlace extends StatelessWidget {
               padding: const EdgeInsets.only(top: 8),
               child: Text(_needsLift(suggestion.needsLift), style: text.bodySmall),
             ),
-          if (largeText) Padding(padding: const EdgeInsets.only(top: 14), child: button),
+          if (narrow) Padding(padding: const EdgeInsets.only(top: 14), child: button),
         ],
       ),
     );

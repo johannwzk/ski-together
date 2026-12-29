@@ -195,7 +195,7 @@ class TextsNl extends Texts {
   String get avgSlope => 'Gemiddelde helling tijdens het skiën';
   String get deleteKeep => 'Behouden';
   String over(String length) => 'Over $length';
-  String get chartHint => 'Tik op de grafiek om één moment te zien, ook op de kaart.';
+  String get chartHint => 'Tik op de grafiek voor details.';
   String chartAt(String time, String distance) => '$time, na $distance';
   String get rename => 'Naam wijzigen';
   String get renameTitle => 'Naam van deze dag';
@@ -371,6 +371,8 @@ class TextsNl extends Texts {
       'De camera is niet toegestaan. Sta hem toe in de instellingen van je telefoon, of plak de link.';
   String joinNamed(String group) => 'Meedoen met ‘$group’?';
   String get joinConfirmTitle => 'Meedoen met deze groep?';
+  String get inviteOver => 'Deze uitnodiging is niet meer geldig';
+  String get inviteOverText => 'Vraag je vrienden om een nieuwe.';
   String joinConfirmText(int members, String night) =>
       '${members == 1 ? '1 persoon' : '$members mensen'}, tot $night';
   String get joinConfirmNote => 'De groep ziet waar je bent terwijl je opneemt.';
@@ -552,7 +554,7 @@ class TextsNl extends Texts {
   };
   String get keepTitle => 'Blijven opnemen met het scherm uit';
   String get keepText =>
-      'Android stopt graag apps in je zak. Sta dit toe, zodat je dag compleet is.';
+      'Telefoons stoppen graag apps in je zak. Sta dit toe, zodat je dag compleet is.';
   String get prepareTitle => 'Klaar voor de piste';
   String get prepareText => 'Doe dit nu, dan houd je bij de lift je handschoenen aan.';
   Map<RecordingIssue, String> get prepareSteps => const {
@@ -560,10 +562,10 @@ class TextsNl extends Texts {
         'Locatie, om je spoor te tekenen en liften en afdalingen te herkennen',
     RecordingIssue.preciseLocation: 'Exacte locatie, om liften en pistes te onderscheiden',
     RecordingIssue.locationServiceOff: 'Locatie ingeschakeld',
-    RecordingIssue.notificationPermission: 'Een melding, zodat je ziet dat de opname loopt',
+    RecordingIssue.notificationPermission: 'Meldingen, zodat je ziet of de opname loopt',
     RecordingIssue.batteryOptimization:
         'Geen batterijbeperking, om door te gaan met het scherm uit',
-    RecordingIssue.backgroundLocation: 'Locatie altijd, om door te gaan als Android de app sluit',
+    RecordingIssue.backgroundLocation: 'Locatie altijd, om door te gaan als je telefoon de app sluit',
   };
   String get allow => 'Toestaan';
 
@@ -618,7 +620,7 @@ class TextsNl extends Texts {
   String get noticeStart => 'Je skidag wordt doorlopend opgeslagen';
   String get noticeInterrupted => 'De opname is onderbroken';
   String get noticeInterruptedText =>
-      'Android heeft de app gestopt. Tik hier om je dag voort te zetten.';
+      'Je telefoon heeft de app gestopt. Tik hier om je dag voort te zetten.';
   String get noticeInterruptedChannel => 'Opname onderbroken';
   String get noticeStillPaused => 'Nog gepauzeerd. Verder opnemen?';
   String get noticeStillPausedText => 'Je bent weer onderweg.';

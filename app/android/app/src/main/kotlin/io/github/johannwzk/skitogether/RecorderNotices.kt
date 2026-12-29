@@ -45,7 +45,7 @@ enum class Notice(
     private val channelName: String,
     private val loud: Boolean,
 ) {
-    INTERRUPTED(7351, "Recording was interrupted", "Android stopped the app. Tap to continue your day.",
+    INTERRUPTED(7351, "Recording was interrupted", "Your phone stopped the app. Tap to continue your day.",
         "interrupted", "Recording interrupted", true),
     STILL_PAUSED(7352, "Still paused. Continue recording?", "You are on the move again.",
         "paused", "Recording still paused", true),

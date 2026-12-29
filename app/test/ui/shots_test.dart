@@ -185,7 +185,8 @@ void main() {
       await tester.shoot('session-$suffix');
       await tester.scrollTo(S.chartTitle);
       await tester.shoot('session-chart-$suffix');
-      await tester.scrollTo(S.segmentLift);
+      await tester.drag(find.text(S.chartTitle).hitTestable().first, const Offset(0, -260));
+      await tester.settle();
       await tester.shoot('session-runs-$suffix');
     });
 
