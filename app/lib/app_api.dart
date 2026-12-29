@@ -61,6 +61,10 @@ enum RecordingIssue {
   locationServiceOff,
   notificationPermission,
   batteryOptimization,
+
+  /// Location is allowed only "while using the app". Recording works, but
+  /// Android will not let it continue by itself if the system ever kills it.
+  backgroundLocation,
 }
 
 abstract class RecorderController {
