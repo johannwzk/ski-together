@@ -54,7 +54,7 @@ class OfflineMapSection extends StatelessWidget {
       if (elsewhere)
         OutlinedButton(
           onPressed: () => offline.keep(here),
-          child: Text(S.offlineKeepArea(here.name, here.megabytes)),
+          child: Text(S.offlineKeepArea(here.name, here.megabytes), textAlign: TextAlign.center),
         ),
       if (kept != null)
         Row(

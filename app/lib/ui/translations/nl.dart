@@ -606,14 +606,14 @@ class TextsNl extends Texts {
       'De app en de server zijn open source. De server is één klein programma. Op de projectpagina staat hoe je hem instelt.';
   String get howServerOpen => 'Projectpagina openen';
   String offlineOffer(String area) => 'Kaart van $area opslaan?';
-  String offlineOfferText(int mb) => 'Werkt offline, ongeveer $mb MB';
+  String offlineOfferText(int mb) => 'Werkt offline, ongeveer $mb\u00A0MB';
   String get offlineKeep => 'Opslaan';
   String offlineLoading(String area) => 'Kaart van $area wordt opgeslagen';
   String offlineFailed(String area) => 'Kaart van $area niet opgeslagen';
   String get offlineFailedText => 'Probeer het opnieuw met een betere verbinding.';
   String get offlineTitle => 'Offline kaart';
-  String offlineKept(int mb, String date) => '$mb MB, opgeslagen op $date';
-  String offlineKeepArea(String area, int mb) => 'Kaart van $area opslaan, ongeveer $mb MB';
+  String offlineKept(int mb, String date) => '$mb\u00A0MB, opgeslagen op $date';
+  String offlineKeepArea(String area, int mb) => 'Kaart van $area opslaan, $mb\u00A0MB';
   String get offlineNowhere => 'Open de app in een skigebied om de kaart ervan op te slaan.';
   String get offlineContents =>
       'Wegen, plaatsen, bos en water. De schaduw van het reliëf heeft verbinding nodig.';
@@ -673,7 +673,7 @@ class RouteTextsNl extends RouteTexts {
   String get full => 'Deze route is lang genoeg.';
   String down(String lift) => '$lift omlaag';
   String via(List<String> names) => 'via ${names.join(', ')}';
-  String about(String duration, String until) => 'ongeveer $duration, tot $until';
+  String about(String duration, String until) => 'ongeveer $duration, tot\u00A0$until';
   String hard(String distance, Difficulty hardest) => '$distance ${TextsNl._color(hardest)} piste';
 
   // saving and sharing
@@ -697,7 +697,7 @@ class RouteTextsNl extends RouteTexts {
   String next(String name) => 'Hierna: $name';
   String last(String name) => 'Laatste: $name';
   String first(String name) => 'Start: $name';
-  String until(String name, String time) => '$name, tot $time';
+  String until(String name, String time) => '$name, tot\u00A0$time';
   String get done => 'Route klaar';
   String get theEnd => 'Einde';
   String get loading => 'De weg zoeken';

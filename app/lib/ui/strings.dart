@@ -561,7 +561,8 @@ class Texts {
     RecordingIssue.locationServiceOff: 'Location switched on',
     RecordingIssue.notificationPermission: 'Notifications, so you see whether it records',
     RecordingIssue.batteryOptimization: 'No battery limits, to go on with the screen off',
-    RecordingIssue.backgroundLocation: 'Location all the time, to go on if your phone closes the app',
+    RecordingIssue.backgroundLocation:
+        'Location all the time, to go on if your phone closes the app',
   };
   String get allow => 'Allow';
 
@@ -594,14 +595,14 @@ class Texts {
       'The app and its server are open source. The server is one small program; the project page explains how to set it up.';
   String get howServerOpen => 'Open project page';
   String offlineOffer(String area) => 'Save map of $area?';
-  String offlineOfferText(int mb) => 'Works offline, about $mb MB';
+  String offlineOfferText(int mb) => 'Works offline, about $mb\u00A0MB';
   String get offlineKeep => 'Save';
   String offlineLoading(String area) => 'Saving map of $area';
   String offlineFailed(String area) => 'Map of $area not saved';
   String get offlineFailedText => 'Try again with a better connection.';
   String get offlineTitle => 'Offline map';
-  String offlineKept(int mb, String date) => '$mb MB, saved $date';
-  String offlineKeepArea(String area, int mb) => 'Save map of $area, about $mb MB';
+  String offlineKept(int mb, String date) => '$mb\u00A0MB, saved $date';
+  String offlineKeepArea(String area, int mb) => 'Save map of $area, about $mb\u00A0MB';
   String get offlineNowhere => 'Open the app at a ski area to save its map.';
   String get offlineContents => 'Roads, places, woods and water. Hill shading needs a connection.';
   String get refresh => 'Refresh';

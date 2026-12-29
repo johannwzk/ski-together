@@ -637,7 +637,7 @@ class TextsFr extends Texts {
   String get offlineFailedText => 'Réessaie avec une meilleure connexion.';
   String get offlineTitle => 'Carte hors connexion';
   String offlineKept(int mb, String date) => '$mb Mo, enregistrée le $date';
-  String offlineKeepArea(String area, int mb) => 'Enregistrer la carte : $area, environ $mb Mo';
+  String offlineKeepArea(String area, int mb) => 'Enregistrer la carte : $area, $mb Mo';
   String get offlineNowhere => 'Ouvre l’appli dans un domaine skiable pour enregistrer sa carte.';
   String get offlineContents =>
       'Routes, lieux, forêts et eau. Les ombres du relief demandent une connexion.';
@@ -697,7 +697,7 @@ class RouteTextsFr extends RouteTexts {
   String get full => 'Cet itinéraire est assez long.';
   String down(String lift) => '$lift en descente';
   String via(List<String> names) => 'par ${names.join(', ')}';
-  String about(String duration, String until) => 'environ $duration, jusqu’à $until';
+  String about(String duration, String until) => 'environ $duration, jusqu’à\u00A0$until';
   String hard(String distance, Difficulty hardest) =>
       '$distance sur piste ${S.difficultyColors[hardest]!.toLowerCase()}';
 
@@ -722,7 +722,7 @@ class RouteTextsFr extends RouteTexts {
   String next(String name) => 'Ensuite : $name';
   String last(String name) => 'Dernier : $name';
   String first(String name) => 'Départ : $name';
-  String until(String name, String time) => '$name, jusqu’à $time';
+  String until(String name, String time) => '$name, jusqu’à\u00A0$time';
   String get done => 'Itinéraire terminé';
   String get theEnd => 'Fin';
   String get loading => 'Recherche du chemin';

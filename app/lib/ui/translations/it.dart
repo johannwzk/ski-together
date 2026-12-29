@@ -623,14 +623,14 @@ class TextsIt extends Texts {
       'L’app e il suo server sono open source. Il server è un piccolo programma. La pagina del progetto spiega come installarlo.';
   String get howServerOpen => 'Apri la pagina del progetto';
   String offlineOffer(String area) => 'Salvare la mappa di $area?';
-  String offlineOfferText(int mb) => 'Funziona offline, circa $mb MB';
+  String offlineOfferText(int mb) => 'Funziona offline, circa $mb\u00A0MB';
   String get offlineKeep => 'Salva';
   String offlineLoading(String area) => 'Salvataggio della mappa di $area';
   String offlineFailed(String area) => 'Mappa di $area non salvata';
   String get offlineFailedText => 'Riprova con una connessione migliore.';
   String get offlineTitle => 'Mappa offline';
-  String offlineKept(int mb, String date) => '$mb MB, salvata il $date';
-  String offlineKeepArea(String area, int mb) => 'Salva la mappa di $area, circa $mb MB';
+  String offlineKept(int mb, String date) => '$mb\u00A0MB, salvata il $date';
+  String offlineKeepArea(String area, int mb) => 'Salva la mappa di $area, $mb\u00A0MB';
   String get offlineNowhere => 'Apri l’app in un comprensorio sciistico per salvarne la mappa.';
   String get offlineContents =>
       'Strade, località, boschi e acqua. Le ombre del rilievo richiedono una connessione.';
@@ -690,7 +690,7 @@ class RouteTextsIt extends RouteTexts {
   String get full => 'Questo percorso è già abbastanza lungo.';
   String down(String lift) => '$lift in discesa';
   String via(List<String> names) => 'per ${names.join(', ')}';
-  String about(String duration, String until) => 'circa $duration, fino alle $until';
+  String about(String duration, String until) => 'circa $duration, fino\u00A0alle\u00A0$until';
   String hard(String distance, Difficulty hardest) =>
       '$distance su pista ${S.difficultyColors[hardest]!.toLowerCase()}';
 
@@ -715,7 +715,7 @@ class RouteTextsIt extends RouteTexts {
   String next(String name) => 'Prossimo: $name';
   String last(String name) => 'Ultimo: $name';
   String first(String name) => 'Partenza: $name';
-  String until(String name, String time) => '$name, fino alle $time';
+  String until(String name, String time) => '$name, fino\u00A0alle\u00A0$time';
   String get done => 'Percorso completato';
   String get theEnd => 'Fine';
   String get loading => 'Cerco la strada';
