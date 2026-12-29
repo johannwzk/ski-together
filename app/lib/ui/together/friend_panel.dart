@@ -292,7 +292,7 @@ class _TurnOff extends StatelessWidget {
         children: [
           Text(place, style: text.titleSmall),
           Text(
-            ['$name $theirs', if (mine != null) '${S.you} $mine'].join('  ·  '),
+            ['${shortName(name)} $theirs', if (mine != null) '${S.you} $mine'].join('  ·  '),
             style: text.bodyMedium!.copyWith(color: context.colors.soft),
           ),
         ],

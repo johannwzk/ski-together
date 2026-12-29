@@ -18,6 +18,7 @@ import '../services.dart';
 import '../settings/about_page.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
+import '../theme/theme.dart';
 import 'friend_status.dart';
 import 'layers_sheet.dart';
 import 'lift_sheet.dart';
@@ -31,11 +32,14 @@ import 'piste_sheet.dart';
 import 'place_sheet.dart';
 import 'quick_stats.dart';
 
-/// The start tab: the map with everybody on it, and the panel below.
+/// The map with everybody on it, and the panel below.
 class TogetherTab extends StatefulWidget {
-  const TogetherTab({super.key, required this.issues});
+  const TogetherTab({super.key, required this.issues, required this.onBack});
 
   final RecordingIssues issues;
+
+  /// Android's back when nobody is being watched.
+  final VoidCallback onBack;
 
   @override
   State<TogetherTab> createState() => _TogetherTabState();
@@ -95,6 +99,8 @@ class _TogetherTabState extends State<TogetherTab> {
     _panel.addListener(_onPanel);
     _services.recorder.live.addListener(_onLive);
     widget.issues.addListener(_onIssues);
+    _services.group.showMeet.addListener(_onShowMeet);
+    _onShowMeet();
     if (_ownPosition case final at?) unawaited(_services.mapData.ensureAround(at));
   }
 
@@ -103,6 +109,7 @@ class _TogetherTabState extends State<TogetherTab> {
     if (_ready) {
       _services.recorder.live.removeListener(_onLive);
       widget.issues.removeListener(_onIssues);
+      _services.group.showMeet.removeListener(_onShowMeet);
       _track.dispose();
       _route.dispose();
       _clock.cancel();
@@ -307,6 +314,16 @@ class _TogetherTabState extends State<TogetherTab> {
     await showSkiSheet<void>(context, (_) => MeetHereSheet(at: at, me: _ownPosition));
   }
 
+  /// The shell leads here first; see [ShellState].
+  Future<void> _onShowMeet() async {
+    final asked = _services.group.showMeet;
+    if (!asked.value) return;
+    await SchedulerBinding.instance.endOfFrame;
+    if (!mounted || !asked.value) return;
+    asked.value = false;
+    _openMeet();
+  }
+
   void _openMeet() {
     final meet = _services.group.view.value.group?.meet;
     if (meet == null) return;
@@ -412,15 +429,17 @@ class _TogetherTabState extends State<TogetherTab> {
       final followed = _followedMember;
       final forecast = followed == null ? null : forecastOf(followed, _services.mapData);
       return PopScope(
-        canPop: followed == null,
+        canPop: !TickerMode.valuesOf(context).enabled,
         onPopInvokedWithResult: (popped, _) {
-          // Behind another tab, back only leads here.
-          if (!popped && TickerMode.valuesOf(context).enabled) _follow(null);
+          // Behind another tab this is none of the map's business.
+          if (popped || !TickerMode.valuesOf(context).enabled) return;
+          followed == null ? widget.onBack() : _follow(null);
         },
         child: Stack(
           children: [
             Positioned.fill(
               child: SkiMapView(
+                keepsDrags: true,
                 controller: _map,
                 initialFit: _initialFit,
                 padding: _mapPadding(),
@@ -532,10 +551,12 @@ class _StatusBarStrip extends StatelessWidget {
   final bool solid;
 
   @override
-  Widget build(BuildContext context) => Container(
-    height: MediaQuery.paddingOf(context).top,
-    color: solid ? context.colors.warnFill : context.colors.surface,
-  );
+  Widget build(BuildContext context) {
+    final height = SizedBox(height: MediaQuery.paddingOf(context).top, width: double.infinity);
+    return solid
+        ? ColoredBox(color: context.colors.warnFill, child: height)
+        : HeaderBlock(child: height);
+  }
 }
 
 /// Map credits, required by the licences, and whether the ski map is current.

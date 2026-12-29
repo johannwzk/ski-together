@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
+import '../clock.dart';
 import '../common/avatar.dart';
 import '../common/sheets.dart';
 import '../services.dart';
@@ -56,7 +57,10 @@ class GroupSheet extends StatelessWidget {
         children: [
           SheetHeader(
             group.name,
-            text: [S.groupEnds(fmt.lastNight(group.expiresAt)), ?view.server?.host].join('\n'),
+            text: [
+              if (group.expiresAt.isAfter(uiNow())) S.groupEnds(fmt.lastNight(group.expiresAt)),
+              ?view.server?.host,
+            ].join('\n'),
             trailing: admin
                 ? IconButton(
                     tooltip: S.editGroup,

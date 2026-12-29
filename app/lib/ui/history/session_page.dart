@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
 import '../../app_api.dart';
+import '../common/header_title.dart';
 import '../common/section.dart';
 import '../day/segment_list.dart';
 import '../day/segment_page.dart';
@@ -10,7 +11,6 @@ import '../day/timeline_bar.dart';
 import '../format.dart';
 import '../services.dart';
 import '../strings.dart';
-import '../theme/colors.dart';
 import 'edit/day_menu.dart';
 import 'fast_ride.dart';
 import 'notes/day_notes.dart';
@@ -78,16 +78,7 @@ class _SessionPageState extends State<SessionPage> {
       final name = summary == null ? '' : dayTitle(summary);
       return Scaffold(
         appBar: AppBar(
-          backgroundColor: context.colors.surface,
-          toolbarHeight: 72,
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(name),
-              if (summary != null)
-                Text(context.fmt.date(summary.start), style: Theme.of(context).textTheme.bodySmall),
-            ],
-          ),
+          title: HeaderTitle(name, below: summary == null ? null : context.fmt.date(summary.start)),
           actions: [
             IconButton(
               tooltip: S.shareDay,

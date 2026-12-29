@@ -111,7 +111,9 @@ class TextsIt extends Texts {
       '${weekdays[day.weekday - 1]} ${day.day} ${months[day.month - 1]}${withYear ? ' ${day.year}' : ''}';
   String get decimalPoint => ',';
   String daysAgo(int n) => ago(dayCount(n));
-  String listOf(List<String> names) => names.join(' e ');
+  String listOf(List<String> names) => names.length < 2
+      ? names.join()
+      : '${names.sublist(0, names.length - 1).join(', ')} e ${names.last}';
   String get tonight => 'stanotte';
   String get tomorrowNight => 'domani notte';
   String weekdayNight(int weekday) =>
@@ -326,9 +328,9 @@ class TextsIt extends Texts {
   String lastSeen(String ago) => 'Ultima posizione $ago';
   String lastSeenOn(String ago, String on) => 'Ultima posizione $ago: $on';
   String lastSeenBattery(String ago, int percent) =>
-      'Ultima posizione $ago, batteria al $percent %';
+      'Ultima posizione $ago, batteria al $percent\u00A0%';
   String away(String distance) => 'a $distance';
-  String lowBattery(int percent) => 'Batteria $percent %';
+  String lowBattery(int percent) => 'Batteria $percent\u00A0%';
   String get youNotSharing => 'Tocca Avvia per farti vedere dagli amici';
   String get youNotSharingPaused => 'In pausa. Gli amici vedono dove hai fatto sosta.';
   String get showMe => 'Mostrami';

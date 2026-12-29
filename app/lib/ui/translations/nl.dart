@@ -110,7 +110,9 @@ class TextsNl extends Texts {
       '${weekdays[day.weekday - 1]} ${day.day} ${months[day.month - 1]}${withYear ? ' ${day.year}' : ''}';
   String get decimalPoint => ',';
   String daysAgo(int n) => ago(dayCount(n));
-  String listOf(List<String> names) => names.join(' en ');
+  String listOf(List<String> names) => names.length < 2
+      ? names.join()
+      : '${names.sublist(0, names.length - 1).join(', ')} en ${names.last}';
   String get tonight => 'vannacht';
   String get tomorrowNight => 'morgennacht';
   String weekdayNight(int weekday) =>
@@ -309,9 +311,9 @@ class TextsNl extends Texts {
   String estimatedSince(String ago) => 'Laatst gezien $ago, geschat';
   String lastSeen(String ago) => 'Laatst gezien $ago';
   String lastSeenOn(String ago, String on) => 'Laatst gezien $ago: ${_piste(on)}';
-  String lastSeenBattery(String ago, int percent) => 'Laatst gezien $ago, batterij was $percent %';
+  String lastSeenBattery(String ago, int percent) => 'Laatst gezien $ago, batterij was $percent\u00A0%';
   String away(String distance) => '$distance ver';
-  String lowBattery(int percent) => 'Batterij $percent %';
+  String lowBattery(int percent) => 'Batterij $percent\u00A0%';
   String get youNotSharing => 'Druk op Start zodat je vrienden je zien';
   String get youNotSharingPaused => 'Gepauzeerd. Je vrienden zien waar je bent gestopt.';
   String get showMe => 'Mij tonen';

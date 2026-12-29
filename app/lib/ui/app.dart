@@ -77,6 +77,7 @@ class _RootState extends State<_Root> with WidgetsBindingObserver {
   final _shell = GlobalKey<ShellState>();
   late final _issues = RecordingIssues(_services);
   late final AppLifecycleListener _lifecycle;
+  late final bool _firstTime;
   bool _awake = false;
   bool _asking = false;
 
@@ -85,6 +86,7 @@ class _RootState extends State<_Root> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    _firstTime = !_services.settings.settings.value.onboardingDone;
     language = _wanted;
     WidgetsBinding.instance.addObserver(this);
     _services.settings.settings.addListener(_speak);
@@ -194,9 +196,17 @@ class _RootState extends State<_Root> with WidgetsBindingObserver {
           ThemeChoice.light => ThemeMode.light,
           ThemeChoice.dark => ThemeMode.dark,
         },
-        builder: (context, child) => widget.demo ? _DemoBadge(child: child!) : child!,
+        // Headers have light signs in the status bar, everything else follows the theme.
+        builder: (context, child) => AnnotatedRegion(
+          value: systemBars(Theme.of(context).brightness),
+          child: widget.demo ? _DemoBadge(child: child!) : child!,
+        ),
         home: settings.onboardingDone || widget.demo
-            ? Shell(key: _shell, issues: _issues)
+            ? Shell(
+                key: _shell,
+                issues: _issues,
+                withFriends: _firstTime && _services.group.view.value.inGroup,
+              )
             : WelcomePage(issues: _issues),
       ),
     ),

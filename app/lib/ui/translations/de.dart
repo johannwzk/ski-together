@@ -49,7 +49,9 @@ class TextsDe extends Texts {
   String date(DateTime day, {required bool withYear}) =>
       '${weekdays[day.weekday - 1]}, ${day.day}. ${months[day.month - 1]}${withYear ? ' ${day.year}' : ''}';
   String get decimalPoint => ',';
-  String listOf(List<String> names) => names.join(' und ');
+  String listOf(List<String> names) => names.length < 2
+      ? names.join()
+      : '${names.sublist(0, names.length - 1).join(', ')} und ${names.last}';
   String get tonight => 'heute Nacht';
   String get tomorrowNight => 'morgen Nacht';
   String weekdayNight(int weekday) =>
@@ -259,9 +261,9 @@ class TextsDe extends Texts {
   String lastSeen(String ago) => 'Zuletzt gesehen $ago';
   String lastSeenOn(String ago, String on) => 'Zuletzt gesehen $ago: $on';
   String lastSeenBattery(String ago, int percent) =>
-      'Zuletzt gesehen $ago, Akku war bei $percent %';
+      'Zuletzt gesehen $ago, Akku war bei $percent\u00A0%';
   String away(String distance) => '$distance weg';
-  String lowBattery(int percent) => 'Akku $percent %';
+  String lowBattery(int percent) => 'Akku $percent\u00A0%';
   String get youNotSharing => 'Drück Start, damit andere dich sehen';
   String get youNotSharingPaused => 'Pausiert. Andere sehen, wo du angehalten hast.';
   String get showMe => 'Mich zeigen';
