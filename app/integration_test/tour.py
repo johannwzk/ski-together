@@ -66,7 +66,9 @@ def nodes():
 
 
 def words(node):
-    return " ".join(filter(None, (node.get("text"), node.get("content-desc"), node.get("hint"))))
+    # Before Android 15 the label of an empty field is not listed.
+    field = "(field)" if node.get("class") == "android.widget.EditText" else None
+    return " ".join(filter(None, (node.get("text"), node.get("content-desc"), node.get("hint"), field)))
 
 
 def find(pattern, seconds=25):
@@ -176,7 +178,7 @@ try:
         .replace("&", "\\&"))
     find("Join .Ski day", 30)
     shoot("02-join")
-    if tap("Your name"):
+    if tap("Your name|[(]field[)]"):
         adb("shell", "input", "text", "Alex")
         adb("shell", "input", "keyevent", "KEYCODE_BACK")
     tap("^Join$")
@@ -207,6 +209,13 @@ try:
     shoot("12-watching-lena")
     tap("My day")
     shoot("13-my-day")
+    tap("Together")
+    if tap("Plan a route"):
+        time.sleep(3)
+        shoot("13-plan-a-route")
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        time.sleep(2)
+    tap("My day")
     time.sleep(150)
     shoot("14-my-day-later")
     tap("Together")
