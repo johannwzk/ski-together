@@ -33,7 +33,7 @@ class HardestPisteSheet extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const SheetHeader(S.hardestPiste, text: S.hardestPisteText),
+      SheetHeader(S.hardestPiste, text: S.hardestPisteText),
       HardestPiste(
         onChosen: () {
           if (context.mounted) Navigator.pop(context);

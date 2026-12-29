@@ -101,7 +101,7 @@ class GroupPanel extends StatelessWidget {
                 ),
               const RouteTile(),
               ...tiles.take(2),
-              if (friends.isEmpty) const _Note(S.alone, icon: Icons.person_add_alt_outlined),
+              if (friends.isEmpty) _Note(S.alone, icon: Icons.person_add_alt_outlined),
               const OfflineMapRow(),
             ],
           ),
@@ -113,7 +113,7 @@ class GroupPanel extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
             child: FilledButton(
               onPressed: () => showSkiSheet<void>(context, (_) => const InviteSheet()),
-              child: const Text(S.inviteTitle),
+              child: Text(S.inviteTitle),
             ),
           )
         // Seldom wanted once there is a place, so no longer on top.
@@ -137,7 +137,7 @@ class _WhereToMeet extends StatelessWidget {
   Widget build(BuildContext context) => OutlinedButton.icon(
     onPressed: () => showSkiSheet<void>(context, (_) => SuggestionsSheet(me: me)),
     icon: const Icon(Icons.flag_outlined),
-    label: const Text(S.whereToMeet),
+    label: Text(S.whereToMeet),
   );
 }
 

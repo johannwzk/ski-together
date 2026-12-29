@@ -43,7 +43,7 @@ class MemberSheet extends StatelessWidget {
       valueListenable: group.view,
       builder: (context, view, _) {
         final m = view.others.where((m) => m.id == id).firstOrNull;
-        if (m == null) return const SheetHeader(S.memberGone);
+        if (m == null) return SheetHeader(S.memberGone);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -76,7 +76,7 @@ class MemberSheet extends StatelessWidget {
                 foregroundColor: context.colors.danger,
                 side: BorderSide(color: context.colors.danger, width: 1.5),
               ),
-              child: const Text(S.removeMember),
+              child: Text(S.removeMember),
             ),
           ],
         );

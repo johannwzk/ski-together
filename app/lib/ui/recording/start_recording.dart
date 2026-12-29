@@ -47,7 +47,7 @@ class _AskSheet extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       SheetHeader(S.askTitles[issue]!, text: S.askTexts[issue]),
-      FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text(S.continueOn)),
+      FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(S.continueOn)),
     ],
   );
 }

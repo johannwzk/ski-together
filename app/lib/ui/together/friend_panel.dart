@@ -76,7 +76,7 @@ class _FriendPanelState extends State<FriendPanel> {
     if (widget.me == null || known == null) return null;
     return switch (_myTimes[known]) {
       null => Measure.none,
-      < 45 => const Measure(S.alreadyThere),
+      < 45 => Measure(S.alreadyThere),
       final s => context.fmt.minutesLeft(Duration(seconds: s.round())),
     };
   }
@@ -115,7 +115,7 @@ class _FriendPanelState extends State<FriendPanel> {
                   theirs: f.arrival == null
                       ? null
                       : now.isDue
-                      ? const Measure(S.alreadyThere)
+                      ? Measure(S.alreadyThere)
                       : context.fmt.minutesLeft(f.arrival!.difference(uiNow()), about: true),
                   me: widget.me,
                 ),
@@ -126,7 +126,7 @@ class _FriendPanelState extends State<FriendPanel> {
                   onPressed: () =>
                       showSkiSheet<void>(context, (_) => MeetHereSheet(at: target, me: widget.me)),
                   icon: const Icon(Icons.flag_outlined),
-                  label: const Text(S.meetThere),
+                  label: Text(S.meetThere),
                 ),
               ),
             ],

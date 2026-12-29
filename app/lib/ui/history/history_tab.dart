@@ -30,7 +30,7 @@ class _HistoryTabState extends State<HistoryTab> {
     valueListenable: context.services.sessions.sessions,
     builder: (context, days, _) => Scaffold(
       appBar: AppBar(
-        title: const Text(S.tabHistory),
+        title: Text(S.tabHistory),
         toolbarHeight: 72,
         backgroundColor: context.colors.surface,
         actions: [

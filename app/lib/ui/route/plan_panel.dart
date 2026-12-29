@@ -28,13 +28,13 @@ class StartPanel extends StatelessWidget {
             FilledButton.icon(
               onPressed: onStartHere,
               icon: const Icon(Icons.my_location_rounded),
-              label: const Text(RouteS.startHere),
+              label: Text(RouteS.startHere),
             ),
             if (book.saved.isNotEmpty)
               OutlinedButton.icon(
                 onPressed: onSaved,
                 icon: const Icon(Icons.bookmark_outline_rounded),
-                label: const Text(RouteS.savedRoutes),
+                label: Text(RouteS.savedRoutes),
               ),
           ],
         ),
@@ -111,7 +111,7 @@ class PlanPanel extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                     ),
                     icon: const Icon(Icons.undo_rounded),
-                    label: const Text(RouteS.undo),
+                    label: Text(RouteS.undo),
                   ),
                 ),
                 if (onFinish != null)

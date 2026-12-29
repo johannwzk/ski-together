@@ -50,11 +50,11 @@ class _JoinGroupSheetState extends State<JoinGroupSheet> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const SheetHeader(S.joinGroup),
+      SheetHeader(S.joinGroup),
       FilledButton.icon(
         onPressed: _scan,
         icon: const Icon(Icons.qr_code_scanner_rounded),
-        label: const Text(S.joinScan),
+        label: Text(S.joinScan),
       ),
       Padding(
         padding: const EdgeInsets.symmetric(vertical: 14),
@@ -76,10 +76,7 @@ class _JoinGroupSheetState extends State<JoinGroupSheet> {
         decoration: InputDecoration(hintText: S.joinPaste, errorText: _error),
       ),
       const SizedBox(height: 14),
-      OutlinedButton(
-        onPressed: _link.text.trim().isEmpty ? null : _submit,
-        child: const Text(S.next),
-      ),
+      OutlinedButton(onPressed: _link.text.trim().isEmpty ? null : _submit, child: Text(S.next)),
     ],
   );
 }

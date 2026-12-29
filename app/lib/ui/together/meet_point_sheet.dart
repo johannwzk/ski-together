@@ -55,9 +55,9 @@ class _MeetPointSheetState extends State<MeetPointSheet> {
       ),
       const SizedBox(height: 22),
       ErrorNote(_error),
-      FilledButton(onPressed: () => Navigator.pop(context), child: const Text(S.close)),
+      FilledButton(onPressed: () => Navigator.pop(context), child: Text(S.close)),
       const SizedBox(height: 10),
-      OutlinedButton(onPressed: _clear, child: const Text(S.meetClear)),
+      OutlinedButton(onPressed: _clear, child: Text(S.meetClear)),
     ],
   );
 }

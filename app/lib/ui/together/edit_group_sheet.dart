@@ -60,7 +60,7 @@ class _EditGroupSheetState extends State<EditGroupSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SheetHeader(S.editGroup),
+        SheetHeader(S.editGroup),
         Labeled(
           S.groupName,
           child: TextField(

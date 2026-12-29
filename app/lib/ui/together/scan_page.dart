@@ -31,13 +31,13 @@ class _ScanPageState extends State<ScanPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text(S.joinScan)),
+    appBar: AppBar(title: Text(S.joinScan)),
     body: Column(
       children: [
         Expanded(
           child: MobileScanner(
             onDetect: _onDetect,
-            errorBuilder: (context, error) => const Center(
+            errorBuilder: (context, error) => Center(
               child: Padding(
                 padding: EdgeInsets.all(32),
                 child: Text(S.scanDenied, textAlign: TextAlign.center),

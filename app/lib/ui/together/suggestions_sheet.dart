@@ -80,7 +80,7 @@ class _SuggestionsSheetState extends State<SuggestionsSheet> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const SheetHeader(S.whereToMeet),
+      SheetHeader(S.whereToMeet),
       Semantics(
         label: S.meetWho,
         child: Wrap(

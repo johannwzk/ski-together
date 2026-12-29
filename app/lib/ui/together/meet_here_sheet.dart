@@ -51,12 +51,12 @@ class _MeetHereSheetState extends State<MeetHereSheet> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const SheetHeader(S.meetHereTitle),
+      SheetHeader(S.meetHereTitle),
       TextField(
         controller: _name,
         maxLength: 60,
         textCapitalization: TextCapitalization.sentences,
-        decoration: const InputDecoration(hintText: S.meetOwnName, counterText: ''),
+        decoration: InputDecoration(hintText: S.meetOwnName, counterText: ''),
       ),
       const SizedBox(height: 18),
       FutureBuilder(

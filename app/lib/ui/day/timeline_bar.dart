@@ -52,7 +52,7 @@ class TimelineBar extends StatelessWidget {
           spacing: 18,
           runSpacing: 4,
           children: [
-            for (final (kind, name) in const [
+            for (final (kind, name) in [
               (SegmentKind.run, S.runs),
               (SegmentKind.lift, S.lifts),
               (SegmentKind.rest, S.breaks),

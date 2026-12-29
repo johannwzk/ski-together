@@ -75,7 +75,7 @@ class PlanRouteButton extends StatelessWidget {
   Widget build(BuildContext context) => OutlinedButton.icon(
     onPressed: () => PlanPage.open(context, RouteScope.of(context, listen: false)),
     icon: const Icon(Icons.route_rounded),
-    label: const Text(RouteS.plan),
+    label: Text(RouteS.plan),
   );
 }
 

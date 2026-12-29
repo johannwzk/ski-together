@@ -54,7 +54,7 @@ class _ImportSheet extends StatelessWidget {
               text: result.failed.isEmpty ? null : S.importUnreadable(result.failed),
             ),
           ),
-          FilledButton(onPressed: () => Navigator.pop(context), child: const Text(S.done)),
+          FilledButton(onPressed: () => Navigator.pop(context), child: Text(S.done)),
           if (result.imported + result.extended > 0) ...[
             const SizedBox(height: 8),
             TextButton(
@@ -62,7 +62,7 @@ class _ImportSheet extends StatelessWidget {
                 Navigator.pop(context);
                 await import.undo();
               },
-              child: const Text(S.undoImport),
+              child: Text(S.undoImport),
             ),
           ],
         ],
@@ -82,7 +82,7 @@ class _Reading extends StatelessWidget {
     builder: (context, now, _) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SheetHeader(S.importReading),
+        SheetHeader(S.importReading),
         LinearProgressIndicator(
           // One file has no steps to show.
           value: now == null || now.total < 2 ? null : now.done / now.total,
