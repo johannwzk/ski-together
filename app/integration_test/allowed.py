@@ -28,11 +28,22 @@ def forget(permission):
     shell(f"pm revoke {APP} {P}{permission}; pm clear-permission-flags {APP} {P}{permission} user-set user-fixed")
 
 
+def notifications(on):
+    """Before Android 13 there is only a switch in the settings."""
+    shell(f"am start -W -a android.settings.APP_NOTIFICATION_SETTINGS --es android.provider.extra.APP_PACKAGE {APP}")
+    time.sleep(1)
+    switch = next((n for n in phone.nodes() if n.get("checkable") == "true"), None)
+    if switch is None:
+        phone.failed.append("no switch for notifications")
+    elif (switch.get("checked") == "true") != on:
+        phone.touch(switch)
+
+
 def no_notifications():
     if API >= 33:
         forget("POST_NOTIFICATIONS")
     else:
-        shell(f"cmd appops set {APP} POST_NOTIFICATION ignore")
+        notifications(False)
 
 
 def no_location():
@@ -76,8 +87,9 @@ def allow_all():
     for permission in ("ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "ACCESS_BACKGROUND_LOCATION",
                        *(["POST_NOTIFICATIONS"] if API >= 33 else [])):
         shell(f"pm grant {APP} {P}{permission}")
-    shell(f"cmd appops set {APP} POST_NOTIFICATION allow; cmd deviceidle whitelist +{APP}; "
-          "cmd location set-location-enabled true")
+    shell(f"cmd deviceidle whitelist +{APP}; cmd location set-location-enabled true")
+    if API < 33:
+        notifications(True)
 
 
 def come_back():

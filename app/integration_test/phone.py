@@ -115,7 +115,10 @@ class Phone:
 
     def front(self):
         """The app a person looks at."""
-        found = re.search(r"topResumedActivity=.*? ([\w.]+)/", shell("dumpsys activity activities"))
+        seen = shell("dumpsys activity activities")
+        # Android 12 only has the second one.
+        found = (re.search(r"topResumedActivity=.*? ([\w.]+)/", seen)
+                 or re.search(r"ResumedActivity: .*? ([\w.]+)/", seen))
         return found[1] if found else ""
 
     def open_link(self, link):
