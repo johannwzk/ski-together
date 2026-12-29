@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'models.dart';
 import 'steepness.dart';
 import 'track_math.dart';
+import 'track_profile.dart';
 
 /// Totals of [segments] over [points].
 ///
@@ -131,35 +132,8 @@ class ChartPoint {
 }
 
 /// Elevation and speed over the track, averaged down to at most [maxPoints].
-List<ChartPoint> chartSeries(List<TrackPoint> points, {int maxPoints = 600}) {
-  final track = CleanTrack(points);
-  final n = track.length;
-  if (n == 0 || maxPoints < 1) return const [];
-  final speed = track.speeds();
-  final buckets = math.min(n, maxPoints);
-  return [
-    for (var k = 0; k < buckets; k++)
-      _bucket(track, speed, k * n ~/ buckets, (k + 1) * n ~/ buckets, k, buckets),
-  ];
-}
-
-ChartPoint _bucket(CleanTrack track, List<double> speed, int from, int to, int k, int count) {
-  var v = 0.0, ele = 0.0, known = 0;
-  for (var i = from; i < to; i++) {
-    v += speed[i];
-    if (track.ele[i].isNaN) continue;
-    ele += track.eleAt(i);
-    known++;
-  }
-  // The first and last point keep their place so the chart spans the whole day.
-  final at = k == 0 ? from : (k == count - 1 ? to - 1 : (from + to - 1) ~/ 2);
-  return ChartPoint(
-    distanceM: track.dist[at],
-    elapsed: _duration(track.t[at]),
-    ele: known == 0 ? null : ele / known,
-    speed: v / (to - from),
-  );
-}
+List<ChartPoint> chartSeries(List<TrackPoint> points, {int maxPoints = 600}) =>
+    TrackProfile(points).series(maxPoints: maxPoints);
 
 /// The quickest stretch of a given length.
 class FastestStretch {
