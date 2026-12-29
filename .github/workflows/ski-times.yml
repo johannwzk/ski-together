@@ -51,6 +51,13 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Let it be noon on the phone, so that no check runs over midnight
         run: echo "ZONE=$(printf 'Etc/GMT%+d' $((10#$(date -u +%H) - 11)))" >> "$GITHUB_ENV"
+      - name: Get the emulator, which often takes a second try
+        run: |
+          for _ in 1 2 3 4; do
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+              emulator 'platforms;android-${{ matrix.api }}' 'system-images;android-${{ matrix.api }};google_apis;x86_64' \
+              > /dev/null && break
+          done
       - name: Check
         uses: reactivecircus/android-emulator-runner@v2
         with:
