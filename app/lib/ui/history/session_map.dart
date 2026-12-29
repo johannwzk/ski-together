@@ -2,7 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
-import '../common/step_legend.dart';
+import '../../app_api.dart';
+import '../common/scale_legend.dart';
 import '../day/timeline_bar.dart';
 import '../map/map_scene.dart';
 import '../map/ski_map_view.dart';
@@ -41,10 +42,12 @@ class _SessionMapState extends State<SessionMap> {
   static const _padding = EdgeInsets.fromLTRB(32, 76, 32, 66);
 
   final _map = SkiMapController();
-  ColorSteps _steps = speedSteps;
+  bool _bySpeed = true;
   List<TrackLine> _track = const [];
   late List<GeoPoint> _places = _findPlaces();
-  bool? _dark;
+  ({bool dark, SteepnessColors steepness})? _look;
+
+  ColorScale get _scale => _bySpeed ? speedScale : steepnessScale(context.settings.steepness);
 
   @override
   void initState() {
@@ -57,7 +60,10 @@ class _SessionMapState extends State<SessionMap> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     context.services.mapData.ensureAround(widget.day.points.first.geo);
-    if (_dark != context.isDark) _color();
+    final look = (dark: context.isDark, steepness: context.settings.steepness);
+    if (_look == look) return;
+    _look = look;
+    _color();
   }
 
   @override
@@ -92,10 +98,9 @@ class _SessionMapState extends State<SessionMap> {
   }
 
   void _color() {
-    _dark = context.isDark;
     final shown = widget.shown;
     if (shown == null || widget.day.segments[shown].kind == SegmentKind.run) {
-      _track = dayTrack(widget.day, _steps, dark: _dark!, only: shown);
+      _track = dayTrack(widget.day, _scale, dark: context.isDark, only: shown);
     } else {
       final color = segmentColor(context, widget.day.segments[shown].kind);
       _track = [TrackLine(_places, color, casing: context.colors.ink)];
@@ -134,15 +139,15 @@ class _SessionMapState extends State<SessionMap> {
             child: Material(
               color: c.surface,
               borderRadius: BorderRadius.circular(12),
-              child: SegmentedButton<ColorSteps>(
+              child: SegmentedButton<bool>(
                 showSelectedIcon: false,
                 segments: [
-                  ButtonSegment(value: speedSteps, label: Text(S.colorBySpeed)),
-                  ButtonSegment(value: steepnessSteps, label: Text(S.colorBySteepness)),
+                  ButtonSegment(value: true, label: Text(S.colorBySpeed)),
+                  ButtonSegment(value: false, label: Text(S.colorBySteepness)),
                 ],
-                selected: {_steps},
+                selected: {_bySpeed},
                 onSelectionChanged: (s) => setState(() {
-                  _steps = s.first;
+                  _bySpeed = s.first;
                   _color();
                 }),
               ),
@@ -178,7 +183,7 @@ class _SessionMapState extends State<SessionMap> {
                     width: 208,
                     color: c.surface,
                     padding: const EdgeInsets.fromLTRB(20, 8, 10, 2),
-                    child: StepLegend(_steps),
+                    child: ScaleLegend(_scale),
                   ),
                 Expanded(
                   child: Padding(

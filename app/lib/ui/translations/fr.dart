@@ -126,7 +126,6 @@ class TextsFr extends Texts {
   String get maxSpeed => 'Vitesse max';
   String get avgSpeed => 'Moyenne';
   String get now => 'Actuelle';
-  String get degrees => 'degrés';
   String get steepness => 'Pente';
   String get steepest => 'Pente max';
   String get average => 'Moyenne';

@@ -106,7 +106,6 @@ class TextsDe extends Texts {
   String get maxSpeed => 'Topspeed';
   String get avgSpeed => 'Schnitt';
   String get now => 'Jetzt';
-  String get degrees => 'Grad';
   String get steepness => 'Steilheit';
   String get steepest => 'Am steilsten';
   String get average => 'Schnitt';

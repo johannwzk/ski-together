@@ -119,7 +119,6 @@ class TextsNl extends Texts {
   String get maxSpeed => 'Topsnelheid';
   String get avgSpeed => 'Gemiddeld';
   String get now => 'Nu';
-  String get degrees => 'graden';
   String get steepness => 'Helling';
   String get steepest => 'Steilst';
   String get average => 'Gemiddeld';

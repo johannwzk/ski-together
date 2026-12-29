@@ -115,7 +115,6 @@ class Texts {
   String get maxSpeed => 'Max speed';
   String get avgSpeed => 'Average';
   String get now => 'Now';
-  String get degrees => 'degrees';
   String get steepness => 'Steepness';
   String get steepest => 'Steepest';
   String get average => 'Average';

@@ -119,7 +119,6 @@ class TextsIt extends Texts {
   String get maxSpeed => 'Velocità max';
   String get avgSpeed => 'Media';
   String get now => 'Ora';
-  String get degrees => 'gradi';
   String get steepness => 'Pendenza';
   String get steepest => 'Pendenza max';
   String get average => 'Media';
