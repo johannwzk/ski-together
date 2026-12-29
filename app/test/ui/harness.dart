@@ -61,6 +61,7 @@ extension UiTester on WidgetTester {
     bool inGroup = true,
     bool recording = true,
     double textScale = 1,
+    DateTime? now,
     void Function(DemoWorld world)? prepare,
   }) async {
     view
@@ -75,7 +76,13 @@ extension UiTester on WidgetTester {
       ..textScaleFactorTestValue = textScale;
     addTearDown(view.reset);
     addTearDown(platformDispatcher.clearAllTestValues);
-    final world = DemoWorld(now: demoNow, running: false, inGroup: inGroup, recording: recording);
+    final world = DemoWorld(
+      now: now ?? demoNow,
+      running: false,
+      inGroup: inGroup,
+      recording: recording,
+    );
+    if (now != null) uiNow = () => now;
     prepare?.call(world);
     // Not as "demo", so that the badge stays out of the pictures.
     await pumpWidget(
