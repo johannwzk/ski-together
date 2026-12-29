@@ -1,0 +1,11 @@
+.dart_tool/
+build/
+*.iml
+.idea/
+.DS_Store
+*.jks
+*.keystore
+key.properties
+*.gpx
+!packages/core/test/fixtures/*.gpx
+/local/

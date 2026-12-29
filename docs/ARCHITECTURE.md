@@ -1,0 +1,59 @@
+# Architecture
+
+## Principles
+
+1. **Recording never loses data.** Every fix is on disk within seconds; a crash, a killed
+   app or an empty battery costs at most the last few seconds.
+2. **Everything works offline** except seeing friends. Mountains have bad reception.
+3. **The server knows as little as possible.** It relays newest positions and forgets them.
+   Detection, estimates and meeting suggestions run on the phones.
+4. **Powder counts.** Runs are detected from movement. Pistes only add names and routes.
+5. **Nothing is filtered away** without the person asking for it (car rides, flights).
+
+## Parts
+
+`packages/core` (pure Dart)
+
+| File | Job |
+|---|---|
+| `models.dart`, `ski_map.dart`, `protocol.dart`, `geo.dart` | Shared types. The contract between all parts |
+| `gpx.dart` | Read and write GPX 1.0/1.1 |
+| `segmentation.dart` | Points to lifts, runs, breaks; whole track and live, same result |
+| `stats.dart` | Totals, max speed without GPS spikes, chart series, fastest stretches |
+| `steepness.dart` | Slope angle live, per run, per piste |
+| `matching.dart` | Which lift or piste a point or segment belongs to |
+| `map_data.dart` | Compact map tile format, grid of cells |
+| `lift_times.dart` | Ride-time estimates: learned, from map data, or by lift type and length |
+| `router.dart` | Network of lifts and pistes; fastest way and arrival times |
+| `meet.dart` | Meeting suggestions |
+
+`app`
+
+| Folder | Job |
+|---|---|
+| `lib/data/` | SQLite storage (sessions, points, segments, own lift rides), settings, GPX import/export |
+| `lib/recording/` | Foreground-service isolate: GPS and barometer to disk, live detection, sending the position |
+| `lib/group/` | Group membership, HTTP client, WebSocket listener for the UI |
+| `lib/map/` | Map-data download and cache, MapLibre style and layers |
+| `lib/ui/` | Theme, three tabs, sheets, screens |
+
+`server`: one Dart program behind a reverse proxy. Groups in a JSON snapshot, positions only in memory.
+
+`tool/map_data`: turns OpenSkiMap's worldwide files into small cell files, run weekly by
+GitHub Actions and served from GitHub Pages. Phones only download the cells around them.
+
+## Two isolates on the phone
+
+- **Recorder isolate** (inside the Android foreground service). Survives the UI being closed.
+  Owns GPS, barometer, writes points, runs the live detector, POSTs the newest position
+  when a group is active and not paused.
+- **UI isolate.** Reads the database, receives snapshots from the recorder, holds the
+  WebSocket for friends only while the app is on screen.
+
+Both open the same SQLite file in WAL mode. The recorder is the only writer of the active session.
+
+## Conventions
+
+- Units inside the code: metres, m/s, degrees, UTC. Conversion happens in the UI only.
+- UI language: English, all texts in one place so translations can follow.
+- Slope angles are described as piste steepness, never as avalanche information.

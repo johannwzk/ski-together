@@ -1,0 +1,136 @@
+import 'geo.dart';
+
+/// Lift types as named by OpenSkiMap.
+enum LiftType {
+  chairLift('chair_lift'),
+  gondola('gondola'),
+  cableCar('cable_car'),
+  mixedLift('mixed_lift'),
+  funicular('funicular'),
+  railway('railway'),
+  dragLift('drag_lift'),
+  tBar('t-bar'),
+  jBar('j-bar'),
+  platter('platter'),
+  ropeTow('rope_tow'),
+  magicCarpet('magic_carpet'),
+  other('other');
+
+  const LiftType(this.code);
+  final String code;
+
+  static LiftType parse(String? code) =>
+      values.firstWhere((t) => t.code == code, orElse: () => other);
+}
+
+/// Piste difficulty, ordered from easiest to hardest. The European colours are
+/// novice green, easy blue, intermediate red, advanced/expert black.
+enum Difficulty {
+  novice,
+  easy,
+  intermediate,
+  advanced,
+  expert,
+  extreme,
+  freeride,
+  unknown;
+
+  static Difficulty parse(String? code) =>
+      values.firstWhere((d) => d.name == code, orElse: () => unknown);
+}
+
+/// A lift. [line] always runs from the bottom to the top station, except for
+/// lifts without a clear uphill direction.
+class Lift {
+  const Lift({
+    required this.id,
+    required this.type,
+    required this.line,
+    this.name,
+    this.ref,
+    this.durationS,
+    this.capacityPerHour,
+    this.occupancy,
+    this.twoWay = false,
+    this.areaIds = const [],
+  });
+
+  final String id;
+  final LiftType type;
+  final List<GeoPoint> line;
+  final String? name;
+  final String? ref;
+
+  /// Ride time from the map data, seconds. Often missing.
+  final int? durationS;
+  final int? capacityPerHour;
+  final int? occupancy;
+
+  /// True when people also ride it down.
+  final bool twoWay;
+  final List<String> areaIds;
+
+  GeoPoint get bottom => line.first;
+  GeoPoint get top => line.last;
+  double? get verticalM =>
+      bottom.ele == null || top.ele == null ? null : top.ele! - bottom.ele!;
+}
+
+/// A piste (or marked ski route). [line] runs downhill.
+class Piste {
+  const Piste({
+    required this.id,
+    required this.difficulty,
+    required this.line,
+    this.name,
+    this.ref,
+    this.grooming,
+    this.isArea = false,
+    this.areaIds = const [],
+    this.profile = const [],
+    this.profileStepM = 25,
+  });
+
+  final String id;
+  final Difficulty difficulty;
+  final List<GeoPoint> line;
+  final String? name;
+  final String? ref;
+  final String? grooming;
+
+  /// True when the map draws this piste as a polygon; [line] is then its outline
+  /// and must not be used for routing or length.
+  final bool isArea;
+  final List<String> areaIds;
+
+  /// Elevations every [profileStepM] metres along the line, when known.
+  final List<double> profile;
+  final double profileStepM;
+}
+
+class SkiArea {
+  const SkiArea({required this.id, required this.name, required this.center, this.country});
+
+  final String id;
+  final String name;
+  final GeoPoint center;
+
+  /// ISO 3166-1 alpha-2, when known.
+  final String? country;
+}
+
+/// All lifts and pistes of the region the phone has loaded.
+class SkiMap {
+  SkiMap({required this.areas, required this.lifts, required this.pistes});
+
+  final List<SkiArea> areas;
+  final List<Lift> lifts;
+  final List<Piste> pistes;
+
+  late final Map<String, Lift> liftById = {for (final l in lifts) l.id: l};
+  late final Map<String, Piste> pisteById = {for (final p in pistes) p.id: p};
+
+  bool get isEmpty => lifts.isEmpty && pistes.isEmpty;
+
+  static SkiMap empty() => SkiMap(areas: const [], lifts: const [], pistes: const []);
+}

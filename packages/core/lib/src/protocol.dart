@@ -1,0 +1,332 @@
+/// Wire format between app and group server. See docs/PROTOCOL.md.
+///
+/// All times are UTC milliseconds since epoch. Readers ignore unknown fields and
+/// unknown message types, so either side can be newer than the other.
+library;
+
+import 'geo.dart';
+import 'ski_map.dart';
+
+const int protocolVersion = 1;
+
+double? _d(Object? v) => (v as num?)?.toDouble();
+DateTime? _t(Object? v) =>
+    v == null ? null : DateTime.fromMillisecondsSinceEpoch((v as num).toInt(), isUtc: true);
+Map<String, Object?> _clean(Map<String, Object?> m) => m..removeWhere((_, v) => v == null);
+
+/// What a member is doing right now.
+enum ActivityKind {
+  lift,
+  run,
+  rest,
+  unknown;
+
+  static ActivityKind parse(Object? code) =>
+      values.firstWhere((k) => k.name == code, orElse: () => unknown);
+}
+
+class Activity {
+  const Activity({required this.kind, this.featureId, this.featureName, this.since});
+
+  final ActivityKind kind;
+
+  /// Lift or piste id from the ski map.
+  final String? featureId;
+  final String? featureName;
+  final DateTime? since;
+
+  Map<String, Object?> toJson() => _clean({
+        'kind': kind.name,
+        'featureId': featureId,
+        'featureName': featureName,
+        'since': since?.millisecondsSinceEpoch,
+      });
+
+  static Activity fromJson(Map<String, Object?> j) => Activity(
+        kind: ActivityKind.parse(j['kind']),
+        featureId: j['featureId'] as String?,
+        featureName: j['featureName'] as String?,
+        since: _t(j['since']),
+      );
+}
+
+/// A member's newest position. The server keeps only the newest one.
+class LivePosition {
+  const LivePosition({
+    required this.lat,
+    required this.lon,
+    required this.time,
+    this.ele,
+    this.speed,
+    this.accuracy,
+    this.battery,
+    this.activity,
+  });
+
+  final double lat;
+  final double lon;
+  final DateTime time;
+  final double? ele;
+  final double? speed;
+  final double? accuracy;
+
+  /// Phone battery, 0 to 100.
+  final int? battery;
+  final Activity? activity;
+
+  GeoPoint get geo => GeoPoint(lat, lon, ele);
+
+  Map<String, Object?> toJson() => _clean({
+        'lat': lat,
+        'lon': lon,
+        'time': time.millisecondsSinceEpoch,
+        'ele': ele,
+        'speed': speed,
+        'accuracy': accuracy,
+        'battery': battery,
+        'activity': activity?.toJson(),
+      });
+
+  static LivePosition fromJson(Map<String, Object?> j) => LivePosition(
+        lat: _d(j['lat'])!,
+        lon: _d(j['lon'])!,
+        time: _t(j['time'])!,
+        ele: _d(j['ele']),
+        speed: _d(j['speed']),
+        accuracy: _d(j['accuracy']),
+        battery: (j['battery'] as num?)?.toInt(),
+        activity: j['activity'] == null
+            ? null
+            : Activity.fromJson((j['activity'] as Map).cast<String, Object?>()),
+      );
+}
+
+class Member {
+  const Member({
+    required this.id,
+    required this.name,
+    required this.color,
+    this.paused = false,
+    this.maxDifficulty = Difficulty.advanced,
+    this.position,
+    this.lastSeen,
+  });
+
+  final String id;
+  final String name;
+
+  /// 0xRRGGBB.
+  final int color;
+
+  /// The member hides their location for now; [position] is then null.
+  final bool paused;
+
+  /// Hardest piste this person is willing to ski; used by meeting suggestions.
+  final Difficulty maxDifficulty;
+  final LivePosition? position;
+  final DateTime? lastSeen;
+
+  Map<String, Object?> toJson() => _clean({
+        'id': id,
+        'name': name,
+        'color': color,
+        'paused': paused,
+        'maxDifficulty': maxDifficulty.name,
+        'position': position?.toJson(),
+        'lastSeen': lastSeen?.millisecondsSinceEpoch,
+      });
+
+  static Member fromJson(Map<String, Object?> j) => Member(
+        id: j['id'] as String,
+        name: j['name'] as String,
+        color: (j['color'] as num).toInt(),
+        paused: j['paused'] as bool? ?? false,
+        maxDifficulty: Difficulty.parse(j['maxDifficulty'] as String?),
+        position: j['position'] == null
+            ? null
+            : LivePosition.fromJson((j['position'] as Map).cast<String, Object?>()),
+        lastSeen: _t(j['lastSeen']),
+      );
+}
+
+/// The place the group agreed to meet at.
+class MeetPoint {
+  const MeetPoint({
+    required this.lat,
+    required this.lon,
+    required this.label,
+    required this.byMemberId,
+    required this.setAt,
+    this.at,
+  });
+
+  final double lat;
+  final double lon;
+  final String label;
+  final String byMemberId;
+  final DateTime setAt;
+
+  /// Agreed time, if any.
+  final DateTime? at;
+
+  GeoPoint get geo => GeoPoint(lat, lon);
+
+  Map<String, Object?> toJson() => _clean({
+        'lat': lat,
+        'lon': lon,
+        'label': label,
+        'by': byMemberId,
+        'setAt': setAt.millisecondsSinceEpoch,
+        'at': at?.millisecondsSinceEpoch,
+      });
+
+  static MeetPoint fromJson(Map<String, Object?> j) => MeetPoint(
+        lat: _d(j['lat'])!,
+        lon: _d(j['lon'])!,
+        label: j['label'] as String? ?? '',
+        byMemberId: j['by'] as String? ?? '',
+        setAt: _t(j['setAt'])!,
+        at: _t(j['at']),
+      );
+}
+
+class GroupState {
+  const GroupState({
+    required this.id,
+    required this.name,
+    required this.inviteCode,
+    required this.expiresAt,
+    required this.members,
+    this.meet,
+  });
+
+  final String id;
+  final String name;
+  final String inviteCode;
+  final DateTime expiresAt;
+  final List<Member> members;
+  final MeetPoint? meet;
+
+  Map<String, Object?> toJson() => _clean({
+        'id': id,
+        'name': name,
+        'inviteCode': inviteCode,
+        'expiresAt': expiresAt.millisecondsSinceEpoch,
+        'members': [for (final m in members) m.toJson()],
+        'meet': meet?.toJson(),
+      });
+
+  static GroupState fromJson(Map<String, Object?> j) => GroupState(
+        id: j['id'] as String,
+        name: j['name'] as String,
+        inviteCode: j['inviteCode'] as String,
+        expiresAt: _t(j['expiresAt'])!,
+        members: [
+          for (final m in j['members'] as List)
+            Member.fromJson((m as Map).cast<String, Object?>()),
+        ],
+        meet: j['meet'] == null
+            ? null
+            : MeetPoint.fromJson((j['meet'] as Map).cast<String, Object?>()),
+      );
+}
+
+/// Answer to creating or joining a group. [token] is this phone's secret.
+class Membership {
+  const Membership({required this.memberId, required this.token, required this.group});
+
+  final String memberId;
+  final String token;
+  final GroupState group;
+
+  Map<String, Object?> toJson() =>
+      {'memberId': memberId, 'token': token, 'group': group.toJson()};
+
+  static Membership fromJson(Map<String, Object?> j) => Membership(
+        memberId: j['memberId'] as String,
+        token: j['token'] as String,
+        group: GroupState.fromJson((j['group'] as Map).cast<String, Object?>()),
+      );
+}
+
+/// Anonymous learned ride time of one lift.
+class LiftTime {
+  const LiftTime({required this.liftId, required this.medianS, required this.count});
+
+  final String liftId;
+  final int medianS;
+  final int count;
+
+  Map<String, Object?> toJson() => {'liftId': liftId, 'medianS': medianS, 'count': count};
+
+  static LiftTime fromJson(Map<String, Object?> j) => LiftTime(
+        liftId: j['liftId'] as String,
+        medianS: (j['medianS'] as num).toInt(),
+        count: (j['count'] as num).toInt(),
+      );
+}
+
+/// An invite as carried by a link or QR code: `https://host[:port]/j/CODE`.
+///
+/// The code sits in the path, so the same link opens a normal web page that
+/// explains how to get the app.
+class Invite {
+  const Invite({required this.server, required this.code});
+
+  /// Server base address without a trailing slash, e.g. `https://ski.example.org`.
+  final Uri server;
+  final String code;
+
+  Uri get link => server.replace(path: '${server.path}/j/$code');
+
+  /// `skitogether://join?server=...&code=...`, opened by the button on the page.
+  Uri get appLink => Uri(
+        scheme: 'skitogether',
+        host: 'join',
+        queryParameters: {'server': server.toString(), 'code': code},
+      );
+
+  /// Reads either form. Returns null when [text] is not an invite.
+  static Invite? parse(String text) {
+    final uri = Uri.tryParse(text.trim());
+    if (uri == null) return null;
+    if (uri.scheme == 'skitogether' && uri.host == 'join') {
+      final server = parseServer(uri.queryParameters['server'] ?? '');
+      final code = uri.queryParameters['code'];
+      return server == null || code == null || code.isEmpty
+          ? null
+          : Invite(server: server, code: code);
+    }
+    if (uri.scheme != 'https' && uri.scheme != 'http') return null;
+    final seg = uri.pathSegments.where((s) => s.isNotEmpty).toList();
+    if (uri.host.isEmpty || seg.length < 2 || seg[seg.length - 2] != 'j') return null;
+    final base = seg.sublist(0, seg.length - 2).join('/');
+    return Invite(
+      server: Uri(
+        scheme: uri.scheme,
+        host: uri.host,
+        port: uri.hasPort ? uri.port : null,
+        path: base.isEmpty ? '' : '/$base',
+      ),
+      code: seg.last,
+    );
+  }
+}
+
+/// Turns what a person types ("ski.example.org") into a server address.
+/// Uses https unless http:// is written out. Returns null when unusable.
+Uri? parseServer(String text) {
+  var t = text.trim();
+  if (t.isEmpty) return null;
+  if (!t.contains('://')) t = 'https://$t';
+  final uri = Uri.tryParse(t);
+  if (uri == null || uri.host.isEmpty) return null;
+  if (uri.scheme != 'https' && uri.scheme != 'http') return null;
+  final path = uri.path.replaceAll(RegExp(r'/+$'), '');
+  return Uri(
+    scheme: uri.scheme,
+    host: uri.host,
+    port: uri.hasPort ? uri.port : null,
+    path: path,
+  );
+}
