@@ -196,6 +196,8 @@ class Texts {
   String get rename => 'Rename';
   String get renameTitle => 'Name of this day';
   String get share => 'Share as GPX';
+  String get shareDay => 'Share this day';
+  String get sharePicture => 'Share picture';
   String get shareFailed => 'Sharing did not work. Try again.';
   String get delete => 'Delete';
   String get sessionMissing => 'This day could not be opened.';

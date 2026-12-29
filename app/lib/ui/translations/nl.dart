@@ -6,6 +6,8 @@ class TextsNl extends Texts {
   const TextsNl();
 
   // changing a day
+  String get shareDay => 'Deze dag delen';
+  String get sharePicture => 'Afbeelding delen';
   String get cutTitle => 'Begin of einde afknippen';
   String get cutText =>
       'Wat je afknipt, blijft op deze telefoon. Je kunt het hier altijd terughalen.';

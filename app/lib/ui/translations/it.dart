@@ -6,6 +6,8 @@ class TextsIt extends Texts {
   const TextsIt();
 
   // changing a day
+  String get shareDay => 'Condividi questa giornata';
+  String get sharePicture => 'Condividi l’immagine';
   String get cutTitle => 'Taglia inizio o fine';
   String get cutText =>
       'Quello che tagli resta sul telefono. Puoi recuperarlo qui in ogni momento.';

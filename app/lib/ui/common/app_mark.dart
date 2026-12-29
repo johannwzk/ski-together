@@ -10,11 +10,12 @@ class AppMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      CustomPaint(size: Size.square(size), painter: _Tracks(context.colors.ink));
+      CustomPaint(size: Size.square(size), painter: AppMarkPainter(context.colors.ink));
 }
 
-class _Tracks extends CustomPainter {
-  const _Tracks(this.ink);
+/// The same for a place without widgets.
+class AppMarkPainter extends CustomPainter {
+  const AppMarkPainter(this.ink);
 
   final Color ink;
 
@@ -36,5 +37,5 @@ class _Tracks extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Tracks old) => old.ink != ink;
+  bool shouldRepaint(AppMarkPainter old) => old.ink != ink;
 }

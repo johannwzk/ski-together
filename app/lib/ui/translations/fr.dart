@@ -6,6 +6,8 @@ class TextsFr extends Texts {
   const TextsFr();
 
   // changing a day
+  String get shareDay => 'Partager cette journée';
+  String get sharePicture => 'Partager l’image';
   String get cutTitle => 'Couper le début ou la fin';
   String get cutText =>
       'Ce que tu coupes reste sur ce téléphone. Tu peux le récupérer ici à tout moment.';

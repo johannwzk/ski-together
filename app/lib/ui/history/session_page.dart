@@ -3,7 +3,6 @@ import 'package:ski_core/ski_core.dart';
 
 import '../../app_api.dart';
 import '../common/section.dart';
-import '../common/sheets.dart';
 import '../day/segment_list.dart';
 import '../day/segment_page.dart';
 import '../day/time_split.dart';
@@ -15,6 +14,7 @@ import '../theme/colors.dart';
 import 'edit/day_menu.dart';
 import 'fast_ride.dart';
 import 'numbers.dart';
+import 'recap/share_day.dart';
 import 'session_map.dart';
 import 'track_charts.dart';
 
@@ -64,11 +64,8 @@ class _SessionPageState extends State<SessionPage> {
   }
 
   Future<void> _share() async {
-    try {
-      await context.services.sessions.shareGpx(widget.id);
-    } on Exception {
-      if (mounted) showMessage(context, S.shareFailed);
-    }
+    final day = await _detail;
+    if (day != null && mounted) await shareDay(context, day);
   }
 
   @override
@@ -92,7 +89,7 @@ class _SessionPageState extends State<SessionPage> {
           ),
           actions: [
             IconButton(
-              tooltip: S.share,
+              tooltip: S.shareDay,
               onPressed: _share,
               icon: const Icon(Icons.ios_share_rounded),
             ),

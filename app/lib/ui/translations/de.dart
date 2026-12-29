@@ -186,6 +186,8 @@ class TextsDe extends Texts {
   String get rename => 'Umbenennen';
   String get renameTitle => 'Name dieses Tages';
   String get share => 'Als GPX teilen';
+  String get shareDay => 'Diesen Tag teilen';
+  String get sharePicture => 'Bild teilen';
   String get shareFailed => 'Das Teilen hat nicht geklappt. Versuch es nochmal.';
   String get delete => 'Löschen';
   String get sessionMissing => 'Dieser Tag konnte nicht geöffnet werden.';
