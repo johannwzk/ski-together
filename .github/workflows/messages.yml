@@ -5,7 +5,15 @@ permissions: { contents: read }
 jobs:
   unit:
     runs-on: ubuntu-latest
-    strategy: { fail-fast: false, matrix: { dir: [packages/core, server, app] } }
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { dir: packages/core, run: dart test }
+          - { dir: server, run: dart test }
+          - { dir: app, run: flutter test test/services }
+          - { dir: app, run: flutter test test/ui }
     defaults: { run: { working-directory: "${{ matrix.dir }}" } }
     steps:
       - uses: actions/checkout@v4
@@ -14,4 +22,4 @@ jobs:
       - run: flutter pub get
       - run: dart analyze
         continue-on-error: true
-      - run: if [ "${{ matrix.dir }}" = app ]; then flutter test; else dart test; fi
+      - run: ${{ matrix.run }}

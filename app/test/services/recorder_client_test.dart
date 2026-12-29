@@ -38,6 +38,7 @@ class FakeHost implements RecorderHost {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late AppDb db;
   late FakeHost host;
   late RecorderClient client;
@@ -125,13 +126,13 @@ void main() {
       gpsOk: true,
     );
 
-    testWidgets('comes from the recording while there is one', (tester) async {
+    test('comes from the recording while there is one', () async {
       await look();
       host.report(at(fix(1)));
       final listening = client.locate().listen(seen.add);
-      await tester.pump();
+      await pumpEventQueue();
       host.report(at(fix(2)));
-      await tester.pump();
+      await pumpEventQueue();
       expect(seen.map((p) => p.time), [fix(1).time, fix(2).time]);
       expect(phone.hasListener, isFalse);
       await listening.cancel();
@@ -140,27 +141,27 @@ void main() {
       client.dispose();
     });
 
-    testWidgets('else from the phone, never going back in time', (tester) async {
+    test('else from the phone, never going back in time', () async {
       await look();
       final listening = client.locate().listen(seen.add);
-      await tester.pump();
+      await pumpEventQueue();
       phone
         ..add(fix(5))
         ..add(fix(4))
         ..addError('no location')
         ..add(fix(6));
-      await tester.pump();
+      await pumpEventQueue();
       expect(seen.map((p) => p.time), [fix(5).time, fix(6).time]);
       await listening.cancel();
       expect(phone.hasListener, isFalse);
       client.dispose();
     });
 
-    testWidgets('is empty without permission', (tester) async {
+    test('is empty without permission', () async {
       await look(issue: RecordingIssue.locationPermission);
       var done = false;
       client.locate().listen(seen.add, onDone: () => done = true);
-      await tester.pump();
+      await pumpEventQueue();
       expect((seen.length, done), (0, true));
       client.dispose();
     });
