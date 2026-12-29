@@ -369,8 +369,8 @@ class TextsFr extends Texts {
   String placeAway(String time) => 'à $time d’ici';
   String get placeHere => 'Tu y es';
   String get placeNoWay => 'Aucun chemin par les pistes que tu skies';
-  String get alreadyThere => 'sur place';
-  String get noRoute => 'aucun chemin';
+  String get alreadyThere => 'Sur place';
+  String get noRoute => 'Aucun chemin';
 
   // groups
   String get noGroupTitle => 'Skier entre amis';

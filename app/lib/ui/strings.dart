@@ -346,8 +346,8 @@ class Texts {
   String placeAway(String time) => '$time from here';
   String get placeHere => 'You are here';
   String get placeNoWay => 'No way there found on your pistes';
-  String get alreadyThere => 'there';
-  String get noRoute => 'no way found';
+  String get alreadyThere => 'There';
+  String get noRoute => 'No way found';
 
   // groups
   String get noGroupTitle => 'Ski with friends';

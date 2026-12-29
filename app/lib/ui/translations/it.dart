@@ -370,8 +370,8 @@ class TextsIt extends Texts {
   String placeAway(String time) => 'a $time da qui';
   String get placeHere => 'Sei qui';
   String get placeNoWay => 'Nessuna strada sulle piste che scii';
-  String get alreadyThere => 'sul posto';
-  String get noRoute => 'nessuna strada';
+  String get alreadyThere => 'Sul posto';
+  String get noRoute => 'Nessuna strada';
 
   // groups
   String get noGroupTitle => 'Scia con gli amici';

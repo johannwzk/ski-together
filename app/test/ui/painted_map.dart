@@ -48,10 +48,10 @@ class PaintedMapState extends State<PaintedMap> implements MapMover {
   );
 
   @override
-  void keepInView(GeoPoint point) {
+  void keepInView(GeoPoint point, EdgeInsets padding) {
     final camera = _camera;
-    if (camera == null || camera.shows(point, _size)) return;
-    setState(() => _camera = MapCamera(point, camera.zoom));
+    if (camera == null || camera.shows(point, _size, padding: padding)) return;
+    setState(() => _camera = MapCamera.fit([point], _size, padding: padding, maxZoom: camera.zoom));
   }
 
   @override

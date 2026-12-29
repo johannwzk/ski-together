@@ -32,8 +32,9 @@ class SkiMapController {
 
   void moveTo(GeoPoint point, {double minZoom = 14.5}) => _mover?.moveTo(point, minZoom);
 
-  /// Moves the map only when [point] is about to leave it.
-  void keepInView(GeoPoint point) => _mover?.keepInView(point);
+  /// Moves the map only when [point] is about to leave its part inside [padding].
+  void keepInView(GeoPoint point, {EdgeInsets padding = EdgeInsets.zero}) =>
+      _mover?.keepInView(point, padding);
 
   /// The phone's own position as the map knows it.
   Future<GeoPoint?> myLocation() async => _mover?.myLocation();
@@ -42,7 +43,7 @@ class SkiMapController {
 abstract class MapMover {
   void fit(List<GeoPoint> points, EdgeInsets padding);
   void moveTo(GeoPoint point, double minZoom);
-  void keepInView(GeoPoint point);
+  void keepInView(GeoPoint point, EdgeInsets padding);
   Future<GeoPoint?> myLocation();
 }
 
@@ -143,7 +144,8 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
   bool _redrawOn = true;
   Timer? _redraw;
   bool _hasTags = false;
-  bool _following = false;
+  Timer? _arrival;
+  bool get _moving => _arrival?.isActive ?? false;
 
   @override
   void initState() {
@@ -168,6 +170,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
   @override
   void dispose() {
     _redraw?.cancel();
+    _arrival?.cancel();
     widget.view.controller?.detach(this);
     super.dispose();
   }
@@ -273,6 +276,9 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
       _next = to;
     } else {
       unawaited(map.animateCamera(CameraUpdate.newCameraPosition(to)));
+      // The camera only knows its new place once it has arrived.
+      _arrival?.cancel();
+      _arrival = Timer(const Duration(milliseconds: 350), () {});
     }
   }
 
@@ -297,15 +303,12 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
   }
 
   @override
-  void keepInView(GeoPoint point) {
+  void keepInView(GeoPoint point, EdgeInsets padding) {
     final now = _map?.cameraPosition;
-    if (now == null || _following) return;
+    if (now == null || _moving) return;
     final camera = MapCamera(GeoPoint(now.target.latitude, now.target.longitude), now.zoom);
-    if (camera.shows(point, widget.size)) return;
-    // The camera only knows its new place once it has arrived.
-    _following = true;
-    _go(MapCamera(point, now.zoom));
-    Timer(const Duration(milliseconds: 350), () => _following = false);
+    if (camera.shows(point, widget.size, padding: padding)) return;
+    _go(MapCamera.fit([point], widget.size, padding: padding, maxZoom: now.zoom));
   }
 
   @override
