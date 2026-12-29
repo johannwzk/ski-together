@@ -1,0 +1,289 @@
+#!/usr/bin/env python3
+"""Checks on an emulator that recording starts and ends by itself in the ski
+times: with the app gone, in deep sleep, after a restart, and that the phone
+says so when it is not allowed to.
+
+Usage: ski_times.py <apk built from ski_times_probe.dart> - <folder for logs> <day|nothing|restart|missing>
+"""
+import datetime, json, re, subprocess, sys, tempfile, time
+
+from emulator import *
+
+PART = sys.argv[4]
+STARTED, TAP = 7355, 7356
+
+
+class Mover(Skier):
+    moving = True
+
+    def fix(self, p, knots):
+        adb("emu", "geo", "fix", f"{p[1]:.6f}", f"{p[0]:.6f}", f"{p[2]:.0f}", "10", str(knots))
+        adb("emu", "sensor", "set", "pressure", f"{1013.25 * (1 - p[2] / 44330) ** 5.2559:.2f}")
+
+    def run(self):
+        up, wait, down = 170, 15, 90
+        i, p = 0, self.bottom
+        while True:
+            t = i % (up + wait + down)
+            if not self.moving:
+                knots = 0
+            elif t < up:
+                p, knots = between(self.bottom, self.top, t / up), 16
+            elif t < up + wait:
+                p, knots = self.top, 0
+            else:
+                p, knots = between(self.top, self.bottom, (t - up - wait) / down), 30
+            i += self.moving
+            try:
+                self.fix(p, knots)
+            except subprocess.SubprocessError:
+                pass  # while it restarts
+            time.sleep(1)
+
+
+def phone_time():
+    """Seconds since 1970, and the minute of the day there."""
+    s, h, m = adb("shell", "date '+%s %H %M'").split()
+    return int(s), int(h) * 60 + int(m)
+
+
+def set_up(minutes, length, background=True):
+    """The app freshly installed, with ski times that begin in some minutes."""
+    adb("shell", "pm", "clear", APP)
+    for p in ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "POST_NOTIFICATIONS"] + ["ACCESS_BACKGROUND_LOCATION"] * background:
+        adb("shell", "pm", "grant", APP, "android.permission." + p)
+    adb("shell", "dumpsys", "deviceidle", "whitelist", "+" + APP)
+    open_app()
+    time.sleep(8)
+    _, minute = phone_time()
+    begin = minute + minutes
+    with tempfile.NamedTemporaryFile("w") as f:
+        json.dump({"from": begin, "to": begin + length}, f)
+        f.flush()
+        adb("push", f.name, f"/data/data/{APP}/files/order.json", check=True)
+    adb("shell", "am", "force-stop", APP)
+    owner = adb("shell", "stat", "-c", "%u:%g", f"/data/data/{APP}/files").strip()
+    adb("shell", "chown", owner, f"/data/data/{APP}/files/order.json")
+    adb("shell", "restorecon", f"/data/data/{APP}/files/order.json")
+    open_app()
+    time.sleep(8)
+    now, minute = phone_time()
+    midnight = now - minute * 60 - int(adb("shell", "date", "+%S"))
+    print("ski times", rows("ski.db", "SELECT * FROM kv WHERE k LIKE 'skiTimes%'"), "alarm", alarm(), flush=True)
+    check("nothing recorded before", sessions() == [])
+    return midnight + begin * 60, midnight + (begin + length) * 60
+
+
+def alarm():
+    """When the phone will wake the app, and how."""
+    dump = adb("shell", "dumpsys", "alarm")
+    found = re.findall(rf"RTC_WAKEUP #\d+: Alarm\{{[^\n]*{APP}.*?origWhen=(\S+ \S+)[^\n]*window=(\S+)[^\n]*", dump, re.S)
+    return found
+
+
+def sessions():
+    return rows("ski.db", "SELECT start, state FROM sessions ORDER BY start")
+
+
+def points():
+    return stored("SELECT count(*) FROM points") or 0
+
+
+def runs():
+    return "isForeground=true" in adb("shell", "dumpsys", "activity", "services", APP)
+
+
+def notice(id):
+    dump = adb("shell", "dumpsys", "notification", "--noredact")
+    record = re.search(rf"NotificationRecord\([^\n]*pkg={APP}[^\n]*id={id} .*?(?=\n    NotificationRecord|\n  \n|\Z)", dump, re.S)
+    return record and tuple((re.search(p, record[0]) or ["", ""])[1] for p in (
+        r"android\.title=\S+ \((.*?)\)\n", r"android\.text=\S+ \((.*?)\)\n", r"channel=(\w+)"))
+
+
+def wait(what, test, until, step=2):
+    """Waits for something until a moment of the phone's clock."""
+    while True:
+        now, _ = phone_time()
+        if test():
+            check(what, True)
+            return now
+        if now > until:
+            check(what, False)
+            return now
+        time.sleep(step)
+
+
+def sleep_until(moment):
+    time.sleep(max(0, moment - phone_time()[0]))
+
+
+def swipe_away():
+    adb("shell", "input", "keyevent", "KEYCODE_HOME")
+    time.sleep(2)
+    if task := re.search(rf"taskId=(\d+): {APP}", adb("shell", "am", "stack", "list")):
+        adb("shell", "am", "stack", "remove", task[1])
+    time.sleep(2)
+
+
+def kill():
+    if pid := adb("shell", "pidof", APP).strip():
+        adb("shell", "kill", "-9", pid)
+    time.sleep(3)
+    check("the app is gone", not adb("shell", "pidof", APP).strip())
+
+
+def deep_sleep():
+    adb("shell", "input", "keyevent", "KEYCODE_SLEEP")
+    adb("shell", "dumpsys", "battery", "unplug")
+    print("doze:", adb("shell", "dumpsys", "deviceidle", "force-idle").strip(), flush=True)
+
+
+def wake_up():
+    adb("shell", "dumpsys", "deviceidle", "unforce")
+    adb("shell", "dumpsys", "battery", "reset")
+    adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
+    adb("shell", "wm", "dismiss-keyguard")
+
+
+def restart():
+    adb("reboot")
+    time.sleep(15)
+    subprocess.run(["adb", "wait-for-device"], timeout=200)
+    while adb("shell", "getprop", "sys.boot_completed").strip() != "1":
+        time.sleep(2)
+    booted, _ = phone_time()
+    become_root()
+    return booted
+
+
+def started(begin, within=20):
+    wait("recording starts by itself", lambda: sessions(), begin + within)
+    if found := sessions():
+        check("at the right time", 0 <= found[0][0] / 1000 - begin <= within, f"{found[0][0] / 1000 - begin:.1f} s later")
+    time.sleep(5)
+    check("the service runs", runs())
+    before = points()
+    time.sleep(30)
+    n = points() - before
+    check("positions are recorded", n > 10, f"{n} in 30 s")
+
+
+def ended(earliest, latest):
+    now = wait("recording ends by itself", lambda: not runs(), latest, step=10)
+    check("not too early", now >= earliest, f"{(now - earliest) / 60:.1f} min after the earliest moment")
+
+
+def day():
+    begin, end = set_up(3, 3)
+    swipe_away()
+    kill()
+    deep_sleep()
+    started(begin)
+    print("notice", notice(STARTED))
+    check("a notice tells about it", bool(notice(STARTED)))
+    sleep_until(end + 100)
+    before = points()
+    time.sleep(30)
+    check("goes on after the end while skiing", runs() and points() > before + 10, f"{points() - before} points")
+    mover.moving = False
+    rest = phone_time()[0]
+    print("standing still from now on", flush=True)
+    # The last run or lift may have ended a little before.
+    ended(rest + 8 * 60, rest + 14 * 60)
+    print("sessions", sessions(), points(), "points")
+    check("the day is kept", [state for _, state in sessions()] == ['finished'])
+    print("next alarm", alarm(), flush=True)
+
+    print("\n== the next day", flush=True)
+    mover.moving = True
+    wake_up()
+    adb("shell", "settings", "put", "global", "auto_time", "0")
+    adb("shell", "cmd", "alarm", "set-time", str((begin + 86400 - 40) * 1000))
+    print("clock", adb("shell", "date").strip(), "alarm", alarm(), flush=True)
+    kill()
+    deep_sleep()
+    wait("starts again", lambda: len(sessions()) == 2, begin + 86400 + 30)
+    check("the service runs", runs())
+
+
+def nothing():
+    mover.moving = False
+    begin, end = set_up(2, 2)
+    swipe_away()  # the process may live on
+    deep_sleep()
+    started(begin)
+    ended(begin + 9.5 * 60, begin + 14 * 60)
+    check("a day without skiing leaves nothing", sessions() == [], f"{sessions()} {points()} points")
+    check("and no notice", not notice(STARTED) and not notice(TAP))
+    time.sleep(45)
+    check("does not start again", not runs() and sessions() == [])
+    wake_up()
+    open_app()
+    time.sleep(15)
+    check("nor when the app is opened", not runs() and sessions() == [])
+
+
+def after_restart():
+    print("== begins after the restart", flush=True)
+    begin, _ = set_up(4, 30)
+    booted = restart()
+    print(f"restarted {begin - booted} s before", alarm(), flush=True)
+    adb("shell", "input", "keyevent", "KEYCODE_SLEEP")
+    started(begin)
+
+    print("\n== begins while restarting", flush=True)
+    begin, _ = set_up(1, 30)
+    booted = restart()
+    print(f"restarted {booted - begin} s after", flush=True)
+    wait("recording starts by itself", lambda: sessions(), max(begin, booted) + 120)
+    time.sleep(5)
+    check("the service runs", runs())
+
+
+def missing():
+    begin, _ = set_up(2, 30, background=False)
+    swipe_away()
+    kill()
+    deep_sleep()
+    wait("a notice asks to start it", lambda: notice(TAP), begin + 20)
+    print("notice", notice(TAP))
+    check("nothing pretends to record", sessions() == [] and not runs())
+    wake_up()
+    time.sleep(3)
+    adb("shell", "cmd", "statusbar", "expand-notifications")
+    time.sleep(2)
+    shoot("tap-to-start")
+    tap(notice(TAP)[0] if notice(TAP) else "Tap to start")
+    wait("tapping it starts recording", lambda: sessions() and runs(), phone_time()[0] + 30)
+    time.sleep(3)
+    check("the notice is gone", not notice(TAP))
+
+    print("\n== the permission is taken away while recording", flush=True)
+    for p in "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION":
+        adb("shell", "pm", "revoke", APP, "android.permission." + p)
+    time.sleep(10)
+    open_app()
+    time.sleep(10)
+    check("the app opens", bool(find("points")))
+
+
+adb("wait-for-device")
+become_root()
+# Noon is near, so that no test runs over midnight.
+hour = datetime.datetime.now(datetime.timezone.utc).hour
+adb("shell", "cmd", "alarm", "set-timezone", f"Etc/GMT{hour - 11:+d}")
+print("clock", adb("shell", "date").strip(), flush=True)
+install()
+mover = Mover()
+mover.start()
+try:
+    {"day": day, "nothing": nothing, "restart": after_restart, "missing": missing}[PART]()
+    crashes = adb("logcat", "-d", "-b", "crash")
+    check("no crash", f"Process: {APP}" not in crashes, crashes[:3000] if APP in crashes else "")
+finally:
+    for name, command in {"logcat": ["logcat", "-d"], "alarms": ["shell", "dumpsys", "alarm"],
+                          "notifications": ["shell", "dumpsys", "notification", "--noredact"]}.items():
+        with open(f"{OUT}/{name}.txt", "w") as f:
+            f.write(adb(*command))
+print("\nFAILED: " + "; ".join(failed) if failed else "\nAll steps worked")
+sys.exit(bool(failed))
