@@ -120,6 +120,7 @@ class ElevationFuser {
   double? _lastEle;
   double _lastTime = 0;
   var _jumps = 0;
+  var _onTheSpot = false;
 
   // Where the latest value was first reported; some phones repeat it for minutes.
   var _lat = 0.0, _lon = 0.0;
@@ -145,14 +146,16 @@ class ElevationFuser {
       }
       // Lifts climb less than they move forward.
       final before = t - _gapEnd < 30 ? _beforeGap : null;
-      final onTheSpot =
+      // Once is enough: until the new level is believed, people move on.
+      _onTheSpot =
+          _jumps > 0 && _onTheSpot ||
           jump > 30 + flatM(_lat, _lon, p.lat, p.lon) &&
-          (before == null ||
-              (ele - before.ele).abs() > 30 + flatM(before.lat, before.lon, p.lat, p.lon));
-      if (jump > 30 && (onTheSpot || jump > 15 * (t - _lastTime))) {
+              (before == null ||
+                  (ele - before.ele).abs() > 30 + flatM(before.lat, before.lon, p.lat, p.lon));
+      if (jump > 30 && (_onTheSpot || jump > 15 * (t - _lastTime))) {
         if (++_jumps < 4) {
           ele = null;
-        } else if (onTheSpot && _offset == null) {
+        } else if (_onTheSpot && _offset == null) {
           _jumped += ele - previous;
         }
       }

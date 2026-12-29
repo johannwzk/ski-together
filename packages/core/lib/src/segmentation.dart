@@ -382,6 +382,8 @@ class LiveSegmenter {
     final turn = _angleBetween(_heading(a.from, a.to), _heading(b.from, b.to));
     if (turn > 20) return false;
     if (moved < 35) return true;
+    // Creeping through a station: nobody changes lifts that fast and that straight.
+    if (moved < 100 && seconds < 60 && _isStraight(a.from, b.to, 0.012)) return true;
     // Still gliding on along the same line, which may bend a little, at about
     // the lift's own speed.
     final ahead = _heading(a.to, b.from);
@@ -804,7 +806,8 @@ class _Step {
     final known = !climb.isNaN;
     final vs = known ? climb : 0.0;
     double lift, ski, still, ride;
-    still = _ramp(speed, 0.5, 1.5);
+    // The faster, the surer: a few seconds of real skiing between two stops count.
+    still = _ramp(speed, 0.5, 1.5) + 1.5 * _ramp(speed, 4, 8);
     if (dt > 120 && vs * dt > 40 && vs > 0.1) {
       // Recording paused or GPS lost during the ride: only a lift gains that much.
       return Float64List.fromList([0, 1, 1, 0.7]);

@@ -75,6 +75,24 @@ void main() {
     }
   });
 
+  test('an elevation that jumps while somebody skis away is no steep slope', () {
+    check(
+      (d) => d
+        ..rest(60)
+        ..ski(60, 5, speed: 5)
+        ..pause(120)
+        ..ski(3000, 400, speed: 13)
+        ..rest(60),
+      // The old elevation stays until the skis run again.
+      (s, p, _) => moved(p, climb: s > 185 ? 0 : 120),
+      (points, segments) {
+        final stats = computeStats(points, segments);
+        expect(stats.descentM, closeTo(405, 60));
+        expect(stats.maxSlopeDeg, lessThan(30));
+      },
+    );
+  });
+
   test('one ride although the elevation drops at the start', () {
     check(
       (d) => d
@@ -127,6 +145,26 @@ void main() {
       // Now and then a fix is some metres off, in the shade of a house.
       (s, p, _) => moved(p, north: s ~/ 12 % 3 == 0 ? 22 : 0, climb: -s * 0.25),
       (_, segments) => expect(ridesOf(segments), ''),
+    );
+  });
+
+  test('short descents between long stops are one run', () {
+    check(
+      (d) {
+        d.rest(60);
+        for (var i = 0; i < 4; i++) {
+          d
+            ..ski(230, 45, speed: 10)
+            ..pause(200);
+        }
+        return d;
+      },
+      (_, p, _) => p,
+      (points, segments) {
+        expect(ridesOf(segments), 'run');
+        expect(computeStats(points, segments).descentM, greaterThan(140));
+      },
+      recorder: Recorder.afterTenMetres,
     );
   });
 
