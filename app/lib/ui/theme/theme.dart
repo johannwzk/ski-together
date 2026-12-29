@@ -18,12 +18,18 @@ abstract final class SkiText {
   );
 }
 
-/// The signs in the status bar, readable on a background of this [brightness].
-SystemUiOverlayStyle statusBar(Brightness brightness) => SystemUiOverlayStyle(
-  statusBarColor: Colors.transparent,
-  statusBarBrightness: brightness,
-  statusBarIconBrightness: brightness == Brightness.dark ? Brightness.light : Brightness.dark,
-);
+/// The signs in the bars of the system, readable on a background of this [brightness].
+SystemUiOverlayStyle systemBars(Brightness brightness) {
+  final signs = brightness == Brightness.dark ? Brightness.light : Brightness.dark;
+  return SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarBrightness: brightness,
+    statusBarIconBrightness: signs,
+    systemNavigationBarColor: Colors.transparent,
+    systemNavigationBarIconBrightness: signs,
+    systemNavigationBarContrastEnforced: false,
+  );
+}
 
 ThemeData skiTheme(Brightness brightness) =>
     _theme(brightness, brightness == Brightness.dark ? SkiColors.dark : SkiColors.light);
@@ -42,7 +48,7 @@ class HeaderBlock extends StatelessWidget {
   Widget build(BuildContext context) => Theme(
     data: _headerThemes[context.colors.header]!,
     child: AnnotatedRegion(
-      value: statusBar(Brightness.dark),
+      value: systemBars(Brightness.dark),
       child: ColoredBox(color: context.colors.header, child: child),
     ),
   );
@@ -108,7 +114,7 @@ ThemeData _theme(Brightness brightness, SkiColors c) {
     appBarTheme: AppBarTheme(
       backgroundColor: c.header,
       foregroundColor: Colors.white,
-      systemOverlayStyle: statusBar(Brightness.dark),
+      systemOverlayStyle: systemBars(Brightness.dark),
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
@@ -236,7 +242,7 @@ ThemeData _theme(Brightness brightness, SkiColors c) {
       ),
     ),
     listTileTheme: ListTileThemeData(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16),
       iconColor: c.ink,
       titleTextStyle: text.titleSmall!.copyWith(fontFamily: 'Barlow'),
       subtitleTextStyle: text.bodySmall!.copyWith(fontFamily: 'Barlow'),
