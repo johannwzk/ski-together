@@ -9,7 +9,7 @@ on:
       - app/android/**
       - app/integration_test/**
       - .github/workflows/emulator.yml
-concurrency: { group: "emulator-${{ github.ref }}", cancel-in-progress: true }
+concurrency: { group: "emulator-${{ github.ref }}", cancel-in-progress: false }
 permissions: { contents: read }
 jobs:
   recording:
