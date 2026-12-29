@@ -1,6 +1,7 @@
 import 'dart:js_interop';
 import 'dart:math' as math;
 
+import 'package:ski_core/ski_core.dart';
 import 'package:web/web.dart' as web;
 
 import 'status.dart';
@@ -31,15 +32,37 @@ web.ImageData _draw(int width, int height, void Function(web.CanvasRenderingCont
 web.ImageData arrowIcon() => _draw(12, 12, (c) {
   c
     ..strokeStyle = '#ffffff'.toJS
-    ..lineWidth = 2
+    ..lineWidth = 1.5
     ..lineCap = 'round'
     ..lineJoin = 'round'
-    ..beginPath()
-    ..moveTo(4.2, 2.6)
-    ..lineTo(8, 6)
-    ..lineTo(4.2, 9.4)
-    ..stroke();
+    ..stroke(web.Path2D('M4.4 3L7.8 6L4.4 9'.toJS));
 });
+
+/// A slim arrowhead for lines too thin to hold a chevron.
+web.ImageData headIcon(PisteColors colors) => _draw(12, 12, (c) {
+  final head = web.Path2D('M10 6L2.5 9.4L4 6L2.5 2.6Z'.toJS);
+  c
+    ..strokeStyle = '${colors.casing}b3'.toJS
+    ..lineWidth = 0.8
+    ..lineJoin = 'round'
+    ..stroke(head)
+    ..fillStyle = colors.color.toJS
+    ..fill(head);
+});
+
+/// The ground for a piste number of so many letters.
+web.ImageData signIcon(PisteColors colors, int letters) {
+  final width = 11 + 5.5 * letters;
+  return _draw(width.round(), 17, (c) {
+    void sign(double rim, String color) => c
+      ..beginPath()
+      ..roundRect(rim, rim, width.round() - 2 * rim, 17 - 2 * rim, (8.5 - rim).toJS)
+      ..fillStyle = color.toJS
+      ..fill();
+    sign(1, colors.casing);
+    sign(2, colors.color);
+  });
+}
 
 /// A pin with a flag, its tip at the bottom centre.
 web.ImageData meetIcon() => _draw(44, 54, (c) {

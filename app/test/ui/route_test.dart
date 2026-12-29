@@ -273,8 +273,8 @@ void main() {
     await tester.tapMap(GeoPoint(tag.at.lat, end));
     expect(find.textContaining('1 lift'), findsOneWidget);
     expect(tags(), isNotEmpty);
-    await tester.tapButton(RouteS.undo);
-    await tester.tapButton(RouteS.undo);
+    await tester.tapButton(RouteS.undoStep);
+    await tester.tapButton(RouteS.undoStep);
     expect(tags(), isEmpty);
   });
 
@@ -401,11 +401,11 @@ void main() {
     await tester.settle();
     expect(find.textContaining('2 runs'), findsOneWidget);
 
-    await tester.tapButton(RouteS.undo);
+    await tester.tapButton(RouteS.undoStep);
     expect(find.text('1 lift'), findsOneWidget);
-    await tester.tapButton(RouteS.undo);
+    await tester.tapButton(RouteS.undoStep);
     expect(find.text(RouteS.tapNext), findsOneWidget);
-    await tester.tapButton(RouteS.undo);
+    await tester.tapButton(RouteS.undoStep);
     expect(find.text(RouteS.tapStart), findsOneWidget);
   });
 

@@ -2,41 +2,35 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
 import '../common/measure_text.dart';
-import '../common/profile_chart.dart';
-import '../history/track_lines.dart';
-import '../map/map_scene.dart';
-import '../map/ski_map_view.dart';
+import '../common/one_line.dart';
+import '../common/section.dart';
+import '../format.dart';
+import '../history/day_track.dart';
+import '../history/track_charts.dart';
+import '../history/track_slider.dart';
+import '../history/track_view.dart';
 import '../services.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
-import '../theme/map_colors.dart';
 import 'segment_list.dart';
 import 'timeline_bar.dart';
 
-Future<void> openSegment(
-  BuildContext context, {
-  required List<Segment> segments,
-  required List<TrackPoint> points,
-  required int index,
-}) => Navigator.push(
-  context,
-  MaterialPageRoute<void>(
-    builder: (_) => SegmentPage(segments: segments, points: points, initial: index),
-  ),
-);
+Future<void> openSegment(BuildContext context, DayTrack day, int index) {
+  if (day.profile.length < 2) return Future.value();
+  return Navigator.push(
+    context,
+    MaterialPageRoute<void>(
+      builder: (_) => SegmentPage(day: day, initial: index),
+    ),
+  );
+}
 
-/// One run, lift or break on the map with its numbers. Arrows walk through the
-/// day in order.
+/// One run, lift or break: on the map, piste by piste and in numbers. Arrows, a
+/// swipe or a tap in the bars below lead to the others of the day.
 class SegmentPage extends StatefulWidget {
-  const SegmentPage({
-    super.key,
-    required this.segments,
-    required this.points,
-    required this.initial,
-  });
+  const SegmentPage({super.key, required this.day, required this.initial});
 
-  final List<Segment> segments;
-  final List<TrackPoint> points;
+  final DayTrack day;
   final int initial;
 
   @override
@@ -44,105 +38,230 @@ class SegmentPage extends StatefulWidget {
 }
 
 class _SegmentPageState extends State<SegmentPage> {
-  final _map = SkiMapController();
   late int _index = widget.initial;
+  late final _pages = PageController(initialPage: _index);
+  late final _cursor = ValueNotifier(widget.day.startOf(_index));
 
-  static const _padding = EdgeInsets.all(56);
+  @override
+  void dispose() {
+    _pages.dispose();
+    _cursor.dispose();
+    super.dispose();
+  }
 
-  Segment get _segment => widget.segments[_index];
+  void _show(int index) => setState(() {
+    _index = index;
+    _cursor.value = widget.day.startOf(index);
+  });
 
-  List<TrackPoint> get _points => widget.points.sublist(
-    _segment.startIndex.clamp(0, widget.points.length - 1),
-    (_segment.endIndex + 1).clamp(1, widget.points.length),
-  );
-
-  void _go(int step) {
-    setState(() => _index += step);
-    _map.fit([for (final p in _points) p.geo], padding: _padding);
+  void _go(int index) {
+    if (!_pages.hasClients || index == _index) return;
+    // Far ones directly, else every page between would be shown for a moment.
+    (index - _index).abs() > 1
+        ? _pages.jumpToPage(index)
+        : _pages.animateToPage(
+            index,
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeOut,
+          );
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final map = context.services.mapData.view.value.map;
-    final points = _points;
-    final line = [for (final p in points) p.geo];
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(segmentTitle(_segment, map)),
-        actions: [
-          IconButton(
-            tooltip: S.earlier,
-            onPressed: _index == 0 ? null : () => _go(-1),
-            icon: const Icon(Icons.chevron_left_rounded, size: 34),
-          ),
-          IconButton(
-            tooltip: S.laterOn,
-            onPressed: _index == widget.segments.length - 1 ? null : () => _go(1),
-            icon: const Icon(Icons.chevron_right_rounded, size: 34),
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: Column(
-        children: [
-          Expanded(
-            child: SkiMapView(
-              controller: _map,
-              initialFit: line,
-              padding: _padding,
-              faded: true,
-              scene: MapScene(
-                skiMap: map,
-                track: _segment.kind == SegmentKind.run
-                    ? coloredTrack(points, speedSteps, dark: context.isDark)
-                    : [TrackLine(line, segmentColor(context, _segment.kind), casing: c.ink)],
-                me: _segment.kind == SegmentKind.rest ? line.first : null,
-                meColor: context.settings.color,
+    final day = widget.day;
+    return ValueListenableBuilder(
+      valueListenable: context.services.mapData.view,
+      builder: (context, view, _) => Scaffold(
+        appBar: AppBar(
+          // All pistes of a long run: smaller, then on two lines.
+          title: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 300),
+              child: Text(
+                segmentTitle(day.segments, _index, view.map, here: day.here),
+                maxLines: 2,
               ),
             ),
           ),
-          Container(
-            color: c.surface,
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-            child: SafeArea(top: false, child: _numbers(context, points)),
+          actions: [
+            IconButton(
+              tooltip: S.earlier,
+              onPressed: _index == 0 ? null : () => _go(_index - 1),
+              icon: const Icon(Icons.chevron_left_rounded, size: 34),
+            ),
+            IconButton(
+              tooltip: S.laterOn,
+              onPressed: _index == day.segments.length - 1 ? null : () => _go(_index + 1),
+              icon: const Icon(Icons.chevron_right_rounded, size: 34),
+            ),
+            const SizedBox(width: 8),
+          ],
+        ),
+        body: TrackView(
+          day: day,
+          cursor: _cursor,
+          shown: _index,
+          child: PageView.builder(
+            controller: _pages,
+            onPageChanged: _show,
+            itemCount: day.segments.length,
+            itemBuilder: (_, i) => _Details(day: day, index: i, cursor: _cursor, map: view.map),
           ),
-        ],
+        ),
+        bottomNavigationBar: Container(
+          decoration: BoxDecoration(
+            color: c.surface,
+            border: Border(top: BorderSide(color: c.line)),
+          ),
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 4),
+          child: SafeArea(
+            top: false,
+            child: TimelineBar(segments: day.segments, selected: _index, onTap: _go, legend: false),
+          ),
+        ),
       ),
     );
   }
+}
 
-  Widget _numbers(BuildContext context, List<TrackPoint> points) {
+class _Details extends StatelessWidget {
+  const _Details({required this.day, required this.index, required this.cursor, required this.map});
+
+  final DayTrack day;
+  final int index;
+  final ValueNotifier<double> cursor;
+  final SkiMap map;
+
+  @override
+  Widget build(BuildContext context) {
     final fmt = context.fmt;
-    final s = _segment;
-    final heights = [for (final p in chartSeries(points, maxPoints: 80)) ?p.ele];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 18,
+    final s = day.segments[index];
+    final parts = day.partsOf(index, map);
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 12),
       children: [
-        TimelineBar(segments: widget.segments, selected: _index),
-        if (s.kind == SegmentKind.run) ...[
-          StatRow([
-            Stat(S.maxSpeed, fmt.speed(s.maxSpeed)),
-            Stat(S.average, fmt.speed(s.avgSpeed)),
-            Stat(S.time, fmt.exact(s.duration)),
-          ]),
-          StatRow([
-            Stat(S.length, fmt.distance(s.distanceM)),
-            Stat(S.vertical, fmt.ele(s.descentM)),
-            Stat(S.steepest, fmt.slope(s.maxSlopeDeg)),
-          ]),
-        ] else if (s.kind == SegmentKind.lift)
-          StatRow([
-            Stat(S.time, fmt.exact(s.duration)),
-            Stat(S.vertical, fmt.ele(s.ascentM)),
-            Stat(S.length, fmt.distance(s.distanceM)),
-          ])
-        else
-          StatRow([Stat(S.time, fmt.duration(s.duration)), Stat(S.altitude, fmt.ele(s.startEle))]),
-        if (s.kind == SegmentKind.run && heights.length > 2)
-          ProfileChart(heights: heights, lengthM: s.distanceM),
+        Section(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 14,
+            children: switch (s.kind) {
+              SegmentKind.run => [
+                StatRow([
+                  Stat(S.maxSpeed, fmt.speed(s.maxSpeed)),
+                  Stat(S.length, fmt.distance(s.distanceM)),
+                  Stat(S.vertical, fmt.ele(s.descentM)),
+                ]),
+                StatRow([
+                  Stat(S.avgSpeed, fmt.speed(s.avgSpeed), size: 22),
+                  Stat(S.time, fmt.exact(s.duration), size: 22),
+                  Stat(S.steepest, fmt.slope(s.maxSlopeDeg), size: 22),
+                ]),
+              ],
+              SegmentKind.lift => [
+                StatRow([
+                  Stat(S.time, fmt.exact(s.duration)),
+                  Stat(S.vertical, fmt.ele(s.ascentM)),
+                  Stat(S.length, fmt.distance(s.distanceM)),
+                ]),
+              ],
+              SegmentKind.rest => [
+                StatRow([
+                  Stat(S.time, fmt.duration(s.duration)),
+                  Stat(S.altitude, fmt.ele(s.startEle)),
+                ]),
+              ],
+            },
+          ),
+        ),
+        if (parts.length > 1)
+          Section(
+            title: S.runParts,
+            padding: const EdgeInsets.fromLTRB(0, 12, 0, 8),
+            child: Column(
+              children: [
+                for (final p in parts)
+                  _PartTile(
+                    part: p,
+                    map: map,
+                    onTap: () => cursor.value = day.profile.secondsAt(p.start).clamp(0, day.end),
+                  ),
+              ],
+            ),
+          ),
+        if (s.kind != SegmentKind.rest)
+          Section(
+            child: TrackCharts(day: day, cursor: cursor, shown: index),
+          ),
       ],
+    );
+  }
+}
+
+/// A piste of the run; a tap moves the slider to where it began.
+class _PartTile extends StatelessWidget {
+  const _PartTile({required this.part, required this.map, required this.onTap});
+
+  final Segment part;
+  final SkiMap map;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fmt = context.fmt;
+    final text = Theme.of(context).textTheme;
+    final p = part;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+        child: IntrinsicHeight(
+          child: Row(
+            children: [
+              Container(width: 6, color: partColor(context, p, map) ?? context.colors.rest),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(partTitle(p, map), style: text.titleSmall),
+                    Text(
+                      facts([
+                        fmt.distance(p.distanceM),
+                        S.downBy('${fmt.ele(p.descentM)}'),
+                        fmt.exact(p.duration),
+                      ]),
+                      style: text.bodySmall,
+                    ),
+                    if (p.avgSlopeDeg != null)
+                      Text(
+                        S.partSteepness(
+                          '${fmt.slope(p.avgSlopeDeg)}',
+                          '${fmt.slope(p.maxSlopeDeg)}',
+                        ),
+                        style: text.bodySmall,
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              // Leaves room for whole words on the left, also with large text.
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 112),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    OneLine(S.upTo('${fmt.speed(p.maxSpeed)}'), style: text.titleMedium),
+                    OneLine(S.onAverage('${fmt.speed(p.avgSpeed)}'), style: text.bodySmall),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

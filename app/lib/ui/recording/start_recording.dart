@@ -28,7 +28,7 @@ Future<void> startRecording(BuildContext context, RecordingIssues issues) async 
     return;
   }
   final firstDay = services.sessions.sessions.value.isEmpty;
-  if (firstDay && !issues.postponed && issues.recommended.isNotEmpty && context.mounted) {
+  if (firstDay && issues.urgent.isNotEmpty && context.mounted) {
     await showSkiSheet<void>(
       context,
       (_) => PrepareSheet(issues: issues, title: S.keepTitle, text: S.keepText),

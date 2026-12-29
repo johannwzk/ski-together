@@ -9,6 +9,7 @@ import 'package:ski_core/ski_core.dart';
 
 import '../services.dart';
 import '../theme/colors.dart';
+import '../theme/map_colors.dart';
 import 'map_camera.dart';
 import 'map_hit.dart';
 import 'map_icons.dart';
@@ -31,6 +32,9 @@ class SkiMapController {
 
   void moveTo(GeoPoint point, {double minZoom = 14.5}) => _mover?.moveTo(point, minZoom);
 
+  /// Moves the map only when [point] is about to leave it.
+  void keepInView(GeoPoint point) => _mover?.keepInView(point);
+
   /// The phone's own position as the map knows it.
   Future<GeoPoint?> myLocation() async => _mover?.myLocation();
 }
@@ -38,6 +42,7 @@ class SkiMapController {
 abstract class MapMover {
   void fit(List<GeoPoint> points, EdgeInsets padding);
   void moveTo(GeoPoint point, double minZoom);
+  void keepInView(GeoPoint point);
   Future<GeoPoint?> myLocation();
 }
 
@@ -138,6 +143,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
   bool _redrawOn = true;
   Timer? _redraw;
   bool _hasTags = false;
+  bool _following = false;
 
   @override
   void initState() {
@@ -173,6 +179,17 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
     _images.clear();
     _hasTags = false;
     await map.addImage(arrowImage, await arrowIcon(), false, mapIconScale);
+    for (final d in Difficulty.values) {
+      final color = difficultyColor(d, dark: widget.dark);
+      final casing = difficultyCasing(d, dark: widget.dark);
+      final id = hex(color);
+      if (!_images.add(id)) continue;
+      await map.addImage(pisteHeadImage(id), await headIcon(color, casing), false, mapIconScale);
+      for (var n = 1; n <= pisteSignWidths; n++) {
+        final sign = await signIcon(color, casing, n);
+        await map.addImage(pisteSignImage(id, n), sign, false, mapIconScale);
+      }
+    }
     await map.addImage(meetImage, await meetIcon(), false, mapIconScale);
     for (final kind in PlaceKind.values) {
       final sign = await placeSign(kind, dark: widget.dark);
@@ -277,6 +294,18 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
     // Centre in the part of the map that no panel covers.
     final camera = MapCamera.fit([point], widget.size, padding: widget.view.padding, maxZoom: zoom);
     _go(camera);
+  }
+
+  @override
+  void keepInView(GeoPoint point) {
+    final now = _map?.cameraPosition;
+    if (now == null || _following) return;
+    final camera = MapCamera(GeoPoint(now.target.latitude, now.target.longitude), now.zoom);
+    if (camera.shows(point, widget.size)) return;
+    // The camera only knows its new place once it has arrived.
+    _following = true;
+    _go(MapCamera(point, now.zoom));
+    Timer(const Duration(milliseconds: 350), () => _following = false);
   }
 
   @override

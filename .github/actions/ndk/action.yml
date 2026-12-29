@@ -1,0 +1,17 @@
+name: Android NDK
+description: Installs the NDK Flutter builds with, before the build needs it.
+# The download (700 MB) sometimes arrives broken, and the build then gives up at once.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        version=$(grep -rhoP 'ndkVersion\b.*"\K[0-9.]+(?=")' "$FLUTTER_ROOT/packages/flutter_tools/gradle/src/main" | head -1)
+        echo "NDK $version"
+        for try in 1 2 3; do
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$version" > "$RUNNER_TEMP/ndk.log" 2>&1 || true
+          if [ -f "$ANDROID_HOME/ndk/$version/source.properties" ]; then exit 0; fi
+          tr '\r' '\n' < "$RUNNER_TEMP/ndk.log" | tail -3
+          rm -rf "$ANDROID_HOME/ndk/$version"
+        done
+        exit 1

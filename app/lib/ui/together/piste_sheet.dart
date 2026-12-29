@@ -4,7 +4,7 @@ import 'package:ski_core/ski_core.dart';
 import '../common/measure_text.dart';
 import '../common/profile_chart.dart';
 import '../common/sheets.dart';
-import '../common/step_legend.dart';
+import '../common/scale_legend.dart';
 import '../format.dart';
 import '../services.dart';
 import '../strings.dart';
@@ -62,7 +62,7 @@ class PisteSheet extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          const StepLegend(steepnessSteps),
+          ScaleLegend(steepnessScale(context.settings.steepness)),
           const SizedBox(height: 10),
           Text(S.steepnessNote, style: text.bodySmall),
         ],

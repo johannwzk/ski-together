@@ -12,7 +12,10 @@ String _theme({required bool dark}) {
   final layers = style.remove('layers')! as List<Object?>;
   final pistes = {
     for (final d in Difficulty.values)
-      d.name: [hex(difficultyColor(d, dark: dark)), hex(difficultyCasing(d, dark: dark))],
+      d.name: () {
+        final colors = pisteColors(d, dark: dark);
+        return [colors.color, colors.casing, colors.ink];
+      }(),
   };
   return '{"pistes":${jsonEncode(pistes)},\n"style":{${jsonEncode(style).replaceAll(RegExp(r'^\{|\}$'), '')},\n'
       '"layers":[\n${layers.map(jsonEncode).join(',\n')}]}}';

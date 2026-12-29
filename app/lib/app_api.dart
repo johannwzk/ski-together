@@ -103,6 +103,55 @@ class RecorderException implements Exception {
   final RecordingIssue issue;
 }
 
+/// The daily times in which recording starts and ends by itself.
+class SkiTimes {
+  const SkiTimes({
+    this.from = 9 * 60,
+    this.to = 16 * 60,
+    this.days = everyDay,
+    required this.lastDay,
+  });
+
+  static const everyDay = {1, 2, 3, 4, 5, 6, 7};
+
+  /// Minutes after midnight, in local time; [from] is before [to].
+  final int from;
+  final int to;
+
+  /// Weekdays like [DateTime.weekday], never empty.
+  final Set<int> days;
+
+  /// The last day on which it still starts.
+  final DateTime lastDay;
+}
+
+abstract class SkiTimesController {
+  /// Null while switched off, and once the last day is over.
+  ValueListenable<SkiTimes?> get times;
+
+  /// To begin with: the times used last, until the end of the group or for a week.
+  SkiTimes get suggestion;
+
+  /// Null switches it off. Within the times recording starts right away, unless
+  /// it was already stopped by hand today.
+  Future<void> save(SkiTimes? times);
+
+  /// The day on which it does not start (any more): skipped, or stopped by hand.
+  /// Local date, may be in the past.
+  ValueListenable<DateTime?> get skipped;
+
+  /// False takes it back; within the times recording then starts right away.
+  Future<void> skipToday(bool skip);
+
+  /// What keeps recording from starting by itself, to be fixed with
+  /// [RecorderController.fixIssue]. Until then a notification asks for a tap.
+  Future<List<RecordingIssue>> missing();
+
+  /// The notification about a recording that started by itself was tapped. Whoever
+  /// shows the day then sets it back to false.
+  ValueNotifier<bool> get showDay;
+}
+
 // ------------------------------------------------------------------ history
 
 /// One saved session without its points.
@@ -477,6 +526,9 @@ class NoOfflineMap implements OfflineMapController {
 
 enum ThemeChoice { system, light, dark }
 
+/// How steepness is coloured on the map and in charts.
+enum SteepnessColors { greenToRed, blueToRed, yellowToViolet, blues, grayToRed }
+
 enum Units { metric, imperial }
 
 class AppSettings {
@@ -484,23 +536,30 @@ class AppSettings {
     this.name = '',
     this.color = 0x1E88E5,
     this.maxDifficulty = Difficulty.advanced,
+    this.pisteAsked = false,
     this.theme = ThemeChoice.system,
     this.units = Units.metric,
     this.language = '',
+    this.steepness = SteepnessColors.greenToRed,
     this.lastServer = '',
     this.shareLiftTimes = true,
     this.keepScreenOn = false,
     this.onboardingDone = false,
+    this.refused = const {},
   });
 
   final String name;
   final int color;
   final Difficulty maxDifficulty;
+
+  /// The question about it was on the screen once, or it was chosen by hand.
+  final bool pisteAsked;
   final ThemeChoice theme;
   final Units units;
 
   /// "de", or empty for the language of the phone.
   final String language;
+  final SteepnessColors steepness;
 
   /// Server typed last, to prefill the field. Empty on first use: the app
   /// names no server of its own.
@@ -511,28 +570,37 @@ class AppSettings {
   final bool keepScreenOn;
   final bool onboardingDone;
 
+  /// What somebody chose not to allow. Still shown, but small.
+  final Set<RecordingIssue> refused;
+
   AppSettings copyWith({
     String? name,
     int? color,
     Difficulty? maxDifficulty,
+    bool? pisteAsked,
     ThemeChoice? theme,
     Units? units,
     String? language,
+    SteepnessColors? steepness,
     String? lastServer,
     bool? shareLiftTimes,
     bool? keepScreenOn,
     bool? onboardingDone,
+    Set<RecordingIssue>? refused,
   }) => AppSettings(
     name: name ?? this.name,
     color: color ?? this.color,
     maxDifficulty: maxDifficulty ?? this.maxDifficulty,
+    pisteAsked: pisteAsked ?? this.pisteAsked,
     theme: theme ?? this.theme,
     units: units ?? this.units,
     language: language ?? this.language,
+    steepness: steepness ?? this.steepness,
     lastServer: lastServer ?? this.lastServer,
     shareLiftTimes: shareLiftTimes ?? this.shareLiftTimes,
     keepScreenOn: keepScreenOn ?? this.keepScreenOn,
     onboardingDone: onboardingDone ?? this.onboardingDone,
+    refused: refused ?? this.refused,
   );
 }
 
@@ -585,6 +653,7 @@ class AppServices {
     required this.settings,
     required this.routes,
     this.offlineMap = const NoOfflineMap(),
+    this.skiTimes,
   });
 
   final RecorderController recorder;
@@ -594,4 +663,7 @@ class AppServices {
   final SettingsStore settings;
   final RouteStore routes;
   final OfflineMapController offlineMap;
+
+  /// Null where the phone does not let an app start by itself (iPhone).
+  final SkiTimesController? skiTimes;
 }

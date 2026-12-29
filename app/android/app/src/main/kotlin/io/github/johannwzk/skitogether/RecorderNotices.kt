@@ -57,15 +57,23 @@ enum class Notice(
     MEET(7354, "Meeting point", "", "meet", "Meeting point", true),
     // Takes the place of the one above, without a sound.
     MEET_CANCELLED(7354, "Meeting point cancelled", "", "meetCancelled", "Meeting point cancelled", false),
+    SKI_TIME(7355, "Recording started", "", "skiTime", "Recording started by itself", false),
+    // Takes the place of the one above, loud.
+    NOT_RECORDING(7355, "Nothing is being recorded", "", "notRecording", "Nothing is being recorded", true),
+    SKI_TIME_TAP(7356, "Tap to start recording", "Your phone does not let the app start by itself.",
+        "skiTimeTap", "Reminder to start recording", true),
     // One for each member, told apart by its tag.
     MESSAGE(7357, "Message from the group", "", "message", "Messages from the group", true),
     HELP(7358, "Call for help", "", "help", "Calls for help", true),
     HELP_OVER(7358, "Call for help is over", "", "helpOver", "Call for help is over", false);
 
-    /** [member] is who it comes from, [at] when they said it, in milliseconds like the clock. */
+    /**
+     * [until] when it is of any use, [member] who it comes from, [at] when they said it;
+     * times in milliseconds like the clock.
+     */
     fun show(
         context: Context, title: String? = null, text: String? = null,
-        member: String? = null, at: Long? = null,
+        until: Long? = null, member: String? = null, at: Long? = null,
     ) {
         fun own(key: String, english: String) = NoticeTexts.get(context, "$channel.$key", english)
         val manager = context.getSystemService(NotificationManager::class.java)
@@ -89,7 +97,13 @@ enum class Notice(
                 .setDefaults(if (loud) Notification.DEFAULT_ALL else 0)
         }
         val open = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (id == MEET.id) open.setData(Uri.parse("skitogether://meet"))
+        when (id) {
+            MEET.id -> open.setData(Uri.parse("skitogether://meet"))
+            SKI_TIME.id, SKI_TIME_TAP.id -> open.setData(Uri.parse("skitogether://day"))
+        }
+        if (until != null && Build.VERSION.SDK_INT >= 26) {
+            builder.setTimeoutAfter(until - System.currentTimeMillis())
+        }
         if (member != null) {
             open.setData(Uri.parse("skitogether://member").buildUpon().appendPath(member).build())
         }
@@ -102,6 +116,9 @@ enum class Notice(
             .setContentIntent(PendingIntent.getActivity(
                 context, 0, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
             .setAutoCancel(true)
+            // Otherwise Android may bundle it with the recorder's own one, and a tap
+            // on the bundle only opens the app.
+            .setGroup(channel)
         if (this == STILL_PAUSED) {
             val resume = PendingIntent.getBroadcast(
                 context, id, Intent(context, ContinueReceiver::class.java),
@@ -137,6 +154,10 @@ class NoticeChannel(private val context: Context, messenger: BinaryMessenger) {
                 "member" -> memberNotice(call).show(context, call.argument("title"), call.argument("text"),
                     member = call.argument("member"), at = call.argument("at"))
                 "clearMember" -> memberNotice(call).clear(context, call.argument("member"))
+                "skiTime" -> Notice.SKI_TIME.show(context, text = call.argument<String>("text"))
+                "notRecording" ->
+                    Notice.NOT_RECORDING.show(context, call.argument<String>("title"), call.argument<String>("text"))
+                "clearSkiTime" -> Notice.SKI_TIME.clear(context)
                 "clearMeet" -> Notice.MEET.clear(context)
                 "clearPaused" -> Notice.STILL_PAUSED.clear(context)
                 else -> return@setMethodCallHandler result.notImplemented()

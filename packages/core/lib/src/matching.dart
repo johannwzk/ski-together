@@ -120,6 +120,9 @@ List<_Stretch> _stretches(List<GeoPoint> track, SkiMap map) {
 /// Shorter ways between two pistes belong to them.
 const _offPisteM = 150.0;
 
+/// Only the way across to the next piste.
+const _shortPartM = 60.0;
+
 /// [run] cut into its pistes, each part measured on its own, in the order they
 /// were skied. Parts without a feature were off the pistes. [points] is the
 /// whole session that [run] points into.
@@ -128,18 +131,24 @@ List<Segment> runParts(List<TrackPoint> points, Segment run, SkiMap map) {
   final thin = thinIndexes(whole, 12);
   final parts = <_Stretch>[];
   var open = 0; // where the next part begins
-  void add(Piste? piste, int from, int to) {
-    if (parts.isNotEmpty && _samePiste(parts.last.piste, piste)) {
-      parts.last.to = to;
+  void add(Piste? piste, int from, int to, double lengthM) {
+    final last = parts.lastOrNull;
+    if (last != null && (_samePiste(last.piste, piste) || lengthM < _shortPartM)) {
+      last.to = to;
+      last.lengthM += lengthM;
+      // "30" says more than the "30, 32" of the part shared with another piste.
+      if (piste != null && piste.refs.length < (last.piste?.refs.length ?? 0)) last.piste = piste;
+    } else if (parts.length == 1 && last!.lengthM < _shortPartM) {
+      parts[0] = _Stretch(piste, last.from, to, last.lengthM + lengthM);
     } else {
-      parts.add(_Stretch(piste, from, to, 0));
+      parts.add(_Stretch(piste, from, to, lengthM));
     }
   }
 
   var offM = 0.0;
   void closeGap(int end) {
     if (offM >= _offPisteM) {
-      add(null, open, end);
+      add(null, open, end, offM);
       open = end;
     } else if (parts.isNotEmpty) {
       parts.last.to = end;
@@ -155,7 +164,7 @@ List<Segment> runParts(List<TrackPoint> points, Segment run, SkiMap map) {
       continue;
     }
     closeGap(s.from);
-    add(s.piste, open, s.to);
+    add(s.piste, open, s.to, s.lengthM);
     open = s.to;
   }
   if (stretches.isNotEmpty) closeGap(thin.length - 1);
@@ -180,7 +189,7 @@ bool _samePiste(Piste? a, Piste? b) =>
     identical(a, b) ||
     a != null &&
         b != null &&
-        (a.ref != null && a.ref == b.ref || a.ref == null && a.name != null && a.name == b.name);
+        (a.refs.any(b.refs.contains) || a.ref == null && a.name != null && a.name == b.name);
 
 const _offPisteCost = 3.0; // as much as skiing about 35 m from the centre line
 const _switchCost = 8.0;

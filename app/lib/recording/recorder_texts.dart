@@ -40,5 +40,11 @@ Map<String, String> noticeTexts() => {
   'message.channel': S.noticeMessageChannel,
   'help.channel': S.noticeHelpChannel,
   'helpOver.channel': S.noticeHelpOverChannel,
+  'skiTime.title': S.noticeSkiTimeStarted,
+  'skiTime.channel': S.noticeSkiTimeStartedChannel,
+  'notRecording.channel': S.noticeNotRecording,
+  'skiTimeTap.title': S.noticeSkiTimeTap,
+  'skiTimeTap.text': S.noticeSkiTimeTapText,
+  'skiTimeTap.channel': S.noticeSkiTimeTapChannel,
   'continue': S.resume,
 };

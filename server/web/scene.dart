@@ -11,45 +11,32 @@ GeoJson collection(Iterable<GeoJson> features) => {
   'features': features.toList(),
 };
 
-GeoJson _feature(String type, Object coordinates, GeoJson properties) => {
+GeoJson point(GeoPoint p, [GeoJson properties = const {}]) => {
   'type': 'Feature',
   'properties': properties,
-  'geometry': {'type': type, 'coordinates': coordinates},
+  'geometry': {'type': 'Point', 'coordinates': geoJsonAt(p)},
 };
 
-List<double> _xy(GeoPoint p) => [p.lon, p.lat];
-
-GeoJson point(GeoPoint p, [GeoJson properties = const {}]) => _feature('Point', _xy(p), properties);
-
-GeoJson line(List<GeoPoint> line, [GeoJson properties = const {}]) =>
-    _feature('LineString', [for (final p in line) _xy(p)], properties);
-
-/// [colors] holds colour and rim by difficulty.
-GeoJson pisteFeature(Piste p, Map<String, Object?> colors) {
-  final [color, casing] = colors[p.difficulty.name]! as List<Object?>;
-  final properties = {
-    'color': color,
-    'casing': casing,
-    'marked': p.difficulty != Difficulty.freeride && p.difficulty != Difficulty.extreme,
-    'ref': p.ref ?? '',
-    'name': [?p.ref, if (p.name != p.ref) ?p.name].join('  '),
-    'area': p.isArea,
-  };
-  if (!p.isArea) return line(p.line, properties);
-  final ring = [for (final q in p.line) _xy(q), if (p.line.first != p.line.last) _xy(p.line.first)];
-  return _feature('Polygon', [ring], properties);
-}
-
+/// [colors] holds colour, rim and ink by difficulty.
 Map<String, GeoJson> skiSources(SkiMap map, Map<String, Object?> colors) => {
-  'pistes': collection([for (final p in map.pistes) pisteFeature(p, colors)]),
+  'pistes': collection(pisteFeatures(map, (d) => pisteColors(colors, d))),
+  'piste-names': collection(pisteNameFeatures(map, (d) => pisteColors(colors, d))),
   'lifts': collection([
     for (final l in map.lifts)
-      line(l.line, {'name': l.name ?? l.ref ?? '', 'named': l.name != null || l.ref != null}),
+      geoJsonLine(l.line, {
+        'name': l.name ?? l.ref ?? '',
+        'named': l.name != null || l.ref != null,
+      }),
   ]),
   'stations': collection([
     for (final l in map.lifts) ...[point(l.bottom), point(l.top)],
   ]),
 };
+
+PisteColors pisteColors(Map<String, Object?> colors, Difficulty d) {
+  final [color, casing, ink] = (colors[d.name]! as List<Object?>).cast<String>();
+  return (color: color, casing: casing, ink: ink);
+}
 
 String iconOf(FriendView f) =>
     'person-${initialsOf(f.member.name)}-${f.member.color.toRadixString(16)}${f.old ? '-old' : ''}';
@@ -74,7 +61,7 @@ GeoJson stopsSource(List<GeoPoint> places) => collection([
   return (
     lines: [
       for (final part in plan.parts)
-        if (part.line.length > 1) part.line,
+        if (part.line.length > 1) roundedLine(part.line).points,
     ],
     places: [for (final step in plan.steps) step.ride.first.line.first],
   );

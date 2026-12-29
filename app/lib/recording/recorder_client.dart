@@ -12,6 +12,7 @@ import 'position_source.dart';
 import 'recorder.dart';
 import 'recorder_host.dart';
 import 'recorder_service.dart';
+import 'ski_times.dart';
 
 /// The screens' side of the recorder. Writes what is wanted into the database,
 /// nudges the service, and makes sure that one is running while a session is open.
@@ -77,7 +78,7 @@ class RecorderClient with WidgetsBindingObserver implements RecorderController {
       final open = db.openSession();
       if (open == null) {
         final live = _live.value;
-        if (live.status == RecorderStatus.idle) return;
+        if (live.status == RecorderStatus.idle) return await _startSkiTime();
         if (live.saveFailed && await host.running) {
           // Stopped, but it still has points that it could not store so far.
           host.send(RecorderMessage.watch);
@@ -98,10 +99,12 @@ class RecorderClient with WidgetsBindingObserver implements RecorderController {
         }
         host.send(RecorderMessage.watch);
       } else if (Recorder.isStale(db, open, now())) {
-        db.finishSession(open.key);
+        db.finishLeftOpen(open);
         _ended();
       } else {
         _showStored(open);
+        // Android ends an app whose location service starts without the permission.
+        if (await permissions.blocker() == RecordingIssue.locationPermission) return;
         await host.start(paused: open.state == SessionState.paused);
         host.send(RecorderMessage.full);
       }
@@ -109,6 +112,17 @@ class RecorderClient with WidgetsBindingObserver implements RecorderController {
       _checking = false;
     }
   }
+
+  /// Usually the phone has started the recorder already. This is for the times it
+  /// may not do so, and for switching the ski times on during the day.
+  Future<void> _startSkiTime() async {
+    if (!db.skiTimeAt(now()) || await host.running || await permissions.blocker() != null) return;
+    db.startSkiTime(now());
+    await _apply(RecorderStatus.recording);
+  }
+
+  /// The ski times were changed.
+  Future<void> notifySkiTimes() => _check();
 
   void _onMessage(Object message) {
     if (message is! Map) return;
@@ -151,9 +165,7 @@ class RecorderClient with WidgetsBindingObserver implements RecorderController {
     final open = db.openSession();
     if (open == null) {
       final start = now();
-      final local = start.toLocal();
-      String two(int n) => n.toString().padLeft(2, '0');
-      db.createSession(name: '${local.year}-${two(local.month)}-${two(local.day)}', start: start);
+      db.createSession(name: dayName(start), start: start);
     } else {
       db.setState(open.key, SessionState.recording);
     }
@@ -173,6 +185,7 @@ class RecorderClient with WidgetsBindingObserver implements RecorderController {
     final open = db.openSession();
     if (open == null) return;
     db.setState(open.key, SessionState.finished);
+    db.skiTimeDone(now());
     // Else the regular check would take it for ended while the recorder has yet to answer.
     _checking = true;
     try {

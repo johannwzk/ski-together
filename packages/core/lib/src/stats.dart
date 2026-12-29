@@ -53,12 +53,20 @@ TrackStats computeStats(List<TrackPoint> points, List<Segment> segments) {
     ascentM: up,
     descentM: down,
     maxSpeed: maxSpeed,
-    avgSkiSpeed: skiS > 0 ? skiM / skiS : null,
+    avgSkiSpeed: _average(skiM, skiS, maxSpeed),
     maxEle: high,
     minEle: low,
     maxSlopeDeg: maxSlope,
     avgSlopeDeg: slopeM > 0 ? slopeSum / slopeM : null,
   );
+}
+
+/// Never above [max]: phones measure speed over ground, but the length follows the
+/// slope, so a steady run on a steep piste would be faster on average than ever.
+double? _average(double lengthM, double seconds, double? max) {
+  if (seconds <= 0) return null;
+  final average = lengthM / seconds;
+  return max == null ? average : math.min(average, max);
 }
 
 Duration _duration(double seconds) => Duration(milliseconds: (seconds * 1000).round());
@@ -98,7 +106,7 @@ double? maxSpeedOf(CleanTrack track) {
 Segment measureSegment(List<TrackPoint> points, SegmentKind kind, int from, int to) {
   final track = CleanTrack(points, from, to);
   final climb = track.climb();
-  final moving = track.movingSeconds;
+  final max = maxSpeedOf(track);
   final isRun = kind == SegmentKind.run;
   final slope = isRun ? slopeOf(track) : null;
   return Segment(
@@ -112,8 +120,8 @@ Segment measureSegment(List<TrackPoint> points, SegmentKind kind, int from, int 
     descentM: climb.down,
     startEle: track.firstEle,
     endEle: track.lastEle,
-    maxSpeed: maxSpeedOf(track),
-    avgSpeed: moving > 0 ? track.lengthM / moving : null,
+    maxSpeed: max,
+    avgSpeed: _average(track.lengthM, track.movingSeconds, max),
     avgSlopeDeg: slope?.avg,
     maxSlopeDeg: slope?.max,
   );

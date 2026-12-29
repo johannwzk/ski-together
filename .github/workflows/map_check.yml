@@ -16,6 +16,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with: { channel: stable, flutter-version: 3.50.4, cache: true }
       - uses: gradle/actions/setup-gradle@v4
+      - uses: ./.github/actions/ndk
       - run: echo "maplibre_gl.renderer=${{ matrix.renderer }}" >> android/gradle.properties
         working-directory: app
       - run: flutter build apk --release --target-platform android-x64 -t integration_test/map_probe.dart

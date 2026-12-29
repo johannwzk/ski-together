@@ -1,6 +1,6 @@
 import 'dart:io';
-import 'dart:ui';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skitogether/app_api.dart';
 import 'package:skitogether/ui/language.dart';
@@ -43,6 +43,8 @@ void main() {
       'daysAgo',
       'noticeNumbers',
       'count',
+      'skiDays',
+      'withUnit',
     };
 
     for (final l in Language.values.where((l) => l != Language.en)) {
@@ -81,6 +83,55 @@ void main() {
     expect(meetTitle('Bei Omas Hütte'), 'Bei Omas Hütte');
   });
 
+  for (final l in Language.values) {
+    testWidgets('nothing is cut off on a small phone with large text: ${l.ownName}', (
+      tester,
+    ) async {
+      await tester.openApp(speaks: l, textScale: 1.3, size: smallPhone, inGroup: false);
+      await tester.pullUpPanel();
+      await tester.tapText(S.createGroup);
+      expect(tester.cutTexts, isEmpty);
+      await tester.tapAt(const Offset(20, 40));
+      await tester.settle();
+      for (final tab in [S.tabHistory, S.tabDay]) {
+        await tester.tapText(tab);
+        expect(tester.cutTexts, isEmpty);
+      }
+      await tester.tap(find.byTooltip(S.settings).hitTestable());
+      await tester.settle();
+      expect(tester.cutTexts, isEmpty);
+      await tester.scrollTo(S.howTitle);
+      await tester.tapText(S.howTitle);
+      expect(tester.cutTexts, isEmpty);
+    });
+
+    testWidgets('a warning fits on a small phone with large text: ${l.ownName}', (tester) async {
+      await tester.openApp(
+        speaks: l,
+        textScale: 1.3,
+        size: smallPhone,
+        recording: false,
+        prepare: (w) => w.recorder.issues = [RecordingIssue.preciseLocation],
+      );
+      await tester.tapText(S.tabDay);
+      expect(tester.cutTexts, isEmpty);
+      await tester.tapText(S.start);
+      expect(tester.cutTexts, isEmpty);
+    });
+
+    testWidgets('a run fits on a small phone with large text: ${l.ownName}', (tester) async {
+      await tester.openApp(speaks: l, textScale: 1.3, size: smallPhone);
+      await tester.tapText(S.tabHistory);
+      await tester.tapText('See');
+      expect(tester.cutTexts, isEmpty);
+      final run = S.pisteNumbers(['24', '32', '30']);
+      await tester.scrollTo(run);
+      await tester.tapText(run);
+      await tester.scrollTo(S.runParts);
+      expect(tester.cutTexts, isEmpty);
+    });
+  }
+
   testWidgets('starts in the language of the phone', (tester) async {
     await tester.openApp(speaks: Language.de);
     expect(find.text('Wo treffen wir uns?').hitTestable(), findsOneWidget);
@@ -112,4 +163,25 @@ void main() {
     expect(find.text('Gemeinsam').hitTestable(), findsOneWidget);
     expect(find.text('Wo treffen wir uns?').hitTestable(), findsOneWidget);
   });
+}
+
+extension on WidgetTester {
+  /// The texts that do not fit where they are.
+  List<String> get cutTexts {
+    final cut = <String>[];
+    void look(RenderObject object) {
+      if (object is RenderParagraph &&
+          (object.didExceedMaxLines ||
+              // A break inside a word.
+              object.getMinIntrinsicWidth(double.infinity) > object.size.width + 0.5 ||
+              !object.softWrap &&
+                  object.getMaxIntrinsicWidth(double.infinity) > object.size.width + 0.5)) {
+        cut.add(object.text.toPlainText());
+      }
+      object.visitChildren(look);
+    }
+
+    look(binding.rootElement!.renderObject!);
+    return cut;
+  }
 }

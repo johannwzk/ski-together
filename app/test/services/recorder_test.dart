@@ -320,6 +320,26 @@ void main() {
     });
   });
 
+  test('with only the rough location allowed nothing is recorded or shown', () {
+    final r = recorder();
+    start(r);
+    for (var i = 0; i < 1800; i++) {
+      clock = t0.add(Duration(seconds: i));
+      if (i % 600 == 0) gps.emit(fix(i, accuracy: 2000));
+      r.tick();
+    }
+    final live = r.snapshot();
+    expect(live.last, isNull);
+    expect(live.gpsOk, isFalse);
+    expect(live.segments, isEmpty);
+    expect(live.stats.maxSpeed, isNull);
+
+    // The exact one is allowed after all.
+    run(r, 1800, 60);
+    expect(r.snapshot().gpsOk, isTrue);
+    expect(db.points(r.session!.key).map((p) => p.accuracy), everyElement(4));
+  });
+
   test('stopping without any fix leaves nothing behind', () {
     final r = recorder();
     start(r);
