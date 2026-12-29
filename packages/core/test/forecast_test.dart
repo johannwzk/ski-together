@@ -230,6 +230,18 @@ void main() {
       expect([for (final l in below.liftsAhead) l.lift], [valley]);
     });
 
+    test('keeps a lift beside the run until it is passed', () {
+      final red = part('red', 'Rot', [at(0, 2000), at(0, 0)]);
+      final middle = lift('middle', [at(40, 1000), at(40, 1900)]);
+      final map = mapOf(lifts: [middle], pistes: [red]);
+      List<LiftAhead> from(double y) =>
+          after(0, friend(at(0, y), ActivityKind.run, on: 'red', speed: 6), map).liftsAhead;
+      expect(from(1900).single.arrival.difference(t0).inSeconds, inInclusiveRange(80, 250));
+      expect(from(1100).single.arrival.difference(t0).inSeconds, inInclusiveRange(8, 30));
+      expect(from(1005).single.arrival.difference(t0).inSeconds, lessThan(3));
+      expect(from(800), isEmpty);
+    });
+
     test('goes on to the lift when nothing else is below', () {
       final low = lift('low', [at(0, 10), at(0, 900)]);
       final red = part('red', 'Rot', [at(0, 2000), at(0, 500)]);

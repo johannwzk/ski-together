@@ -24,6 +24,7 @@
 | `matching.dart` | Which lift or piste a point or segment belongs to |
 | `map_data.dart` | Compact map tile format, grid of cells |
 | `lift_times.dart` | Ride-time estimates: learned, from map data, or by lift type and length |
+| `forecast.dart` | Where a friend probably is now, and when they reach the end of the lift or slope |
 | `router.dart` | Network of lifts and pistes; fastest way and arrival times |
 | `meet.dart` | Meeting suggestions |
 

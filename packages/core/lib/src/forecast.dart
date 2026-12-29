@@ -283,8 +283,8 @@ typedef _Piece = ({List<GeoPoint> line, Piste piste});
 /// A piste by its index in the map, from the place where someone gets on it.
 typedef _Way = ({int piste, List<GeoPoint> line});
 
-/// A lift near a run: where to leave the run at the latest, and the relaxed
-/// seconds from the start of the run to the lift.
+/// A way from a run to a lift: where to leave the run at the latest, and the
+/// relaxed seconds from the start of the run to the lift.
 typedef _Exit = ({Lift lift, double leaveM, double seconds});
 
 /// The ways down from each piste, joined on first use and kept with the map.
@@ -462,33 +462,36 @@ class _RunLines {
       way.fold(0, (sum, piece) => sum + lineLengthM(piece.line));
 
   /// The lifts along [run] and those reached by turning off it.
-  Iterable<_Exit> _exitsOf(_RunLine run, Set<int> used) {
-    final found = <String, _Exit>{};
-    void add(Lift lift, int leave, double seconds) {
-      final exit = (lift: lift, leaveM: run.metres[leave], seconds: run.seconds[leave] + seconds);
-      final other = found[lift.id];
-      if (other == null || exit.seconds < other.seconds) found[lift.id] = exit;
-    }
-
+  Iterable<_Exit> _exitsOf(_RunLine run, Set<int> used) sync* {
+    // Lifts beside the run, by how close it gets to them.
+    final beside = <String, (double, _Exit)>{};
     // Pistes may run side by side for a while: they part at the last touch.
     final turns = <int, (int, _Way)>{};
     for (var i = 0; i < run.points.length; i++) {
       for (final lift in _liftsFrom(run.points[i], map)) {
-        add(lift, i, 0);
+        final metres = distanceM(run.points[i], lift.bottom);
+        final (closest, before) = beside[lift.id] ?? (double.infinity, null as _Exit?);
+        final seconds = metres < closest ? run.seconds[i] : before!.seconds;
+        final exit = (lift: lift, leaveM: run.metres[i], seconds: seconds);
+        beside[lift.id] = (math.min(metres, closest), exit);
       }
       for (final way in _waysFrom(run.points[i], used)) {
         turns[way.piste] = (i, way);
       }
     }
+    yield* beside.values.map((b) => b.$2);
     for (final (leave, way) in turns.values) {
       final pieces = _toLift(way, used, _detourM);
       if (pieces == null) continue;
       final branch = _RunLine(map, pieces);
       for (final lift in branch.lifts) {
-        add(lift, leave, branch.seconds.last);
+        yield (
+          lift: lift,
+          leaveM: run.metres[leave],
+          seconds: run.seconds[leave] + branch.seconds.last,
+        );
       }
     }
-    return found.values;
   }
 
   /// Length of the pieces of the same name above [piste].
@@ -647,11 +650,19 @@ class _PlaceOnRun {
     );
   }
 
-  List<({Lift lift, double seconds})> _ahead(double at, double Function(double relaxed) time) => [
-    for (final e in run.exits)
-      if (e.leaveM >= at - _RunLine.stepM)
+  /// The fastest way still open to each lift.
+  List<({Lift lift, double seconds})> _ahead(double at, double Function(double relaxed) time) {
+    final fastest = <String, _Exit>{};
+    for (final exit in run.exits) {
+      if (exit.leaveM < at - _RunLine.stepM) continue;
+      final other = fastest[exit.lift.id];
+      if (other == null || exit.seconds < other.seconds) fastest[exit.lift.id] = exit;
+    }
+    return [
+      for (final e in fastest.values)
         (lift: e.lift, seconds: time(math.max(0, e.seconds - _start))),
-  ];
+    ];
+  }
 
   double _fraction(double along) {
     final length = run.aboveM + run.metres.last;

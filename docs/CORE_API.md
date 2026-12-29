@@ -53,6 +53,21 @@ class LiftRideEstimate { final int seconds; final bool fromMapData; final bool f
 LiftRideEstimate estimateLiftRide(Lift lift, {List<int> ownSeconds = const [], LiftTime? group});
 ({double fraction, DateTime topAt})? liftProgress(Lift lift, GeoPoint at, DateTime now, {required int rideSeconds});
 
+// forecast.dart
+enum ForecastState { live, estimated, due, standing, unknown }
+typedef LiftAhead = ({Lift lift, DateTime arrival});
+class Forecast {
+  final ForecastState state; final GeoPoint lastPoint; final Duration age;
+  final GeoPoint point;                         // where they probably are now
+  final Lift? lift; final Piste? piste;         // at most one
+  final GeoPoint? end; final List<GeoPoint> ahead; final List<Lift> endLifts;
+  final List<LiftAhead> liftsAhead;             // soonest first
+  final DateTime? earliest, arrival, latest; final double? fraction;
+}
+Forecast forecast(LivePosition position, SkiMap map, DateTime now,
+    {LiftRideEstimate Function(Lift)? liftRide, double? pace});
+// Some microseconds, a few ms for the first call on a piste. Also runs as JavaScript.
+
 // router.dart
 class SkierProfile { final Difficulty maxDifficulty; final double speedFactor; }
 class RouteLeg { final Lift? lift; final Piste? piste; final double seconds; final List<GeoPoint> line; }
@@ -101,6 +116,34 @@ really out of reach, and `outOfReach` tells why: off the map, or not connected.
 
 Meeting suggestions are for as many people as possible. Whoever cannot come is in `leftOut` with
 the reason, and missing in `arrivalSeconds`. The list is empty when no two people can meet.
+
+## Where a friend is now
+
+`forecast` moves a friend along their lift or slope from the last position they sent. Call it as
+often as the screen is drawn, always with the same `SkiMap` object: it keeps the joined slopes.
+
+| State | Meaning | Say |
+|---|---|---|
+| `live` | at most 20 s old | "on 11" |
+| `estimated` | moved along the line since | "probably here" |
+| `due` | `arrival` is past, `point` is the end | "should have arrived by now" |
+| `standing` | stood or rested at the last report, `point` is that place | "standing"; with `arrival` set: "if they go on soon" |
+| `unknown` | off the pistes, no activity, standing for 3 minutes without news, or 10 minutes past `latest` | the last position and its age |
+
+- **End.** A slope ends where its last piece of the same name or number ends, and goes on to a lift
+  shortly below when there is nothing else to choose. Nobody is moved beyond the end.
+- **Forks.** Nobody knows where a friend will turn off. `arrival` holds if they stay on the slope;
+  `liftsAhead` has the time to each lift they can still reach, up to 600 m off the slope.
+- **Which piste.** `Activity.featureId` is the longest piste of the run so far and may lie behind.
+  `Forecast.piste` is the one they are on; prefer it to the name in the activity.
+- **Speed.** The skiing times of the router, divided by the friend's pace. The speed of the moment
+  counts for about the first half minute. Lifts take the ride time from `liftRide`, corrected by the
+  speed and the time since boarding.
+- **Stops.** Who was slower than 0.5 m/s is not moved. On a piste the arrival assumes a stop of 40 s,
+  and then moves on with the clock; on a lift it assumes 30 s, then the ride goes on. A stop
+  after the last position cannot be seen; short ones are part of the usual pace.
+- **Range.** `earliest` to `latest` grows with the time left and is meant to hold about four times
+  in five.
 
 ## Times
 
