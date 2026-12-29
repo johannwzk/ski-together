@@ -62,8 +62,9 @@ speed of the map.
 
 ## Building and testing
 
-There is no Mac; GitHub's runner does both. Start the workflow **iOS** by hand (Actions → iOS → Run
-workflow, choose the branch). It builds without signing, then `app/integration_test/ios/tour.py` uses
+There is no Mac; GitHub's runner does both, in the workflow **iOS**. GitHub offers its button only for
+workflows on `main`; until then, add `push: { branches: [ios-try] }` to `ios.yml` and push that to a
+branch `ios-try`. It builds without signing, then `app/integration_test/ios/tour.py` uses
 the app in a simulator like a person would: a real server, two friends, a made-up route. The pictures
 are in the artifact `ios`.
 

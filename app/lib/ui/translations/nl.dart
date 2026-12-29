@@ -108,10 +108,10 @@ class TextsNl extends Texts {
         'Sta de exacte locatie toe, anders zijn liften en pistes niet te onderscheiden.',
     RecordingIssue.locationServiceOff: 'Zet locatie aan in de instellingen van je telefoon.',
     RecordingIssue.notificationPermission:
-        'De melding laat zien dat de opname loopt terwijl het scherm uit is.',
+        'Ze laten zien of de opname loopt of is onderbroken, en waar jullie afspreken.',
     RecordingIssue.batteryOptimization:
         'Sta toe dat de app zonder beperkingen op de achtergrond werkt.',
-    RecordingIssue.backgroundLocation: 'Sta locatie altijd toe. Alleen dan kan de opname vanzelf verdergaan als Android de app sluit.',
+    RecordingIssue.backgroundLocation: 'Sta locatie altijd toe. Alleen dan kan de opname vanzelf verdergaan als je telefoon de app sluit.',
   };
 
   // live numbers

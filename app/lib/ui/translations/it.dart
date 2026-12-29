@@ -108,10 +108,10 @@ class TextsIt extends Texts {
         'Consenti la posizione esatta, altrimenti impianti e piste non si distinguono.',
     RecordingIssue.locationServiceOff: 'Attiva la posizione nelle impostazioni del telefono.',
     RecordingIssue.notificationPermission:
-        'La notifica mostra che la registrazione è attiva a schermo spento.',
+        'Mostrano se sta registrando o se si è interrotta, e dove trovarsi.',
     RecordingIssue.batteryOptimization:
         'Consenti all’app di funzionare in background senza limiti.',
-    RecordingIssue.backgroundLocation: 'Consenti sempre la posizione. Solo così la registrazione può riprendere da sola se Android chiude l’app.',
+    RecordingIssue.backgroundLocation: 'Consenti sempre la posizione. Solo così la registrazione può riprendere da sola se il telefono chiude l’app.',
   };
 
   // live numbers
