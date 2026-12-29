@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "io.github.johannwzk.skitogether"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37 // permission_handler needs it
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
