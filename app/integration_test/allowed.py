@@ -49,7 +49,7 @@ ISSUES = [
     ("background", lambda: forget("ACCESS_BACKGROUND_LOCATION"), "not allowed all the time", "(?i)allow all the time"),
     ("switched-off", lambda: shell("cmd location set-location-enabled false"), "Location is switched off",
      "(?i)use location|^location$"),
-    ("location", no_location, "Location is not allowed$", "(?i)while using the app"),
+    ("location", no_location, "(?m)Location is not allowed$", "(?i)while using the app"),
 ]
 if API >= 31:
     ISSUES.insert(3, ("precise", lambda: forget("ACCESS_FINE_LOCATION"), "Only rough location", "(?i)precise"))
@@ -125,9 +125,10 @@ def one_by_one(when):
     for name, take_away, warning, place in ISSUES:
         what = f"{when}, {name}"
         print("---", what, flush=True)
-        phone.tap(TOGETHER)
         take_away()
         come_back()
+        # Android closes an app that loses its location, and alone it opens on My day.
+        phone.tap(TOGETHER)
         if not phone.expect(warning, f"{what}: no warning on Together", 15):
             phone.shoot(f"{when}-{name}-missing")
             allow_all()
@@ -225,9 +226,11 @@ try:
     if API >= 33:
         refused_for_good()
     one_by_one("before")
+    phone.tap(TOGETHER)
     phone.tap("^Start$")
     phone.expect("^Pause$", "not recording")
     one_by_one("recording")
+    phone.tap(TOGETHER)
     phone.expect("^Pause$", "the recording ended on the way")
     phone.shoot("end")
     if f"Process: {APP}" in adb("logcat", "-d", "-b", "crash"):
