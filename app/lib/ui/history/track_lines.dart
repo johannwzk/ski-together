@@ -7,6 +7,9 @@ import '../map/map_scene.dart';
 import '../theme/colors.dart';
 import '../theme/map_colors.dart';
 
+/// Clearly wider than a piste on a faded map.
+const _runWidth = 1.7, _liftWidth = 1.1;
+
 /// Speed at each point in m/s: from the GPS chip, else from the positions
 /// around it, smoothed over a few seconds.
 List<double> speedsOf(List<TrackPoint> points) => [
@@ -64,12 +67,12 @@ List<TrackLine> coloredTrack(List<TrackPoint> points, ColorSteps steps, {require
     }
     // Very short pieces only flicker.
     if (now != step && piece.length > 3) {
-      out.add(TrackLine(piece, colors[step], casing: casing));
+      out.add(TrackLine(piece, colors[step], casing: casing, width: _runWidth));
       piece = [piece.last];
       step = now;
     }
   }
-  if (piece.length > 1) out.add(TrackLine(piece, colors[step], casing: casing));
+  if (piece.length > 1) out.add(TrackLine(piece, colors[step], casing: casing, width: _runWidth));
   return out;
 }
 
@@ -91,6 +94,7 @@ List<TrackLine> dayTrack(
           ],
           colors.lift,
           casing: colors.surface,
+          width: _liftWidth,
         ),
     for (final s in segments)
       if (s.kind == SegmentKind.run)
