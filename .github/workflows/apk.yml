@@ -1,19 +1,20 @@
 name: APK
 # Every push builds an installable APK as a workflow artifact.
-# A tag like v0.1.0 also publishes it as a release.
 on:
   push:
     branches: [main]
-    tags: ["v*"]
     paths: ["app/**", "packages/**", ".github/workflows/apk.yml"]
+  workflow_call:
   workflow_dispatch:
-concurrency: { group: "apk-${{ github.ref }}", cancel-in-progress: true }
-permissions: { contents: write }
+# Runs queue instead of cancelling: with many pushes a build would never finish.
+concurrency: { group: "apk-${{ github.ref }}", cancel-in-progress: false }
+permissions: { contents: read }
 jobs:
   apk:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: subosito/flutter-action@v2
@@ -30,14 +31,12 @@ jobs:
         working-directory: app
         env: { ANDROID_KEYSTORE_PASSWORD: "${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" }
         run: |
-          case "$GITHUB_REF" in refs/tags/v*) name="${GITHUB_REF_NAME#v}";; *) name="0.0.0-dev.$GITHUB_RUN_NUMBER";; esac
+          # The commit count only grows on main, so a newer APK always installs over an older one.
+          number=$(git rev-list --count HEAD)
+          case "$GITHUB_REF" in refs/tags/v*) name="${GITHUB_REF_NAME#v}";; *) name="0.0.$number-dev";; esac
           flutter build apk --release --target-platform android-arm64,android-arm \
-            --build-name "$name" --build-number "$GITHUB_RUN_NUMBER"
+            --build-name "$name" --build-number "$number"
           mv build/app/outputs/flutter-apk/app-release.apk ../ski-together.apk
           ls -l ../ski-together.apk
       - uses: actions/upload-artifact@v4
         with: { name: ski-together-apk, path: ski-together.apk, retention-days: 14 }
-      - name: Publish release
-        if: startsWith(github.ref, 'refs/tags/v')
-        env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh release create "$GITHUB_REF_NAME" ski-together.apk --title "Ski Together ${GITHUB_REF_NAME#v}" --generate-notes

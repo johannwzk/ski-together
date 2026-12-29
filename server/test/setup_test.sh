@@ -1,0 +1,53 @@
+#!/bin/bash
+# Runs setup.sh for real. Only for throwaway machines such as CI runners.
+set -euo pipefail
+[ "${CI:-}" = true ] || { echo "Refusing to run outside CI."; exit 1; }
+cd "$(dirname "$0")/.."
+export SKI_LOCAL_BINARY=$1
+check() { echo "== $1"; shift; "$@" || { echo "FAILED"; exit 1; }; }
+run() { sudo SKI_LOCAL_BINARY="$SKI_LOCAL_BINARY" bash setup.sh "$@"; }
+
+sudo apt-get install -yq caddy >/dev/null || {
+  sudo apt-get update -q && sudo apt-get install -yq caddy >/dev/null
+} || {
+  curl -fsSL "https://caddyserver.com/api/download?os=linux&arch=amd64" -o /tmp/caddy
+  sudo install /tmp/caddy /usr/bin/caddy
+}
+sudo mkdir -p /etc/caddy
+printf 'other.localhost {\n\trespond "other site"\n}\n' | sudo tee /etc/caddy/Caddyfile >/dev/null
+if ! systemctl cat caddy >/dev/null 2>&1; then
+  printf '[Service]\nEnvironment=HOME=/root\nExecStart=/usr/bin/caddy run --config /etc/caddy/Caddyfile\nExecReload=/usr/bin/caddy reload --config /etc/caddy/Caddyfile\n' |
+    sudo tee /etc/systemd/system/caddy.service >/dev/null
+  sudo systemctl daemon-reload
+fi
+sudo systemctl restart caddy
+
+site() { curl -fsk --resolve "$1:443:127.0.0.1" "https://$1$2"; }
+wait_for() { for _ in $(seq 20); do site "$@" >/dev/null && return; sleep 0.5; done; return 1; }
+
+run ski.localhost | tee /tmp/first
+code=$(sed -n 's/^Code for creating groups: *//p' /tmp/first)
+check "a code was made" test ${#code} = 10
+check "reachable through Caddy" wait_for ski.localhost /healthz
+check "the other site still works" test "$(site other.localhost /)" = "other site"
+check "create code required" grep -q '"createCodeRequired":true' <(site ski.localhost /api/info)
+check "runs as its own user" test "$(ps -o user= -C server | tr -d ' ' | cut -c1-6)" = ski-to
+check "settings are private" test "$(sudo stat -c %a /etc/ski-together.env)" = 600
+
+expires=$((($(date +%s) + 3600) * 1000))
+body="{\"groupName\":\"T\",\"memberName\":\"A\",\"color\":1,\"expiresAt\":$expires,\"createCode\":\"$code\"}"
+invite=$(curl -fsk --resolve ski.localhost:443:127.0.0.1 -d "$body" https://ski.localhost/api/groups |
+  sed 's/.*"inviteCode":"\([A-Z0-9]*\)".*/\1/')
+check "invite page uses the public address" grep -q 'https%3A%2F%2Fski.localhost' <(site ski.localhost "/j/$invite")
+
+run ski.localhost >/tmp/second
+check "an update keeps the code" grep -q "$code" /tmp/second
+check "an update keeps groups" wait_for ski.localhost "/j/$invite"
+check "imported once" test "$(grep -c ski-together /etc/caddy/Caddyfile)" = 1
+
+if run 'bad..domain{' 2>/dev/null; then echo "accepted a bad domain"; exit 1; fi
+
+run --uninstall
+check "uninstalled" test ! -e /opt/ski-together -a ! -e /var/lib/ski-together -a ! -e /etc/caddy/ski-together.caddy
+check "the other site survived" test "$(site other.localhost /)" = "other site"
+echo "All good."

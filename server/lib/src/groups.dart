@@ -1,0 +1,353 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:crypto/crypto.dart';
+import 'package:ski_core/ski_core.dart';
+
+/// A refused request, turned into the matching HTTP answer.
+class ApiError implements Exception {
+  const ApiError(this.status, this.code, this.message);
+  final int status;
+  final String code;
+  final String message;
+}
+
+class _Member {
+  _Member({
+    required this.id,
+    required this.tokenHash,
+    required this.name,
+    required this.color,
+    required this.maxDifficulty,
+    this.paused = false,
+    this.lastSeen,
+  });
+
+  final String id;
+  final String tokenHash;
+  String name;
+  int color;
+  Difficulty maxDifficulty;
+  bool paused;
+  DateTime? lastSeen;
+
+  /// In memory only, never saved.
+  LivePosition? position;
+
+  Member get view => Member(
+        id: id,
+        name: name,
+        color: color,
+        paused: paused,
+        maxDifficulty: maxDifficulty,
+        position: position,
+        lastSeen: lastSeen,
+      );
+}
+
+class _Group {
+  _Group({required this.id, required this.name, required this.code, required this.expiresAt});
+
+  final String id;
+  final String name;
+  final String code;
+  final DateTime expiresAt;
+  final Map<String, _Member> members = {};
+  MeetPoint? meet;
+
+  GroupState get view => GroupState(
+        id: id,
+        name: name,
+        inviteCode: code,
+        expiresAt: expiresAt,
+        members: [for (final m in members.values) m.view],
+        meet: meet,
+      );
+}
+
+/// Who a request comes from.
+class Caller {
+  const Caller._(this._group, this._member);
+  final _Group _group;
+  final _Member _member;
+  String get groupId => _group.id;
+  String get memberId => _member.id;
+}
+
+/// All groups. Knows nothing about HTTP; [onChanged] and [onEnded] tell the
+/// WebSocket side, [onSave] the storage.
+class GroupRegistry {
+  GroupRegistry({
+    required this.maxGroups,
+    required this.maxMembers,
+    DateTime Function()? now,
+    Random? random,
+  })  : _now = now ?? (() => DateTime.now().toUtc()),
+        _random = random ?? Random.secure();
+
+  static const maxLifetime = Duration(days: 14);
+  static const positionLifetime = Duration(hours: 6);
+
+  /// Without 0/O, 1/I/L so a code can be read out loud.
+  static const _codeAlphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
+  final int maxGroups;
+  final int maxMembers;
+  final DateTime Function() _now;
+  final Random _random;
+
+  void Function(String groupId) onChanged = (_) {};
+  void Function(String groupId) onEnded = (_) {};
+  void Function() onSave = () {};
+
+  final Map<String, _Group> _groups = {};
+  final Map<String, _Group> _byCode = {};
+  final Map<String, Caller> _byTokenHash = {};
+
+  int get count => _groups.length;
+
+  Membership create({
+    required String groupName,
+    required DateTime expiresAt,
+    required String memberName,
+    required int color,
+    required Difficulty maxDifficulty,
+  }) {
+    sweep();
+    if (_groups.length >= maxGroups) {
+      throw const ApiError(503, 'too_many_requests', 'This server has no room for more groups.');
+    }
+    final now = _now();
+    if (!expiresAt.isAfter(now) || expiresAt.isAfter(now.add(maxLifetime))) {
+      throw const ApiError(400, 'bad_request', 'A group may last at most 14 days.');
+    }
+    var code = _code();
+    while (_byCode.containsKey(code)) {
+      code = _code();
+    }
+    final group = _Group(id: _secret(12), name: groupName, code: code, expiresAt: expiresAt);
+    _groups[group.id] = group;
+    _byCode[code] = group;
+    return _addMember(group, memberName, color, maxDifficulty);
+  }
+
+  Membership join({
+    required String code,
+    required String memberName,
+    required int color,
+    required Difficulty maxDifficulty,
+  }) {
+    final group = _find(code);
+    if (group.members.length >= maxMembers) {
+      throw const ApiError(409, 'group_full', 'This group is full.');
+    }
+    return _addMember(group, memberName, color, maxDifficulty);
+  }
+
+  GroupState preview(String code) => _find(code).view;
+
+  Caller? authenticate(String token) {
+    final caller = _byTokenHash[_hash(token)];
+    if (caller == null || !caller._group.expiresAt.isAfter(_now())) return null;
+    return caller;
+  }
+
+  GroupState state(Caller c) => c._group.view;
+
+  GroupState? stateOf(String groupId) => _groups[groupId]?.view;
+
+  GroupState updateMe(
+    Caller c, {
+    String? name,
+    int? color,
+    bool? paused,
+    Difficulty? maxDifficulty,
+  }) {
+    final m = c._member;
+    m.name = name ?? m.name;
+    m.color = color ?? m.color;
+    m.maxDifficulty = maxDifficulty ?? m.maxDifficulty;
+    m.paused = paused ?? m.paused;
+    if (m.paused) m.position = null;
+    _changed(c._group);
+    return c._group.view;
+  }
+
+  void setPosition(Caller c, LivePosition p) {
+    final m = c._member;
+    if (m.paused) return;
+    final now = _now();
+    // A phone clock that runs ahead must not make a position look fresh for hours.
+    final time = p.time.isAfter(now) ? now : p.time;
+    if (now.difference(time) > positionLifetime) return;
+    if (m.position != null && time.isBefore(m.position!.time)) return;
+    m.position = LivePosition(
+      lat: p.lat,
+      lon: p.lon,
+      time: time,
+      ele: p.ele,
+      speed: p.speed,
+      accuracy: p.accuracy,
+      battery: p.battery,
+      activity: p.activity,
+    );
+    m.lastSeen = now;
+    onChanged(c._group.id);
+  }
+
+  GroupState setMeet(Caller c, double lat, double lon, String label, DateTime? at) {
+    c._group.meet = MeetPoint(
+      lat: lat,
+      lon: lon,
+      label: label,
+      byMemberId: c._member.id,
+      setAt: _now(),
+      at: at,
+    );
+    _changed(c._group);
+    return c._group.view;
+  }
+
+  GroupState clearMeet(Caller c) {
+    c._group.meet = null;
+    _changed(c._group);
+    return c._group.view;
+  }
+
+  void leave(Caller c) {
+    c._group.members.remove(c._member.id);
+    _byTokenHash.remove(c._member.tokenHash);
+    if (c._group.members.isEmpty) {
+      _end(c._group);
+    } else {
+      _changed(c._group);
+    }
+  }
+
+  /// Deletes expired groups and old positions.
+  void sweep() {
+    final now = _now();
+    for (final g in _groups.values.toList()) {
+      if (!g.expiresAt.isAfter(now)) {
+        _end(g);
+        continue;
+      }
+      var dropped = false;
+      for (final m in g.members.values) {
+        final p = m.position;
+        if (p != null && now.difference(p.time) > positionLifetime) {
+          m.position = null;
+          dropped = true;
+        }
+      }
+      if (dropped) onChanged(g.id);
+    }
+  }
+
+  /// What is written to disk: everything except positions.
+  Map<String, Object?> toJson() => {
+        'groups': [
+          for (final g in _groups.values)
+            {
+              'id': g.id,
+              'name': g.name,
+              'code': g.code,
+              'expiresAt': g.expiresAt.millisecondsSinceEpoch,
+              'meet': g.meet?.toJson(),
+              'members': [
+                for (final m in g.members.values)
+                  {
+                    ...m.view.toJson()
+                      ..remove('position')
+                      ..remove('lastSeen'),
+                    'tokenHash': m.tokenHash,
+                  },
+              ],
+            },
+        ],
+      };
+
+  void load(Map<String, Object?> json) {
+    for (final raw in json['groups'] as List) {
+      final j = (raw as Map).cast<String, Object?>();
+      final g = _Group(
+        id: j['id'] as String,
+        name: j['name'] as String,
+        code: j['code'] as String,
+        expiresAt: DateTime.fromMillisecondsSinceEpoch(j['expiresAt'] as int, isUtc: true),
+      );
+      final meet = j['meet'];
+      if (meet != null) g.meet = MeetPoint.fromJson((meet as Map).cast<String, Object?>());
+      for (final rawMember in j['members'] as List) {
+        final mj = (rawMember as Map).cast<String, Object?>();
+        final v = Member.fromJson(mj);
+        _register(
+          g,
+          _Member(
+            id: v.id,
+            tokenHash: mj['tokenHash'] as String,
+            name: v.name,
+            color: v.color,
+            maxDifficulty: v.maxDifficulty,
+            paused: v.paused,
+          ),
+        );
+      }
+      _groups[g.id] = g;
+      _byCode[g.code] = g;
+    }
+    sweep();
+  }
+
+  _Group _find(String code) {
+    final group = _byCode[code.trim().toUpperCase()];
+    if (group == null || !group.expiresAt.isAfter(_now())) {
+      throw const ApiError(404, 'not_found', 'This invite is not valid any more.');
+    }
+    return group;
+  }
+
+  Membership _addMember(_Group g, String name, int color, Difficulty maxDifficulty) {
+    final token = _secret(32);
+    final m = _Member(
+      id: _secret(9),
+      tokenHash: _hash(token),
+      name: name,
+      color: color,
+      maxDifficulty: maxDifficulty,
+      lastSeen: _now(),
+    );
+    _register(g, m);
+    _changed(g);
+    return Membership(memberId: m.id, token: token, group: g.view);
+  }
+
+  void _register(_Group g, _Member m) {
+    g.members[m.id] = m;
+    _byTokenHash[m.tokenHash] = Caller._(g, m);
+  }
+
+  void _end(_Group g) {
+    _groups.remove(g.id);
+    _byCode.remove(g.code);
+    for (final m in g.members.values) {
+      _byTokenHash.remove(m.tokenHash);
+    }
+    onEnded(g.id);
+    onSave();
+  }
+
+  void _changed(_Group g) {
+    onChanged(g.id);
+    onSave();
+  }
+
+  String _code() =>
+      [for (var i = 0; i < 8; i++) _codeAlphabet[_random.nextInt(_codeAlphabet.length)]].join();
+
+  String _secret(int bytes) =>
+      base64Url.encode([for (var i = 0; i < bytes; i++) _random.nextInt(256)]).replaceAll('=', '');
+
+  // Tokens are 256 random bits, so a plain hash is enough: there is nothing to guess.
+  static String _hash(String token) => sha256.convert(utf8.encode(token)).toString();
+}

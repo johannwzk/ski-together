@@ -1,0 +1,27 @@
+name: Release
+# A tag like v0.1.0 publishes the app, the server and its setup script.
+on:
+  push: { tags: ["v*"] }
+permissions: { contents: write }
+jobs:
+  apk:
+    uses: ./.github/workflows/apk.yml
+    secrets: inherit
+  server:
+    uses: ./.github/workflows/server.yml
+  publish:
+    needs: [apk, server]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: files, merge-multiple: true }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          cd files
+          find . -mindepth 2 -type f -exec mv {} . \;
+          rm -f *.txt; find . -type d -empty -delete
+          sha256sum * > SHA256SUMS
+          notes=../docs/releases/$GITHUB_REF_NAME.md
+          if [ -f "$notes" ]; then args=(--notes-file "$notes"); else args=(--generate-notes); fi
+          gh release create "$GITHUB_REF_NAME" * --title "Ski Together ${GITHUB_REF_NAME#v}" "${args[@]}"
