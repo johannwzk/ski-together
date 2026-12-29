@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 import 'package:skitogether/app_api.dart';
-import 'package:skitogether/ui/day/segment_list.dart';
 import 'package:skitogether/ui/demo/demo_map.dart';
 import 'package:skitogether/ui/demo/demo_services.dart';
 import 'package:skitogether/ui/format.dart';
@@ -192,11 +191,9 @@ void main() {
       await tester.drag(find.text(S.chartTitle).hitTestable().first, const Offset(0, -260));
       await tester.settle();
       await tester.shoot('session-runs-$suffix');
-      final run = find.byWidgetPredicate(
-        (w) => w is SegmentTile && w.segment.featureIds.length > 1,
-      );
-      await tester.tap(run.hitTestable().first);
-      await tester.settle();
+      final run = S.pisteNumbers(['24', '32', '30']);
+      await tester.scrollTo(run);
+      await tester.tapText(run);
       await tester.shoot('run-$suffix');
       await tester.scrollTo(S.runParts);
       await tester.shoot('run-parts-$suffix');

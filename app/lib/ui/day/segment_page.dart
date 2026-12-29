@@ -3,6 +3,7 @@ import 'package:ski_core/ski_core.dart';
 
 import '../common/measure_text.dart';
 import '../common/section.dart';
+import '../format.dart';
 import '../history/day_track.dart';
 import '../history/track_charts.dart';
 import '../history/track_slider.dart';
@@ -72,7 +73,17 @@ class _SegmentPageState extends State<SegmentPage> {
       valueListenable: context.services.mapData.view,
       builder: (context, view, _) => Scaffold(
         appBar: AppBar(
-          title: Text(segmentTitle(day.segments, _index, view.map, here: day.here)),
+          // All pistes of a long run: smaller, then on two lines.
+          title: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 300),
+              child: Text(
+                segmentTitle(day.segments, _index, view.map, here: day.here),
+                maxLines: 2,
+              ),
+            ),
+          ),
           actions: [
             IconButton(
               tooltip: S.earlier,
@@ -214,11 +225,11 @@ class _PartTile extends StatelessWidget {
                   children: [
                     Text(partTitle(p, map), style: text.titleSmall),
                     Text(
-                      [
-                        '${fmt.distance(p.distanceM)}',
+                      facts([
+                        fmt.distance(p.distanceM),
                         S.downBy('${fmt.ele(p.descentM)}'),
-                        '${fmt.exact(p.duration)}',
-                      ].join('  ·  '),
+                        fmt.exact(p.duration),
+                      ]),
                       style: text.bodySmall,
                     ),
                     if (p.avgSlopeDeg != null)

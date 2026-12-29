@@ -38,7 +38,7 @@ class SessionMap extends StatefulWidget {
 }
 
 class _SessionMapState extends State<SessionMap> {
-  static const _padding = EdgeInsets.fromLTRB(32, 76, 32, 56);
+  static const _padding = EdgeInsets.fromLTRB(32, 76, 32, 66);
 
   final _map = SkiMapController();
   ColorSteps _steps = speedSteps;
