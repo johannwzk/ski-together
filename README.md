@@ -13,6 +13,18 @@ shows your group where everyone is, when they will reach the top and where to me
 - **Your server, or none:** tracking works fully offline. Groups run on a small server
   anyone can host.
 
+## Get the app
+
+Download [ski-together.apk](https://github.com/johannwzk/ski-together/releases/latest/download/ski-together.apk)
+on an Android phone (8 or newer) and open it. Android asks once whether your browser may
+install apps. A newer version installs over the old one; your days stay.
+
+To ski with friends, one of you creates a group and sends the link. The others tap it,
+type a name and are in.
+
+Groups use `ski.wieczorek.ai` unless you choose another server.
+[Setting up your own](server/README.md) takes two commands.
+
 ## Layout
 
 | Folder | What |
