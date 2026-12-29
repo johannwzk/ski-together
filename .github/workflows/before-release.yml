@@ -5,7 +5,10 @@ on:
   workflow_dispatch:
   push: { branches: [release-checks] }
 permissions: { contents: read }
-env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+env:
+  OLD: v0.2.1
+  GH_TOKEN: "${{ github.token }}"
+  GH_REPO: "${{ github.repository }}"
 jobs:
   old-server:
     runs-on: ubuntu-latest
@@ -15,14 +18,17 @@ jobs:
         with: { channel: stable, flutter-version: 3.50.4, cache: true }
       - name: Test with the published server
         run: |
-          gh release download --pattern ski-together-server-linux-x64 --output "$RUNNER_TEMP/server"
+          gh release download "$OLD" --pattern ski-together-server-linux-x64 --output "$RUNNER_TEMP/server"
           chmod +x "$RUNNER_TEMP/server"
           cd app && flutter pub get && SKI_SERVER="$RUNNER_TEMP/server" flutter test test/services/end_to_end_test.dart
+  # Both for the emulator too, which cannot run the published apk as it is.
   build:
     runs-on: ubuntu-latest
+    strategy:
+      matrix: { app: [new, old] }
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
+        with: { fetch-depth: 0, ref: "${{ matrix.app == 'old' && env.OLD || '' }}" }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - uses: subosito/flutter-action@v2
@@ -38,9 +44,10 @@ jobs:
         env: { ANDROID_KEYSTORE_PASSWORD: "${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" }
         run: |
           flutter build apk --release --target-platform android-arm64,android-x64 \
-            --build-name 0.0.0-check --build-number "$(git rev-list --count HEAD)"
+            --build-name "${{ matrix.app == 'old' && env.OLD || '0.0.0-check' }}" --build-number "$(git rev-list --count HEAD)"
+          mv build/app/outputs/flutter-apk/app-release.apk "../${{ matrix.app }}.apk"
       - uses: actions/upload-artifact@v4
-        with: { name: new-app, path: app/build/app/outputs/flutter-apk/app-release.apk, retention-days: 3 }
+        with: { name: "${{ matrix.app }}-app", path: "${{ matrix.app }}.apk", retention-days: 3 }
   emulator:
     needs: build
     runs-on: ubuntu-latest
@@ -51,10 +58,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { name: new-app }
+        with: { pattern: "*-app", merge-multiple: true }
       - name: Get what people have
         run: |
-          gh release download --pattern ski-together.apk --pattern ski-together-server-linux-x64 --dir published
+          gh release download "$OLD" --pattern ski-together-server-linux-x64 --dir published
           chmod +x published/ski-together-server-linux-x64
       - name: Allow hardware acceleration
         run: |
@@ -69,7 +76,7 @@ jobs:
           target: google_apis
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
-          script: python3 app/integration_test/${{ matrix.check }}.py app-release.apk published/ski-together-server-linux-x64 pictures published/ski-together.apk
+          script: python3 app/integration_test/${{ matrix.check }}.py new.apk published/ski-together-server-linux-x64 pictures old.apk
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "${{ matrix.check }}-${{ matrix.api }}", path: pictures, if-no-files-found: ignore }
