@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'app_api.dart';
 import 'data/analysis.dart';
 import 'data/database.dart';
+import 'data/route_store.dart';
 import 'data/session_store.dart';
 import 'data/settings_store.dart';
 import 'group/copied_invite.dart';
@@ -72,5 +73,6 @@ Future<AppServices> createServices() async {
     group: group,
     mapData: mapData,
     settings: settings,
+    routes: DbRouteStore(db),
   );
 }

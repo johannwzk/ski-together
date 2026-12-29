@@ -362,6 +362,38 @@ abstract class SettingsStore {
   Future<void> update(AppSettings settings);
 }
 
+// ------------------------------------------------------------------- routes
+
+/// The routes planned on this phone.
+class RouteBook {
+  const RouteBook({this.saved = const [], this.following});
+
+  /// Newest first.
+  final List<SharedRoute> saved;
+
+  /// The one skied today without sharing it.
+  final SharedRoute? following;
+
+  Map<String, Object?> toJson() => {
+    'saved': [for (final r in saved) r.toJson()],
+    'following': ?following?.toJson(),
+  };
+
+  static RouteBook fromJson(Map<String, Object?> j) => RouteBook(
+    saved: [
+      for (final r in j['saved'] as List) SharedRoute.fromJson((r as Map).cast<String, Object?>()),
+    ],
+    following: j['following'] == null
+        ? null
+        : SharedRoute.fromJson((j['following'] as Map).cast<String, Object?>()),
+  );
+}
+
+abstract class RouteStore {
+  ValueListenable<RouteBook> get book;
+  Future<void> update(RouteBook book);
+}
+
 // ------------------------------------------------------------------- bundle
 
 /// Everything a screen may need, handed down with an InheritedWidget.
@@ -372,6 +404,7 @@ class AppServices {
     required this.group,
     required this.mapData,
     required this.settings,
+    required this.routes,
   });
 
   final RecorderController recorder;
@@ -379,4 +412,5 @@ class AppServices {
   final GroupController group;
   final MapDataController mapData;
   final SettingsStore settings;
+  final RouteStore routes;
 }
