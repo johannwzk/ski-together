@@ -103,7 +103,8 @@ class Texts {
   /// What goes wrong. Also shown under [notAllAllowed], so it has to stand alone.
   Map<RecordingIssue, String> get issueTexts => const {
     RecordingIssue.locationPermission: 'Without your location nothing can be recorded.',
-    RecordingIssue.preciseLocation: 'Too rough to tell which lift or piste you are on.',
+    RecordingIssue.preciseLocation:
+        'Your day cannot be recorded like this. The position is off by a kilometre or more.',
     RecordingIssue.locationServiceOff: 'Nothing is recorded while location is off.',
     RecordingIssue.notificationPermission:
         'You see neither that recording runs nor a new meeting point.',
@@ -563,7 +564,8 @@ class Texts {
   Map<RecordingIssue, String> get askTexts => const {
     RecordingIssue.locationPermission:
         'It stays on this phone. Only a group you join sees where you are.',
-    RecordingIssue.preciseLocation: 'With a rough one, a lift and a piste look the same.',
+    RecordingIssue.preciseLocation:
+        'The rough one is off by a kilometre or more, so your day cannot be recorded.',
     RecordingIssue.locationServiceOff: 'Turn it on for this phone to record.',
   };
   String get keepTitle => 'Keep recording with the screen off';

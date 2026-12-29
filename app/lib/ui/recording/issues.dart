@@ -54,7 +54,11 @@ class RecordingIssues extends ChangeNotifier {
       !(issue == RecordingIssue.backgroundLocation &&
           _all.contains(RecordingIssue.locationPermission));
 
-  bool get locationAllowed => _checked && allows(RecordingIssue.locationPermission);
+  /// Whether the phone's own position is worth showing on a map. The rough one is not.
+  bool get locationAllowed =>
+      _checked &&
+      allows(RecordingIssue.locationPermission) &&
+      allows(RecordingIssue.preciseLocation);
 
   /// Somebody may have switched location off while recording.
   void _onLive() {

@@ -70,6 +70,19 @@ void main() {
     }
   }
 
+  test('friends get no position while only the rough location is allowed', () async {
+    for (var i = 0; i < 120; i++) {
+      clock = clock.add(const Duration(seconds: 1));
+      if (i % 30 == 0) gps.emit(TrackPoint(time: clock, lat: lat, lon: 1, accuracy: 2000));
+      recorder.tick();
+      sharer.tick();
+      await pumpEventQueue(times: 5);
+    }
+    expect(sent, isEmpty);
+    await pass(5, speed: 8);
+    expect(sent, isNotEmpty);
+  });
+
   test('sends at once when setting off after a stop', () async {
     await pass(130, speed: 0);
     expect(sent.length, lessThanOrEqualTo(4));

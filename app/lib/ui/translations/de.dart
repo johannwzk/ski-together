@@ -91,7 +91,8 @@ class TextsDe extends Texts {
   String get notAllAllowed => 'Noch ist nicht alles erlaubt';
   Map<RecordingIssue, String> get issueTexts => const {
     RecordingIssue.locationPermission: 'Ohne deinen Standort kann nichts aufgezeichnet werden.',
-    RecordingIssue.preciseLocation: 'Zu ungenau, um Lifte und Pisten zu erkennen.',
+    RecordingIssue.preciseLocation:
+        'So lässt sich dein Tag nicht aufzeichnen. Der Standort liegt um Kilometer daneben.',
     RecordingIssue.locationServiceOff: 'Solange der Standort aus ist, wird nichts aufgezeichnet.',
     RecordingIssue.notificationPermission:
         'Du siehst weder, dass aufgezeichnet wird, noch einen neuen Treffpunkt.',
@@ -547,7 +548,8 @@ class TextsDe extends Texts {
   Map<RecordingIssue, String> get askTexts => const {
     RecordingIssue.locationPermission:
         'Er bleibt auf diesem Handy. Nur eine Gruppe, der du beitrittst, sieht, wo du bist.',
-    RecordingIssue.preciseLocation: 'Mit dem ungefähren sehen ein Lift und eine Piste gleich aus.',
+    RecordingIssue.preciseLocation:
+        'Der ungefähre liegt um Kilometer daneben, damit lässt sich dein Tag nicht aufzeichnen.',
     RecordingIssue.locationServiceOff: 'Schalte ihn für dieses Handy ein, um aufzuzeichnen.',
   };
   String get keepTitle => 'Auch bei ausgeschaltetem Display aufzeichnen';
