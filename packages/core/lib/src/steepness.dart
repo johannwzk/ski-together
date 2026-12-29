@@ -27,7 +27,7 @@ double? liveSlopeDeg(List<TrackPoint> recent) {
   if (last < 2 || track.moving[last] == 0) return null;
 
   // Fit a line through elevation over distance for the last stretch travelled.
-  final baro = track.source[last].pressure != null;
+  final baro = track.source[last].pressure != null && track.onlyGps[last] == 0;
   final reach = baro ? 35.0 : _baselineM;
   var x = 0.0, n = 0;
   var sx = 0.0, sy = 0.0, sxx = 0.0, sxy = 0.0;
@@ -77,9 +77,7 @@ SlopeProfile? pisteSlope(Piste piste) {
   if (ele.length < 2) return null;
 
   final half = math.max(1, (_baselineM / 2 / step).round());
-  final steps = [
-    for (var i = 0; i + 1 < ele.length; i++) _stepAngle(ele, i, half, step),
-  ];
+  final steps = [for (var i = 0; i + 1 < ele.length; i++) _stepAngle(ele, i, half, step)];
   return SlopeProfile(
     avgDeg: degrees(ele.first - ele.last, step * (ele.length - 1)),
     maxDeg: steps.reduce(math.max),

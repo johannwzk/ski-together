@@ -168,6 +168,23 @@ void main() {
     );
   });
 
+  test('one ride in a cable car whose height hangs or sinks for a while', () {
+    for (final sinking in [0.0, 0.4]) {
+      check(
+        (d) => d
+          ..rest(60)
+          ..lift(1900, 480)
+          ..rest(60),
+        (s, p, all) {
+          if (s < 210 || s >= 290) return p;
+          final held = all.firstWhere((q) => secondOf(q) >= 210).ele!;
+          return moved(p, ele: held - (s - 210) * sinking);
+        },
+        (_, segments) => expect(ridesOf(segments), 'lift'),
+      );
+    }
+  });
+
   test('a run ends where the recording was paused for the way home', () {
     final day = DayBuilder()
       ..rest(60)
