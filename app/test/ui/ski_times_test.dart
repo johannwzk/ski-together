@@ -1,4 +1,5 @@
-import 'package:flutter/semantics.dart';
+import 'dart:ui' show Tristate;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:skitogether/app_api.dart';
