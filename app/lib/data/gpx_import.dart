@@ -241,7 +241,7 @@ class _Import {
     try {
       final path = p.join(folder.path, backupEntry);
       unpack(path);
-      final backup = AppDb.open(path);
+      final backup = AppDb.open(path, copy: true);
       try {
         if (backup.isNewer) {
           _tooNew = true;

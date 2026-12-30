@@ -50,7 +50,7 @@ class TextsFr extends Texts {
   String get backupNever => 'Pas encore de sauvegarde';
   String backupSaved(String date) => 'Dernière sauvegarde : $date';
   String get backupText =>
-      'Toutes tes journées, tes réglages et tes itinéraires dans un seul fichier. Garde-le où tu veux. La restauration n’efface jamais une journée.';
+      'Toutes tes journées avec leurs photos, tes réglages et tes itinéraires dans un seul fichier. Garde-le où tu veux. La restauration n’efface jamais une journée.';
   String get backupSave => 'Sauvegarder';
   String get backupRestore => 'Restaurer';
   String get gpxSaveAll => 'Enregistrer toutes les journées en GPX';
@@ -231,7 +231,7 @@ class TextsFr extends Texts {
   // history
   String get historyEmptyTitle => 'Aucune journée';
   String get historyEmptyText =>
-      'Tes journées enregistrées sont gardées ici, seulement sur ce téléphone. Tu viens d’une autre appli ou d’un autre téléphone ? Enregistres-y tes journées en GPX ou en sauvegarde et importe-les ici.';
+      'Tes journées enregistrées sont gardées ici, sur ce téléphone. Tu viens d’une autre appli ou d’un autre téléphone ? Enregistres-y tes journées en GPX ou en sauvegarde et importe-les ici.';
   String get importDays => 'Importer des journées';
   String season(int startYear) => 'Saison $startYear/${(startYear + 1) % 100}';
   String get allSeasons => 'Toutes';
@@ -636,7 +636,7 @@ class TextsFr extends Texts {
   // about
   String get aboutTitle => 'À propos';
   String get aboutText =>
-      'Ski Together est gratuit, open source et sans publicité. Tes journées restent sur ce téléphone. Seul un groupe que tu rejoins voit où tu es, et son serveur ne garde que ta dernière position.';
+      'Ski Together est gratuit, open source et sans publicité. Tes journées restent sur ce téléphone et dans sa propre sauvegarde. Seul un groupe que tu rejoins voit où tu es, et son serveur ne garde que ta dernière position.';
   String get aboutData => 'Données de la carte';
   String get aboutLicenses => 'Licences open source';
   List<(String, String, String)> get dataSources => const [
@@ -670,8 +670,7 @@ class TextsFr extends Texts {
     RecordingIssue.locationServiceOff: 'La localisation est désactivée',
   };
   Map<RecordingIssue, String> get askTexts => const {
-    RecordingIssue.locationPermission:
-        'Elle reste sur ce téléphone. Seul un groupe que tu rejoins voit où tu es.',
+    RecordingIssue.locationPermission: 'Toi seul la vois, et un groupe si tu en rejoins un.',
     RecordingIssue.preciseLocation: 'L’approximative est fausse d’un kilomètre ou plus, ta journée ne peut pas être enregistrée.',
     RecordingIssue.locationServiceOff: 'Active-la sur ce téléphone pour enregistrer.',
   };
@@ -699,7 +698,7 @@ class TextsFr extends Texts {
   List<(String, String)> get how => const [
     (
       'Ce qui est enregistré',
-      'De Démarrer à Arrêter, ton téléphone note où tu es, environ une fois par seconde. L’appli en déduit les descentes, les remontées et les pauses, et les place sur la carte des pistes. Tout reste sur ce téléphone tant que tu ne le partages ou ne le supprimes pas.',
+      'De Démarrer à Arrêter, ton téléphone note où tu es, environ une fois par seconde. L’appli en déduit les descentes, les remontées et les pauses, et les place sur la carte des pistes. Tout reste sur ce téléphone tant que tu ne le partages ou ne le supprimes pas. Si la sauvegarde d’Android est activée, elle apporte tes journées sur ton prochain téléphone, mais ni les photos ni le groupe.',
     ),
     (
       'Qui te voit',

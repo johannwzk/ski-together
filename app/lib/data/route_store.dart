@@ -21,7 +21,7 @@ class DbRouteStore implements RouteStore {
 
   @override
   Future<void> update(RouteBook book) async {
-    _db.putJson(_key, book.toJson());
+    _db.putJson(_key, KeptApart.anonymousRoutes(book.toJson()));
     _book.value = book;
   }
 }

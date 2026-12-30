@@ -2,7 +2,7 @@ import 'package:sqlite3/sqlite3.dart';
 
 import 'helpers.dart';
 
-/// The tables as versions 0.1.0 to 0.2.1 made them, word for word. Never change this: people
+/// The tables as versions 0.1.0 to 0.3.0 made them, word for word. Never change this: people
 /// come from there with their real days.
 const _tables = '''
 CREATE TABLE sessions(
@@ -36,9 +36,15 @@ CREATE TABLE group_lift_times(
   lift TEXT PRIMARY KEY, median INTEGER NOT NULL, count INTEGER NOT NULL) WITHOUT ROWID;
 CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''';
 
-/// Writes a database as an older app left it, in [version] 1 or 2 (0.2.x), with a day of 60
-/// points, one imported from a file and, if [running], one that is being recorded.
-void writeOldDb(String path, {required int version, bool running = false}) {
+/// Writes a database as an older app left it, in [version] 1 or 2 (0.2.1 and 0.3.0), with a day
+/// of 60 points, one imported from a file, if [running] one that is being recorded, and the
+/// settings and other [values].
+void writeOldDb(
+  String path, {
+  required int version,
+  bool running = false,
+  Map<String, String> values = const {'settings': '{"name":"Mia"}'},
+}) {
   final db = sqlite3.open(path)
     ..execute('PRAGMA journal_mode = WAL')
     ..execute(_tables);
@@ -71,7 +77,8 @@ void writeOldDb(String path, {required int version, bool running = false}) {
     }
     db.execute('INSERT INTO lift_rides VALUES(?, ?, ?, ?, 1)', [i + 1, start, 'lift', 300]);
   }
-  db
-    ..execute('INSERT INTO kv VALUES(?, ?)', ['settings', '{"name":"Mia"}'])
-    ..close();
+  for (final MapEntry(:key, :value) in values.entries) {
+    db.execute('INSERT INTO kv VALUES(?, ?)', [key, value]);
+  }
+  db.close();
 }

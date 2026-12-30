@@ -54,7 +54,7 @@ GitHub Actions and served from GitHub Pages. Phones only download the cells arou
 - **UI isolate.** Reads the database, receives snapshots from the recorder, holds the
   WebSocket for friends only while the app is on screen.
 
-Both open the same SQLite file in WAL mode. The recorder is the only writer of the active session.
+Both open the same SQLite files in WAL mode. The recorder is the only writer of the active session.
 
 ## Days, edits and backups
 
@@ -63,6 +63,16 @@ Both open the same SQLite file in WAL mode. The recorder is the only writer of t
 - **A backup** is a zip with a copy of the database: finished days with notes and photos, settings
   and routes, never the group. Restoring goes through the GPX import, so days that are already there
   are recognised and none is lost.
+- **Two files.** `ski.db` holds the days, `ski-phone.db` what belongs to this phone and its owner:
+  the group with its key, invites, the name. `AppDb.getJson` and `putJson` find the right one. A key goes
+  to `ski-phone.db` unless `_goesWithDays` in `database_apart.dart` lists it, so a new one is private
+  until somebody decides otherwise.
+- **Android's own backup** takes only what `res/xml/data_extraction_rules.xml` names, never
+  `ski-phone.db`. Google saves nothing at all of an app with more than 25 MB, so it gets the folder
+  `saved/` instead of the database: each finished day packed into a small file (about 170 KB for seven
+  hours) without photos, the newest first and at most 20 MB, plus settings and routes. `SavedDays` keeps the
+  folder up to date and reads it back on a new phone. A transfer from phone to phone has no such
+  limit and takes `ski.db` itself, with photos. (`integration_test/android_backup.py` checks both.)
 - **Photos** are small copies inside the database, so they follow every edit and every backup.
 - **Database changes** are steps at the end of `AppDb._steps`. `test/services/old_schema.dart` holds the
   tables of the first releases; updating from them must keep every day.

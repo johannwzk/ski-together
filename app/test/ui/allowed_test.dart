@@ -83,6 +83,15 @@ void main() {
     });
   });
 
+  testWidgets('a screen reader finds Start beside what is not allowed', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.openApp(recording: false, prepare: (w) => w.recorder.issues = [..._all]);
+    await tester.tapText(S.tabDay);
+    expect(find.text(S.fix).hitTestable(), findsOneWidget);
+    expect(find.bySemanticsLabel(S.start).hitTestable(), findsOneWidget);
+    semantics.dispose();
+  });
+
   group('the list', () {
     Future<DemoWorld> openList(WidgetTester tester) async {
       final world = await tester.openApp(

@@ -117,19 +117,23 @@ class _Line extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Material(
-      color: c.sunken,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 13, 12, 13),
-          child: Row(
-            children: [
-              Icon(Icons.info_outline_rounded, size: 22, color: c.soft),
-              const SizedBox(width: 12),
-              Expanded(child: Text(title, style: Theme.of(context).textTheme.titleSmall)),
-              Icon(Icons.chevron_right_rounded, color: c.soft),
-            ],
+    return Semantics(
+      container: true,
+      button: true,
+      child: Material(
+        color: c.sunken,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 13, 12, 13),
+            child: Row(
+              children: [
+                Icon(Icons.info_outline_rounded, size: 22, color: c.soft),
+                const SizedBox(width: 12),
+                Expanded(child: Text(title, style: Theme.of(context).textTheme.titleSmall)),
+                Icon(Icons.chevron_right_rounded, color: c.soft),
+              ],
+            ),
           ),
         ),
       ),

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- For Android 9 to 11. See data_extraction_rules.xml. -->
+<full-backup-content>
+    <include domain="file" path="saved/" />
+    <include domain="file" path="ski.db" requireFlags="deviceToDeviceTransfer" />
+    <include domain="file" path="ski.db-wal" requireFlags="deviceToDeviceTransfer" />
+</full-backup-content>

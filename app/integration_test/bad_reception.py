@@ -67,7 +67,7 @@ def keep_map(name):
     shoot(f"11-saving-{name}")
     begin = time.time()
     while time.time() < begin + 300:
-        state = json.loads(stored("SELECT v FROM kv WHERE k = 'offlineMap'") or "{}")
+        state = json.loads(stored("SELECT v FROM kv WHERE k = 'offlineMap'", "ski-phone.db") or "{}")
         area = (state.get("kept") or {}).get("area", {})
         if name in area.get("name", ""):
             break

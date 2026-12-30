@@ -143,21 +143,6 @@ def install_from_page():
     return False
 
 
-def get_ready():
-    """Android's own questions; they differ between versions."""
-    for _ in range(16):
-        seen = " | ".join(phone.screen())
-        if re.search("Pause", seen):
-            return
-        phone.shoot("getting-ready")
-        if re.search("Location permission", seen):
-            phone.tap("(?i)allow all the time", 2, needed=False)
-            phone.back()
-        elif not any(phone.tap(p, 0, needed=False) for p in ("(?i)^while using the app$", "(?i)^allow$", "^Start$")):
-            time.sleep(2)
-    phone.expect("Pause", "not recording")
-
-
 def without_app(group):
     phone.open_link(group.link)
     phone.expect("^Join$", "the page did not open", 60)
@@ -298,7 +283,7 @@ try:
     group = Group("Ski day", "Jonas")
     threading.Thread(target=group.host_stands_near, daemon=True).start()
     without_app(group)
-    get_ready()
+    phone.get_ready()
     phone.shoot("ready")
     on_the_map(group)
     with_app(group)

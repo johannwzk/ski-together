@@ -161,7 +161,7 @@ class TextsDe extends Texts {
   // history
   String get historyEmptyTitle => 'Noch keine Skitage';
   String get historyEmptyText =>
-      'Hier bleiben deine aufgezeichneten Tage, nur auf diesem Handy. Du kommst von einer anderen App oder einem anderen Handy? Speichere deine Tage dort als GPX oder als Backup und nimm sie mit.';
+      'Hier bleiben deine aufgezeichneten Tage, auf diesem Handy. Du kommst von einer anderen App oder einem anderen Handy? Speichere deine Tage dort als GPX oder als Backup und nimm sie mit.';
   String get importDays => 'Tage importieren';
   String season(int startYear) => 'Saison $startYear/${(startYear + 1) % 100}';
   String get allSeasons => 'Alle';
@@ -566,7 +566,7 @@ class TextsDe extends Texts {
   // about
   String get aboutTitle => 'Über die App';
   String get aboutText =>
-      'Ski Together ist kostenlos, quelloffen und ohne Werbung. Deine Tage bleiben auf diesem Handy. Nur eine Gruppe, der du beitrittst, sieht, wo du bist, und ihr Server behält nichts als deinen neuesten Standort.';
+      'Ski Together ist kostenlos, quelloffen und ohne Werbung. Deine Tage bleiben auf diesem Handy und in seiner eigenen Sicherung. Nur eine Gruppe, der du beitrittst, sieht, wo du bist, und ihr Server behält nichts als deinen neuesten Standort.';
   String get aboutData => 'Kartendaten';
   String get aboutLicenses => 'Open-Source-Lizenzen';
   List<(String, String, String)> get dataSources => const [
@@ -601,7 +601,7 @@ class TextsDe extends Texts {
   };
   Map<RecordingIssue, String> get askTexts => const {
     RecordingIssue.locationPermission:
-        'Er bleibt auf diesem Handy. Nur eine Gruppe, der du beitrittst, sieht, wo du bist.',
+        'Nur du siehst ihn, und eine Gruppe, wenn du einer beitrittst.',
     RecordingIssue.preciseLocation:
         'Der ungefähre liegt um Kilometer daneben, damit lässt sich dein Tag nicht aufzeichnen.',
     RecordingIssue.locationServiceOff: 'Schalte ihn für dieses Handy ein, um aufzuzeichnen.',
@@ -630,7 +630,7 @@ class TextsDe extends Texts {
   List<(String, String)> get how => const [
     (
       'Was aufgezeichnet wird',
-      'Von Start bis Stopp speichert dein Handy etwa jede Sekunde, wo du bist. Daraus erkennt die App Abfahrten, Lifte und Pausen und ordnet sie der Skikarte zu. Alles bleibt auf diesem Handy, bis du es teilst oder löschst.',
+      'Von Start bis Stopp speichert dein Handy etwa jede Sekunde, wo du bist. Daraus erkennt die App Abfahrten, Lifte und Pausen und ordnet sie der Skikarte zu. Alles bleibt auf diesem Handy, bis du es teilst oder löschst. Ist die Sicherung von Android eingeschaltet, bringt sie deine Tage auf dein nächstes Handy, aber keine Fotos und keine Gruppe.',
     ),
     (
       'Wer dich sieht',
@@ -717,7 +717,7 @@ class TextsDe extends Texts {
   String get backupNever => 'Noch kein Backup';
   String backupSaved(String date) => 'Letztes Backup: $date';
   String get backupText =>
-      'Alle Tage, deine Einstellungen und Routen in einer Datei. Speichere sie, wo du willst. Beim Wiederherstellen geht kein Tag verloren.';
+      'Alle Tage mit ihren Fotos, deine Einstellungen und Routen in einer Datei. Speichere sie, wo du willst. Beim Wiederherstellen geht kein Tag verloren.';
   String get backupSave => 'Backup speichern';
   String get backupRestore => 'Backup wiederherstellen';
   String get gpxSaveAll => 'Alle Tage als GPX speichern';

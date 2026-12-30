@@ -7,6 +7,7 @@ import 'package:ski_core/ski_core.dart';
 
 import '../app_api.dart';
 import '../data/database.dart';
+import '../data/saved_days.dart';
 import '../data/settings_store.dart';
 import '../group/group_api.dart';
 import '../group/help_outbox.dart';
@@ -301,11 +302,13 @@ class RecorderTask extends TaskHandler {
   Future<void> onDestroy(DateTime timestamp, bool isTimeout) async {
     _timer?.cancel();
     await _barometer?.cancel();
+    _client.close();
     if (_ready) {
       _recorder.dispose();
       _db.close();
+      // The day may be over without anybody opening the app.
+      await saveDaysOffThread(_db.path);
     }
-    _client.close();
   }
 }
 
