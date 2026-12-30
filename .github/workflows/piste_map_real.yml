@@ -33,7 +33,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { api: 30, ram: 3072M }
           - { api: 34, ram: 8192M }
+          - { api: 36, ram: 4096M }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

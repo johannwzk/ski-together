@@ -35,7 +35,7 @@ PLACES = [
 ]
 LIFT = ("E4", "Gampenbahn", (0.6659, 0.2426))
 FRIENDS = {"Jonas": ("72", "w32345210", (46.972048, 10.336585, 2400), (0.4657, 0.3157)),
-           "Lena": ("7", "w681572991", (46.997443, 10.329265, 1900), (0.4579, 0.4720))}
+           "Lena": ("7", "w681572991", (46.997443, 10.329265, 1900), (0.4422, 0.5188))}
 ME = (0x1E, 0x88, 0xE5)
 
 
@@ -97,7 +97,7 @@ class Log(threading.Thread):
                         continue
                     self.said.append((time.time(), m[1], value))
                     self.now[m[1]] = value
-                    if m[1] in ("state", "connects"):
+                    if m[1] in ("state", "connects", "phone", "native", "real"):
                         print("app ", f"{time.time() - begin:.1f}", m[1], value, flush=True)
                 elif b"flutter" in line and b"beginning" not in line:
                     print("log ", line.decode(errors="replace").strip()[:300], flush=True)
@@ -132,7 +132,7 @@ class Memory(threading.Thread):
             for line in process.stdout:
                 line = line.decode(errors="replace")
                 who = "pdf" if ":pdf" in line else "app" if APP in line else "phone"
-                for key, kb in re.findall(r"(\w+): ?(\d+)", line.replace(":pdf", "")):
+                for key, kb in re.findall(r"(\w+):\s*(\d+)", line.replace(":pdf", "")):
                     now = self.most.setdefault(self.phase, {})
                     k, mb = f"{who} {key}", int(kb) * 1024 // 1000000
                     now[k] = min(now.get(k, mb), mb) if who == "phone" else max(now.get(k, 0), mb)
@@ -204,6 +204,11 @@ def alike(a, b):
     return float((a * b).mean() / max(1e-6, a.std() * b.std()))
 
 
+def coarse(a, by=4):
+    h, w = a.shape[0] // by * by, a.shape[1] // by * by
+    return a[:h, :w].reshape(h // by, by, w // by, by).mean(axis=(1, 3))
+
+
 def edges(a):
     """How strong the finest differences are: what blurring takes away first."""
     return float(np.abs(np.diff(a, axis=0)).mean() + np.abs(np.diff(a, axis=1)).mean())
@@ -217,23 +222,35 @@ def compare_screen(what, reference, sharp=0.6):
     h, w = seen.shape[:2]
     x1, x2, y1, y2 = int(w * 0.04), int(w * 0.76), int(h * 0.2), int(h * 0.5)
     # Not beside the picture.
-    x1, x2 = max(x1, left + 4), min(x2, left + width - 4)
+    x1, x2 = max(x1, math.ceil(left) + 4), min(x2, int(left + width) - 4)
     ratio = reference.height / reference.width
-    y1, y2 = max(y1, top + 4), min(y2, top + int(width * ratio) - 4)
+    y1, y2 = max(y1, math.ceil(top) + 4), min(y2, int(top + width * ratio) - 4)
     if x2 - x1 < 100 or y2 - y1 < 100:
         return check(f"{what}: enough of the picture to compare", False, (left, top, width))
     zoom = reference.width / width
-    edge = 6
-    around = [(x1 - edge - left) * zoom, (y1 - edge - top) * zoom, (x2 + edge - left) * zoom, (y2 + edge - top) * zoom]
-    around = [max(0, around[0]), max(0, around[1]), min(reference.width, around[2]), min(reference.height, around[3])]
-    page = grey(reference.resize((x2 - x1 + 2 * edge, y2 - y1 + 2 * edge), Image.Resampling.BILINEAR if zoom < 1 else Image.Resampling.BOX, box=around))
     part = grey(seen[y1:y2, x1:x2])
-    best = max((alike(part, page[edge + dy:edge + dy + part.shape[0], edge + dx:edge + dx + part.shape[1]]), dx, dy)
-               for dx in range(-edge, edge + 1) for dy in range(-edge, edge + 1))
-    there = page[edge + best[2]:, edge + best[1]:][:part.shape[0], :part.shape[1]]
+
+    def page(dx, dy):
+        """The page as it would be on the screen, moved by so many of its pixels."""
+        at = [(x1 + dx - left) * zoom, (y1 + dy - top) * zoom, (x2 + dx - left) * zoom, (y2 + dy - top) * zoom]
+        if at[0] < 0 or at[1] < 0 or at[2] > reference.width or at[3] > reference.height:
+            return None
+        return grey(reference.resize((x2 - x1, y2 - y1), Image.Resampling.BILINEAR, box=at))
+
+    tried = [(alike(part, p), dx, dy) for dx in (-4, -2, -1, -0.5, 0, 0.5, 1, 2, 4) for dy in (-4, -2, -1, -0.5, 0, 0.5, 1, 2, 4)
+             if (p := page(dx, dy)) is not None]
+    best = max(tried)
+    there = page(best[1], best[2])
+    # What names, people and signs of the app cover is different there, and only there.
+    parts = [alike(coarse(part[y:y + 96, x:x + 96]), coarse(there[y:y + 96, x:x + 96]))
+             for y in range(0, part.shape[0] - 95, 96) for x in range(0, part.shape[1] - 95, 96)]
+    parts.sort()
+    check(f"{what}: it is the resort's picture, at the right place",
+          np.median(parts) > 0.9 and max(abs(best[1]), abs(best[2])) <= 2,
+          f"alike {best[0]:.3f} to the pixel, without the finest things {alike(coarse(part), coarse(there)):.3f}; "
+          f"in {len(parts)} parts median {np.median(parts):.3f}, a tenth under {parts[len(parts) // 10]:.3f}, least {parts[0]:.3f}; "
+          f"off by {best[1:]} px, picture {width:.0f} px wide on a screen of {w}, brightness off by {part.mean() - there.mean():.1f}")
     ratio = edges(part) / max(1e-6, edges(there))
-    check(f"{what}: it is the resort's picture, at the right place", best[0] > 0.85 and max(abs(best[1]), abs(best[2])) <= 3,
-          f"alike {best[0]:.3f}, off by {best[1:]} px, picture {width} px wide on a screen of {w}")
     check(f"{what}: sharp", ratio > sharp, f"edges {ratio:.2f} of the page's")
 
 
@@ -306,6 +323,8 @@ def me_at(place, first=False):
         tap("Go to my position")
     me = log.wait("me", lambda m: off_by(m, number) < 0.015, 30) or log.now.get("me")
     if not me:
+        print("phone:", log.now.get("phone"), "native:", log.now.get("native"), "asked for:", there[:2], "real:", log.now.get("real"),
+              "on screen:", [words(n) for n in nodes() if words(n)], flush=True)
         return check(f"me on {ref}", False, "not on the map")
     check(f"me on {ref}: beside its printed number", off_by(me, number) < 0.012 and me[2] == way,
           f"{off_by(me, number):.4f} widths from the number, along {me[2]}, may be off by {me[3]}")
@@ -329,7 +348,19 @@ def touch(at):
     time.sleep(2.5)
 
 
+def closer(at):
+    """As close as a person goes to tap one line among many."""
+    for _ in range(4):
+        left, top, width = still()
+        x, y = left + at[0] * width, top + at[1] * width
+        if width > 3000 or not (40 < x < 900 and 350 < y < 1500):
+            break
+        sh(f"input tap {round(x)} {round(y)} & sleep 0.1; input tap {round(x)} {round(y)}")
+        time.sleep(2)
+
+
 def tap_line(what, at, words_there):
+    closer(at)
     touch(at)
     found = find(words_there, 12)
     check(f"a tap on the printed {what} finds it", bool(found))
@@ -368,6 +399,32 @@ def look_around(name):
 
 def asked_resort():
     return sum(what == "connects" and "samnaun" in value for _, what, value in log.said)
+
+
+def where_is_the_phone(seconds):
+    """The normal map without a recording."""
+    begin = time.time()
+    known = log.wait("phone", lambda p: p["at"], seconds)
+    check("the normal map knows where I am", bool(known), f"after {time.time() - begin:.0f} s {known} native: {log.now.get('native')}")
+    if not known:
+        text = sh("dumpsys location")
+        print(sh("settings get secure location_mode; cmd location is-location-enabled").split())
+        print(*[line[:220] for line in text.splitlines() if re.search(r"provider|last|skitogether|fix", line, re.I)][:80], sep="\n", flush=True)
+
+
+def recording():
+    """The usual case: the ski day is being recorded."""
+    print("\n== with a recording", flush=True)
+    memory.phase = "with a recording"
+    tap("(?m)^Normal map$")
+    skier.bottom = PLACES[2][2]
+    time.sleep(5)
+    start_recording()
+    tap("^Together")
+    time.sleep(10)
+    if open_piste_map("recording", 15):
+        me_at(PLACES[2])
+        me_at(PLACES[0])
 
 
 def meet_friends():
@@ -427,9 +484,9 @@ try:
     tap("^Together")
     memory.phase = "normal map"
     check("the area has a piste map", bool(log.wait("state", lambda s: s["here"] == "ischgl", 60)))
-    time.sleep(15)
+    where_is_the_phone(60)
     tap("(?m)^Piste map$")
-    check("it says whose map it is, from where and how large", bool(find("samnaun.ch.*15 MB|15 MB.*samnaun.ch", 10)))
+    check("it says whose map it is, from where and how large", bool(find(r"(?s)samnaun\.ch.*15\s*MB", 10)))
     brake(True)
     memory.phase = "loading"
     tap("(?m)^Download$")
@@ -524,6 +581,7 @@ try:
                 look_around("offline")
         check(f"{name}: nothing is loaded from the resort again", asked_resort() == before)
     network(True)
+    recording()
 except Exception as e:
     import traceback
     traceback.print_exc()

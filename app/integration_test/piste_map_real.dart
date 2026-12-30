@@ -13,6 +13,7 @@ import 'package:skitogether/app_api.dart';
 import 'package:skitogether/main.dart' as app;
 import 'package:skitogether/map/map_repository.dart';
 import 'package:skitogether/ui/app.dart';
+import 'package:skitogether/ui/map/ski_map_view.dart';
 import 'package:skitogether/ui/pistemap/piste_map_surface.dart';
 import 'package:ski_core/ski_core.dart';
 
@@ -54,6 +55,17 @@ Future<void> main() async {
     });
   }
 
+  SkiMapController? below;
+  // What the normal map answers when it is asked where the phone is.
+  Timer.periodic(const Duration(seconds: 2), (_) async {
+    final watch = Stopwatch()..start();
+    final at = await below?.myLocation();
+    tell('phone', {
+      'at': at == null ? null : [_short(at.lat), _short(at.lon)],
+      'slow': watch.elapsed.inSeconds,
+    });
+  });
+
   Timer.periodic(const Duration(milliseconds: 400), (_) {
     PisteMapSurfaceState? surface;
     void look(Element element) {
@@ -61,6 +73,10 @@ Future<void> main() async {
         maps = skiApp.services.pisteMaps;
         maps!.view.addListener(tellState);
         tellState();
+      }
+      if (element.widget case SkiMapView(:final controller, :final nativeLocation)) {
+        below = controller;
+        tell('native', nativeLocation);
       }
       if (element case StatefulElement(state: final PisteMapSurfaceState found)) surface = found;
       element.visitChildren(look);
@@ -74,11 +90,13 @@ Future<void> main() async {
     Offset at(double x) => box.localToGlobal(now.whereIs(PicturePoint(x, 0))) * pixels;
     final left = at(0);
     tell('view', [
-      for (final v in [left.dx, left.dy, at(1).dx - left.dx]) v.round(),
+      for (final v in [left.dx, left.dy, at(1).dx - left.dx]) (v * 100).round() / 100,
     ]);
     Object? place(PicturePlace? p) =>
         p == null ? null : [_short(p.at.x), _short(p.at.y), p.on, _short(p.errorWidths)];
     tell('me', place(now.widget.scene.me));
+    final real = now.widget.scene.scene.me;
+    tell('real', real == null ? null : [_short(real.lat), _short(real.lon)]);
     tell('people', {for (final (who, where) in now.widget.scene.people) who.name: place(where)});
   });
 }
