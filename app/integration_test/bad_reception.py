@@ -95,6 +95,7 @@ try:
     adb("shell", "am", "force-stop", APP)
     open_app()
     check("starts without reception", bool(find("Pause|Start", 60)))
+    tap("^Together")
     check("friends stay visible", bool(find("Lena", 10)))
     check("says that there is no connection", bool(find("No connection", 20)))
     shoot("21-offline-cold-start")
