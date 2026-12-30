@@ -7,7 +7,7 @@ class BusyButton extends StatefulWidget {
   final String label;
   final Future<void> Function()? onPressed;
 
-  /// Only outlined, for one of several choices.
+  /// Only outlined, for one of several choices. On one line, like the one beside it.
   final bool quiet;
 
   @override
@@ -31,7 +31,9 @@ class _BusyButtonState extends State<BusyButton> {
     final onPressed = _busy || widget.onPressed == null ? null : _press;
     final child = _busy
         ? const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 3))
-        : Text(widget.label);
+        : widget.quiet
+        ? FittedBox(child: Text(widget.label))
+        : Text(widget.label, textAlign: TextAlign.center);
     return widget.quiet
         ? OutlinedButton(onPressed: onPressed, child: child)
         : FilledButton(onPressed: onPressed, child: child);
