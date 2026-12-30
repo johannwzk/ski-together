@@ -5,10 +5,10 @@ import '../services.dart';
 import '../together/tell_errors.dart';
 import 'route_strings.dart';
 import 'route_watch.dart';
+import 'share_route.dart';
 
 /// Whether everybody loses the route when I remove it.
-bool _forEverybody(BuildContext context, RouteWatch watch) =>
-    !watch.isOwn && (context.services.group.view.value.me?.admin ?? false);
+bool _forEverybody(BuildContext context, RouteWatch watch) => !watch.isOwn && maySetRoute(context);
 
 /// Takes the route off the map at once, with a way back. Whoever could also take
 /// it from everybody is asked which one it is. False when it stays.

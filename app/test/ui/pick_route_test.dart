@@ -1,15 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 import 'package:skitogether/app_api.dart';
 import 'package:skitogether/ui/clock.dart';
 import 'package:skitogether/ui/demo/demo_map.dart';
-import 'package:skitogether/ui/demo/demo_services.dart';
+import 'package:skitogether/ui/demo/demo_services.dart' show DemoWorld;
 import 'package:skitogether/ui/map/map_hit.dart';
 import 'package:skitogether/ui/map/ski_map_view.dart';
+import 'package:skitogether/ui/route/pick_band.dart';
 import 'package:skitogether/ui/route/route_goal.dart';
 import 'package:skitogether/ui/route/route_page.dart';
 import 'package:skitogether/ui/route/route_strings.dart';
+import 'package:skitogether/ui/route/route_watch.dart';
 import 'package:skitogether/ui/strings.dart';
 
 import 'harness.dart';
@@ -340,6 +344,115 @@ void main() {
     expect(find.text(RouteS.replaced), findsOneWidget);
     expect(world.mine!.stops.last.featureId, _versing.id);
     await tester.tapUndo();
+    expect(world.mine!.stops.last.label, 'Versingalpe');
+  });
+
+  for (final (name, admin, dark, scale) in [
+    ('admin light', true, false, 1.0),
+    ('admin large', true, false, 1.3),
+    ('member dark', false, true, 1.0),
+  ]) {
+    testWidgets('a stop on the route of the group is mine until I share it, $name', (tester) async {
+      final world = await tester.openApp(dark: dark, textScale: scale);
+      await tester.tapPiste(_piste31);
+      await tester.tapText(RouteS.here);
+      final stops = world.mine!.stops;
+      await world.services.group.setRoute('Lunch', stops, startAt: demoNow);
+      if (!admin) await world.services.group.setAdmin('me', false);
+      await world.services.routes.update(const RouteBook());
+      await tester.settle();
+      SharedRoute groups() => world.group.view.value.group!.route!;
+      final share = find.widgetWithText(OutlinedButton, RouteS.share);
+      final back = find.widgetWithText(OutlinedButton, RouteS.showGroups);
+      expect([...share.evaluate(), ...back.evaluate()], isEmpty);
+
+      await tester.tapHut();
+      await tester.tapText(RouteS.addHere);
+      expect(find.text(RouteS.changedMine), findsOneWidget);
+      expect(groups().stops.last.featureId, _piste31.id);
+      await tester.shoot('pick_mine_${name.replaceAll(' ', '_')}');
+      if (admin) {
+        // The message lies over the button that stays for later.
+        if (scale == 1) {
+          await tester.tap(find.widgetWithText(SnackBarAction, RouteS.shareChanged));
+        } else {
+          await tester.pump(const Duration(seconds: 9));
+          await tester.settle();
+          await tester.ensureVisible(share);
+          await tester.settle();
+          await tester.shoot('pick_mine_later_${name.replaceAll(' ', '_')}');
+          await tester.tap(share.hitTestable());
+        }
+        await tester.settle();
+        expect(find.text(RouteS.shared), findsOneWidget);
+        expect((groups().name, groups().stops.last.label), ('Lunch', 'Versingalpe'));
+        expect(groups().startAt, demoNow);
+      } else {
+        expect(share, findsNothing);
+        expect(find.widgetWithText(SnackBarAction, S.undo), findsOneWidget);
+        await tester.pump(const Duration(seconds: 9));
+        await tester.settle();
+        await tester.ensureVisible(back);
+        await tester.settle();
+        await tester.shoot('pick_mine_later_${name.replaceAll(' ', '_')}');
+        await tester.tap(back.hitTestable());
+        await tester.settle();
+      }
+      expect(world.mine, isNull);
+      expect([...share.evaluate(), ...back.evaluate()], isEmpty);
+      expect(find.textContaining('Lunch, until'), findsOneWidget);
+    });
+  }
+
+  testWidgets('taps on the route of the group say at the end that it is only mine', (tester) async {
+    final world = await tester.openApp();
+    await tester.tapPiste(_piste31);
+    await tester.tapText(RouteS.here);
+    await world.services.group.setRoute('Lunch', world.mine!.stops, startAt: demoNow);
+    await world.services.group.setAdmin('me', false);
+    await world.services.routes.update(const RouteBook());
+    await tester.settle();
+    await tester.openRoute('Lunch');
+    await tester.tapText(RouteS.addStop);
+    await tester.tapText(S.done);
+    expect(find.text(RouteS.changedMine), findsNothing);
+
+    await tester.openRoute('Lunch');
+    await tester.tapText(RouteS.addStop);
+    await tester.tapHut();
+    expect(find.text(RouteS.changedMine), findsNothing);
+    await tester.tapText(S.done);
+    expect(find.text(RouteS.changedMine), findsOneWidget);
+    await tester.tapUndo();
+    expect(world.mine, isNull);
+
+    await tester.openRoute('Lunch');
+    await tester.tap(find.byTooltip(S.more).hitTestable().last);
+    await tester.settle();
+    await tester.tapText(RouteS.changeStart);
+    await tester.tapLift(_versing);
+    expect(world.mine, isNotNull);
+    expect(find.text(RouteS.changedMine), findsOneWidget);
+  });
+
+  testWidgets('a search that takes long says so, and ends with the route', (tester) async {
+    final world = await tester.openApp(inGroup: false);
+    final here = Completer<GeoPoint?>();
+    RouteScope.of(tester.element(find.byType(PickBand)), listen: false).picker.locate = () =>
+        here.future;
+    world.recorder.live.value = const LiveSnapshot(status: RecorderStatus.idle);
+    await tester.settle();
+    await tester.tapHut();
+    await tester.tap(find.text(RouteS.here));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text(RouteS.loading), findsNothing);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text(RouteS.loading), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.shoot('pick_slow');
+    here.complete(_medrig.top);
+    await tester.settle();
+    expect(find.text(RouteS.loading), findsNothing);
     expect(world.mine!.stops.last.label, 'Versingalpe');
   });
 

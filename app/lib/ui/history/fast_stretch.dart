@@ -61,7 +61,8 @@ FastStretch? topSpeed(DayTrack day) {
   for (var i = top; i <= track.indexAt(to); i++) {
     if (track.speeds[i] > track.speeds[top]) top = i;
   }
-  final at = track.times[top], distance = track.at(at).distanceM;
+  // The first sample may lie just before the run.
+  final at = track.times[top].clamp(from, to), distance = track.at(at).distanceM;
   return FastStretch(
     speed: day.segments[best].maxSpeed!,
     from: track.secondsAtDistance(distance - _around).clamp(from, at),

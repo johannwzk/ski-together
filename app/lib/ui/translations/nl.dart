@@ -618,7 +618,7 @@ class TextsNl extends Texts {
   String get yourColor => 'Je kleur';
   String colorNumber(int n) => 'Kleur $n';
   String get hardestPiste => 'Moeilijkste piste die je skiet';
-  String get hardestPisteText => 'Afspreekpunten gebruiken alleen pistes tot en met deze.';
+  String get hardestPisteText => 'Afspreekpunten en routes gebruiken alleen pistes tot en met deze.';
   String get askHardest => 'Welke pistes ski je graag?';
   String get askHardestText => 'Voor routes en afspreekpunten. Je kunt het later wijzigen.';
   String upToPiste(Difficulty hardest) => 'Tot en met ${difficultyColors[hardest]!.toLowerCase()}';
@@ -1006,6 +1006,8 @@ class RouteTextsNl extends RouteTexts {
   String get changeStart => 'Start wijzigen';
   String get replaced => 'De route is vervangen.';
   String get added => 'Aan de route toegevoegd.';
+  String get changedMine => 'Alleen op jouw kaart gewijzigd.';
+  String get shareChanged => 'Delen';
   String get endsThere => 'De route eindigt daar al.';
   String get savePlace => 'Deze plek opslaan';
   String get savePlaceTitle => 'Plek opslaan';

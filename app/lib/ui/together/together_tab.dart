@@ -31,6 +31,8 @@ import '../route/route_picker.dart';
 import '../route/route_strings.dart';
 import '../route/route_tools.dart';
 import '../route/route_watch.dart';
+import '../route/search_sign.dart';
+import '../route/share_route.dart';
 import '../services.dart';
 import '../settings/about_page.dart';
 import '../settings/hardest_piste.dart';
@@ -96,6 +98,10 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
 
   /// Whether taps are making a route.
   bool _picks = false;
+
+  /// The group's route was shown when they began, and the own one below it.
+  bool _hadGroups = false;
+  SharedRoute? _ownBefore;
 
   /// Where pistes meet, and the map they were worked out for.
   List<Junction> _junctions = const [];
@@ -641,7 +647,10 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     final problem = await picker.pick(goal);
     if (!mounted) return;
     if (problem != null) return showMessage(context, problem);
-    if (picker.picking == null && !identical(picker.made, before)) _showRoute();
+    if (picker.picking == null && !identical(picker.made, before)) {
+      _showRoute();
+      _tellChangedMine();
+    }
   }, at: goal.points.first.at);
 
   /// Makes a route to [goal], or lengthens the one that is shown.
@@ -650,6 +659,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     if (!mounted) return;
     final book = _services.routes.book, picker = _route.picker;
     final before = book.value.following, replaces = _route.route != null;
+    final wasGroups = replaces && !_route.isOwn;
     final problem = await (more ? picker.add(goal) : picker.routeTo(goal));
     if (!mounted) return;
     if (problem != null) return showMessage(context, problem);
@@ -657,12 +667,20 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     if (picker.picking != null) return;
     _showRoute();
     if (replaces) {
-      showMessage(
-        context,
-        more ? RouteS.added : RouteS.replaced,
-        undo: () => _services.routes.update(book.value.follow(before)),
-      );
+      Future<void> undo() => _services.routes.update(book.value.follow(before));
+      wasGroups
+          ? tellChangedMine(context, _route, undo: undo)
+          : showMessage(context, more ? RouteS.added : RouteS.replaced, undo: undo);
     }
+  }
+
+  /// Whoever changes the group's route by tapping has to know that the others
+  /// do not see it.
+  void _tellChangedMine() {
+    if (!_hadGroups || !_route.isOwn) return;
+    final before = _ownBefore, routes = _services.routes;
+    _hadGroups = false;
+    tellChangedMine(context, _route, undo: () => routes.update(routes.book.value.follow(before)));
   }
 
   /// All of the route that was just made.
@@ -677,7 +695,9 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     final picks = _route.picker.picking != null;
     if (picks == _picks) return;
     _picks = picks;
-    if (!picks) return;
+    if (!picks) return _tellChangedMine();
+    _hadGroups = _route.route != null && !_route.isOwn;
+    _ownBefore = _services.routes.book.value.following;
     if (_followed != null) {
       _follow(null);
     } else {
@@ -1128,6 +1148,10 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
             final hidden = share > panelMiddle + 0.01;
             return Stack(
               children: [
+                Align(
+                  alignment: Alignment.topCenter,
+                  child: SearchSign(isSlow: _route.picker.isSlow),
+                ),
                 Positioned(
                   left: 0,
                   right: 0,

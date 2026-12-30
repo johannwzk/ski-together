@@ -19,6 +19,7 @@ import 'route_strings.dart';
 import 'route_warnings.dart';
 import 'route_watch.dart';
 import 'save_route_sheet.dart';
+import 'share_route.dart';
 
 /// The route of the day: on the map, and as a list with times.
 class RoutePage extends StatefulWidget {
@@ -221,8 +222,6 @@ class _RoutePageState extends State<RoutePage> {
 }
 
 /// Whether this phone may set the route of the whole group.
-bool _isAdmin(BuildContext context) => context.services.group.view.value.me?.admin ?? false;
-
 /// Make the route longer, and keep it or share it.
 class _Buttons extends StatelessWidget {
   const _Buttons({required this.watch});
@@ -247,7 +246,7 @@ class _Buttons extends StatelessWidget {
   Widget build(BuildContext context) {
     final book = context.services.routes.book.value;
     final isKept = book.saved.any((r) => r.setAt == watch.route!.setAt);
-    final share = _isAdmin(context);
+    final share = maySetRoute(context);
     return Row(
       spacing: 12,
       children: [
@@ -370,7 +369,7 @@ class _Menu extends StatelessWidget {
       PopupMenuItem(
         value: _Action.remove,
         height: 60,
-        child: Text(watch.isOwn || _isAdmin(context) ? RouteS.remove : RouteS.removeMine),
+        child: Text(watch.isOwn || maySetRoute(context) ? RouteS.remove : RouteS.removeMine),
       ),
     ],
   );

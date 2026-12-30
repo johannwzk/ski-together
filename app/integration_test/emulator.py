@@ -43,7 +43,8 @@ def shoot(name):
 
 
 def nodes():
-    adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
+    # Without the old one, a reading that failed would pass for a new one.
+    adb("shell", "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml")
     try:
         seen = list(ET.fromstring(adb("exec-out", "cat", "/sdcard/ui.xml")).iter("node"))
     except ET.ParseError:

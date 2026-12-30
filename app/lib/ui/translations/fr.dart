@@ -640,7 +640,7 @@ class TextsFr extends Texts {
   String get yourColor => 'Ta couleur';
   String colorNumber(int n) => 'Couleur $n';
   String get hardestPiste => 'La piste la plus dure que tu skies';
-  String get hardestPisteText => 'Les rendez-vous ne passent que par des pistes jusqu’à celle-ci.';
+  String get hardestPisteText => 'Les rendez-vous et les itinéraires ne passent que par des pistes jusqu’à celle-ci.';
   String get askHardest => 'Quelles pistes aimes-\u2060tu ?';
   String get askHardestText =>
       'Pour les itinéraires et les points de rendez-vous. Tu peux changer plus tard.';
@@ -1033,6 +1033,8 @@ class RouteTextsFr extends RouteTexts {
   String get changeStart => 'Changer le départ';
   String get replaced => 'Itinéraire remplacé.';
   String get added => 'Ajouté à l’itinéraire.';
+  String get changedMine => 'Modifié sur ta carte seulement.';
+  String get shareChanged => 'Partager';
   String get endsThere => 'L’itinéraire s’arrête déjà là.';
   String get savePlace => 'Enregistrer cet endroit';
   String get savePlaceTitle => 'Enregistrer l’endroit';
