@@ -69,6 +69,28 @@ void main() {
     expect(anna.showMember.value, ben.view.value.myId);
   });
 
+  test('a tapped notice finds what only the recorder has heard so far', () async {
+    final (anna, db, _) = await phone('Anna');
+    await create(anna);
+    await until(anna.view, (v) => v.link == GroupLink.online);
+    anna.setForeground(false);
+    final m = StoredMembership.read(db)!;
+    final meet = MeetPoint(
+      lat: 47,
+      lon: 10,
+      label: 'Gratli',
+      byMemberId: 'ben',
+      setAt: DateTime.now().toUtc(),
+    );
+    StoredMembership.update(db, m.token, (m) => m.copyWith(group: m.group.withMeet(meet)));
+
+    // Android hands over the link before it says that the app is in front.
+    String? found;
+    anna.showMeet.addListener(() => found = anna.view.value.group!.meet?.label);
+    anna.openLink(Uri.parse('skitogether://meet'));
+    expect(found, 'Gratli');
+  });
+
   test('with the app open a call for help is told always, the rest unless it is in view', () async {
     final notices = ToldNotices();
     final (anna, _, _) = await phone('Anna', notices: notices);
