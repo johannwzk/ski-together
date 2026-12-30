@@ -309,7 +309,7 @@ class TextsIt extends Texts {
     FindKind.toilets: 'Bagni',
     FindKind.lift: 'Impianti',
     FindKind.piste: 'Piste',
-    FindKind.own: 'Il mio luogo',
+    FindKind.own: 'Il mio posto',
   };
   String get fitAll => 'Mostra tutti';
   String get layers => 'Vista della mappa';
@@ -978,7 +978,7 @@ class RouteTextsIt extends RouteTexts {
   String get start => 'Partenza';
   String get savedRoutes => 'Percorsi salvati';
   String get nothingHere =>
-      'Qui non c’è niente. Tocca un impianto, una pista o un rifugio, oppure tieni il dito su un altro posto.';
+      'Qui non c’è niente. Tocca un impianto, una pista o un rifugio, oppure tieni premuto su un altro posto.';
   String get full => 'Questo percorso è già abbastanza lungo.';
   String down(String lift) => '$lift in discesa';
   String about(String duration, String until) => 'circa $duration, fino\u00A0alle\u00A0$until';
@@ -1021,17 +1021,17 @@ class RouteTextsIt extends RouteTexts {
   String get passed => 'Fatto';
 
   // the way to a hut, lift or piste
-  String get here => 'Percorso fin qui';
+  String get here => 'Percorso fino a qui';
   String get addStop => 'Aggiungi una tappa';
   String get addHere => 'Aggiungi';
   String get changeStart => 'Cambia la partenza';
   String get replaced => 'Percorso sostituito.';
   String get added => 'Aggiunto al percorso.';
   String get endsThere => 'Il percorso finisce già lì.';
-  String get savePlace => 'Salva questo luogo';
-  String get savePlaceTitle => 'Salva il luogo';
-  String get deletePlace => 'Elimina questo luogo';
-  String get placeDeleted => 'Luogo eliminato.';
+  String get savePlace => 'Salva questo posto';
+  String get savePlaceTitle => 'Salva il posto';
+  String get deletePlace => 'Elimina questo posto';
+  String get placeDeleted => 'Posto eliminato.';
 
   // back to the others
   String get backToGroup => 'Torna al gruppo';

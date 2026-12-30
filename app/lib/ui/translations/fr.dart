@@ -315,7 +315,7 @@ class TextsFr extends Texts {
     FindKind.toilets: 'Toilettes',
     FindKind.lift: 'Remontées',
     FindKind.piste: 'Pistes',
-    FindKind.own: 'Mon lieu',
+    FindKind.own: 'Mon endroit',
   };
   String get fitAll => 'Voir tout le monde';
   String get layers => 'Affichage de la carte';
@@ -982,7 +982,7 @@ class RouteTextsFr extends RouteTexts {
   String get start => 'Départ';
   String get savedRoutes => 'Itinéraires enregistrés';
   String get nothingHere =>
-      'Rien ici. Touche une remontée, une piste ou un refuge, ou laisse le doigt sur un autre endroit.';
+      'Rien ici. Touche une remontée, une piste ou un refuge, ou appuie longuement sur un autre endroit.';
   String get full => 'Cet itinéraire est assez long.';
   String down(String lift) => '$lift en descente';
   String about(String duration, String until) => 'environ $duration, jusqu’à\u00A0$until';
@@ -1032,10 +1032,10 @@ class RouteTextsFr extends RouteTexts {
   String get replaced => 'Itinéraire remplacé.';
   String get added => 'Ajouté à l’itinéraire.';
   String get endsThere => 'L’itinéraire s’arrête déjà là.';
-  String get savePlace => 'Enregistrer ce lieu';
-  String get savePlaceTitle => 'Enregistrer le lieu';
-  String get deletePlace => 'Supprimer ce lieu';
-  String get placeDeleted => 'Lieu supprimé.';
+  String get savePlace => 'Enregistrer cet endroit';
+  String get savePlaceTitle => 'Enregistrer l’endroit';
+  String get deletePlace => 'Supprimer cet endroit';
+  String get placeDeleted => 'Endroit supprimé.';
 
   // back to the others
   String get backToGroup => 'Retour au groupe';

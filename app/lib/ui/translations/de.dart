@@ -955,7 +955,7 @@ class RouteTextsDe extends RouteTexts {
   String get start => 'Start';
   String get savedRoutes => 'Gespeicherte Routen';
   String get nothingHere =>
-      'Hier ist nichts. Tippe auf einen Lift, eine Piste oder eine Hütte, oder halte den Finger auf einen anderen Ort.';
+      'Hier ist nichts. Tippe auf einen Lift, eine Piste oder eine Hütte, oder halte eine andere Stelle gedrückt.';
   String get full => 'Diese Route ist lang genug.';
   String down(String lift) => '$lift hinunter';
   String about(String duration, String until) => 'etwa $duration, bis\u00A0$until';
