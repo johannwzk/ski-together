@@ -25,6 +25,7 @@ class TogetherPanel extends StatefulWidget {
     required this.rest,
     required this.onRestHeight,
     required this.issues,
+    required this.onStart,
     required this.me,
     required this.followed,
     required this.onFollow,
@@ -39,6 +40,7 @@ class TogetherPanel extends StatefulWidget {
   /// How high it should be at rest.
   final ValueChanged<double> onRestHeight;
   final RecordingIssues issues;
+  final VoidCallback onStart;
   final GeoPoint? me;
 
   /// The friend being watched, who then has the panel to themself.
@@ -146,7 +148,7 @@ class _TogetherPanelState extends State<TogetherPanel> {
                         ),
                         Padding(
                           padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                          child: RecordControls(issues: widget.issues),
+                          child: RecordControls(issues: widget.issues, onStart: widget.onStart),
                         ),
                       ],
                     ),

@@ -378,8 +378,8 @@ class TextsIt extends Texts {
   String placeAway(String time) => 'a $time da qui';
   String get placeHere => 'Sei qui';
   String get placeNoWay => 'Nessuna strada sulle piste che scii';
-  String get alreadyThere => 'sul posto';
-  String get noRoute => 'nessuna strada';
+  String get alreadyThere => 'Sul posto';
+  String get noRoute => 'Nessuna strada';
 
   // groups
   String get noGroupTitle => 'Scia con gli amici';
@@ -723,6 +723,7 @@ class TextsIt extends Texts {
     'Durante la registrazione il tuo gruppo vede dove sei.',
   ];
   String get skiTimesOffer => 'Domani avvio automatico?';
+  String get skiTimesChoose => 'Scegli gli orari';
   String skiTimesToday(String from) => 'Parte da sola alle $from';
   String get skiTimesTodayText => 'Tocca Avvia se vuoi iniziare prima.';
   String get skipToday => 'Oggi no';

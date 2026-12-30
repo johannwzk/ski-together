@@ -353,8 +353,8 @@ class TextsNl extends Texts {
   String placeAway(String time) => '$time hiervandaan';
   String get placeHere => 'Je bent hier';
   String get placeNoWay => 'Geen weg erheen over jouw pistes';
-  String get alreadyThere => 'er al';
-  String get noRoute => 'geen weg gevonden';
+  String get alreadyThere => 'Er al';
+  String get noRoute => 'Geen weg gevonden';
 
   // groups
   String get noGroupTitle => 'Skiën met vrienden';
@@ -702,6 +702,7 @@ class TextsNl extends Texts {
     'Tijdens de opname ziet je groep waar je bent.',
   ];
   String get skiTimesOffer => 'Morgen vanzelf starten?';
+  String get skiTimesChoose => 'Tijden kiezen';
   String skiTimesToday(String from) => 'Start vanzelf om $from';
   String get skiTimesTodayText => 'Druk op Start als je eerder wilt beginnen.';
   String get skipToday => 'Vandaag niet';
