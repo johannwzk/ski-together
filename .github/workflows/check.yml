@@ -1,6 +1,6 @@
 name: Check
 on:
-  push: { branches: [main, help-service] }
+  push: { branches: [main, next-together] }
   pull_request:
 concurrency: { group: "check-${{ github.ref }}", cancel-in-progress: true }
 permissions: { contents: read }
