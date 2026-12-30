@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ski_core/ski_core.dart';
 import 'package:skitogether/app_api.dart';
 import 'package:skitogether/ui/language.dart';
 import 'package:skitogether/ui/route/route_strings.dart';
@@ -58,9 +59,7 @@ void main() {
           final own = textsIn('lib/ui/translations/${l.name}.dart', '$name$code');
           expect(own.difference(texts), isEmpty, reason: 'not used any more');
           final missing = texts.difference(own).difference(same);
-          if (missing.isNotEmpty) {
-            markTestSkipped('Still English in ${l.name}.dart: ${missing.join(', ')}');
-          }
+          expect(missing, isEmpty, reason: 'still English in ${l.name}.dart');
         }
       });
     }
@@ -201,6 +200,82 @@ void main() {
       expect(tester.cutTexts, isEmpty);
       await tester.tapText(RouteS.here);
       expect(tester.cutTexts, isEmpty);
+    });
+
+    testWidgets('a call for help fits on a small phone with large text: ${l.ownName}', (
+      tester,
+    ) async {
+      final world = await tester.openApp(speaks: l, textScale: 1.3, size: smallPhone);
+      final help = world.group.myHelp;
+      final place = world.recorder.live.value.last!.geo;
+      await tester.tap(find.byTooltip(S.messageTitle).hitTestable());
+      await tester.settle();
+      expect(tester.cutTexts, isEmpty);
+      await tester.tapText(S.helpTitle);
+      await tester.scrollTo(S.helpFriendsText);
+      expect(tester.cutTexts, isEmpty);
+      for (final (call, text) in [
+        (MyHelp(at: demoNow, place: place), S.helpNotSentText),
+        (MyHelp(at: demoNow, place: place, sentAt: demoNow), S.helpNoAnswer),
+        (MyHelp(at: demoNow, place: place, sentAt: demoNow, lost: true), S.helpLostText),
+      ]) {
+        help.value = call;
+        await tester.settle();
+        await tester.scrollTo(text);
+        expect(tester.cutTexts, isEmpty);
+      }
+      await tester.closeSheet();
+      await tester.tapText(S.tabDay);
+      for (final call in [
+        MyHelp(at: demoNow, place: place),
+        MyHelp(at: demoNow, place: place, sentAt: demoNow),
+      ]) {
+        help.value = call;
+        await tester.settle();
+        await tester.tapText(S.stop);
+        expect(tester.cutTexts, isEmpty);
+        await tester.tapText(S.stopKeep);
+      }
+    });
+
+    testWidgets('a friend in need fits on a small phone with large text: ${l.ownName}', (
+      tester,
+    ) async {
+      final world = await tester.openApp(speaks: l, textScale: 1.3, size: smallPhone);
+      for (final kind in MessageKind.values) {
+        await world.group.sendMessage(kind);
+        await tester.settle();
+        expect(tester.cutTexts, isEmpty);
+      }
+      world.group.needHelp('tobi');
+      await tester.settle();
+      expect(tester.cutTexts, isEmpty);
+      await tester.tapText('Tobi');
+      expect(tester.cutTexts, isEmpty);
+    });
+
+    testWidgets('backup and changing a day fit on a small phone with large text: ${l.ownName}', (
+      tester,
+    ) async {
+      await tester.openApp(speaks: l, textScale: 1.3, size: smallPhone, onMap: false);
+      await tester.tap(find.byTooltip(S.settings).hitTestable());
+      await tester.settle();
+      await tester.scrollTo(S.gpxSaveAll);
+      expect(tester.cutTexts, isEmpty);
+      await tester.closeSheet();
+      await tester.tapText(S.tabHistory);
+      await tester.tapText('See');
+      expect(tester.cutTexts, isEmpty);
+      for (final change in [S.cutTitle, S.splitTitle]) {
+        await tester.tap(find.byTooltip(S.more).hitTestable());
+        await tester.settle();
+        expect(tester.cutTexts, isEmpty);
+        await tester.tapText(S.edit);
+        expect(tester.cutTexts, isEmpty);
+        await tester.tapText(change);
+        expect(tester.cutTexts, isEmpty);
+        await tester.closeSheet();
+      }
     });
   }
 

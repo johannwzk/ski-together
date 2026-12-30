@@ -74,9 +74,9 @@ class TextsDe extends Texts {
   String get stopTitle => 'Skitag beenden?';
   String get stopText => 'Er wird im Verlauf gespeichert. Du kannst jederzeit neu starten.';
   String get stopHelpText =>
-      'Deine Freunde sehen weiter deinen Hilferuf und wo du jetzt bist, aber nicht, wohin du danach gehst.';
+      'Deine Freunde sehen weiter deinen Hilferuf und wo du jetzt bist. Wohin du danach gehst, sehen sie nicht.';
   String get stopHelpNotSentText =>
-      'Dein Hilferuf ist noch nicht gesendet. Wenn du beendest, kommt er vielleicht nie an.';
+      'Dein Hilferuf ist noch nicht gesendet. Wenn du den Skitag beendest, kommt er vielleicht nie an.';
   String get stopConfirm => 'Beenden und speichern';
   String get stopKeep => 'Weiter aufzeichnen';
   String get recording => 'Aufzeichnung läuft';
@@ -210,7 +210,7 @@ class TextsDe extends Texts {
   String get noteEdit => 'Notiz ändern';
   String get noteHint => 'Was war an dem Tag besonders?';
   String get photosAdd => 'Fotos hinzufügen';
-  String get photosFailed => 'Die Fotos konnten nicht hinzugefügt werden. Versuch es noch einmal.';
+  String get photosFailed => 'Die Fotos konnten nicht hinzugefügt werden. Versuch es nochmal.';
   String photo(int n, int all) => 'Foto $n von $all';
   String get photoDelete => 'Foto löschen';
   String get photoDeleted => 'Foto gelöscht';
@@ -251,7 +251,7 @@ class TextsDe extends Texts {
   String get search => 'Karte durchsuchen';
   String get searchHint => 'Lift, Piste, Hütte';
   String get searchClear => 'Löschen';
-  String get searchNothing => 'Auf deiner Skikarte gibt es nichts, was so heißt.';
+  String get searchNothing => 'Auf deiner Skikarte gibt es nichts mit diesem Namen.';
   Map<FindKind, String> get findKinds => const {
     FindKind.hut: 'Hütten',
     FindKind.toilets: 'WCs',
@@ -691,7 +691,7 @@ class TextsDe extends Texts {
 
   // changing a day
   String get edit => 'Bearbeiten';
-  String get cutTitle => 'Anfang oder Ende abschneiden';
+  String get cutTitle => 'Kürzen';
   String get cutText =>
       'Was du abschneidest, bleibt auf dem Handy. Hier kannst du es jederzeit zurückholen.';
   String get cutStart => 'Anfang';
@@ -703,7 +703,7 @@ class TextsDe extends Texts {
   String get splitText => 'Daraus werden zwei Tage mit eigenen Zahlen.';
   String get splitAt => 'Zweiter Teil ab';
   String get splitSave => 'Hier teilen';
-  String get joinTitle => 'Mit anderer verbinden';
+  String get joinTitle => 'Zusammenfügen';
   String get joinText => 'Welche Aufzeichnung dieses Tages gehört dazu?';
   String get undo => 'Rückgängig';
   String get dayCut => 'Gespeichert';
@@ -748,12 +748,11 @@ class TextsDe extends Texts {
   String get noticeMessageChannel => 'Nachrichten aus der Gruppe';
   String noticeHelp(String by) => '$by braucht Hilfe';
   String get noticeHelpChannel => 'Hilferufe';
-  String get noticeHelpNoPlace => 'Der Ort ist nicht bekannt. Tippe hier, um mehr zu sehen.';
+  String get noticeHelpNoPlace => 'Standort noch unbekannt. Tippe hier für mehr.';
   String noticeHelpOver(String by) => 'Der Hilferuf von $by ist vorbei';
   String get noticeHelpOverChannel => 'Hilferuf ist vorbei';
-  String get noticeHelpLost => 'Deine Freunde sehen deinen Hilferuf nicht mehr';
-  String get noticeHelpLostText =>
-      'Die Gruppe ist für dich zu Ende. Ruf 112 an, wenn du noch Hilfe brauchst.';
+  String get noticeHelpLost => 'Niemand sieht mehr deinen Hilferuf';
+  String get noticeHelpLostText => 'Ruf die 112 an, wenn du noch Hilfe brauchst.';
   String get noticeMemberTap => 'Tippe hier, um zu sehen, wo';
 
   String get noticeSkiTimeStarted => 'Aufzeichnung gestartet';
@@ -800,13 +799,13 @@ class TextsDe extends Texts {
       'Startet am ${weekdayNames[weekday - 1]} um $from von selbst';
 
   // quick messages and help
-  String get messageTitle => 'Den Freunden schreiben';
+  String get messageTitle => 'Freunden Bescheid geben';
   Map<MessageKind, String> get messages => const {
-    MessageKind.waiting: 'Warte auf dich',
+    MessageKind.waiting: 'Ich warte auf dich',
     MessageKind.onBreak: 'Ich mache Pause',
-    MessageKind.goingOn: 'Fahre weiter',
+    MessageKind.goingOn: 'Ich fahre weiter',
     MessageKind.comeToMe: 'Komm zu mir',
-    MessageKind.onMyWay: 'Bin unterwegs',
+    MessageKind.onMyWay: 'Ich bin unterwegs',
   };
   String get messageSent => 'An deine Freunde gesendet';
   String get helpTitle => 'Hilfe rufen';
@@ -826,13 +825,13 @@ class TextsDe extends Texts {
       'Freunde, die gerade aufzeichnen oder die App offen haben, sehen, wo du bist, wenn ihr beide Empfang habt. Die Rettung wird damit nicht gerufen.';
   String get helpNotSent => 'Noch nicht gesendet';
   String get helpNotSentText =>
-      'Deine Freunde wissen noch nichts. Dein Handy versucht es weiter, bis es Empfang hat. Wenn es dringend ist, ruf 112 an.';
+      'Deine Freunde wissen noch nichts. Dein Handy versucht es weiter, lass die App also offen. Wenn es dringend ist, ruf die 112 an.';
   String helpSent(String time) => 'Um $time gesendet';
-  String get helpNoAnswer => 'Noch hat niemand geantwortet. Wenn es dringend ist, ruf 112 an.';
+  String get helpNoAnswer => 'Noch keine Antwort. Wenn es dringend ist, ruf die 112 an.';
   String get helpNoPlaceSent => 'Dein Handy weiß noch nicht, wo du bist.';
-  String get helpLost => 'Deine Freunde sehen deinen Hilferuf nicht mehr';
+  String get helpLost => 'Niemand sieht mehr deinen Hilferuf';
   String get helpLostText =>
-      'Du bist nicht mehr in der Gruppe, oder sie ist zu Ende. Wenn du noch Hilfe brauchst, ruf 112 an.';
+      'Du bist nicht mehr in der Gruppe, oder sie ist zu Ende. Wenn du noch Hilfe brauchst, ruf die 112 an.';
   String get helpOver => 'Mir geht es wieder gut';
   String friendNeedsHelp(String ago) => 'Braucht Hilfe, $ago gerufen';
   String emergencyNumber(EmergencyNumber number) => switch (number) {
@@ -842,7 +841,7 @@ class TextsDe extends Texts {
   String callFailed(String number) => 'Die Telefon-App ging nicht auf. Wähle die $number selbst.';
   String get youCalledForHelp => 'Du hast Hilfe gerufen';
   String get helpWhere => 'Standort';
-  String get helpWhereUnknown => 'Das Handy kennt seinen Standort nicht. Ruf an.';
+  String get helpWhereUnknown => 'Das Handy kennt seinen Standort nicht. Versuch dort anzurufen.';
   String get youAreOnYourWay => 'Du hast gesagt, dass du unterwegs bist';
   String youSaid(String message) => 'Du: $message';
   String get takeBack => 'Zurücknehmen';

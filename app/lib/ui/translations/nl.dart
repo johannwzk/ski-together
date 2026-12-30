@@ -23,7 +23,7 @@ class TextsNl extends Texts {
   String get shareDay => 'Deze dag delen';
   String get sharePicture => 'Afbeelding delen';
   String get edit => 'Bewerken';
-  String get cutTitle => 'Begin of einde afknippen';
+  String get cutTitle => 'Inkorten';
   String get cutText =>
       'Wat je afknipt, blijft op deze telefoon. Je kunt het hier altijd terughalen.';
   String get cutStart => 'Begin';
@@ -136,9 +136,9 @@ class TextsNl extends Texts {
   String get stopTitle => 'Deze dag beëindigen?';
   String get stopText => 'Hij wordt opgeslagen in Geschiedenis. Je kunt altijd opnieuw starten.';
   String get stopHelpText =>
-      'Je vrienden zien je hulpvraag nog en waar je nu bent, maar niet waar je daarna heen gaat.';
+      'Je vrienden zien je hulproep nog en waar je nu bent. Ze zien niet waar je daarna heen gaat.';
   String get stopHelpNotSentText =>
-      'Je hulpvraag is nog niet verzonden. Als je stopt, krijgt misschien niemand hem.';
+      'Je hulproep is nog niet verzonden. Als je de dag beëindigt, komt hij misschien nooit aan.';
   String get stopConfirm => 'Beëindigen en opslaan';
   String get stopKeep => 'Doorgaan met opnemen';
   String get recording => 'Opname loopt';
@@ -752,13 +752,12 @@ class TextsNl extends Texts {
   };
   String get noticeMessageChannel => 'Berichten van de groep';
   String noticeHelp(String by) => '$by heeft hulp nodig';
-  String get noticeHelpChannel => 'Hulpvragen';
-  String get noticeHelpNoPlace => 'De plek is niet bekend. Tik hier voor meer.';
-  String noticeHelpOver(String by) => 'De hulpvraag van $by is voorbij';
-  String get noticeHelpOverChannel => 'Hulpvraag is voorbij';
-  String get noticeHelpLost => 'Je vrienden zien je hulpvraag niet meer';
-  String get noticeHelpLostText =>
-      'De groep is voor jou voorbij. Bel 112 als je nog hulp nodig hebt.';
+  String get noticeHelpChannel => 'Hulproepen';
+  String get noticeHelpNoPlace => 'Locatie nog onbekend. Tik hier voor meer.';
+  String noticeHelpOver(String by) => 'De hulproep van $by is voorbij';
+  String get noticeHelpOverChannel => 'Hulproep is voorbij';
+  String get noticeHelpLost => 'Niemand ziet je hulproep nog';
+  String get noticeHelpLostText => 'Bel 112 als je nog hulp nodig hebt.';
   String get noticeMemberTap => 'Tik hier om te zien waar';
   String get noticeSkiTimeStarted => 'Opname gestart';
   String noticeSkiTimeStartedText(String from, String to) =>
@@ -825,20 +824,20 @@ class TextsNl extends Texts {
   String helpAccuracy(String metres) => 'Op $metres nauwkeurig';
   String helpPositionOld(String ago) => 'Je was hier $ago';
   String get helpFriends => 'Je vrienden';
-  String get helpHold => 'Houd vast om hulp te vragen';
+  String get helpHold => 'Houd ingedrukt om hulp te vragen';
   String get helpFriendsText =>
       'Vrienden die opnemen of de app open hebben, zien waar je bent, als jullie allebei bereik hebben. De hulpdiensten worden niet gebeld.';
   String get helpNotSent => 'Nog niet verzonden';
   String get helpNotSentText =>
-      'Je vrienden weten het nog niet. Je telefoon blijft het proberen tot er bereik is. Is het dringend, bel dan 112.';
+      'Je vrienden weten het nog niet. Je telefoon blijft het proberen, laat de app dus open. Is het dringend, bel dan 112.';
   String helpSent(String time) => 'Verzonden om $time';
-  String get helpNoAnswer => 'Nog niemand heeft geantwoord. Is het dringend, bel dan 112.';
+  String get helpNoAnswer => 'Nog geen antwoord. Is het dringend, bel dan 112.';
   String get helpNoPlaceSent => 'Je telefoon weet nog niet waar je bent.';
-  String get helpLost => 'Je vrienden zien je hulpvraag niet meer';
+  String get helpLost => 'Niemand ziet je hulproep nog';
   String get helpLostText =>
       'Je zit niet meer in de groep, of de groep is afgelopen. Heb je nog hulp nodig, bel dan 112.';
   String get helpOver => 'Het gaat weer goed';
-  String friendNeedsHelp(String ago) => 'Heeft hulp nodig, geroepen $ago';
+  String friendNeedsHelp(String ago) => 'Heeft hulp nodig, gevraagd $ago';
   String emergencyNumber(EmergencyNumber number) => switch (number) {
     EmergencyNumber.mountainRescue => 'Bergredding in Oostenrijk',
     EmergencyNumber.europe => 'Noodnummer in heel Europa',
@@ -846,7 +845,7 @@ class TextsNl extends Texts {
   String callFailed(String number) => 'De telefoon-app ging niet open. Bel zelf $number.';
   String get youCalledForHelp => 'Je hebt om hulp gevraagd';
   String get helpWhere => 'Locatie';
-  String get helpWhereUnknown => 'De telefoon weet niet waar die is. Bel.';
+  String get helpWhereUnknown => 'De telefoon kent zijn locatie niet. Probeer te bellen.';
   String get youAreOnYourWay => 'Je hebt gezegd dat je onderweg bent';
   String youSaid(String message) => 'Jij: $message';
   String get takeBack => 'Intrekken';

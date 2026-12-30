@@ -23,7 +23,7 @@ class TextsIt extends Texts {
   String get shareDay => 'Condividi questa giornata';
   String get sharePicture => 'Condividi l’immagine';
   String get edit => 'Modifica';
-  String get cutTitle => 'Taglia inizio o fine';
+  String get cutTitle => 'Accorcia';
   String get cutText =>
       'Quello che tagli resta sul telefono. Puoi recuperarlo qui in ogni momento.';
   String get cutStart => 'Inizio';
@@ -137,9 +137,9 @@ class TextsIt extends Texts {
   String get stopTitle => 'Terminare questa giornata?';
   String get stopText => 'Viene salvata nella cronologia. Puoi ricominciare quando vuoi.';
   String get stopHelpText =>
-      'I tuoi amici vedono ancora la tua richiesta e dove sei ora, ma non dove vai dopo.';
+      'I tuoi amici vedono ancora la tua richiesta e dove sei ora. Non vedono dove vai dopo.';
   String get stopHelpNotSentText =>
-      'La tua richiesta di aiuto non è ancora stata inviata. Se termini, forse non arriverà a nessuno.';
+      'La tua richiesta di aiuto non è ancora stata inviata. Se termini la giornata, forse non arriverà mai.';
   String get stopConfirm => 'Termina e salva';
   String get stopKeep => 'Continua a registrare';
   String get recording => 'Registrazione';
@@ -775,12 +775,11 @@ class TextsIt extends Texts {
   String get noticeMessageChannel => 'Messaggi dal gruppo';
   String noticeHelp(String by) => '$by ha bisogno di aiuto';
   String get noticeHelpChannel => 'Richieste di aiuto';
-  String get noticeHelpNoPlace => 'Il luogo non è noto. Tocca per saperne di più.';
+  String get noticeHelpNoPlace => 'Posizione ancora sconosciuta. Tocca per saperne di più.';
   String noticeHelpOver(String by) => 'La richiesta di aiuto di $by è finita';
   String get noticeHelpOverChannel => 'Fine di una richiesta di aiuto';
   String get noticeHelpLost => 'I tuoi amici non vedono più la tua richiesta di aiuto';
-  String get noticeHelpLostText =>
-      'Il gruppo per te è finito. Chiama il 112 se hai ancora bisogno di aiuto.';
+  String get noticeHelpLostText => 'Chiama il 112 se hai ancora bisogno di aiuto.';
   String get noticeMemberTap => 'Tocca per vedere dove';
   String get noticeSkiTimeStarted => 'Registrazione avviata';
   String noticeSkiTimeStartedText(String from, String to) =>
@@ -852,15 +851,15 @@ class TextsIt extends Texts {
       'Gli amici che stanno registrando o hanno l’app aperta vedono dove sei, se avete tutti campo. I soccorsi non vengono avvisati.';
   String get helpNotSent => 'Non ancora inviato';
   String get helpNotSentText =>
-      'I tuoi amici non lo sanno ancora. Il telefono riprova finché non c’è campo. Se è urgente, chiama il 112.';
+      'I tuoi amici non lo sanno ancora. Il telefono continua a provare, quindi lascia l’app aperta. Se è urgente, chiama il 112.';
   String helpSent(String time) => 'Inviato alle $time';
-  String get helpNoAnswer => 'Nessuno ha ancora risposto. Se è urgente, chiama il 112.';
+  String get helpNoAnswer => 'Ancora nessuna risposta. Se è urgente, chiama il 112.';
   String get helpNoPlaceSent => 'Il telefono non sa ancora dove sei.';
   String get helpLost => 'I tuoi amici non vedono più la tua richiesta';
   String get helpLostText =>
       'Non sei più nel gruppo, oppure è finito. Se hai ancora bisogno di aiuto, chiama il 112.';
   String get helpOver => 'Sto di nuovo bene';
-  String friendNeedsHelp(String ago) => 'Ha bisogno di aiuto, chiamata $ago';
+  String friendNeedsHelp(String ago) => 'Ha bisogno di aiuto, chiesto $ago';
   String emergencyNumber(EmergencyNumber number) => switch (number) {
     EmergencyNumber.mountainRescue => 'Soccorso alpino in Austria',
     EmergencyNumber.europe => 'Numero di emergenza in tutta Europa',
@@ -868,7 +867,7 @@ class TextsIt extends Texts {
   String callFailed(String number) => 'L’app Telefono non si è aperta. Componi tu il $number.';
   String get youCalledForHelp => 'Hai chiesto aiuto';
   String get helpWhere => 'Posizione';
-  String get helpWhereUnknown => 'Il suo telefono non conosce la posizione. Chiama.';
+  String get helpWhereUnknown => 'Il suo telefono non conosce la posizione. Prova a chiamare.';
   String get youAreOnYourWay => 'Hai detto che stai arrivando';
   String youSaid(String message) => 'Tu: $message';
   String get takeBack => 'Annulla';

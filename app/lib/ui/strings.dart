@@ -84,9 +84,9 @@ class Texts {
   String get stopTitle => 'End this day?';
   String get stopText => 'It is saved in History. You can start again at any time.';
   String get stopHelpText =>
-      'Your friends still see your call and where you are now, but not where you go after that.';
+      'Your friends still see your call and where you are now. They do not see where you go after that.';
   String get stopHelpNotSentText =>
-      'Your call for help has not been sent yet. If you stop, nobody may ever get it.';
+      'Your call for help has not been sent yet. If you end the day, it may never reach your friends.';
   String get stopConfirm => 'End and save';
   String get stopKeep => 'Keep recording';
   String get recording => 'Recording';
@@ -254,7 +254,7 @@ class Texts {
   String get smallerMap => 'Smaller map';
   String get replayStart => 'Play';
   String get replayPause => 'Pause';
-  String get replaySpeed => 'Speed of the replay';
+  String get replaySpeed => 'Replay speed';
   String get runParts => 'Pistes of this run';
   String partSteepness(String average, String steepest) => '$average steep, up to $steepest';
   String upTo(String speed) => 'max $speed';
@@ -281,7 +281,7 @@ class Texts {
   String get layers => 'Map colours';
   String get colorPistes => 'Colour pistes by';
   String get byDifficulty => 'Difficulty';
-  String get fadeHarder => 'Fade pistes harder than I ski';
+  String get fadeHarder => 'Fade pistes too hard for me';
   String get bySteepness => 'Steepness';
   String get steepnessNote => 'Steepness of the piste, not avalanche danger.';
   Map<SteepnessColors, String> get steepnessColors => const {
@@ -706,7 +706,7 @@ class Texts {
   String get minuteEarlier => 'one minute earlier';
   String get minuteLater => 'one minute later';
   String get splitTitle => 'Split in two';
-  String get splitText => 'Two days with their own numbers come out of it.';
+  String get splitText => 'You get two days, each with its own numbers.';
   String get splitAt => 'Second part starts at';
   String get splitSave => 'Split here';
   String get joinTitle => 'Join with another';
@@ -747,18 +747,18 @@ class Texts {
   String noticeMessage(String by, MessageKind kind) => switch (kind) {
     MessageKind.waiting => '$by is waiting for you',
     MessageKind.onBreak => '$by is having a break',
-    MessageKind.goingOn => '$by is going on',
+    MessageKind.goingOn => '$by is moving on',
     MessageKind.comeToMe => '$by: come to me',
     MessageKind.onMyWay => '$by is on the way',
   };
   String get noticeMessageChannel => 'Messages from the group';
   String noticeHelp(String by) => '$by needs help';
   String get noticeHelpChannel => 'Calls for help';
-  String get noticeHelpNoPlace => 'The place is not known. Tap to see more.';
+  String get noticeHelpNoPlace => 'Position not known yet. Tap to see more.';
   String noticeHelpOver(String by) => 'The call for help from $by is over';
   String get noticeHelpOverChannel => 'Call for help is over';
   String get noticeHelpLost => 'Your friends no longer see your call for help';
-  String get noticeHelpLostText => 'The group has ended for you. Call 112 if you still need help.';
+  String get noticeHelpLostText => 'Call 112 if you still need help.';
   String get noticeMemberTap => 'Tap to see where';
 
   String get noticeSkiTimeStarted => 'Recording started';
@@ -834,8 +834,8 @@ class Texts {
   String get messageTitle => 'Tell your friends';
   Map<MessageKind, String> get messages => const {
     MessageKind.waiting: 'Waiting for you',
-    MessageKind.onBreak: 'I’m having a break',
-    MessageKind.goingOn: 'Going on',
+    MessageKind.onBreak: 'Having a break',
+    MessageKind.goingOn: 'Moving on',
     MessageKind.comeToMe: 'Come to me',
     MessageKind.onMyWay: 'On my way',
   };
@@ -857,9 +857,9 @@ class Texts {
       'Friends who are recording or have the app open see where you are, if you both have reception. This does not call the rescue service.';
   String get helpNotSent => 'Not sent yet';
   String get helpNotSentText =>
-      'Your friends do not know yet. Your phone keeps trying until it has reception. If it is urgent, call 112.';
+      'Your friends do not know yet. Your phone keeps trying, so leave the app open. If it is urgent, call 112.';
   String helpSent(String time) => 'Sent at $time';
-  String get helpNoAnswer => 'Nobody has answered yet. If it is urgent, call 112.';
+  String get helpNoAnswer => 'No answer yet. If it is urgent, call 112.';
   String get helpNoPlaceSent => 'Your phone does not know yet where you are.';
   String get helpLost => 'Your friends no longer see your call';
   String get helpLostText =>
@@ -873,7 +873,7 @@ class Texts {
   String callFailed(String number) => 'The phone app did not open. Dial $number yourself.';
   String get youCalledForHelp => 'You have called for help';
   String get helpWhere => 'Position';
-  String get helpWhereUnknown => 'Their phone does not know where they are. Call them.';
+  String get helpWhereUnknown => 'Their phone does not know where they are. Try to call them.';
   String get youAreOnYourWay => 'You have said that you are on your way';
   String youSaid(String message) => 'You: $message';
   String get takeBack => 'Take back';

@@ -24,7 +24,7 @@ class TextsFr extends Texts {
   String get shareDay => 'Partager cette journée';
   String get sharePicture => 'Partager l’image';
   String get edit => 'Modifier';
-  String get cutTitle => 'Couper le début ou la fin';
+  String get cutTitle => 'Raccourcir';
   String get cutText =>
       'Ce que tu coupes reste sur ce téléphone. Tu peux le récupérer ici à tout moment.';
   String get cutStart => 'Début';
@@ -53,7 +53,7 @@ class TextsFr extends Texts {
       'Toutes tes journées, tes réglages et tes itinéraires dans un seul fichier. Garde-le où tu veux. La restauration n’efface jamais une journée.';
   String get backupSave => 'Sauvegarder';
   String get backupRestore => 'Restaurer';
-  String get gpxSaveAll => 'Exporter toutes les journées en GPX';
+  String get gpxSaveAll => 'Enregistrer toutes les journées en GPX';
   String get backupDone => 'Sauvegarde enregistrée.';
   String get gpxSaved => 'Journées enregistrées en GPX.';
   String get backupFailed => 'Ça n’a pas marché. Y a-t-il assez de place ?';
@@ -144,9 +144,9 @@ class TextsFr extends Texts {
   String get stopText =>
       'Elle est enregistrée dans l’historique. Tu peux redémarrer à tout moment.';
   String get stopHelpText =>
-      'Tes amis voient toujours ton appel et où tu es maintenant, mais pas où tu vas ensuite.';
+      'Tes amis voient toujours ton appel et où tu es maintenant. Ils ne voient pas où tu vas ensuite.';
   String get stopHelpNotSentText =>
-      'Ton appel à l’aide n’est pas encore envoyé. Si tu arrêtes, personne ne le recevra peut-être.';
+      'Ton appel à l’aide n’est pas encore envoyé. Si tu termines la journée, il n’arrivera peut-être jamais.';
   String get stopConfirm => 'Terminer et enregistrer';
   String get stopKeep => 'Continuer l’enregistrement';
   String get recording => 'Enregistrement';
@@ -779,12 +779,11 @@ class TextsFr extends Texts {
   String get noticeMessageChannel => 'Messages du groupe';
   String noticeHelp(String by) => '$by a besoin d’aide';
   String get noticeHelpChannel => 'Appels à l’aide';
-  String get noticeHelpNoPlace => 'Le lieu n’est pas connu. Touche ici pour en savoir plus.';
+  String get noticeHelpNoPlace => 'Position encore inconnue. Touche ici pour en savoir plus.';
   String noticeHelpOver(String by) => 'L’appel à l’aide de $by est terminé';
   String get noticeHelpOverChannel => 'Fin d’un appel à l’aide';
   String get noticeHelpLost => 'Tes amis ne voient plus ton appel à l’aide';
-  String get noticeHelpLostText =>
-      'Le groupe est terminé pour toi. Appelle le 112 si tu as encore besoin d’aide.';
+  String get noticeHelpLostText => 'Appelle le 112 si tu as encore besoin d’aide.';
   String get noticeMemberTap => 'Touche ici pour voir où';
   String get noticeSkiTimeStarted => 'Enregistrement démarré';
   String noticeSkiTimeStartedText(String from, String to) =>
@@ -855,15 +854,15 @@ class TextsFr extends Texts {
       'Tes amis qui enregistrent ou ont l’appli ouverte voient où tu es, si vous avez tous du réseau. Les secours ne sont pas prévenus.';
   String get helpNotSent => 'Pas encore envoyé';
   String get helpNotSentText =>
-      'Tes amis ne sont pas encore au courant. Ton téléphone réessaie jusqu’à avoir du réseau. Si c’est urgent, appelle le 112.';
+      'Tes amis ne sont pas encore au courant. Ton téléphone continue d’essayer, laisse donc l’appli ouverte. Si c’est urgent, appelle le 112.';
   String helpSent(String time) => 'Envoyé à $time';
-  String get helpNoAnswer => 'Personne n’a encore répondu. Si c’est urgent, appelle le 112.';
+  String get helpNoAnswer => 'Pas encore de réponse. Si c’est urgent, appelle le 112.';
   String get helpNoPlaceSent => 'Ton téléphone ne sait pas encore où tu es.';
   String get helpLost => 'Tes amis ne voient plus ton appel';
   String get helpLostText =>
       'Tu n’es plus dans le groupe, ou il est terminé. Si tu as encore besoin d’aide, appelle le 112.';
-  String get helpOver => 'Tout va bien';
-  String friendNeedsHelp(String ago) => 'A besoin d’aide, appel $ago';
+  String get helpOver => 'Je vais bien maintenant';
+  String friendNeedsHelp(String ago) => 'A demandé de l’aide $ago';
   String emergencyNumber(EmergencyNumber number) => switch (number) {
     EmergencyNumber.mountainRescue => 'Secours en montagne en Autriche',
     EmergencyNumber.europe => 'Numéro d’urgence dans toute l’Europe',
@@ -872,8 +871,8 @@ class TextsFr extends Texts {
       'L’appli Téléphone ne s’est pas ouverte. Compose le $number toi-même.';
   String get youCalledForHelp => 'Tu as demandé de l’aide';
   String get helpWhere => 'Position';
-  String get helpWhereUnknown => 'Son téléphone ne connaît pas sa position. Appelle.';
-  String get youAreOnYourWay => 'Tu as dit que tu arrives';
+  String get helpWhereUnknown => 'Son téléphone ne connaît pas sa position. Essaie de l’appeler.';
+  String get youAreOnYourWay => 'Tu as dit que tu arrivais';
   String youSaid(String message) => 'Toi : $message';
   String get takeBack => 'Annuler';
 }
