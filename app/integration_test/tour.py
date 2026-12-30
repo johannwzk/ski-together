@@ -261,6 +261,11 @@ try:
 finally:
     with open(f"{OUT}/logcat.txt", "w") as f:
         f.write(adb("logcat", "-d"))
+    if "the app hung" in failed:
+        # Tells what each thread waited for, also those of Android.
+        adb("root")
+        time.sleep(5)
+        adb("pull", "/data/anr", f"{OUT}/anr")
     server.kill()
 print("FAILED: " + "; ".join(failed) if failed else "All steps worked")
 sys.exit(bool(failed))
