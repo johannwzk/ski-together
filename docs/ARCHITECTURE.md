@@ -37,8 +37,8 @@
 | `lib/data/` | SQLite storage (sessions, points, segments, own lift rides, notes, photos), settings, GPX import/export, backup |
 | `lib/recording/` | Foreground-service isolate: GPS and barometer to disk, live detection, sending the position |
 | `lib/group/` | Group membership, HTTP client, WebSocket listener for the UI |
-| `lib/map/` | Map-data download and cache, MapLibre style and layers |
-| `lib/ui/` | Theme, three tabs, sheets, screens |
+| `lib/map/` | Map-data download and cache, MapLibre style and layers; piste maps from the resorts' own websites, as tiles |
+| `lib/ui/` | Theme, three tabs, sheets, screens; `pistemap/` draws on a resort's picture instead of the map |
 
 `server`: one Dart program behind a reverse proxy. Groups in a JSON snapshot, positions only in memory.
 `server/web`: the page for following in the browser, Dart compiled to JavaScript and packed into the server.

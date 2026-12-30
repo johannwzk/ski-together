@@ -5,6 +5,7 @@ import 'package:skitogether/app_api.dart';
 import 'package:skitogether/ui/demo/demo_map.dart';
 import 'package:skitogether/ui/pistemap/piste_map_sheet.dart';
 import 'package:skitogether/ui/pistemap/piste_map_surface.dart';
+import 'package:skitogether/ui/route/route_tools.dart';
 import 'package:skitogether/ui/strings.dart';
 import 'package:skitogether/ui/together/lift_sheet.dart';
 import 'package:skitogether/ui/together/piste_sheet.dart';
@@ -20,10 +21,7 @@ void main() {
   Offset whereIs(WidgetTester tester, GeoPoint at) =>
       tester.getTopLeft(surface) + state(tester).whereIs(painted(at));
   final lift = demoSkiMap.lifts.firstWhere((l) => l.name == 'Versingbahn');
-  final onLift = GeoPoint(
-    (lift.bottom.lat + lift.top.lat) / 2,
-    (lift.bottom.lon + lift.top.lon) / 2,
-  );
+  final onLift = lift.line[lift.line.length ~/ 2];
 
   Future<FakePisteMaps> open(
     WidgetTester tester, {
@@ -167,6 +165,47 @@ void main() {
     expect(surface, findsNothing);
   });
 
+  testWidgets('a hut that was looked for gets a ring', (tester) async {
+    await open(tester);
+    final hut = demoSkiMap.places.firstWhere((p) => p.name == 'Panoramarestaurant Medrigalm').point;
+    await tester.tap(find.byTooltip(S.search));
+    await tester.settle();
+    await tester.enterText(find.byType(TextField), 'medrigalm');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.settle();
+    expect(surface, findsOneWidget);
+    final scene = state(tester).widget.scene;
+    expect(scene.marked!.at.distanceTo(painted(hut)), lessThan(0.03));
+    expect(scene.courses, isEmpty);
+    await tester.shoot('piste_map_hut');
+  });
+
+  testWidgets('the route I follow runs along the painted lifts and pistes', (tester) async {
+    final fake = FakePisteMaps()..ready();
+    final world = await tester.openApp(prepare: (w) => w.pisteMaps = fake);
+    final tools = await RouteTools.of(world.services);
+    var plan = tools.planner.begin(RouteStart(lift.bottom, lift: tools.map.liftById[lift.id]!));
+    for (final id in [lift.id, 'w378888575']) {
+      plan = tools.planner.add(plan, id) ?? plan;
+    }
+    await world.services.group.setRoute(
+      'Mittag',
+      plan.toStops(startLabel: 'Start'),
+      startAt: demoNow,
+    );
+    await tester.settle();
+    await tester.tap(find.byTooltip(S.pisteMap));
+    await tester.settle();
+    final routes = state(tester).widget.scene.courses.where((c) => c.track != null);
+    expect(routes, isNotEmpty);
+    for (final c in routes) {
+      expect(c.parts, hasLength(1), reason: 'no gaps');
+    }
+    await tester.tap(find.byTooltip(S.fitAll));
+    await tester.settle();
+    await tester.shoot('piste_map_route');
+  });
+
   testWidgets('a new picture is shown without anything on it', (tester) async {
     await open(tester, maps: FakePisteMaps(unprepared: true));
     expect(surface, findsOneWidget);
@@ -176,7 +215,7 @@ void main() {
     expect(scene.people, isEmpty);
     await tester.tap(find.byTooltip(S.locateMe));
     await tester.settle();
-    expect(find.text(S.pisteMapNotHere), findsOneWidget);
+    expect(find.text(S.pisteMapNew), findsNWidgets(2));
     await tester.shoot('piste_map_new');
   });
 

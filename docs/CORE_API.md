@@ -261,7 +261,7 @@ are measured in widths of it. `tool/piste_maps` makes these files; nobody places
   painted line. Elsewhere it guesses from the lines around, says how far off that may be (`errorWidths`)
   and answers null rather than show something doubtful. Pass the lift somebody is riding as `on`.
 - **Lines.** `course` turns a line on the ground, such as a route, into pieces along the painted lines. Where it leaves
-  them for a place that is not certain, there is a gap.
+  them for a place that is not certain, or follows a lift or piste without a pair, there is a gap.
 - **Taps.** `touch` gives the paired lifts and pistes near a place on the picture, the nearest first,
   each with the real place that is meant.
 - **Another picture.** Positions belong to one file only. Compare its SHA-256 with `PanoramaSource.sha256` before

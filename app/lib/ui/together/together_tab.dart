@@ -341,7 +341,10 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     if (!mounted) return;
     if (at != null) {
       _withMe = true;
-      if (_pisteMode.on && !_onPicture(at)) return showMessage(context, S.pisteMapNotHere);
+      if (_pisteMode.on && !_onPicture(at)) {
+        final prepared = _pisteMode.view.picture?.panorama != null;
+        return showMessage(context, prepared ? S.pisteMapNotHere : S.pisteMapNew);
+      }
       _map.moveTo(at);
     } else {
       await widget.issues.check();
