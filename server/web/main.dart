@@ -33,7 +33,11 @@ void main() {
   // Asked for while the name is typed, so that the map is there right after.
   final parts = loadParts(_base);
   if (_stored() case (final id, final token)?) {
-    _follow(parts, id, token, null);
+    try {
+      _follow(parts, id, token, null);
+    } catch (e) {
+      _failed(e);
+    }
     return;
   }
   final form = web.document.getElementById('form');
@@ -50,6 +54,8 @@ void main() {
       unawaited(_join(parts, name).whenComplete(() => busy = false));
     }).toJS,
   );
+  // Until here `lib/src/follow_page.dart` answers.
+  _page.dataset['ready'] = 'yes';
 }
 
 Future<void> _join(Future<Parts> parts, web.HTMLInputElement field) async {
@@ -75,7 +81,17 @@ Future<void> _join(Future<Parts> parts, web.HTMLInputElement field) async {
     _follow(parts, membership.memberId, membership.token, membership.group);
   } on ApiFailure catch (e) {
     _say(t.failure(e.code));
+  } catch (e) {
+    _failed(e);
   }
+}
+
+/// An old browser may lack something. Silence would be worse than not knowing what.
+void _failed(Object error) {
+  logError(error);
+  web.document.querySelector('.follow')?.remove();
+  _page.classList.remove('joined');
+  _say(t.didNotWork);
 }
 
 void _follow(Future<Parts> parts, String id, String token, GroupState? group) {

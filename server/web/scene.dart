@@ -44,7 +44,16 @@ String iconOf(FriendView f) =>
 GeoJson peopleSource(Iterable<FriendView> friends) => collection([
   for (final f in friends)
     if (f.at case final at?)
-      point(at, {'id': f.member.id, 'icon': iconOf(f), 'label': f.label, 'order': f.old ? 0 : 1}),
+      point(at, {
+        'id': f.member.id,
+        'icon': iconOf(f),
+        'label': f.label,
+        'order': f.member.help != null
+            ? 2
+            : f.old
+            ? 0
+            : 1,
+      }),
 ]);
 
 GeoJson stopsSource(List<GeoPoint> places) => collection([

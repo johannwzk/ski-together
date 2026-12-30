@@ -121,6 +121,10 @@ class GroupRegistry {
   static const maxLifetime = Duration(days: 14);
   static const positionLifetime = Duration(hours: 6);
 
+  /// A closed page cannot say so, and its reader was told that sharing ends with it.
+  /// `Texts.shareNote` names this time.
+  static const followerPositionLifetime = Duration(minutes: 10);
+
   /// Whoever sat out yesterday takes part again today.
   static const awayLifetime = Duration(hours: 12);
 
@@ -224,7 +228,7 @@ class GroupRegistry {
     final now = _now();
     // A phone clock that runs ahead must not make a position look fresh for hours.
     final time = p.time.isAfter(now) ? now : p.time;
-    if (now.difference(time) > positionLifetime) return;
+    if (now.difference(time) > _lifetimeFor(m)) return;
     if (m.position != null && time.isBefore(m.position!.time)) return;
     m.position = LivePosition(
       lat: p.lat,
@@ -240,6 +244,9 @@ class GroupRegistry {
     m.lastSeen = now;
     onChanged(c._group.id);
   }
+
+  static Duration _lifetimeFor(_Member m) =>
+      m.follower ? followerPositionLifetime : positionLifetime;
 
   GroupState setMeet(Caller c, double lat, double lon, String label, DateTime? at) {
     c._group.meet = MeetPoint(
@@ -431,7 +438,7 @@ class GroupRegistry {
       var changed = false;
       for (final m in g.members.values) {
         final p = m.position;
-        if (p != null && now.difference(p.time) > positionLifetime) {
+        if (p != null && now.difference(p.time) > _lifetimeFor(m)) {
           m.position = null;
           changed = true;
         }

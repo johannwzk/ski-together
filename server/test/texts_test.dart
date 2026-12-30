@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:ski_core/ski_core.dart';
+import 'package:ski_together_server/src/groups.dart';
 import 'package:ski_together_server/src/texts.dart';
 import 'package:test/test.dart';
 
@@ -29,6 +31,41 @@ void main() {
     expect(it.meetTitle('Restaurant'), 'Ristorante');
     expect(fr.meetTitle('Chez Paul'), 'Chez Paul', reason: 'somebody typed it');
     expect(const Texts('en').meetTitle('Top of Versingbahn'), 'Top of Versingbahn');
+  });
+
+  test('messages and calls for help are in the words of the app', () {
+    for (final language in Texts.languages) {
+      final t = Texts(language);
+      final app = File(
+        language == 'en'
+            ? '../app/lib/ui/strings.dart'
+            : '../app/lib/ui/translations/$language.dart',
+      ).readAsStringSync();
+      for (final text in [
+        for (final kind in MessageKind.values) t.message(kind),
+        for (final number in EmergencyNumber.values) t.emergencyNumber(number),
+        t.needsHelp(r'$by'),
+        t.friendNeedsHelp('?').replaceAll(t.ago('?'), r'$ago'),
+        t.isOnTheWay(r'$by'),
+        t.youAreOnYourWay,
+        t.helpWhereUnknown,
+        t.call(r'$number'),
+        t.accuracy(r'$metres'),
+        t.inBrowser,
+        for (final part in t.coordinates(47, 10).split(', ')) part.split(' ').first,
+        for (final part in t.coordinates(-47, -10).split(', ')) part.split(' ').first,
+      ]) {
+        expect(app, contains(text), reason: language);
+      }
+    }
+  });
+
+  test('says how long a shared place stays after the page is closed', () {
+    final minutes = matches('\\b${GroupRegistry.followerPositionLifetime.inMinutes}\\b');
+    for (final language in Texts.languages) {
+      expect(Texts(language).shareNote, minutes);
+      expect(Texts(language).sharingNote, minutes);
+    }
   });
 
   test('the pages have no texts of their own', () {

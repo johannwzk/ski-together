@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:ski_core/ski_core.dart';
 import 'package:web/web.dart' as web;
 
+import 'api.dart';
 import 'dom.dart';
 import 'icons.dart';
 import 'map.dart';
@@ -39,6 +40,8 @@ class Panel {
       children: [_meet, _route, _rows, _alone, _share, _watchers],
     );
     root = el('section', className: 'panel', children: [_head, _list]);
+    // Until the group is known: there may well be friends in it.
+    show(_list, false);
     _pullable();
     web.window.addEventListener('resize', ((web.Event _) => pull(_at)).toJS);
   }
@@ -82,14 +85,31 @@ class Panel {
     onClick: onClick,
   );
 
-  void sharing(bool on, String? trouble) {
-    setText(_shareTitle, on ? t.sharing : t.share);
-    setText(_shareNote, trouble ?? (on ? t.sharingNote : t.shareNote));
+  /// [seen]: the others really see the place, which being [on] alone does not make sure.
+  void sharing({required bool on, required bool seen, String? trouble}) {
+    setText(
+      _shareTitle,
+      !on
+          ? t.share
+          : seen
+          ? t.sharing
+          : t.notSeen,
+    );
+    setText(
+      _shareNote,
+      trouble ??
+          (!on
+              ? t.shareNote
+              : seen
+              ? t.sharingNote
+              : t.stillLooking),
+    );
     _share.setAttribute('aria-pressed', '$on');
   }
 
   void update(GroupState group, String ownId, List<FriendView> friends, String? followed) {
     setText(_title, group.name);
+    show(_list, true);
     final meet = group.meet;
     show(_meet, meet != null);
     if (meet != null) {
@@ -135,7 +155,7 @@ class Panel {
     show(_alone, others.isEmpty);
     final watching = [
       for (final m in others)
-        if (watches(m)) m.name,
+        if (!_people.containsKey(m.id)) m.name,
     ];
     show(_watchers, watching.isNotEmpty);
     setText(_watchers, t.alsoInBrowser(watching.join(', ')));
@@ -262,9 +282,6 @@ class Panel {
 /// Phones report parts of a pixel, which `clientY` of package:web does not expect.
 double _y(web.PointerEvent e) => e.getProperty<JSNumber>('clientY'.toJS).toDartDouble;
 
-/// People in the browser without a position are named in one line, not in the list.
-bool watches(Member m) => m.follower && m.position == null;
-
 class _Row {
   _Row(void Function() onClick) {
     root = el(
@@ -272,7 +289,7 @@ class _Row {
       className: 'row',
       children: [
         _dot,
-        el('span', className: 'text', children: [_name, _status, _note]),
+        el('span', className: 'text', children: [_name, _status, _note, _message]),
       ],
       onClick: onClick,
     );
@@ -281,6 +298,9 @@ class _Row {
   late final web.HTMLElement root;
   final _dot = el('span', className: 'dot');
   final _name = el('b'), _status = el('span'), _note = el('small');
+  final _said = el('b'), _saidWhen = el('small');
+  late final _message = el('span', className: 'message');
+  MessageKind? _kind;
 
   void update(FriendView f, {required bool followed}) {
     final color = f.member.color;
@@ -292,14 +312,30 @@ class _Row {
     setText(_status, f.status);
     setText(_note, f.note ?? '');
     show(_note, f.note != null);
+    final message = f.message;
+    show(_message, message != null);
+    if (message != null) {
+      if (message.kind != _kind) {
+        _kind = message.kind;
+        _message
+          ..textContent = ''
+          ..append(icon(messageIcon(message.kind)))
+          ..append(_said)
+          ..append(_saidWhen);
+      }
+      setText(_said, t.message(message.kind));
+      setText(_saidWhen, t.ago(span(serverNow().difference(message.at))));
+    }
     root.classList
+      ..toggle('in-need', f.member.help != null)
       ..toggle('old', f.old)
       ..toggle('away', f.member.away);
     root.setAttribute('aria-pressed', '$followed');
   }
 }
 
-/// Space around the free part of the map, given the panel and the screen.
-Covered coveredBy(Panel panel) => web.window.innerWidth >= 800
-    ? (left: 384, top: 0, right: 0, bottom: 0)
-    : (left: 0, top: 40, right: 0, bottom: panel.covered);
+/// Space around the free part of the map, given the panel, the screen and how far the map is
+/// covered from above and from the left.
+Covered coveredBy(Panel panel, {double above = 0, double left = 0}) => web.window.innerWidth >= 800
+    ? (left: 384, top: above, right: 0, bottom: 0)
+    : (left: left, top: math.max(40, above), right: 0, bottom: panel.covered);

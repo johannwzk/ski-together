@@ -4,12 +4,30 @@ import 'package:ski_together_server/src/texts.dart';
 /// Positions older than this are shown grey, with their age, as in the app.
 const oldAfter = Duration(minutes: 3);
 
+/// The server forgets the place of somebody in the browser after this.
+const placeLasts = Duration(minutes: 10);
+
+/// How far the server's clock is ahead of this phone's, as every answer tells. The time an
+/// answer takes changes a little each time, which must not make the shown times jump.
+Duration clockGap(DateTime server, DateTime phone, Duration known) {
+  final gap = server.difference(phone);
+  return (gap - known).abs() < const Duration(seconds: 2) ? known : gap;
+}
+
+/// Whether the others see where [own] is. Only the server knows: it may have refused a place,
+/// or not have got one.
+bool isSeen(Member? own, DateTime now) {
+  final place = own == null || own.paused ? null : own.position;
+  return place != null && now.difference(place.time) < placeLasts;
+}
+
 /// What to show of one friend at one moment.
 class FriendView {
   const FriendView({
     required this.member,
     required this.status,
     this.note,
+    this.message,
     this.at,
     this.old = false,
     this.label = '',
@@ -23,6 +41,9 @@ class FriendView {
   /// A second line when the first one needs explaining.
   final String? note;
 
+  /// What they told the group last, null once it no longer counts.
+  final GroupMessage? message;
+
   /// Where they probably are now, null when that is not known.
   final GeoPoint? at;
   final bool old;
@@ -31,19 +52,85 @@ class FriendView {
   final String label;
 }
 
+/// Those who call for help. It needs neither the ski map nor anybody else's data, so that
+/// nothing wrong with those can hide a call.
+List<FriendView> callersIn(Texts t, GroupState group, String ownId, DateTime now) => viewsOf(
+  t,
+  [
+    for (final m in group.members)
+      if (m.id != ownId && m.help != null) m,
+  ],
+  SkiMap.empty(),
+  now,
+);
+
+/// Everybody in their order, also those of whom something cannot be worked out.
+List<FriendView> viewsOf(Texts t, Iterable<Member> members, SkiMap map, DateTime now) => [
+  for (final m in inOrder(members, now)) _viewOrLess(t, m, map, now),
+];
+
+FriendView _viewOrLess(Texts t, Member m, SkiMap map, DateTime now) {
+  try {
+    return viewOf(t, m, map, now);
+  } catch (_) {
+    final place = m.help == null ? m.position : null;
+    final age = place == null ? Duration.zero : now.difference(place.time);
+    return FriendView(
+      member: m,
+      status: m.help != null
+          ? t.needsHelp(m.name)
+          : place == null
+          ? t.noPosition
+          : t.lastSeen(span(age)),
+      at: helpPlace(m)?.geo ?? place?.geo,
+      old: m.help == null && age > oldAfter,
+      label: m.name,
+    );
+  }
+}
+
 FriendView viewOf(Texts t, Member member, SkiMap map, DateTime now) {
   final p = member.position;
+  final message = currentMessage(member, now);
+  if (member.help case final help?) {
+    final place = helpPlace(member);
+    return FriendView(
+      member: member,
+      status: t.friendNeedsHelp(span(now.difference(help.at))),
+      note: place == null
+          ? t.helpWhereUnknown
+          : [
+              t.coordinates(place.geo.lat, place.geo.lon),
+              if (place.accuracy case final metres?) t.accuracy('${metres.round()}\u00a0m'),
+              if (_isOld(place.time, now)) t.lastSeen(span(now.difference(place.time))),
+            ].join(', '),
+      message: message,
+      at: place?.geo,
+      label: t.needsHelp(member.name),
+    );
+  }
   if (member.awaySince case final since?) {
     return FriendView(
       member: member,
       status: t.sittingOut(clock(since)),
+      message: message,
       at: p?.geo,
       old: true,
       label: member.name,
     );
   }
-  if (member.paused) return FriendView(member: member, status: t.hidden, old: true);
-  if (p == null) return FriendView(member: member, status: t.noPosition, old: true);
+  if (p == null || member.paused) {
+    return FriendView(
+      member: member,
+      status: member.follower
+          ? t.inBrowser
+          : member.paused
+          ? t.hidden
+          : t.noPosition,
+      message: message,
+      old: true,
+    );
+  }
 
   final f = forecast(p, map, now);
   final old = f.age > oldAfter;
@@ -65,11 +152,62 @@ FriendView viewOf(Texts t, Member member, SkiMap map, DateTime now) {
     member: member,
     status: status,
     note: note,
+    message: message,
     at: f.point,
     old: old,
     label: old ? '${member.name}, ${t.ago(age)}' : member.name,
   );
 }
+
+bool _isOld(DateTime time, DateTime now) => now.difference(time) > oldAfter;
+
+GroupMessage? currentMessage(Member member, DateTime now) {
+  final message = member.message;
+  return message == null || message.isOver(now) ? null : message;
+}
+
+/// Where somebody who has called for help is: the newest their phone has told, as in the app.
+({GeoPoint geo, double? accuracy, DateTime time})? helpPlace(Member member) {
+  final help = member.help;
+  if (help == null) return null;
+  final p = member.paused ? null : member.position;
+  if (help.place case final place? when p == null || !p.time.isAfter(help.at)) {
+    return (geo: place, accuracy: help.accuracy, time: help.at);
+  }
+  return p == null ? null : (geo: p.geo, accuracy: p.accuracy, time: p.time);
+}
+
+/// The numbers that reach the rescue service from [own], the place of the phone that calls:
+/// whoever looks at this page may be in another country than the one who needs help.
+List<EmergencyNumber> numbersFor(LivePosition? own, DateTime now) =>
+    emergencyNumbers(_known(own, now)?.geo);
+
+/// Whether 112 may be answered in another country than the one where [callers] are.
+bool mayBeFar(LivePosition? own, Iterable<Member> callers, DateTime now) {
+  final here = _known(own, now)?.geo;
+  return callers.any((m) {
+    final place = helpPlace(m)?.geo;
+    return place != null && (here == null || distanceM(here, place) > 50000);
+  });
+}
+
+/// Computers without GPS only guess the region they are in.
+LivePosition? _known(LivePosition? own, DateTime now) =>
+    own == null || _isOld(own.time, now) || (own.accuracy ?? 0) > 1000 ? null : own;
+
+/// Those of [others] who have said that they are on their way since [caller] called.
+List<Member> comingTo(Member caller, Iterable<Member> others, DateTime now) => [
+  for (final m in others)
+    if (currentMessage(m, now) case final message?
+        when m.id != caller.id &&
+            message.kind == MessageKind.onMyWay &&
+            !message.at.isBefore(caller.help!.at))
+      m,
+];
+
+/// People in the browser with nothing to show are named in one line, not in the list.
+bool onlyWatches(Member m, DateTime now) =>
+    m.follower && m.position == null && m.help == null && currentMessage(m, now) == null;
 
 String? _doing(Texts t, LivePosition p, Forecast f, SkiMap map, DateTime now) {
   final activity = p.activity;
@@ -118,10 +256,11 @@ String clock(DateTime t) {
 }
 
 /// "2 min", "1:05 h", never "0 min".
+/// The number and its unit stay on one line.
 String span(Duration d) {
   final minutes = (d.inSeconds / 60).round();
-  if (minutes < 60) return '${minutes < 1 ? 1 : minutes} min';
-  return '${minutes ~/ 60}:${'${minutes % 60}'.padLeft(2, '0')} h';
+  if (minutes < 60) return '${minutes < 1 ? 1 : minutes}\u00a0min';
+  return '${minutes ~/ 60}:${'${minutes % 60}'.padLeft(2, '0')}\u00a0h';
 }
 
 /// First letters of up to two words, as in the app.
@@ -132,10 +271,11 @@ String initialsOf(String name) {
   return words.take(2).map((w) => String.fromCharCode(w.runes.first).toUpperCase()).join();
 }
 
-/// Fresh positions first, those who sit out last, otherwise by name.
+/// Whoever needs help first, then fresh positions, those who sit out last, otherwise by name.
 List<Member> inOrder(Iterable<Member> members, DateTime now) {
   int rank(Member m) {
     final p = m.position;
+    if (m.help != null) return -1;
     if (m.away) return 3;
     if (p == null) return 2;
     return now.difference(p.time) > oldAfter ? 1 : 0;

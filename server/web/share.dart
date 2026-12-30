@@ -10,10 +10,13 @@ import 'dom.dart';
 /// Shows the others where this phone is, for as long as somebody looks at the page:
 /// browsers get no position while the phone is locked.
 class Sharing {
-  Sharing({required this.token, required this.onChanged});
+  Sharing({required this.token, required this.onChanged, required this.onFirstSent});
 
   final String token;
   final void Function() onChanged;
+
+  /// The server has a place now, so the others can see it.
+  final void Function() onFirstSent;
 
   bool get on => _on;
 
@@ -72,7 +75,7 @@ class Sharing {
     _timer = Timer.periodic(const Duration(seconds: 10), (_) {
       // Somebody who stands still may not be reported again.
       final seen = _position?.time ?? _asked;
-      final now = DateTime.now();
+      final now = serverNow();
       if (now.difference(seen).inSeconds > 40 && now.difference(_asked).inSeconds > 40) _look();
       unawaited(_send());
     });
@@ -81,7 +84,7 @@ class Sharing {
   void _look() {
     final geolocation = web.window.navigator.geolocation;
     if (_watch case final id?) geolocation.clearWatch(id);
-    _asked = DateTime.now();
+    _asked = serverNow();
     _watch = geolocation.watchPosition(
       _found.toJS,
       _failed.toJS,
@@ -96,7 +99,7 @@ class Sharing {
     _position = LivePosition(
       lat: at.latitude,
       lon: at.longitude,
-      time: DateTime.now(),
+      time: serverNow(),
       ele: at.altitude,
       speed: at.speed,
       accuracy: at.accuracy,
@@ -122,8 +125,10 @@ class Sharing {
     _sending = true;
     try {
       await callServer('POST', '/api/position', body: position.toJson(), token: token);
+      final first = _sent == null;
       _sent = position;
-    } on ApiFailure {
+      if (first) onFirstSent();
+    } catch (_) {
       // The next round tries again; the page itself says when there is no connection.
     } finally {
       _sending = false;
@@ -137,6 +142,8 @@ class Sharing {
       return true;
     } on ApiFailure catch (e) {
       return e.status == 401 || e.status == 404;
+    } catch (_) {
+      return false;
     }
   }
 

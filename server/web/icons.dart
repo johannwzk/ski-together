@@ -56,7 +56,9 @@ web.ImageData signIcon(PisteColors colors, int letters) {
   return _draw(width.round(), 17, (c) {
     void sign(double rim, String color) => c
       ..beginPath()
-      ..roundRect(rim, rim, width.round() - 2 * rim, 17 - 2 * rim, (8.5 - rim).toJS)
+      // Half a circle at each end; `roundRect` is missing before iOS 16.
+      ..arc(8.5, 8.5, 8.5 - rim, math.pi / 2, math.pi * 1.5)
+      ..arc(width.round() - 8.5, 8.5, 8.5 - rim, -math.pi / 2, math.pi / 2)
       ..fillStyle = color.toJS
       ..fill();
     sign(1, colors.casing);

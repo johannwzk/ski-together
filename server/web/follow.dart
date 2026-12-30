@@ -8,6 +8,7 @@ import 'package:web/web.dart' as web;
 
 import 'api.dart';
 import 'dom.dart';
+import 'help.dart';
 import 'map.dart';
 import 'menu.dart';
 import 'panel.dart';
@@ -66,9 +67,23 @@ class Follower {
     onInvite: () => _menu.invite(),
     onMoved: (height) => _root.style.setProperty('--up', '${height}px'),
   );
-  late final _sharing = Sharing(token: token, onChanged: _draw);
+  late final _sharing = Sharing(token: token, onChanged: _draw, onFirstSent: _ask);
   bool _checked = false;
-  late final _menu = Menu(link: '${web.window.location.origin}/j/$code', onLeave: _leave);
+  late final _menu = Menu(
+    // The code in the address of this page stops working when somebody is taken out.
+    link: () => '${web.window.location.origin}/j/${_group?.inviteCode ?? code}',
+    onLeave: _leave,
+  );
+  late final _help = HelpCard(
+    onPerson: (id) {
+      if (id != _following) _toggle(id);
+    },
+    onMyWay: _comeAlong,
+  );
+  late final _above = el('div', className: 'above', children: [_help.root, _notice, _chip]);
+
+  /// Calls for help that the map has gone to by itself.
+  final _shownCalls = <String>{};
   final _notice = el('p', className: 'notice')..setAttribute('role', 'status');
   final _followed = el('span');
   late final _chip = el(
@@ -82,7 +97,7 @@ class Follower {
     className: 'follow',
     children: [
       el('div')..id = 'map',
-      el('div', className: 'above', children: [_notice, _chip]),
+      _above,
       el('p', className: 'credits', text: '© OpenStreetMap, OpenMapTiles, OpenSkiMap'),
       el(
         'button',
@@ -101,12 +116,15 @@ class Follower {
   String? _following;
   SkiMap _ski = SkiMap.empty();
   final _cells = <String, SkiMap>{};
-  bool _placed = false, _over = false, _asking = false, _loading = false;
+  bool _placed = false, _over = false, _asking = false, _loading = false, _broken = false;
   int _failures = 0;
   Timer? _next, _second;
 
   /// Until then the map is on its way to the one to follow.
   DateTime _arriving = DateTime(0);
+
+  /// Whether it has come close enough since. After that its reader may zoom as they like.
+  bool _arrived = true;
   (DateTime?, bool)? _drawnRoute;
   var _route = (lines: const <List<GeoPoint>>[], places: const <GeoPoint>[]);
 
@@ -164,6 +182,7 @@ class Follower {
       final group = GroupState.fromJson(await callServer('GET', '/api/group', token: token));
       if (_over) return;
       _failures = 0;
+      _broken = false;
       _show(group);
     } on ApiFailure catch (e) {
       if (_over) return;
@@ -172,11 +191,18 @@ class Follower {
         return;
       }
       _failures++;
+      _broken = false;
+    } catch (e) {
+      // An old browser may lack something, which waiting for a connection does not mend.
+      logError(e);
+      if (_over) return;
+      _failures++;
+      _broken = true;
     } finally {
       _asking = false;
     }
-    setText(_notice, t.noConnection);
-    show(_notice, _failures > 1);
+    setText(_notice, _broken ? t.didNotWork : t.noConnection);
+    show(_notice, _broken || _failures > 1);
     _next?.cancel();
     if (web.document.hidden) return;
     _next = Timer(Duration(seconds: math.min(30, 5 << math.min(_failures, 3))), _ask);
@@ -194,30 +220,74 @@ class Follower {
     unawaited(_loadCells(group));
   }
 
-  /// Everything that moves with time.
+  /// Everything that moves with time. Calls for help come first, and each part on its own:
+  /// an error in the list or on the map must never hide a call.
   void _draw() {
     final group = _group;
     if (group == null || _over) return;
-    final now = DateTime.now();
-    final shown = [
-      for (final m in group.members)
-        if (m.id != ownId && !watches(m)) m,
-    ];
-    _friends = [for (final m in inOrder(shown, now)) viewOf(t, m, _ski, now)];
-    if (_following != null && _friends.every((f) => f.member.id != _following)) _following = null;
-    _panel
-      ..update(group, ownId, _friends, _following)
-      ..sharing(_sharing.on, _sharing.trouble);
-    _drawChip();
-    final map = _map;
-    if (map == null) return;
+    final now = serverNow();
+    var callers = const <FriendView>[];
+    _part(() {
+      callers = callersIn(t, group, ownId, now);
+      _help.update(group, ownId, _sharing.position, callers, now);
+    });
+    _part(() {
+      _friends = viewsOf(
+        t,
+        [
+          for (final m in group.members)
+            if (m.id != ownId && !onlyWatches(m, now)) m,
+        ],
+        _ski,
+        now,
+      );
+      if (_friends.every((f) => f.member.id != _following)) _following = null;
+    });
+    _part(
+      () => _panel.sharing(
+        on: _sharing.on,
+        seen: isSeen(_own(group), now),
+        trouble: _sharing.trouble,
+      ),
+    );
+    _drawList();
+    _part(_drawChip);
+    if (_map case final map?) {
+      _part(() => _drawMap(map, group, callers, now));
+      _part(() => _drawRoute(map, group.route));
+    }
+  }
+
+  void _part(void Function() draw) {
+    try {
+      draw();
+    } catch (e) {
+      logError(e);
+    }
+  }
+
+  void _drawList() => _part(() {
+    if (_group case final group?) _panel.update(group, ownId, _friends, _following);
+  });
+
+  void _drawMap(FriendMap map, GroupState group, List<FriendView> callers, DateTime now) {
     map
       ..friends = [..._friends, ?_ownView(group)]
       ..meet = group.meet;
-    _drawRoute(map, group.route);
+    for (final f in callers) {
+      if (f.at != null && _shownCalls.add(f.member.help!.id) && f.member.id != _following) {
+        _toggle(f.member.id);
+        break;
+      }
+    }
     if (_following != null) {
       final arrived = now.isAfter(_arriving);
-      if (_followedAt case final at? when arrived) map.moveTo(at, coveredBy(_panel), ms: 1000);
+      if (_followedAt case final at? when arrived) {
+        // A slow phone may not have drawn a single step of the way yet.
+        final there = _arrived || map.isClose;
+        map.moveTo(at, _covered, closer: !there, ms: there ? 1000 : 0);
+        _arrived = true;
+      }
     } else if (!_placed) {
       _showEverybody(first: true);
     }
@@ -281,7 +351,32 @@ class Follower {
     _draw();
   }
 
+  /// Says to the group that the reader is on the way to whoever needs help.
+  Future<String?> _comeAlong() async {
+    try {
+      final group = await callServer(
+        'PUT',
+        '/api/me/message',
+        body: {'kind': MessageKind.onMyWay.name},
+        token: token,
+      );
+      if (!_over) _show(GroupState.fromJson(group));
+      return null;
+    } on ApiFailure catch (e) {
+      return t.failure(e.code);
+    }
+  }
+
   // Looking at somebody or something.
+
+  Covered get _covered {
+    final help = _help.root;
+    if (!_help.visible) return coveredBy(_panel);
+    // The same words as in style.css, where the call for help moves to the side.
+    return web.window.matchMedia('(max-width: 799px) and (max-height: 480px)').matches
+        ? coveredBy(_panel, left: (_above.offsetLeft + help.offsetWidth).toDouble())
+        : coveredBy(_panel, above: (_above.offsetTop + help.offsetHeight).toDouble());
+  }
 
   GeoPoint? get _followedAt {
     for (final f in _friends) {
@@ -294,22 +389,24 @@ class Follower {
     if (id == null && _following == null) return;
     _following = id == _following ? null : id;
     if (_followedAt case final at?) {
-      if (_group case final group?) _panel.update(group, ownId, _friends, _following);
+      _drawList();
       _panel.pull(Pull.low);
       _placed = true;
-      _arriving = DateTime.now().add(const Duration(milliseconds: 900));
-      _map?.moveTo(at, coveredBy(_panel), closer: true, ms: 800);
+      _arriving = serverNow().add(const Duration(milliseconds: 900));
+      _arrived = false;
+      _map?.moveTo(at, _covered, closer: true, ms: 800);
     } else {
       _following = null;
     }
-    if (_group case final group?) _panel.update(group, ownId, _friends, _following);
+    _drawList();
     _drawChip();
   }
 
   void _drawChip() {
     final name = [
       for (final f in _friends)
-        if (f.member.id == _following) f.member.name,
+        // The call for help already says who it is.
+        if (f.member.id == _following && f.member.help == null) f.member.name,
     ];
     show(_chip, name.isNotEmpty);
     if (name.isNotEmpty) setText(_followed, t.following(name.first));
@@ -322,7 +419,7 @@ class Follower {
     _toggle(null);
     _placed = true;
     if (!first) _panel.pull(Pull.low);
-    _map?.fit(first ? crowd(points) : points, coveredBy(_panel));
+    _map?.fit(first ? crowd(points) : points, _covered);
   }
 
   void _showMeet() {
@@ -331,7 +428,7 @@ class Follower {
     _toggle(null);
     _placed = true;
     _panel.pull(Pull.low);
-    _map?.moveTo(meet.geo, coveredBy(_panel), closer: true);
+    _map?.moveTo(meet.geo, _covered, closer: true);
   }
 
   void _showRoute() {
@@ -340,10 +437,7 @@ class Follower {
     _toggle(null);
     _placed = true;
     _panel.pull(Pull.low);
-    _map?.fit([
-      for (final s in route.stops) s.geo,
-      for (final l in _route.lines) ...l,
-    ], coveredBy(_panel));
+    _map?.fit([for (final s in route.stops) s.geo, for (final l in _route.lines) ...l], _covered);
   }
 
   // Going.

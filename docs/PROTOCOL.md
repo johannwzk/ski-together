@@ -59,7 +59,10 @@ connections; a fourth replaces the oldest.
   everyone else, so the others see who is watching. The page asks `GET /api/group` every five
   seconds while it is visible, because browsers cannot send the bearer header with a WebSocket.
   Followers may send positions too; the page does so while it is visible and its reader wants it,
-  and sets `paused` when they stop.
+  and sets `paused` when they stop. A closed page or a locked phone cannot do that, so the place
+  of a follower goes by itself after ten minutes.
+- Every JSON answer has a `server-time` header, in milliseconds since 1970. The page goes by it,
+  because positions with a time too long ago are dropped, and a phone's clock may be wrong.
 
 ## Messages and help
 
@@ -91,7 +94,7 @@ may be at most a day in the past and not after `expiresAt`.
   2, learned on their own phone. Other phones use it for arrival times and take 1 without it.
 - Only the newest position of a member is held, in memory only; it is never written to disk.
 - Setting `paused` deletes the member's position at once. Positions sent while paused are dropped.
-- Positions older than six hours are deleted. When a group expires, the group, its members
+- Positions older than six hours are deleted, those of a `follower` after ten minutes. When a group expires, the group, its members
   and positions are deleted.
 - `expiresAt` may be at most 14 days ahead.
 - Lift rides are stored with the lift id and duration only: no member, group or time of day.
