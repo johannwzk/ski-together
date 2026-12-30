@@ -203,6 +203,15 @@ def refused():
     phone.shoot("no-page")
     phone.back()
     left_alone("not allowed all the time", "left the page")
+    print(shell(f"dumpsys package {APP} | grep BACKGROUND_LOCATION"), flush=True)
+    # Android 12 takes that for a last no. Who asks again gets at least to the app's page.
+    phone.tap("^Fix$")
+    time.sleep(3)
+    phone.shoot("asked-again")
+    if phone.front() == APP:
+        phone.failed.append("left the page, asked again: the button does nothing")
+    phone.back()
+    left_alone("not allowed all the time", "left again")
     allow_all()
     come_back()
 
@@ -266,7 +275,6 @@ try:
     allow_all()
     come_back()
     list_with_ticks()
-    refused()
     if API >= 33:
         refused_for_good()
     one_by_one("before")
@@ -277,6 +285,8 @@ try:
     phone.tap(TOGETHER)
     phone.expect("^Pause$", "the recording ended on the way")
     phone.shoot("end")
+    # Last, because Android 12 does not forget a no.
+    refused()
     if f"Process: {APP}" in adb("logcat", "-d", "-b", "crash"):
         phone.failed.append("the app crashed")
 finally:
