@@ -74,6 +74,12 @@ class RouteTexts {
   String get added => 'Added to the route.';
   String get endsThere => 'The route already ends there.';
 
+  // places of one's own
+  String get savePlace => 'Save this place';
+  String get savePlaceTitle => 'Save the place';
+  String get deletePlace => 'Delete this place';
+  String get placeDeleted => 'Place deleted.';
+
   // back to the others
   String get backToGroup => 'Back to the group';
   String get backToRoute => 'Back to the route';

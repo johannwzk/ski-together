@@ -274,6 +274,7 @@ class Texts {
     FindKind.toilets: 'Toilets',
     FindKind.lift: 'Lifts',
     FindKind.piste: 'Pistes',
+    FindKind.own: 'My place',
   };
   String get layers => 'Map view';
   String get colorPistes => 'Colour pistes by';

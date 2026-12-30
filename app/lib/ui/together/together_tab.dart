@@ -45,6 +45,7 @@ import 'meeting.dart';
 import 'panel.dart';
 import 'piste_sheet.dart';
 import 'quick_stats.dart';
+import 'save_place_sheet.dart';
 import 'search_page.dart';
 import 'spot_sheet.dart';
 
@@ -79,6 +80,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
 
   /// The point a finger has just picked.
   GeoPoint? _spot;
+  int _marks = 0;
 
   /// Whether taps are making a route.
   bool _picks = false;
@@ -425,16 +427,20 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
 
   RouteGoal _goalOf(MapHit hit) => switch (hit) {
     MapHit(:final place?) => RouteGoal.place(place),
+    MapHit(:final own?) => _ownGoal(own),
     MapHit(:final junction?) => RouteGoal.junction(junction),
     MapHit(:final lift?) => RouteGoal.lift(lift),
     MapHit(:final piste?) => RouteGoal.pisteAt(piste, hit.at!),
     _ => _meetGoal(_services.group.view.value.group!.meet!),
   };
 
+  RouteGoal _ownGoal(OwnPlace own) => RouteGoal.spot(own.at, own.label);
+
   RouteGoal _meetGoal(MeetPoint meet) => RouteGoal.spot(meet.geo, meet.label);
 
   Widget _sheetOf(MapHit hit, RouteGoal goal) => switch (hit) {
     MapHit(:final place?) => _placeSheet(place),
+    MapHit(:final own?) => _ownSheet(own),
     MapHit(:final junction?) => SpotSheet.junction(
       junction,
       me: _ownPosition,
@@ -453,6 +459,44 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
       place,
       me: _ownPosition,
       actions: _actions(goal, meet: place.kind == PlaceKind.toilets ? null : _meetButton(goal)),
+    );
+  }
+
+  Widget _ownSheet(OwnPlace own) {
+    final goal = _ownGoal(own);
+    return SpotSheet(
+      title: goal.name,
+      icon: ownPlaceIcon,
+      text: S.findKinds[FindKind.own],
+      at: own.at,
+      me: _ownPosition,
+      actions: _actions(
+        goal,
+        meet: _meetButton(goal),
+        mark: (
+          label: RouteS.deletePlace,
+          icon: Icons.delete_outline_rounded,
+          onPressed: () => _deletePlace(own),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _savePlace(GeoPoint at, String label) => _marked(() async {
+    final typed = await showSkiSheet<String>(context, (_) => SavePlaceSheet(suggested: label));
+    if (typed == null) return;
+    final routes = _services.routes, book = routes.book.value;
+    await routes.update(book.mark([OwnPlace(at, typed), ...book.places]));
+  }, at: at);
+
+  Future<void> _deletePlace(OwnPlace own) async {
+    final routes = _services.routes, book = routes.book.value;
+    await routes.update(book.mark([...book.places]..remove(own)));
+    if (!mounted) return;
+    showMessage(
+      context,
+      RouteS.placeDeleted,
+      undo: () => routes.update(routes.book.value.mark(book.places)),
     );
   }
 
@@ -475,12 +519,13 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     );
   }
 
-  Widget _actions(RouteGoal goal, {Widget? meet}) => GoalActions(
+  Widget _actions(RouteGoal goal, {Widget? meet, PlaceMark? mark}) => GoalActions(
     onRoute: () => _routeTo(goal),
     onAdd: _route.route == null || (_route.forecast?.isDone ?? false)
         ? null
         : () => _routeTo(goal, more: true),
     meet: meet,
+    mark: mark,
   );
 
   /// "Meet here" for a place with a name of its own.
@@ -504,12 +549,14 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
 
   /// Marks what [work] is about until that is done.
   Future<void> _marked(Future<void> Function() work, {List<GeoPoint>? line, GeoPoint? at}) async {
+    final marks = ++_marks;
     setState(() {
       _highlight = [?line];
       _spot = at;
     });
     await work();
-    if (!mounted) return;
+    // Something else is marked by now.
+    if (!mounted || marks != _marks) return;
     setState(() {
       _highlight = const [];
       _spot = null;
@@ -584,12 +631,13 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     if (find == null || !mounted) return;
     if (_picks) return _pick(_foundGoal(find));
     _leaveMap();
-    final place = find.place;
-    final lines = place == null ? find.lines : [_ringAround(place.point)];
+    final at = find.at;
+    final lines = at == null ? find.lines : [_ringAround(at)];
     // It stays marked until the next tap, so that it can still be found without the sheet.
     setState(() => _highlight = lines);
     final sheet = switch (find) {
       Find(:final place?) => _placeSheet(place),
+      Find(:final own?) => _ownSheet(own),
       Find(:final lift?) => _liftSheet(lift),
       _ => PisteSheet(
         piste: find.piste!,
@@ -602,8 +650,9 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     });
   }
 
-  static RouteGoal _foundGoal(Find find) => switch (find) {
+  RouteGoal _foundGoal(Find find) => switch (find) {
     Find(:final place?) => RouteGoal.place(place),
+    Find(:final own?) => _ownGoal(own),
     Find(:final lift?) => RouteGoal.lift(lift),
     _ => RouteGoal.pisteStart(findTitle(find), find.sections),
   };
@@ -627,7 +676,12 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
       await askToRemoveRoute(context, _route);
       return;
     }
-    final goal = RouteGoal.spot(at, _nameOf(at) ?? sentTexts.spot);
+    final own = _services.routes.book.value.places
+        .where((p) => distanceM(p.at, at) < reachM)
+        .firstOrNull;
+    if (own != null) return _onTap(MapHit(own: own));
+    final label = _nameOf(at) ?? sentTexts.spot;
+    final goal = RouteGoal.spot(at, label);
     if (_route.picker.picking != null) return _pick(goal);
     await _marked(
       () => _showSheet(
@@ -636,7 +690,15 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
           icon: Icons.place_rounded,
           at: at,
           me: _ownPosition,
-          actions: _actions(goal, meet: _meetAnywhere(at)),
+          actions: _actions(
+            goal,
+            meet: _meetAnywhere(at),
+            mark: (
+              label: RouteS.savePlace,
+              icon: ownPlaceIcon,
+              onPressed: () => _savePlace(at, label),
+            ),
+          ),
         ),
         (padding) => _map.keepInView(at, padding: padding),
       ),
@@ -823,6 +885,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
       _services.recorder.live,
       _services.group.view,
       _services.mapData.view,
+      _services.routes.book,
       _track,
       _route,
       widget.issues,
@@ -866,6 +929,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
                   skiMap: shown,
                   junctions: _junctionsOn(shown),
                   spots: [..._route.goals, ?_spot],
+                  ownPlaces: _services.routes.book.value.places,
                   coloring: _coloring,
                   steepness: me.steepness,
                   hardest: context.hardestShown,

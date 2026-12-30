@@ -9,6 +9,7 @@ class MapHit {
   const MapHit({
     this.person,
     this.place,
+    this.own,
     this.junction,
     this.lift,
     this.piste,
@@ -18,6 +19,7 @@ class MapHit {
 
   final MapPerson? person;
   final SkiPlace? place;
+  final OwnPlace? own;
   final Junction? junction;
   final Lift? lift;
   final Piste? piste;
@@ -25,9 +27,9 @@ class MapHit {
   final bool meet;
 }
 
-/// Finds what a tap at [at] meant. People win over huts, huts over lifts, lifts
-/// over pistes, because they are smaller. [reachM] is the size of a fingertip
-/// on the ground. What the map does not show at this [zoom] is not touched.
+/// Finds what a tap at [at] meant. The smaller wins: people over own places, then
+/// huts, junctions, lifts and pistes. [reachM] is the size of a fingertip on the
+/// ground. What the map does not show at this [zoom] is not touched.
 MapHit? hitTest(MapScene scene, GeoPoint at, double reachM, {required double zoom}) {
   MapPerson? person;
   var best = reachM * 1.2;
@@ -40,6 +42,14 @@ MapHit? hitTest(MapScene scene, GeoPoint at, double reachM, {required double zoo
   if (scene.meet != null && distanceM(scene.meet!, at) < reachM * 1.8) {
     return const MapHit(meet: true);
   }
+
+  OwnPlace? own;
+  var ownM = reachM;
+  for (final p in scene.ownPlaces) {
+    final d = distanceM(p.at, at);
+    if (d < ownM) (own, ownM) = (p, d);
+  }
+  if (own != null) return MapHit(own: own);
 
   SkiPlace? place;
   var placeM = reachM * 0.8;

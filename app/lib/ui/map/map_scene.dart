@@ -9,6 +9,7 @@ import '../common/avatar.dart';
 import '../format.dart';
 import '../theme/colors.dart';
 import '../theme/map_colors.dart';
+import '../together/meet_title.dart';
 import 'place_sign.dart';
 
 enum PisteColoring { difficulty, steepness }
@@ -91,6 +92,7 @@ class MapScene {
     this.highlight = const [],
     this.junctions = const [],
     this.spots = const [],
+    this.ownPlaces = const [],
   });
 
   final SkiMap skiMap;
@@ -118,6 +120,7 @@ class MapScene {
 
   /// Places a finger has picked, and where the route shown goes to.
   final List<GeoPoint> spots;
+  final List<OwnPlace> ownPlaces;
 
   /// GeoJSON for each source of the map style. Compare the [keys] first: only
   /// sources whose key changed have to be sent again.
@@ -152,6 +155,9 @@ class MapScene {
           'toilets': p.kind == PlaceKind.toilets,
         }),
     ]),
+    'own-places': () => _collection([
+      for (final p in ownPlaces) _point(p.at, {'name': meetTitle(p.label)}),
+    ]),
     'track': () => _tracks(track),
     'people': () => _collection([
       for (final (i, p) in people.indexed)
@@ -177,6 +183,7 @@ class MapScene {
     'stations': skiMap,
     'junctions': _ListKey(junctions),
     'huts': skiMap,
+    'own-places': _ListKey(ownPlaces),
     'track': track,
     'people': _ListKey(people),
     'me': (me, meColor),

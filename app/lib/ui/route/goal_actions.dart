@@ -2,9 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import 'route_strings.dart';
 
+typedef PlaceMark = ({String label, IconData icon, VoidCallback onPressed});
+
 /// What can be done with anything on the map: go there. The rest is smaller.
 class GoalActions extends StatelessWidget {
-  const GoalActions({super.key, required this.onRoute, this.onAdd, this.meet});
+  const GoalActions({super.key, required this.onRoute, this.onAdd, this.meet, this.mark});
 
   final VoidCallback onRoute;
 
@@ -13,6 +15,9 @@ class GoalActions extends StatelessWidget {
 
   /// "Meet here", in a group.
   final Widget? meet;
+
+  /// Saves or deletes a place of my own.
+  final PlaceMark? mark;
 
   @override
   Widget build(BuildContext context) {
@@ -43,6 +48,12 @@ class GoalActions extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             spacing: 12,
             children: [for (final button in others) Expanded(child: button)],
+          ),
+        if (mark case final mark?)
+          TextButton.icon(
+            onPressed: () => leaveFor(mark.onPressed),
+            icon: Icon(mark.icon),
+            label: Text(mark.label),
           ),
       ],
     );

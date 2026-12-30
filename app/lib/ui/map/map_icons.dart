@@ -111,6 +111,9 @@ Future<Uint8List> meetIcon() => _png(const Size(44, 54), (canvas) {
 Future<Uint8List> placeSign(PlaceKind kind, {required bool dark}) =>
     _png(placeSignSize, (canvas) => paintPlaceSign(canvas, kind, dark: dark));
 
+Future<Uint8List> ownPlaceSign({required bool dark}) =>
+    _png(placeSignSize, (canvas) => paintOwnPlaceSign(canvas, dark: dark));
+
 /// A friend's circle with initials; grey with a coloured rim when old, hollow
 /// when they are only thought to be there.
 Future<Uint8List> personIcon(MapPerson person, {required bool dark}) =>

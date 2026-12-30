@@ -304,6 +304,7 @@ class TextsNl extends Texts {
     FindKind.toilets: 'Toiletten',
     FindKind.lift: 'Liften',
     FindKind.piste: 'Pistes',
+    FindKind.own: 'Mijn plek',
   };
   String get fitAll => 'Iedereen tonen';
   String get layers => 'Kaartweergave';
@@ -968,6 +969,10 @@ class RouteTextsNl extends RouteTexts {
   String get replaced => 'Route vervangen.';
   String get added => 'Aan de route toegevoegd.';
   String get endsThere => 'De route eindigt daar al.';
+  String get savePlace => 'Deze plek opslaan';
+  String get savePlaceTitle => 'Plek opslaan';
+  String get deletePlace => 'Deze plek verwijderen';
+  String get placeDeleted => 'Plek verwijderd.';
 
   // back to the others
   String get backToGroup => 'Terug naar de groep';

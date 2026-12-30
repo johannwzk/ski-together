@@ -715,12 +715,15 @@ abstract class SettingsStore {
 
 // ------------------------------------------------------------------- routes
 
-/// The routes planned on this phone.
+/// The routes planned on this phone, and the places marked for them.
 class RouteBook {
-  const RouteBook({this.saved = const [], this.following, this.hidden});
+  const RouteBook({this.saved = const [], this.places = const [], this.following, this.hidden});
 
   /// Newest first.
   final List<SharedRoute> saved;
+
+  /// Newest first.
+  final List<OwnPlace> places;
 
   /// The one skied today without sharing it.
   final SharedRoute? following;
@@ -729,17 +732,23 @@ class RouteBook {
   final DateTime? hidden;
 
   RouteBook keep(List<SharedRoute> saved) =>
-      RouteBook(saved: saved, following: following, hidden: hidden);
+      RouteBook(saved: saved, places: places, following: following, hidden: hidden);
 
-  RouteBook follow(SharedRoute? route) => RouteBook(saved: saved, following: route, hidden: hidden);
+  RouteBook mark(List<OwnPlace> places) =>
+      RouteBook(saved: saved, places: places, following: following, hidden: hidden);
+
+  RouteBook follow(SharedRoute? route) =>
+      RouteBook(saved: saved, places: places, following: route, hidden: hidden);
 
   /// Without the group's [route], and without an older own one that would turn up instead.
-  RouteBook hide(SharedRoute route) => RouteBook(saved: saved, hidden: route.setAt);
+  RouteBook hide(SharedRoute route) =>
+      RouteBook(saved: saved, places: places, hidden: route.setAt);
 
-  RouteBook showAll() => RouteBook(saved: saved, following: following);
+  RouteBook showAll() => RouteBook(saved: saved, places: places, following: following);
 
   Map<String, Object?> toJson() => {
     'saved': [for (final r in saved) r.toJson()],
+    'places': [for (final p in places) p.toJson()],
     'following': ?following?.toJson(),
     'hidden': ?hidden?.millisecondsSinceEpoch,
   };
@@ -747,6 +756,11 @@ class RouteBook {
   static RouteBook fromJson(Map<String, Object?> j) => RouteBook(
     saved: [
       for (final r in j['saved'] as List) SharedRoute.fromJson((r as Map).cast<String, Object?>()),
+    ],
+    places: [
+      // Not there up to 0.3.1.
+      for (final p in j['places'] as List? ?? const [])
+        OwnPlace.fromJson((p as Map).cast<String, Object?>()),
     ],
     following: j['following'] == null
         ? null

@@ -102,6 +102,7 @@ String buildMapStyle({required bool dark, String? tiles, bool faded = false}) =>
       'stations',
       'junctions',
       'huts',
+      'own-places',
       'track',
       'people',
       'me',
@@ -676,6 +677,29 @@ List<Map<String, Object?>> _labels(_Land c, bool dark) => [
       },
       'paint': _halo(c, dark ? '#e2b98a' : hex(placeColor), 2),
     },
+  {
+    'id': 'own-places',
+    'type': 'symbol',
+    'source': 'own-places',
+    'layout': {
+      'icon-image': ownPlaceImage,
+      'icon-allow-overlap': true,
+      'text-field': [
+        'step',
+        ['zoom'],
+        '',
+        12,
+        ['get', 'name'],
+      ],
+      'text-font': mapFontBold,
+      'text-size': 13,
+      'text-max-width': 8,
+      'text-anchor': 'top',
+      'text-offset': [0, 1.1],
+      'text-optional': true,
+    },
+    'paint': _halo(c, c.liftText, 2.2),
+  },
 ];
 
 /// Names beside straight lines.

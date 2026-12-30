@@ -255,6 +255,7 @@ class TextsDe extends Texts {
     FindKind.toilets: 'WCs',
     FindKind.lift: 'Lifte',
     FindKind.piste: 'Pisten',
+    FindKind.own: 'Mein Ort',
   };
   String get fitAll => 'Alle zeigen';
   String get layers => 'Kartenansicht';
@@ -966,6 +967,10 @@ class RouteTextsDe extends RouteTexts {
   String get replaced => 'Route ersetzt.';
   String get added => 'Zur Route hinzugefügt.';
   String get endsThere => 'Die Route endet schon dort.';
+  String get savePlace => 'Diesen Ort speichern';
+  String get savePlaceTitle => 'Ort speichern';
+  String get deletePlace => 'Diesen Ort löschen';
+  String get placeDeleted => 'Ort gelöscht.';
 
   // back to the others
   String get backToGroup => 'Zurück zur Gruppe';

@@ -309,6 +309,7 @@ class TextsIt extends Texts {
     FindKind.toilets: 'Bagni',
     FindKind.lift: 'Impianti',
     FindKind.piste: 'Piste',
+    FindKind.own: 'Il mio luogo',
   };
   String get fitAll => 'Mostra tutti';
   String get layers => 'Vista della mappa';
@@ -991,6 +992,10 @@ class RouteTextsIt extends RouteTexts {
   String get replaced => 'Percorso sostituito.';
   String get added => 'Aggiunto al percorso.';
   String get endsThere => 'Il percorso finisce già lì.';
+  String get savePlace => 'Salva questo luogo';
+  String get savePlaceTitle => 'Salva il luogo';
+  String get deletePlace => 'Elimina questo luogo';
+  String get placeDeleted => 'Luogo eliminato.';
 
   // back to the others
   String get backToGroup => 'Torna al gruppo';

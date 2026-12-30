@@ -431,6 +431,7 @@ Future<Map<String, Uint8List>> _icons({required bool dark}) => _iconsOf[dark] ??
   final icons = {
     arrowImage: arrowIcon(),
     meetImage: meetIcon(),
+    ownPlaceImage: ownPlaceSign(dark: dark),
     for (final kind in PlaceKind.values) placeImage(kind): placeSign(kind, dark: dark),
   };
   for (final d in Difficulty.values) {

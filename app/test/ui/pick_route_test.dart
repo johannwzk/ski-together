@@ -139,6 +139,40 @@ void main() {
       await tester.shoot('pick_spot_$name');
       expect(find.text(RouteS.here), findsOneWidget);
     });
+
+    testWidgets('a place of my own is saved, found, a goal, and deleted, $name', (tester) async {
+      final world = await tester.openApp(dark: dark, textScale: scale);
+      final map = tester.state<PaintedMapState>(find.byType(PaintedMap));
+      List<OwnPlace> own() => world.services.routes.book.value.places;
+      final spot = GeoPoint(_hut.point.lat + 0.0012, _hut.point.lon + 0.001);
+      map.moveTo(spot, 15);
+      await tester.settle();
+      tester.map.onLongPress!(spot, 20);
+      await tester.settle();
+      await tester.tapText(RouteS.savePlace);
+      await tester.enterText(find.byType(TextField), 'Sunny bench');
+      await tester.shoot('own_1_name_$name');
+      await tester.tapText(RouteS.save);
+      expect(own(), [OwnPlace(spot, 'Sunny bench')]);
+      expect(tester.map.scene.ownPlaces, own());
+      expect(tester.map.scene.spots, isEmpty);
+      await tester.shoot('own_2_map_$name');
+
+      await tester.tap(find.byTooltip(S.search));
+      await tester.settle();
+      await tester.shoot('own_3_search_$name');
+      await tester.tapText('Sunny bench');
+      await tester.shoot('own_4_sheet_$name');
+      await tester.tapText(RouteS.here);
+      expect(world.mine!.stops.last.label, 'Sunny bench');
+
+      await tester.tapMap(hitTest(tester.map.scene, spot, 20, zoom: 9));
+      await tester.tapText(RouteS.deletePlace);
+      expect(own(), isEmpty);
+      await tester.tapUndo();
+      expect(own(), hasLength(1));
+      expect(world.mine, isNotNull);
+    });
   }
 
   testWidgets('a tap on empty ground does nothing, unless a route is being made', (tester) async {
@@ -162,6 +196,22 @@ void main() {
     expect(find.text(RouteS.tapStart), findsNothing);
     expect(world.mine!.stops.last.label, 'Versingalpe');
     expect(distanceM(world.mine!.stops.first.geo, _medrig.top), lessThan(30));
+  });
+
+  testWidgets('without a name a place of my own is called after where it is', (tester) async {
+    final world = await tester.openApp();
+    final top = _versing.top;
+    tester.map.onLongPress!(top, 20);
+    await tester.settle();
+    await tester.tapText(RouteS.savePlace);
+    await tester.tapText(RouteS.save);
+    expect(world.services.routes.book.value.places.single.label, S.liftTop('Versingbahn'));
+
+    // Held again, it is that place, not a new one.
+    tester.map.onLongPress!(top, 20);
+    await tester.settle();
+    expect(find.text(RouteS.savePlace), findsNothing);
+    expect(find.text(RouteS.deletePlace), findsOneWidget);
   });
 
   testWidgets('taps are taken back one by one', (tester) async {

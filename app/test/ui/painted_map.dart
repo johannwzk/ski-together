@@ -161,6 +161,14 @@ class _MapPainter extends CustomPainter {
       paintPlaceSign(canvas, p.kind, dark: dark);
       canvas.restore();
     }
+    for (final own in scene.ownPlaces) {
+      final corner = camera.project(own.at, size) - placeSignSize.center(Offset.zero);
+      canvas
+        ..save()
+        ..translate(corner.dx, corner.dy);
+      paintOwnPlaceSign(canvas, dark: dark);
+      canvas.restore();
+    }
     void dot(GeoPoint at, Color color, String text, {bool hollow = false}) {
       final o = camera.project(at, size);
       canvas
