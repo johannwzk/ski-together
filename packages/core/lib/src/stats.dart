@@ -74,11 +74,12 @@ Duration _duration(double seconds) => Duration(milliseconds: (seconds * 1000).ro
 double? _max(double? a, double? b) => a == null || (b != null && b > a) ? b : a;
 
 /// Extremes of the median of three neighbours, so one bad value does not count.
-(double?, double?) _eleRange(List<TrackPoint> points) {
+/// Elevations of poor fixes only count when there are no others.
+(double?, double?) _eleRange(List<TrackPoint> points, {bool poor = false}) {
   double? low, high, a, b;
   for (final p in points) {
     final c = p.ele;
-    if (c == null || !c.isFinite) continue;
+    if (c == null || !c.isFinite || !poor && isPoorFix(p)) continue;
     if (a != null && b != null) {
       final m = math.max(math.min(a, b), math.min(math.max(a, b), c));
       low = low == null ? m : math.min(low, m);
@@ -87,7 +88,7 @@ double? _max(double? a, double? b) => a == null || (b != null && b > a) ? b : a;
     a = b;
     b = c;
   }
-  return (low ?? b, high ?? b);
+  return b == null && !poor ? _eleRange(points, poor: true) : (low ?? b, high ?? b);
 }
 
 /// Highest believable speed in m/s, or null without movement.
