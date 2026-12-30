@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 import 'package:ski_core/ski_core.dart';
@@ -8,6 +9,8 @@ import '../clock.dart';
 import '../map/map_scene.dart';
 import '../recording/issues.dart';
 import 'route_lines.dart';
+import 'route_picker.dart';
+import 'route_rows.dart';
 import 'route_tools.dart';
 
 /// Follows the route of the day: who is where on it, and when they get further.
@@ -31,8 +34,7 @@ class RouteWatch extends ChangeNotifier {
   late final Timer _clock;
   bool _disposed = false;
 
-  /// A route begun in the planner and not saved yet.
-  List<RouteStop>? draft;
+  late final picker = RoutePicker(this);
 
   SharedRoute? _route;
   RouteTrack? _track;
@@ -54,8 +56,17 @@ class RouteWatch extends ChangeNotifier {
   /// Planned on this phone and not shared.
   bool get isOwn => _route != null && identical(_route, services.routes.book.value.following);
 
+  SharedRoute? _hidden;
+
+  /// The group's route while it is taken off this phone's map.
+  SharedRoute? get hidden => _hidden;
+
   /// For the map. The same list as long as nothing changes.
   List<TrackLine> get lines => _lines;
+
+  /// The places the route goes to, and where it ends.
+  List<GeoPoint> get goals => _track == null ? const [] : _goals;
+  List<GeoPoint> _goals = const [];
 
   RouteProgress? get mine => _mine;
   double get _myPace => services.sessions.pace;
@@ -119,16 +130,24 @@ class RouteWatch extends ChangeNotifier {
         uiNow().difference(since) > const Duration(minutes: 2);
   }
 
-  /// Everybody known on the route with the step they are on.
-  Map<int, List<Member>> get membersByStep {
-    final track = _track, steps = <int, List<Member>>{};
-    if (track == null || isOwn) return steps;
+  List<RouteRow> _rows = const [];
+
+  /// The route turn by turn.
+  List<RouteRow> get rows => _rows;
+
+  /// The number of the row at [metres]. Between two, the later one.
+  int rowAt(double metres) => math.max(0, _rows.lastIndexWhere((row) => row.startM <= metres + 1));
+
+  /// Everybody known on the route with the row they are on.
+  Map<int, List<Member>> get membersByRow {
+    final rows = <int, List<Member>>{};
+    if (_track == null || isOwn) return rows;
     for (final m in _group.group?.members ?? const <Member>[]) {
       final at = m.id == _group.myId ? _mine : _friends[m.id];
       if (at == null || !at.hasStarted || !at.isOnRoute || m.away) continue;
-      (steps[track.stepAt(at.metres)] ??= []).add(m);
+      (rows[rowAt(at.metres)] ??= []).add(m);
     }
-    return steps;
+    return rows;
   }
 
   SharedRoute? _active() {
@@ -136,17 +155,31 @@ class RouteWatch extends ChangeNotifier {
     bool isCurrent(SharedRoute route) => age(route) < const Duration(hours: 18);
     // One for tomorrow does not hide the one skied today.
     int later(SharedRoute route) => age(route) < const Duration(hours: -2) ? 1 : 0;
-    final routes =
-        [?services.routes.book.value.following, ?_group.group?.route].where(isCurrent).toList()
-          ..sort((a, b) {
-            final byDay = later(a) - later(b);
-            return byDay != 0 ? byDay : b.setAt.compareTo(a.setAt);
-          });
+    final RouteBook(:following, :hidden) = services.routes.book.value;
+    final groups = _group.group?.route;
+    _hidden = groups != null && isCurrent(groups) && _isSame(groups.setAt, hidden) ? groups : null;
+    final routes = [?following, if (_hidden == null) ?groups].where(isCurrent).toList()
+      ..sort((a, b) {
+        final byDay = later(a) - later(b);
+        return byDay != 0 ? byDay : b.setAt.compareTo(a.setAt);
+      });
     return routes.firstOrNull;
   }
 
-  static Object? _keyOf(SharedRoute? r) =>
-      r == null ? null : (r.name, r.setAt, r.startAt, r.stops.length);
+  static bool _isSame(DateTime a, DateTime? b) =>
+      a.millisecondsSinceEpoch == b?.millisecondsSinceEpoch;
+
+  /// Whether a finger that covers [reachM] around [at] means the route.
+  bool isAt(GeoPoint at, double reachM) {
+    for (final line in _lines) {
+      if ((projectOnLine(at, line.points)?.distanceM ?? reachM) < reachM) return true;
+    }
+    return false;
+  }
+
+  static Object? _keyOf(SharedRoute? r) => r == null
+      ? null
+      : (r.name, r.setAt, r.startAt, Object.hashAll([for (final s in r.stops) (s.lat, s.lon)]));
 
   void _update() {
     final route = _active();
@@ -157,7 +190,8 @@ class RouteWatch extends ChangeNotifier {
       _triedOn = null;
       _mine = null;
       _friends.clear();
-      _lines = const [];
+      // While a route is made longer its line stays until the new one is found.
+      if (route == null) _lines = const [];
       if (route != null) unawaited(services.mapData.ensureAround(route.stops.first.geo));
     }
     if (route != null && _track == null) unawaited(_findWay(route));
@@ -175,8 +209,15 @@ class RouteWatch extends ChangeNotifier {
     if (_disposed || _keyOf(route) != _keyOf(_route) || !identical(map, _triedOn)) return;
     _loading = false;
     final plan = tools.planner.fromStops(route.stops);
-    if (plan != null) {
-      _track = RouteTrack(plan);
+    if (plan == null) {
+      _lines = const [];
+    } else {
+      final track = _track = RouteTrack(plan);
+      _rows = routeRows(track);
+      _goals = [
+        for (final step in plan.steps)
+          if (step.isPlace || step == plan.steps.last) step.end,
+      ];
       _follow();
       _draw(always: true);
     }
@@ -233,6 +274,7 @@ class RouteWatch extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    picker.dispose();
     _clock.cancel();
     _sources.removeListener(_update);
     services.recorder.live.removeListener(_onLive);

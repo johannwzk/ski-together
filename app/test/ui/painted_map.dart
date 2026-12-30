@@ -26,6 +26,8 @@ class PaintedMapState extends State<PaintedMap> implements MapMover {
   /// Where on the screen a place is drawn.
   Offset whereIs(GeoPoint at) => _camera!.project(at, _size);
 
+  double get metersPerPixel => _camera!.metersPerPixel;
+
   /// What a tap there means.
   MapHit? hitAt(Offset at) {
     final camera = _camera!;
@@ -46,8 +48,8 @@ class PaintedMapState extends State<PaintedMap> implements MapMover {
   }
 
   @override
-  void fit(List<GeoPoint> points, EdgeInsets padding) =>
-      setState(() => _camera = MapCamera.fit(points, _size, padding: padding));
+  void fit(List<GeoPoint> points, EdgeInsets padding, double maxZoom) =>
+      setState(() => _camera = MapCamera.fit(points, _size, padding: padding, maxZoom: maxZoom));
 
   @override
   void moveTo(GeoPoint point, double minZoom) => setState(
@@ -74,12 +76,11 @@ class PaintedMapState extends State<PaintedMap> implements MapMover {
       return GestureDetector(
         // Like the native map, which then takes every drag for itself.
         onHorizontalDragUpdate: view.keepsDrags ? (_) {} : null,
-        onTapUp: (d) {
-          final at = camera.unproject(d.localPosition, _size);
-          view.onTap?.call(hitAt(d.localPosition));
-          view.onTapAt?.call(at, camera.metersPerPixel * fingerPx);
-        },
-        onLongPressStart: (d) => view.onLongPress?.call(camera.unproject(d.localPosition, _size)),
+        onTapUp: (d) => view.onTap?.call(hitAt(d.localPosition)),
+        onLongPressStart: (d) => view.onLongPress?.call(
+          camera.unproject(d.localPosition, _size),
+          camera.metersPerPixel * fingerPx,
+        ),
         child: CustomPaint(
           size: _size,
           painter: _MapPainter(view.scene, camera, dark: context.isDark, faded: view.faded),
@@ -138,6 +139,19 @@ class _MapPainter extends CustomPainter {
     for (final t in scene.track) {
       line(t.points, t.color, 3.5 * t.width);
     }
+    void ring(GeoPoint at, double radius, Color fill, Color edge, double width) {
+      final o = camera.project(at, size);
+      canvas
+        ..drawCircle(o, radius + width / 2, Paint()..color = edge)
+        ..drawCircle(o, radius - width / 2, Paint()..color = fill);
+    }
+
+    if (camera.zoom >= junctionsMinZoom) {
+      final (fill, edge) = dark ? (0xFF18232B, 0xFFE8EFF3) : (0xFFFFFFFF, 0xFF0E1A24);
+      for (final j in scene.junctions) {
+        ring(j.at, 4, Color(fill), Color(edge), 2);
+      }
+    }
     for (final p in scene.skiMap.places) {
       if (camera.zoom < placesMinZoom || p.kind == PlaceKind.toilets) continue;
       final corner = camera.project(p.point, size) - placeSignSize.center(Offset.zero);
@@ -145,6 +159,14 @@ class _MapPainter extends CustomPainter {
         ..save()
         ..translate(corner.dx, corner.dy);
       paintPlaceSign(canvas, p.kind, dark: dark);
+      canvas.restore();
+    }
+    for (final own in scene.ownPlaces) {
+      final corner = camera.project(own.at, size) - placeSignSize.center(Offset.zero);
+      canvas
+        ..save()
+        ..translate(corner.dx, corner.dy);
+      paintOwnPlaceSign(canvas, dark: dark);
       canvas.restore();
     }
     void dot(GeoPoint at, Color color, String text, {bool hollow = false}) {
@@ -177,15 +199,10 @@ class _MapPainter extends CustomPainter {
         hollow: p.guessed,
       );
     }
-    if (scene.meet case final meet?) dot(meet, SkiColors.go, 'M');
-    for (final tag in scene.tags) {
-      final corner = camera.project(tag.at, size) - tag.size.center(Offset.zero);
-      canvas
-        ..save()
-        ..translate(corner.dx, corner.dy);
-      tag.paint(canvas);
-      canvas.restore();
+    for (final spot in scene.spots) {
+      ring(spot, 11, SkiColors.go, SkiColors.onGo, 4);
     }
+    if (scene.meet case final meet?) dot(meet, SkiColors.go, 'M');
   }
 
   @override

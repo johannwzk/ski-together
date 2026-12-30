@@ -106,7 +106,7 @@ void main() {
     await tester.openApp();
     await tester.tapText(S.tabHistory);
     await tester.tapText(S.bests);
-    await tester.tapText(S.fastestRun);
+    await tester.tapText(S.longestRun);
     expect(find.byType(SegmentPage), findsOneWidget);
     await tester.pageBack();
     await tester.settle();

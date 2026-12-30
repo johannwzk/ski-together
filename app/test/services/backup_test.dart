@@ -197,28 +197,35 @@ void main() {
         name: 'Mia',
         color: 0x123456,
         units: Units.imperial,
+        simple: true,
         onboardingDone: true,
         pisteAsked: true,
         refused: {RecordingIssue.batteryOptimization},
       ),
     );
-    await DbRouteStore(old).update(RouteBook(saved: [route('Far', 2), route('Near', 1)]));
+    const bench = OwnPlace(GeoPoint(47.01, 10.3, 2100), 'Bench'),
+        oak = OwnPlace(GeoPoint(47, 10.2), 'Oak');
+    await DbRouteStore(old)
+        .update(RouteBook(saved: [route('Far', 2), route('Near', 1)], places: const [bench, oak]));
     record(old, way(0, 60));
     writeBackup(old.path, file);
     final extras = restore(fresh).extras!;
 
     final settings = DbSettingsStore(fresh), routes = DbRouteStore(fresh);
-    await routes.update(RouteBook(saved: [route('Near', 1)]));
+    await routes.update(RouteBook(saved: [route('Near', 1)], places: const [oak]));
     final undo = extras.takeOver(settings, routes, firstDays: true);
     final now = readSettings(fresh);
     expect((now.name, now.color, now.units), ('Mia', 0x123456, Units.imperial));
+    expect(now.simple, isTrue);
     expect(now.onboardingDone, isFalse);
     expect(now.pisteAsked, isTrue);
     expect(now.refused, isEmpty, reason: 'permissions belong to the phone');
     expect(DbRouteStore(fresh).book.value.saved.map((r) => r.name), ['Far', 'Near']);
+    expect(DbRouteStore(fresh).book.value.places, [oak, bench]);
     await undo();
     expect(readSettings(fresh).name, '');
     expect(routes.book.value.saved.map((r) => r.name), ['Near']);
+    expect(routes.book.value.places, [oak]);
 
     extras.takeOver(settings, routes, firstDays: false);
     expect(readSettings(fresh).units, Units.metric);

@@ -3,15 +3,43 @@ import 'package:ski_core/ski_core.dart';
 
 import '../format.dart';
 import '../services.dart';
+import '../strings.dart';
 import '../theme/colors.dart';
 import '../theme/map_colors.dart';
+import '../together/meet_title.dart';
+import 'route_rows.dart';
 import 'route_strings.dart';
 
-/// An arrow for a lift, the number in its colour for a piste.
+/// An arrow for a lift, the number in its colour for a piste, a pin for a place.
 class RouteMark extends StatelessWidget {
-  const RouteMark({super.key, this.piste, this.down = false, this.size = 40, this.faded = false});
+  const RouteMark({
+    super.key,
+    this.piste,
+    this.down = false,
+    this.size = 40,
+    this.faded = false,
+    this.icon,
+  });
+
+  /// For a line in the list of a route.
+  RouteMark.row(RouteRow row, {Key? key, double size = 40, bool faded = false})
+    : this(
+        key: key,
+        piste: row.piste,
+        down: row.down,
+        size: size,
+        faded: faded,
+        icon: row.isPlace
+            ? Icons.place_rounded
+            : row.lift == null && row.piste == null
+            ? Icons.directions_walk_rounded
+            : null,
+      );
 
   final Piste? piste;
+
+  /// For what is neither a lift nor a piste.
+  final IconData? icon;
 
   /// Riding a lift down.
   final bool down;
@@ -42,11 +70,12 @@ class RouteMark extends StatelessWidget {
         widthFactor: 1,
         child: ref == null
             ? Icon(
-                piste != null
-                    ? Icons.downhill_skiing_rounded
-                    : down
-                    ? Icons.arrow_downward_rounded
-                    : Icons.arrow_upward_rounded,
+                icon ??
+                    (piste != null
+                        ? Icons.downhill_skiing_rounded
+                        : down
+                        ? Icons.arrow_downward_rounded
+                        : Icons.arrow_upward_rounded),
                 size: size * 0.62,
                 color: ink,
               )
@@ -106,23 +135,6 @@ String stepTitle({Lift? lift, Piste? piste, bool down = false}) => lift == null
     ? RouteS.down(liftTitle(lift))
     : liftTitle(lift);
 
-/// Steps that are one stop in the list, by their first and last number.
-typedef StepGroup = ({int first, int last});
-
-extension StepGroups on RoutePlan {
-  /// Many pistes are mapped in sections. For people skiing them they are one.
-  List<StepGroup> get groups {
-    final starts = [
-      for (final (i, step) in steps.indexed)
-        if (i == 0 || !step.goesOnFrom(steps[i - 1])) i,
-    ];
-    return [
-      for (final (i, first) in starts.indexed)
-        (first: first, last: (starts.elementAtOrNull(i + 1) ?? steps.length) - 1),
-    ];
-  }
-}
-
 extension RouteStepTitle on RouteStep {
   /// Whether this is the next section of the same piste.
   bool goesOnFrom(RouteStep before) =>
@@ -132,7 +144,11 @@ extension RouteStepTitle on RouteStep {
       title == before.title &&
       viaTitles.isEmpty;
 
-  String get title => stepTitle(lift: lift, piste: piste, down: down);
+  String get title => !isPlace
+      ? stepTitle(lift: lift, piste: piste, down: down)
+      : label.isEmpty
+      ? S.spot
+      : meetTitle(label);
 
   /// Lifts and pistes on the way there that nobody has picked.
   List<String> get viaTitles =>

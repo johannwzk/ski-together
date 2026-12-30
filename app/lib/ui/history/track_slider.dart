@@ -52,14 +52,15 @@ class TrackSlider extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: ValueListenableBuilder(
-                valueListenable: cursor,
-                builder: (context, seconds, _) =>
-                    _Readout(day: day, seconds: seconds, map: view.map, onOpen: onOpen),
+            if (!context.simple)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: ValueListenableBuilder(
+                  valueListenable: cursor,
+                  builder: (context, seconds, _) =>
+                      _Readout(day: day, seconds: seconds, map: view.map, onOpen: onOpen),
+                ),
               ),
-            ),
             Row(
               children: [
                 _PlayButton(replay),
@@ -92,6 +93,17 @@ class TrackSlider extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (context.simple)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 20),
+                    child: ValueListenableBuilder(
+                      valueListenable: cursor,
+                      builder: (context, seconds, _) => Text(
+                        context.fmt.time(day.profile.at(seconds).time),
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                  ),
               ],
             ),
           ],
@@ -100,8 +112,9 @@ class TrackSlider extends StatelessWidget {
     );
   }
 
-  /// The day in runs, lifts and breaks, a run in its pistes.
+  /// The day in runs, lifts and breaks, a run in its pistes; in the simple mode one line.
   List<_Piece> _pieces(BuildContext context, SkiMap map, double from, double span) {
+    if (context.simple) return [_Piece(0, 1, context.colors.soft, 5)];
     double part(DateTime t) => ((day.profile.secondsAt(t) - from) / span).clamp(0.0, 1.0);
     if (shown == null) {
       return [

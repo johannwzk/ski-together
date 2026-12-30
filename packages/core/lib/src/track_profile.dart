@@ -2,8 +2,10 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'geo.dart';
+import 'heights.dart';
 import 'models.dart';
 import 'stats.dart';
+import 'steepness.dart';
 import 'track_math.dart';
 
 /// What a track says about one moment.
@@ -37,9 +39,12 @@ class TrackMoment {
 /// Moments are given in seconds since [start]. Without a believable point
 /// ([length] 0) there is no start and no moment to ask for.
 class TrackProfile {
-  TrackProfile(List<TrackPoint> points) : _track = CleanTrack(points) {
+  /// [heights] of the ground make the [slopes] right where the phone's elevation
+  /// is not.
+  TrackProfile(List<TrackPoint> points, {Heights heights = Heights.none})
+    : _track = CleanTrack(points) {
     speeds = _track.speeds();
-    slopes = _slopes();
+    slopes = _slopes(heights);
   }
 
   final CleanTrack _track;
@@ -140,8 +145,12 @@ class TrackProfile {
   }
 
   /// Over about 50 m around each point, like all angles in the app.
-  Float64List _slopes() {
-    final dist = _track.dist, ele = _track.ele;
+  Float64List _slopes(Heights heights) {
+    final dist = _track.dist, ele = _track.ele, lat = _track.lat, lon = _track.lon;
+    final ground = [
+      if (!heights.isEmpty)
+        for (var i = 0; i < length; i++) heights.at(lat[i], lon[i]),
+    ];
     final out = Float64List(length);
     for (var i = 0, a = 0, b = 0; i < length; i++) {
       while (a < i && dist[i] - dist[a] > 25) {
@@ -153,10 +162,18 @@ class TrackProfile {
       }
       final far = dist[b] - dist[a];
       final rise = ele[a] - ele[b];
+      double angle() {
+        if (ground.isNotEmpty) {
+          if ((ground[a], ground[b]) case (final from?, final to?)) {
+            final straight = flatM(lat[a], lon[a], lat[b], lon[b]);
+            return groundSlopeDeg(from, to, straightM: straight, wayM: far);
+          }
+        }
+        return math.asin((rise / far).clamp(-1.0, 1.0)) * 180 / math.pi;
+      }
+
       final still = _track.moving[i] == 0 && (i + 1 == length || _track.moving[i + 1] == 0);
-      out[i] = still || far < 12 || rise.isNaN
-          ? double.nan
-          : math.asin((rise / far).clamp(-1.0, 1.0)) * 180 / math.pi;
+      out[i] = still || far < 12 ? double.nan : angle();
     }
     return out;
   }

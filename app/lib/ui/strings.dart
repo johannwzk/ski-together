@@ -238,7 +238,8 @@ class Texts {
   String get chartByDistance => 'Distance';
   String get chartByTime => 'Time';
   String get fastRide => 'Fastest stretch';
-  String get fastRideText => 'Average speed over the whole stretch.';
+  String get fastRideText => 'Average speed over the whole stretch. Tap one to see it on the map.';
+  String get wholeDay => 'Whole day';
   String get numbers => 'Numbers';
   String get recordTime => 'Total time';
   String get showOnMap => 'Show on map';
@@ -273,11 +274,15 @@ class Texts {
     FindKind.toilets: 'Toilets',
     FindKind.lift: 'Lifts',
     FindKind.piste: 'Pistes',
+    FindKind.own: 'My place',
   };
-  String get layers => 'Map colours';
+  String get layers => 'Map view';
   String get colorPistes => 'Colour pistes by';
   String get byDifficulty => 'Difficulty';
   String get fadeHarder => 'Fade pistes too hard for me';
+
+  /// A switch: ski routes, drawn as dashed lines, are on the map.
+  String get showSkiRoutes => 'Ski routes';
   String get bySteepness => 'Steepness';
   String get steepnessNote => 'Steepness of the piste, not avalanche danger.';
   Map<SteepnessColors, String> get steepnessColors => const {
@@ -344,7 +349,6 @@ class Texts {
   String get meetHere => 'Meet here';
   String get meetTitle => 'Good places to meet';
   String get meetNote => 'Times are estimates for the pistes each person skis.';
-  String get meetNeedsGroup => 'Create or join a group first to set a meeting point.';
   String get meetSearching => 'Looking for places everybody can reach';
   String liftTop(String lift) => 'Top of $lift';
   String liftBottom(String lift) => 'Bottom of $lift';
@@ -553,12 +557,23 @@ class Texts {
   String pisteNumbers(List<String> refs) => 'Pistes ${refs.join(', ')}';
   String pisteNumber(String ref) => 'Piste $ref';
   String get unnamedPiste => 'Piste without a name';
+
+  /// [pistes] as "5 / 7", empty when they have no names.
+  String junction(String pistes) => pistes.isEmpty ? 'Junction' : 'Junction $pistes';
+
+  /// For a place without a name.
+  String get spot => 'Place on the map';
   String get steepnessAlong => 'Steepness from top to bottom';
   String get noProfile => 'No height data for this one.';
 
   // settings
   String get yourName => 'Your name';
   String get nameMissing => 'Type your name, so friends know who you are.';
+  String get simpleMode => 'Simple mode';
+  String get simpleModeText =>
+      'Only your top speed and distance. Everything else is still recorded.';
+  String get simpleOffer => 'Too many numbers? Simple mode';
+  String get simpleOn => 'Simple mode is on. You can switch it off in the settings.';
   String get yourColor => 'Your colour';
   String colorNumber(int n) => 'Colour $n';
   String get hardestPiste => 'Hardest piste you ski';
@@ -608,6 +623,11 @@ class Texts {
       'Terrain tiles',
       'Heights from Mapzen, SRTM, EU-DEM and others',
       'https://github.com/tilezen/joerd/blob/master/docs/attribution.md',
+    ),
+    (
+      'Mapterhorn',
+      'Heights of the ground for steepness, from open data of many countries',
+      'https://mapterhorn.com/attribution',
     ),
   ];
   String get linkFailed => 'The page could not be opened.';

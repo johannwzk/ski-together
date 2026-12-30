@@ -278,7 +278,9 @@ class TextsIt extends Texts {
   String get chartByDistance => 'Distanza';
   String get chartByTime => 'Tempo';
   String get fastRide => 'Tratto più veloce';
-  String get fastRideText => 'Velocità media su tutto il tratto.';
+  String get fastRideText =>
+      'Velocità media su tutto il tratto. Tocca una riga per vederla sulla mappa.';
+  String get wholeDay => 'Tutta la giornata';
   String get numbers => 'Numeri';
   String get recordTime => 'Tempo totale';
   String get showOnMap => 'Mostra sulla mappa';
@@ -307,13 +309,15 @@ class TextsIt extends Texts {
     FindKind.toilets: 'Bagni',
     FindKind.lift: 'Impianti',
     FindKind.piste: 'Piste',
+    FindKind.own: 'Il mio luogo',
   };
   String get fitAll => 'Mostra tutti';
-  String get layers => 'Colori della mappa';
+  String get layers => 'Vista della mappa';
   String get colorPistes => 'Colora le piste per';
   String get byDifficulty => 'Difficoltà';
   String get bySteepness => 'Pendenza';
   String get fadeHarder => 'Sbiadisci le piste troppo difficili per me';
+  String get showSkiRoutes => 'Itinerari sciistici';
   String get steepnessNote => 'Pendenza della pista, non il rischio di valanghe.';
   String get steepnessColorsTitle => 'Colori della pendenza';
   Map<SteepnessColors, String> get steepnessColors => const {
@@ -394,8 +398,6 @@ class TextsIt extends Texts {
   String get meetHere => 'Troviamoci qui';
   String get meetTitle => 'Buoni punti d’incontro';
   String get meetNote => 'I tempi sono stime, per le piste che ciascuno scia.';
-  String get meetNeedsGroup =>
-      'Per fissare un punto d’incontro, prima crea un gruppo o unisciti a uno.';
   String get meetSearching => 'Cerco posti raggiungibili da tutti';
   String liftTop(String lift) => 'Stazione a monte $lift';
   String liftBottom(String lift) => 'Stazione a valle $lift';
@@ -603,6 +605,15 @@ class TextsIt extends Texts {
 
   /// After "su".
   @override
+  String get simpleMode => 'Modalità semplice';
+  @override
+  String get simpleModeText =>
+      'Solo velocità max e distanza. Tutto il resto viene comunque registrato.';
+  @override
+  String get simpleOffer => 'Troppi numeri? Modalità semplice';
+  @override
+  String get simpleOn => 'La modalità semplice è attiva. Puoi disattivarla nelle impostazioni.';
+  @override
   String pisteKind(Difficulty d, {required bool ungroomed}) => switch (d) {
     Difficulty.novice => 'pista verde',
     Difficulty.easy => 'pista blu',
@@ -618,6 +629,8 @@ class TextsIt extends Texts {
   String pisteNumbers(List<String> refs) => 'Piste ${refs.join(', ')}';
   String pisteNumber(String ref) => 'Pista $ref';
   String get unnamedPiste => 'Pista senza nome';
+  String junction(String pistes) => pistes.isEmpty ? 'Incrocio' : 'Incrocio $pistes';
+  String get spot => 'Posto sulla mappa';
   String get steepnessAlong => 'Pendenza dalla cima al fondo';
   String get noProfile => 'Qui non ci sono dati di quota.';
 
@@ -670,6 +683,11 @@ class TextsIt extends Texts {
       'Terrain Tiles',
       'Quote da Mapzen, SRTM, EU-DEM e altri',
       'https://github.com/tilezen/joerd/blob/master/docs/attribution.md',
+    ),
+    (
+      'Mapterhorn',
+      'Quote del terreno per la pendenza, da dati aperti di molti paesi',
+      'https://mapterhorn.com/attribution',
     ),
   ];
   String get linkFailed => 'Impossibile aprire la pagina.';
@@ -920,22 +938,15 @@ class RouteTextsIt extends RouteTexts {
 
   // planning
   String get plan => 'Pianifica un percorso';
-  String get tapStart => 'Tocca da dove partire';
-  String get tapNext => 'Tocca che cosa viene dopo';
-  String get end => 'Da qui non prosegue nessun impianto';
-  String get startHere => 'Parti da dove sono';
+  String get tapGoal => 'Tocca dove vuoi andare';
+  String get tapStart => 'Tocca da dove parti';
+  String get tapNext => 'Tocca dove andare dopo';
   String get start => 'Partenza';
-  String get undo => 'Annulla';
-  String get undoStep => 'Annulla';
-  String get startOver => 'Ricomincia';
-  String get startedOver => 'Percorso cancellato.';
   String get savedRoutes => 'Percorsi salvati';
-  String get nothingHere => 'Qui non c’è nulla. Tocca un impianto o una pista.';
-  String get nothingAround => 'Nessun impianto vicino a te. Tocca da dove partire.';
-  String get noWay => 'Da qui non ci si arriva.';
+  String get nothingHere =>
+      'Qui non c’è niente. Tocca un impianto, una pista o un rifugio, oppure tieni il dito su un altro posto.';
   String get full => 'Questo percorso è già abbastanza lungo.';
   String down(String lift) => '$lift in discesa';
-  String via(List<String> names) => 'per ${names.join(', ')}';
   String about(String duration, String until) => 'circa $duration, fino\u00A0alle\u00A0$until';
   String hard(String distance, Difficulty hardest, {required bool ungroomed}) =>
       '$distance su ${S.pisteKind(hardest, ungroomed: ungroomed)}';
@@ -966,18 +977,27 @@ class RouteTextsIt extends RouteTexts {
   String get theEnd => 'Fine';
   String get loading => 'Cerco la strada';
   String get unknown => 'Non ancora sulla tua mappa delle piste';
-  String get change => 'Cambia percorso';
-  String get stop => 'Termina questo percorso';
-  String get stopForAll => 'Rimuovi per tutti';
-  String get stopForAllTitle => 'Rimuovere il percorso?';
-  String get stopForAllText => 'Sparisce per tutto il gruppo.';
-  String get stopForAllKeep => 'Tieni';
+  String get remove => 'Rimuovi percorso';
+  String get removed => 'Percorso rimosso.';
+  String get removeMine => 'Rimuovi dalla mia mappa';
+  String get removedMine => 'Rimosso solo dalla tua mappa.';
+  String get removeForAll => 'Rimuovi per tutti';
+  String get everybodyHasIt => 'Ce l’ha tutto il gruppo.';
+  String get showGroups => 'Mostra il percorso del gruppo';
   String get passed => 'Fatto';
 
   // the way to a hut, lift or piste
   String get here => 'Percorso fin qui';
-  String get arrival => 'Arrivo';
-  String get onTheWay => 'Durata';
+  String get addStop => 'Aggiungi una tappa';
+  String get addHere => 'Aggiungi';
+  String get changeStart => 'Cambia la partenza';
+  String get replaced => 'Percorso sostituito.';
+  String get added => 'Aggiunto al percorso.';
+  String get endsThere => 'Il percorso finisce già lì.';
+  String get savePlace => 'Salva questo luogo';
+  String get savePlaceTitle => 'Salva il luogo';
+  String get deletePlace => 'Elimina questo luogo';
+  String get placeDeleted => 'Luogo eliminato.';
 
   // back to the others
   String get backToGroup => 'Torna al gruppo';
@@ -990,4 +1010,5 @@ class RouteTextsIt extends RouteTexts {
   String pisteStart(String piste) => 'Inizio ${TextsIt._of(piste)}';
   String pisteEnd(String piste) => 'Fine ${TextsIt._of(piste)}';
   String get walk => 'A piedi';
+  String onFoot(String distance) => '$distance a piedi';
 }

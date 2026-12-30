@@ -5,15 +5,14 @@ import '../common/measure_text.dart';
 import '../common/profile_chart.dart';
 import '../common/sheets.dart';
 import '../format.dart';
-import '../route/route_here_button.dart';
 import '../services.dart';
 import '../strings.dart';
 
 class LiftSheet extends StatelessWidget {
-  const LiftSheet({super.key, required this.lift, required this.onRoute});
+  const LiftSheet({super.key, required this.lift, required this.actions});
 
   final Lift lift;
-  final VoidCallback onRoute;
+  final Widget actions;
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +40,7 @@ class LiftSheet extends StatelessWidget {
         const SizedBox(height: 6),
         Text(S.rideTimeSource(estimate), style: text.bodySmall),
         const SizedBox(height: 18),
-        RouteHereButton(onPressed: onRoute),
+        actions,
         const SizedBox(height: 22),
         if (lift.line.every((p) => p.ele != null)) ...[
           Text(S.heightProfile, style: text.titleSmall),

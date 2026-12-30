@@ -9,8 +9,9 @@ import '../services.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
 import 'layers_sheet.dart';
+import 'meet_title.dart';
 
-/// Looks for lifts, pistes, huts and toilets by name, by number or just by what
+/// Looks for lifts, pistes, huts, toilets and own places by name, by number or just by what
 /// is near. Closes with the [Find] that was tapped.
 class SearchPage extends StatefulWidget {
   const SearchPage({super.key, required this.me, required this.center});
@@ -41,7 +42,7 @@ class _SearchPageState extends State<SearchPage> {
   MapSearch _searchIn(SkiMap map) {
     if (map != _map) {
       _map = map;
-      _search = MapSearch(map, words: _words);
+      _search = MapSearch(map, own: context.services.routes.book.value.places, words: _words);
     }
     return _search;
   }
@@ -54,6 +55,8 @@ class _SearchPageState extends State<SearchPage> {
       S.difficulties[find.piste!.difficulty]!,
       ?S.difficultyColors[find.piste!.difficulty],
     ],
+    // Its name may be one that the app has made up.
+    FindKind.own => [S.findKinds[find.kind]!, meetTitle(find.own!.label)],
     FindKind.hut || FindKind.toilets => [S.findKinds[find.kind]!, S.placeKinds[find.place!.kind]!],
   };
 
@@ -238,6 +241,7 @@ class _Row extends StatelessWidget {
     final kind = switch (find) {
       Find(:final lift?) => S.liftTypes[lift.type]!,
       Find(:final place?) => S.placeKinds[place.kind]!,
+      Find(own: _?) => S.findKinds[find.kind]!,
       _ => S.difficulties[find.piste!.difficulty]!,
     };
     final away = me == null ? null : '${context.fmt.distance(find.distanceFrom(me!))}';
@@ -279,6 +283,7 @@ class _Row extends StatelessWidget {
 /// "Zeinisabfahrt", or "Piste 25" where the map knows only the number.
 String findTitle(Find find) => switch (find) {
   Find(:final place?) => placeTitle(place),
+  Find(:final own?) => meetTitle(own.label),
   Find(:final lift?) => liftTitle(lift),
   Find(:final name?) => name,
   Find(:final ref?) => S.pisteNumber(ref),
@@ -294,12 +299,12 @@ class FindMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => switch (find) {
-    Find(:final place?) => SizedBox.square(
+    Find(at: _?) => SizedBox.square(
       dimension: size,
       child: FittedBox(
         child: CustomPaint(
           size: placeSignSize,
-          painter: _PlaceSign(place.kind, dark: context.isDark),
+          painter: _PlaceSign(find.place?.kind, dark: context.isDark),
         ),
       ),
     ),
@@ -317,11 +322,15 @@ class FindMark extends StatelessWidget {
 class _PlaceSign extends CustomPainter {
   const _PlaceSign(this.kind, {required this.dark});
 
-  final PlaceKind kind;
+  /// Null for a place of one's own.
+  final PlaceKind? kind;
   final bool dark;
 
   @override
-  void paint(Canvas canvas, Size size) => paintPlaceSign(canvas, kind, dark: dark);
+  void paint(Canvas canvas, Size size) => switch (kind) {
+    final kind? => paintPlaceSign(canvas, kind, dark: dark),
+    _ => paintOwnPlaceSign(canvas, dark: dark),
+  };
 
   @override
   bool shouldRepaint(_PlaceSign old) => old.kind != kind || old.dark != dark;

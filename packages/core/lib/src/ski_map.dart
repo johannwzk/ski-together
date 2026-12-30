@@ -1,4 +1,5 @@
 import 'geo.dart';
+import 'heights.dart';
 
 /// Lift types as named by OpenSkiMap.
 enum LiftType {
@@ -180,6 +181,7 @@ class SkiMap {
     required this.lifts,
     required this.pistes,
     this.places = const [],
+    this.heights = Heights.none,
   });
 
   final List<SkiArea> areas;
@@ -188,6 +190,9 @@ class SkiMap {
 
   /// Huts and the like. Empty where the map data has none, see tool/map_data.
   final List<SkiPlace> places;
+
+  /// Heights of the ground, as far as they are loaded. They tell how steep a run is.
+  final Heights heights;
 
   late final Map<String, Lift> liftById = {for (final l in lifts) l.id: l};
   late final Map<String, Piste> pisteById = {for (final p in pistes) p.id: p};

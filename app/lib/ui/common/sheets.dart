@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../strings.dart';
+
 /// Opens a bottom sheet that grows with its content and stays above the keyboard.
 /// With [dimmed] false the map behind it stays visible.
 Future<T?> showSkiSheet<T>(
@@ -110,6 +112,14 @@ Future<bool> confirm(
     }) ??
     false;
 
-void showMessage(BuildContext context, String text) => ScaffoldMessenger.of(context)
-  ..hideCurrentSnackBar()
-  ..showSnackBar(SnackBar(content: Text(text)));
+void showMessage(BuildContext context, String text, {VoidCallback? undo}) =>
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(text),
+          persist: false,
+          duration: Duration(seconds: undo == null ? 4 : 8),
+          action: undo == null ? null : SnackBarAction(label: S.undo, onPressed: undo),
+        ),
+      );

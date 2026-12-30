@@ -49,6 +49,17 @@ class MapButtons extends StatelessWidget {
   final Widget notes;
   final List<({IconData icon, String label, VoidCallback onPressed})> buttons;
 
+  /// What [count] buttons cover above the panel, so that nothing important is put there.
+  static EdgeInsets covers(double height, int count) {
+    final one = _rowsIn(height, count) >= count;
+    final rows = _rowsIn(one ? height : height - 24, count);
+    const each = MapButton.largest + _gap;
+    // A single row is as good as all of the width.
+    return rows == 1
+        ? const EdgeInsets.only(bottom: each + 30)
+        : EdgeInsets.only(right: (count / rows).ceil() * each + 14);
+  }
+
   static const _gap = 10.0;
 
   /// Large enough for gloves.
@@ -64,9 +75,9 @@ class MapButtons extends StatelessWidget {
 
   Widget _content(BuildContext context) {
     final noteHeight = MediaQuery.textScalerOf(context).scale(24);
-    final oneColumn = _rowsIn(height) >= buttons.length;
+    final oneColumn = _rowsIn(height, buttons.length) >= buttons.length;
     final room = oneColumn ? height : height - noteHeight;
-    final rows = _rowsIn(room);
+    final rows = _rowsIn(room, buttons.length);
     final size = ((room - _gap) / rows - _gap).clamp(_smallest, MapButton.largest);
     final columns = Padding(
       padding: const EdgeInsets.only(right: 14, bottom: _gap),
@@ -107,5 +118,6 @@ class MapButtons extends StatelessWidget {
     );
   }
 
-  int _rowsIn(double room) => ((room - _gap) / (_smallest + _gap)).floor().clamp(1, buttons.length);
+  static int _rowsIn(double room, int count) =>
+      ((room - _gap) / (_smallest + _gap)).floor().clamp(1, count);
 }

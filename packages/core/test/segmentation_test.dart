@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:ski_core/ski_core.dart';
 import 'package:test/test.dart';
@@ -159,6 +160,82 @@ void main() {
         ..ski(2600, 500, speed: 8)
         ..rest(60),
     );
+  });
+
+  group('a stop in the middle of a run', () {
+    /// Skiing, [stopS] seconds in one place, skiing. In the middle of the stop
+    /// the position wanders [awayM] away and back within 50 s.
+    List<TrackPoint> stopping(int stopS, {double awayM = 60, double? accuracyM, int seed = 1}) {
+      final day = DayBuilder(seed: seed)
+        ..rest(60)
+        ..ski(1200, 250);
+      final from = day.states.length + stopS ~/ 2 - 25;
+      day
+        ..pause(stopS)
+        ..ski(1200, 250)
+        ..rest(60);
+      return [
+        for (final p in record(day, Recorder.noBarometer, seed: seed))
+          if (p.time.difference(dayStart).inSeconds - from case final s when s >= 0 && s <= 50)
+            TrackPoint(
+              time: p.time,
+              lat: p.lat + awayM * math.sin(s / 50 * math.pi) / 111195,
+              lon: p.lon,
+              ele: p.ele! - 30 * math.sin(s / 50 * math.pi),
+              accuracy: accuracyM,
+            )
+          else
+            p,
+      ];
+    }
+
+    void expectKinds(List<TrackPoint> points, String kinds, int seed) {
+      final live = LiveSegmenter();
+      points.forEach(live.add);
+      for (final segments in [segmentTrack(points), live.segments]) {
+        expect(segments.map((s) => s.kind.name).join(' '), kinds, reason: 'seed $seed');
+      }
+    }
+
+    test('ends it although the position wanders indoors', () {
+      for (var seed = 1; seed <= 5; seed++) {
+        for (final accuracyM in [50.0, null]) {
+          final points = stopping(420, accuracyM: accuracyM, seed: seed);
+          expectKinds(points, 'rest run rest run rest', seed);
+          final stop = segmentTrack(points)[2];
+          expect(stop.duration.inSeconds, closeTo(420, 40), reason: 'seed $seed');
+        }
+      }
+    });
+
+    test('does not end it when it is short', () {
+      for (var seed = 1; seed <= 5; seed++) {
+        expectKinds(stopping(240, accuracyM: 50, seed: seed), 'rest run rest', seed);
+      }
+    });
+
+    test('does not end it when good fixes show movement', () {
+      for (var seed = 1; seed <= 5; seed++) {
+        expectKinds(stopping(420, accuracyM: 4, seed: seed), 'rest run rest', seed);
+      }
+    });
+
+    test('does not end it for a beginner who rests every few turns', () {
+      for (var seed = 1; seed <= 5; seed++) {
+        final day = DayBuilder(seed: seed)..rest(60);
+        for (var i = 0; i < 12; i++) {
+          day
+            ..ski(120, 18, speed: 3)
+            ..pause(120);
+        }
+        day
+          ..ski(120, 18, speed: 3)
+          ..rest(60);
+        for (final recorder in [Recorder.everySecond, Recorder.positionsOnly]) {
+          expectKinds(record(day, recorder, seed: seed), 'rest run rest', seed);
+        }
+      }
+    });
   });
 
   test('boundaries are close to the truth', () {

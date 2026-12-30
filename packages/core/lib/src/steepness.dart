@@ -1,7 +1,7 @@
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import 'geo.dart';
+import 'heights.dart';
 import 'models.dart';
 import 'ski_map.dart';
 import 'track_math.dart';
@@ -11,11 +11,24 @@ import 'track_math.dart';
 const _baselineM = 50.0;
 const _gridM = 10.0;
 
+/// Steepness of the ground between two of its heights, positive downhill.
+///
+/// Measured straight from one to the other, so that turns do not make a slope
+/// look flatter than it is. But never over less than half the [wayM] skied: in
+/// a turn on the spot the two are next to each other, and heights are not that
+/// exact.
+///
+/// This is on purpose not the steepest direction of the ground. On a road
+/// across a slope that would be the steepness of the slope.
+double groundSlopeDeg(double from, double to, {required double straightM, required double wayM}) =>
+    math.atan2(from - to, math.max(straightM, wayM / 2)) * 180 / math.pi;
+
 /// Slope under the skis right now in degrees, positive downhill. Null while
 /// standing, with too few points or without elevation.
 ///
-/// [recent] are the newest points in order, ideally the last 30 to 60 s.
-double? liveSlopeDeg(List<TrackPoint> recent) {
+/// [recent] are the newest points in order, ideally the last 30 to 60 s. With
+/// [heights] of the ground here the elevation of the phone does not matter.
+double? liveSlopeDeg(List<TrackPoint> recent, {Heights heights = Heights.none}) {
   if (recent.length < 3) return null;
   var from = recent.length - 1;
   final newest = recent.last.time;
@@ -25,6 +38,8 @@ double? liveSlopeDeg(List<TrackPoint> recent) {
   final track = CleanTrack(recent, from);
   final last = track.length - 1;
   if (last < 2 || track.moving[last] == 0) return null;
+  final ground = _liveGround(track, heights);
+  if (ground != null) return ground;
 
   // Fit a line through elevation over distance for the last stretch travelled.
   final baro = track.source[last].pressure != null && track.onlyGps[last] == 0;
@@ -46,6 +61,22 @@ double? liveSlopeDeg(List<TrackPoint> recent) {
   final det = n * sxx - sx * sx;
   if (x < reach / 2 || n < 3 || det <= 0) return null;
   return degrees((n * sxy - sx * sy) / det, 1);
+}
+
+double? _liveGround(CleanTrack track, Heights heights) {
+  final last = track.length - 1;
+  final here = heights.at(track.lat[last], track.lon[last]);
+  if (here == null) return null;
+  var way = 0.0;
+  for (var i = last - 1; i >= 0; i--) {
+    way += flatM(track.lat[i], track.lon[i], track.lat[i + 1], track.lon[i + 1]);
+    if (way < _baselineM) continue;
+    final before = heights.at(track.lat[i], track.lon[i]);
+    if (before == null) return null;
+    final straight = flatM(track.lat[i], track.lon[i], track.lat[last], track.lon[last]);
+    return groundSlopeDeg(before, here, straightM: straight, wayM: way);
+  }
+  return null;
 }
 
 /// Steepness along a piste.
@@ -109,16 +140,17 @@ List<double> _elevationsAlong(List<GeoPoint> line, double step) {
   return out;
 }
 
-/// Average and steepest sustained slope of a run in degrees, along the way that
-/// was skied. Wide turns are therefore flatter than the piste itself.
-({double? avg, double? max}) trackSlope(List<TrackPoint> run) => slopeOf(CleanTrack(run));
+/// Average and steepest sustained slope of a run in degrees, on the ground along
+/// the way that was skied. Where [heights] has none, the elevation of the phone
+/// has to do.
+({double? avg, double? max}) trackSlope(List<TrackPoint> run, {Heights heights = Heights.none}) =>
+    slopeOf(CleanTrack(run), heights);
 
-({double? avg, double? max}) slopeOf(CleanTrack track) {
-  final grid = _eleByDistance(track);
+({double? avg, double? max}) slopeOf(CleanTrack track, Heights heights) {
+  final grid = _byDistance(track, heights);
   final span = (_baselineM / _gridM).round();
-  if (grid.length <= span) return (avg: null, max: null);
   final angles = <double>[
-    for (var i = 0; i + span < grid.length; i++) degrees(grid[i] - grid[i + span], _baselineM),
+    for (var i = 0; i + span < grid.length; i++) ?_angle(grid[i], grid[i + span]),
   ];
   final downhill = angles.where((a) => a > 0);
   if (downhill.isEmpty) return (avg: null, max: null);
@@ -129,24 +161,44 @@ List<double> _elevationsAlong(List<GeoPoint> line, double step) {
   return (avg: avg, max: math.max(max, avg));
 }
 
-/// Elevation every 10 m of horizontal movement, averaged over 30 m.
-Float64List _eleByDistance(CleanTrack track) {
-  final grid = <double>[];
+/// A place of the track with the height of the ground and what the phone said.
+typedef _Step = ({double lat, double lon, double? ground, double ele});
+
+double? _angle(_Step a, _Step b) {
+  if ((a.ground, b.ground) case (final from?, final to?)) {
+    final straight = flatM(a.lat, a.lon, b.lat, b.lon);
+    return groundSlopeDeg(from, to, straightM: straight, wayM: _baselineM);
+  }
+  final angle = degrees(a.ele - b.ele, _baselineM);
+  return angle.isNaN ? null : angle;
+}
+
+/// Every 10 m of horizontal movement, the phone's elevation averaged over 30 m.
+List<_Step> _byDistance(CleanTrack track, Heights heights) {
+  final steps = <_Step>[];
   var along = 0.0, next = 0.0;
   for (var i = 1; i < track.length; i++) {
     final a = track.ele[i - 1], b = track.ele[i];
-    if (track.moving[i] == 0 || a.isNaN || b.isNaN) continue;
-    final len = flatM(track.lat[i - 1], track.lon[i - 1], track.lat[i], track.lon[i]);
+    if (track.moving[i] == 0 || heights.isEmpty && (a.isNaN || b.isNaN)) continue;
+    final lat = track.lat[i - 1], lon = track.lon[i - 1];
+    final len = flatM(lat, lon, track.lat[i], track.lon[i]);
     while (len > 0 && next <= along + len) {
-      grid.add(a + (b - a) * (next - along) / len);
+      final part = (next - along) / len;
+      final y = lat + (track.lat[i] - lat) * part, x = lon + (track.lon[i] - lon) * part;
+      steps.add((lat: y, lon: x, ground: heights.at(y, x), ele: a + (b - a) * part));
       next += _gridM;
     }
     along += len;
   }
-  final out = Float64List(grid.length);
-  for (var i = 0; i < grid.length; i++) {
-    final l = grid[math.max(0, i - 1)], r = grid[math.min(grid.length - 1, i + 1)];
-    out[i] = (l + grid[i] + r) / 3;
-  }
-  return out;
+  return [
+    for (final (i, s) in steps.indexed)
+      (
+        lat: s.lat,
+        lon: s.lon,
+        ground: s.ground,
+        ele:
+            (steps[math.max(0, i - 1)].ele + s.ele + steps[math.min(steps.length - 1, i + 1)].ele) /
+            3,
+      ),
+  ];
 }

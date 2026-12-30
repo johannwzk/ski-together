@@ -273,7 +273,9 @@ class TextsNl extends Texts {
   String get chartByDistance => 'Afstand';
   String get chartByTime => 'Tijd';
   String get fastRide => 'Snelste stuk';
-  String get fastRideText => 'Gemiddelde snelheid over het hele stuk.';
+  String get fastRideText =>
+      'Gemiddelde snelheid over het hele stuk. Tik op een regel om die op de kaart te zien.';
+  String get wholeDay => 'Hele dag';
   String get numbers => 'Cijfers';
   String get recordTime => 'Totale tijd';
   String get showOnMap => 'Op de kaart tonen';
@@ -302,13 +304,15 @@ class TextsNl extends Texts {
     FindKind.toilets: 'Toiletten',
     FindKind.lift: 'Liften',
     FindKind.piste: 'Pistes',
+    FindKind.own: 'Mijn plek',
   };
   String get fitAll => 'Iedereen tonen';
-  String get layers => 'Kaartkleuren';
+  String get layers => 'Kaartweergave';
   String get colorPistes => 'Pistes kleuren op';
   String get byDifficulty => 'Moeilijkheid';
   String get bySteepness => 'Helling';
   String get fadeHarder => 'Pistes vervagen die te moeilijk voor me zijn';
+  String get showSkiRoutes => 'Skiroutes';
   String get steepnessNote => 'Helling van de piste, niet het lawinegevaar.';
   String get steepnessColorsTitle => 'Kleuren voor de helling';
   Map<SteepnessColors, String> get steepnessColors => const {
@@ -375,7 +379,6 @@ class TextsNl extends Texts {
   String get meetHere => 'Hier afspreken';
   String get meetTitle => 'Goede afspreekpunten';
   String get meetNote => 'De tijden zijn schattingen voor de pistes die iedereen skiet.';
-  String get meetNeedsGroup => 'Voor een afspreekpunt heb je eerst een groep nodig.';
   String get meetSearching => 'Plekken zoeken waar iedereen kan komen';
   String liftTop(String lift) => 'Bergstation $lift';
   String liftBottom(String lift) => 'Dalstation $lift';
@@ -573,6 +576,15 @@ class TextsNl extends Texts {
 
   /// Follows "1,3 km".
   @override
+  String get simpleMode => 'Eenvoudige modus';
+  @override
+  String get simpleModeText =>
+      'Alleen je topsnelheid en afstand. Al het andere wordt gewoon opgenomen.';
+  @override
+  String get simpleOffer => 'Te veel getallen? Eenvoudige modus';
+  @override
+  String get simpleOn => 'De eenvoudige modus staat aan. Je zet hem uit in de instellingen.';
+  @override
   String pisteKind(Difficulty d, {required bool ungroomed}) => switch (d) {
     Difficulty.novice => 'groene piste',
     Difficulty.easy => 'blauwe piste',
@@ -595,6 +607,8 @@ class TextsNl extends Texts {
   String pisteNumbers(List<String> refs) => 'Pistes ${refs.join(', ')}';
   String pisteNumber(String ref) => 'Piste $ref';
   String get unnamedPiste => 'Piste zonder naam';
+  String junction(String pistes) => pistes.isEmpty ? 'Kruising' : 'Kruising $pistes';
+  String get spot => 'Plek op de kaart';
   String get steepnessAlong => 'Helling van boven naar beneden';
   String get noProfile => 'Hiervoor zijn geen hoogtegegevens.';
 
@@ -647,6 +661,11 @@ class TextsNl extends Texts {
       'Terrain Tiles',
       'Hoogtes van Mapzen, SRTM, EU-DEM en anderen',
       'https://github.com/tilezen/joerd/blob/master/docs/attribution.md',
+    ),
+    (
+      'Mapterhorn',
+      'Terreinhoogtes voor de steilheid, uit open data van veel landen',
+      'https://mapterhorn.com/attribution',
     ),
   ];
   String get linkFailed => 'De pagina kon niet worden geopend.';
@@ -896,22 +915,15 @@ class RouteTextsNl extends RouteTexts {
 
   // planning
   String get plan => 'Route plannen';
+  String get tapGoal => 'Tik aan waar je heen wilt';
   String get tapStart => 'Tik aan waar je begint';
-  String get tapNext => 'Tik aan wat daarna komt';
-  String get end => 'Vanaf hier gaat geen lift verder';
-  String get startHere => 'Beginnen waar ik ben';
+  String get tapNext => 'Tik aan waar je daarna heen gaat';
   String get start => 'Start';
-  String get undo => 'Ongedaan maken';
-  String get undoStep => 'Terug';
-  String get startOver => 'Opnieuw beginnen';
-  String get startedOver => 'Route gewist.';
   String get savedRoutes => 'Opgeslagen routes';
-  String get nothingHere => 'Hier is niets. Tik op een lift of een piste.';
-  String get nothingAround => 'Geen lift in de buurt. Tik aan waar je begint.';
-  String get noWay => 'Vanaf hier is er geen weg naartoe.';
+  String get nothingHere =>
+      'Hier is niets. Tik op een lift, een piste of een hut, of houd je vinger op een andere plek.';
   String get full => 'Deze route is lang genoeg.';
   String down(String lift) => '$lift omlaag';
-  String via(List<String> names) => 'via ${names.join(', ')}';
   String about(String duration, String until) => 'ongeveer $duration, tot\u00A0$until';
   String hard(String distance, Difficulty hardest, {required bool ungroomed}) =>
       '$distance ${S.pisteKind(hardest, ungroomed: ungroomed)}';
@@ -942,18 +954,27 @@ class RouteTextsNl extends RouteTexts {
   String get theEnd => 'Einde';
   String get loading => 'De weg zoeken';
   String get unknown => 'Nog niet op je skikaart';
-  String get change => 'Route wijzigen';
-  String get stop => 'Deze route stoppen';
-  String get stopForAll => 'Voor iedereen verwijderen';
-  String get stopForAllTitle => 'Route verwijderen?';
-  String get stopForAllText => 'Hij verdwijnt voor de hele groep.';
-  String get stopForAllKeep => 'Behouden';
+  String get remove => 'Route verwijderen';
+  String get removed => 'Route verwijderd.';
+  String get removeMine => 'Van mijn kaart verwijderen';
+  String get removedMine => 'Alleen van jouw kaart verwijderd.';
+  String get removeForAll => 'Voor iedereen verwijderen';
+  String get everybodyHasIt => 'Iedereen in de groep heeft hem.';
+  String get showGroups => 'Route van de groep tonen';
   String get passed => 'Gedaan';
 
   // the way to a hut, lift or piste
   String get here => 'Route hierheen';
-  String get arrival => 'Aankomst';
-  String get onTheWay => 'Onderweg';
+  String get addStop => 'Stop toevoegen';
+  String get addHere => 'Toevoegen';
+  String get changeStart => 'Begin wijzigen';
+  String get replaced => 'Route vervangen.';
+  String get added => 'Aan de route toegevoegd.';
+  String get endsThere => 'De route eindigt daar al.';
+  String get savePlace => 'Deze plek opslaan';
+  String get savePlaceTitle => 'Plek opslaan';
+  String get deletePlace => 'Deze plek verwijderen';
+  String get placeDeleted => 'Plek verwijderd.';
 
   // back to the others
   String get backToGroup => 'Terug naar de groep';
@@ -966,4 +987,5 @@ class RouteTextsNl extends RouteTexts {
   String pisteStart(String piste) => 'Begin van ${TextsNl._piste(piste)}';
   String pisteEnd(String piste) => 'Einde van ${TextsNl._piste(piste)}';
   String get walk => 'Te voet';
+  String onFoot(String distance) => '$distance lopen';
 }

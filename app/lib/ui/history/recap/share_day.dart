@@ -58,7 +58,13 @@ class _ShareDayState extends State<_ShareDay> {
       final summary = widget.day.summary;
       final picture = _lines.runs.isEmpty
           ? null
-          : RecapPicture(day: summary, map: view.map, lines: _lines, fmt: context.fmt);
+          : RecapPicture(
+              day: summary,
+              map: view.map,
+              lines: _lines,
+              fmt: context.fmt,
+              simple: context.simple,
+            );
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

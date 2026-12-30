@@ -33,8 +33,12 @@ class SkiMapController {
     if (_mover == mover) _mover = null;
   }
 
-  void fit(List<GeoPoint> points, {EdgeInsets padding = const EdgeInsets.all(48)}) =>
-      _mover?.fit(points, padding);
+  /// Shows all [points], never closer than [maxZoom].
+  void fit(
+    List<GeoPoint> points, {
+    EdgeInsets padding = const EdgeInsets.all(48),
+    double maxZoom = MapCamera.fitZoom,
+  }) => _mover?.fit(points, padding, maxZoom);
 
   void moveTo(GeoPoint point, {double minZoom = 14.5}) => _mover?.moveTo(point, minZoom);
 
@@ -47,7 +51,7 @@ class SkiMapController {
 }
 
 abstract class MapMover {
-  void fit(List<GeoPoint> points, EdgeInsets padding);
+  void fit(List<GeoPoint> points, EdgeInsets padding, double maxZoom);
   void moveTo(GeoPoint point, double minZoom);
   void keepInView(GeoPoint point, EdgeInsets padding);
   Future<GeoPoint?> myLocation();
@@ -65,7 +69,6 @@ class SkiMapView extends StatelessWidget {
     this.controller,
     this.padding = const EdgeInsets.all(40),
     this.onTap,
-    this.onTapAt,
     this.onLongPress,
     this.onMoved,
     this.onPanned,
@@ -82,9 +85,8 @@ class SkiMapView extends StatelessWidget {
   final EdgeInsets padding;
   final void Function(MapHit? hit)? onTap;
 
-  /// Every tap: the place, and how many metres around it a finger covers.
-  final void Function(GeoPoint at, double reachM)? onTapAt;
-  final void Function(GeoPoint at)? onLongPress;
+  /// The place, and how many metres around it a finger covers.
+  final void Function(GeoPoint at, double reachM)? onLongPress;
 
   /// The map came to rest looking at this place.
   final void Function(GeoPoint center)? onMoved;
@@ -151,7 +153,6 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
   bool _redrawOn = true;
   Timer? _redraw;
   final _last = LastPicture();
-  bool _hasTags = false;
   Timer? _arrival;
   bool get _moving => _arrival?.isActive ?? false;
 
@@ -209,7 +210,6 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
     // New ones, as an update for the style before may still be under way.
     _sent = {};
     _images = {};
-    _hasTags = false;
     await map.addBackgroundLayer(
       _redrawLayer,
       const BackgroundLayerProperties(backgroundOpacity: 0),
@@ -235,8 +235,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
     final sent = _sent;
     final news = {
       for (final MapEntry(key: id, value: key) in scene.keys.entries)
-        if (id != tagSource || scene.tags.isNotEmpty || _hasTags)
-          if (!sent.containsKey(id) || sent[id] != key) id: key,
+        if (!sent.containsKey(id) || sent[id] != key) id: key,
     };
     Future<void> send(String id, Object? data) async {
       await map.setGeoJsonSource(id, (data! as Map).cast<String, dynamic>());
@@ -257,7 +256,6 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
     };
     await sendAll(_iconless);
     await _addIcons(map, scene, dark: dark);
-    if (scene.tags.isNotEmpty && !_hasTags) await _addTagLayer(map);
     await sendAll({...news.keys}.difference(_iconless).difference(_slowSources));
     for (final MapEntry(key: id, value: data) in slow.entries) {
       final ready = await data;
@@ -279,23 +277,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
     await Future.wait([
       for (final MapEntry(key: name, value: image) in icons.entries) add(name, () => image),
       for (final person in scene.people) add(person.icon, () => personIcon(person, dark: dark)),
-      for (final tag in scene.tags) add(tag.icon, () => tagIcon(tag)),
     ]);
-  }
-
-  Future<void> _addTagLayer(MapLibreMapController map) async {
-    await map.addGeoJsonSource(tagSource, {'type': 'FeatureCollection', 'features': <Object>[]});
-    await map.addSymbolLayer(
-      tagSource,
-      tagSource,
-      const SymbolLayerProperties(
-        iconImage: ['get', 'icon'],
-        iconPadding: 2,
-        symbolSortKey: ['get', 'order'],
-      ),
-      enableInteraction: false,
-    );
-    _hasTags = true;
   }
 
   /// A texture view shows a still map one frame late (flutter-maplibre-gl #1258),
@@ -356,10 +338,9 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
   }
 
   @override
-  void fit(List<GeoPoint> points, EdgeInsets padding) {
+  void fit(List<GeoPoint> points, EdgeInsets padding, double maxZoom) {
     if (points.isEmpty) return;
-    final camera = MapCamera.fit(points, widget.size, padding: padding);
-    _go(camera);
+    _go(MapCamera.fit(points, widget.size, padding: padding, maxZoom: maxZoom));
   }
 
   @override
@@ -390,12 +371,21 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
     }
   }
 
-  void _tap(math.Point<double> _, LatLng at) {
+  /// Where a finger is, and how many metres it covers there.
+  (MapCamera, double) _finger(LatLng at) {
     final camera = _map?.cameraPosition ?? _position(_initial);
     final here = MapCamera(GeoPoint(at.latitude, at.longitude), camera.zoom);
-    final reachM = here.metersPerPixel * fingerPx;
+    return (here, here.metersPerPixel * fingerPx);
+  }
+
+  void _longPress(math.Point<double> _, LatLng at) {
+    final (here, reachM) = _finger(at);
+    widget.view.onLongPress!(here.center, reachM);
+  }
+
+  void _tap(math.Point<double> _, LatLng at) {
+    final (here, reachM) = _finger(at);
     widget.view.onTap?.call(hitTest(widget.view.scene, here.center, reachM, zoom: here.zoom));
-    widget.view.onTapAt?.call(here.center, reachM);
   }
 
   @override
@@ -411,10 +401,8 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
       androidView: const AndroidMapView(surface: AndroidMapSurface.textureView),
       onStyleLoadedCallback: _onStyleLoaded,
       trackCameraPosition: true,
-      onMapClick: view.onTap == null && view.onTapAt == null ? null : _tap,
-      onMapLongClick: view.onLongPress == null
-          ? null
-          : (_, at) => view.onLongPress!(GeoPoint(at.latitude, at.longitude)),
+      onMapClick: view.onTap == null ? null : _tap,
+      onMapLongClick: view.onLongPress == null ? null : _longPress,
       onMapIdle: _loaded,
       onCameraIdle: () {
         _last.changed();
@@ -443,6 +431,7 @@ Future<Map<String, Uint8List>> _icons({required bool dark}) => _iconsOf[dark] ??
   final icons = {
     arrowImage: arrowIcon(),
     meetImage: meetIcon(),
+    ownPlaceImage: ownPlaceSign(dark: dark),
     for (final kind in PlaceKind.values) placeImage(kind): placeSign(kind, dark: dark),
   };
   for (final d in Difficulty.values) {
@@ -459,7 +448,7 @@ Future<Map<String, Uint8List>> _icons({required bool dark}) => _iconsOf[dark] ??
 }();
 
 /// Sent before the icons are there: the own track first, then what is quick.
-const _iconless = {'track', 'me', 'highlight', 'lifts', 'stations'};
+const _iconless = {'track', 'me', 'highlight', 'lifts', 'stations', 'junctions', 'spot'};
 
 /// They take a second or more for a large map, too long to hold up the screen.
 const _slowSources = {'pistes', 'steepness', 'piste-names'};
