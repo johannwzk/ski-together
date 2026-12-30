@@ -101,8 +101,14 @@ try:
     shoot("21-offline-cold-start")
     records("without reception", 30)
     # A part of the map not looked at before. Not from a button, which would turn the page.
-    adb("shell", "input", "swipe", "650", "600", "50", "600", "300")
-    time.sleep(4)
+    for _ in range(3):
+        adb("shell", "input", "swipe", "650", "600", "50", "600", "300")
+        time.sleep(4)
+        # A slow emulator may take it for a long press, which asks about a meeting point.
+        if not find("Meet at this place", 1):
+            break
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        time.sleep(2)
     shoot("22-offline-moved")
     tap("Lena", needed=False)
     time.sleep(3)
