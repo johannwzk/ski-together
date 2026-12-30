@@ -95,6 +95,35 @@ void main() {
       expect(online.sessions.value, isEmpty);
     });
 
+    test('wait for heights that are not published yet, but not where there is no piste', () async {
+      final day = skiRun(600);
+      final cell = jsonEncode(
+        encodeSkiMap(SkiMap(areas: const [], lifts: const [], pistes: const [])),
+      );
+      http.Response answer(http.Request r) =>
+          r.url.path.contains('/cells/') ? http.Response(cell, 200) : http.Response('', 404);
+      db.addFinishedSessions('Day', [day]);
+      await store(MockClient((r) async => answer(r))).refresh();
+      final waiting = db.finishedSessions().single.detection;
+      expect(waiting, isNot(anyOf(detectionVersion, -detectionVersion)));
+
+      // The next day they are there.
+      final later = MapRepository(
+        dir: '${dir.path}/map',
+        now: () => DateTime.now().add(const Duration(days: 2)),
+        client: MockClient((r) async {
+          if (!r.url.path.contains('/heights/')) return answer(r);
+          final grid = HeightGrid(r.url.pathSegments.last.split('.').first);
+          return http.Response.bytes(gzip.encode(grid.encode()), 200);
+        }),
+      );
+      await DbSessionStore(
+        db: db,
+        analyzer: SessionAnalyzer(db: db, maps: later),
+      ).refresh();
+      expect(db.finishedSessions().single.detection, detectionVersion);
+    });
+
     test('take the steepness from the ground once its heights are there', () async {
       final day = skiRun(600);
       db.addFinishedSessions('Day', [day]);
