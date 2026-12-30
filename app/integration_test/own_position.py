@@ -20,8 +20,9 @@ PAGES = ("-n com.google.android.gms/.location.settings.LocationAccuracyV31Activi
 
 
 def switch():
-    """The switch on the phone's own page, which is open then."""
-    for page in PAGES:
+    """The switch on the phone's own page, which is open then. Google's services
+    restart now and then, also with their page open: then once more."""
+    for page in PAGES * 3:
         if "Error" in adb("shell", f"am start -W {page} 2>&1"):
             continue
         for _ in range(5):
