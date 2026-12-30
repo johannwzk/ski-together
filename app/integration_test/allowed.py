@@ -105,12 +105,23 @@ def asked():
     return phone.front() != APP or phone.find("(?i)^(don.t allow|deny|no thanks)$", 0) is not None
 
 
+def back():
+    """The app is there and nothing is asked any more. Its next question may take Android some
+    seconds, and nothing at all is on the screen until then."""
+    for _ in range(3):
+        time.sleep(1.5)
+        if asked() or not phone.screen():
+            return False
+    return True
+
+
 def answer(name):
     """Says yes to everything until the app is back."""
-    for _ in range(8):
-        time.sleep(1)
-        if not asked():
+    for _ in range(10):
+        if back():
             return
+        if not asked():
+            continue
         phone.shoot(f"{name}-question")
         page = phone.front() == "com.android.settings" or phone.find("(?i)allow only while using", 0) is not None
         done = any(phone.tap(p, 0, needed=False) for p in ANSWERS)
@@ -127,7 +138,8 @@ def answer(name):
 def gone(warning, what):
     end = time.time() + 12
     while time.time() < end:
-        if not any(re.search(warning, w) for w in phone.screen()):
+        seen = phone.screen()
+        if seen and not any(re.search(warning, w) for w in seen):
             return
     phone.failed.append(f"{what}: the warning stays")
     phone.shoot("still-there")
