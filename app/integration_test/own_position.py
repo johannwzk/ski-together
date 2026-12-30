@@ -18,43 +18,36 @@ def seen():
     return " | ".join(words(n) for n in nodes() if words(n))
 
 
-def accurate():
-    return "network" in adb("shell", "settings", "get", "secure", "location_providers_allowed")
+PAGES = ("-n com.google.android.gms/.location.settings.LocationAccuracyV31Activity",
+         "-a com.google.android.gms.location.settings.LOCATION_ACCURACY")
+
+
+def switch():
+    """The switch on the phone's own page, which is open then."""
+    for page in PAGES:
+        if "Error" in adb("shell", f"am start -W {page} 2>&1"):
+            continue
+        for _ in range(5):
+            time.sleep(2)
+            if found := [n for n in nodes() if n.get("class") == "android.widget.Switch"]:
+                return found[-1]
+    return None
 
 
 def set_accuracy(on):
-    value = "1" if on else "0"
-    for name in ("network_location_opt_in", "use_location_for_services"):
-        print(adb("shell", "content", "insert", "--uri", "content://com.google.settings/partner",
-                  "--bind", f"name:s:{name}", "--bind", f"value:s:{value}"))
-    adb("shell", "cmd", "location", "set-location-enabled", "false")
-    time.sleep(2)
-    adb("shell", "cmd", "location", "set-location-enabled", "true")
-    time.sleep(8)
-    if accurate() != on:
-        for action in ("-n com.google.android.gms/.location.settings.LocationAccuracyV31Activity",
-                       "-a com.google.android.gms.location.settings.LOCATION_ACCURACY"):
-            started = adb("shell", f"am start -W {action} 2>&1")
-            print(started)
-            if "Error" in started:
-                continue
-            time.sleep(4)
-            switches = [n for n in nodes() if n.get("checkable") == "true" or "Switch" in n.get("class")]
-            print([(n.get("class"), n.get("checked"), n.get("bounds")) for n in switches])
-            if switches:
-                x1, y1, x2, y2 = box(switches[-1])
-                adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
-            else:
-                tap("^Improve Location Accuracy$", 2, needed=False)
-            time.sleep(3)
-            tap("(?i)^(turn on|agree|ok)$", 2, needed=False)
-            time.sleep(3)
-            shoot(f"setting-{value}")
-            if accurate() == on:
-                break
+    adb("shell", "content", "insert", "--uri", "content://com.google.settings/partner",
+        "--bind", "name:s:network_location_opt_in", "--bind", f"value:s:{int(on)}")
+    time.sleep(3)
+    now = switch()
+    if now is not None and (now.get("checked") == "true") != on:
+        x1, y1, x2, y2 = box(now)
+        adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+        time.sleep(5)
+        now = switch()
+    shoot(f"setting-{'on' if on else 'off'}")
     adb("shell", "input", "keyevent", "KEYCODE_HOME")
-    print(adb("shell", "settings", "get", "secure", "location_providers_allowed"), flush=True)
-    check(f"Location Accuracy is {'on' if on else 'off'}", accurate() == on)
+    check(f"Location Accuracy is {'on' if on else 'off'}",
+          now is not None and (now.get("checked") == "true") == on, now is not None and now.get("checked"))
 
 
 def place():
