@@ -88,6 +88,34 @@ void main() {
       await online.delete(summary.id);
       expect(online.sessions.value, isEmpty);
     });
+
+    test('take the steepness from the ground once its heights are there', () async {
+      final day = skiRun(600);
+      db.addFinishedSessions('Day', [day]);
+      final offline = store(MockClient((_) => throw const SocketException('offline')));
+      await offline.refresh();
+      expect(offline.sessions.value.single.stats.maxSlopeDeg, closeTo(11, 1));
+
+      // It falls by 35 m every 100 m to the south, whatever the phone said.
+      final online = store(
+        MockClient((r) async {
+          if (!r.url.path.contains('/heights/')) return http.Response('', 404);
+          final grid = HeightGrid(r.url.pathSegments.last.split('.').first);
+          for (var row = 0; row <= HeightGrid.rows; row++) {
+            final metres = 2500 - (45 - grid.latOf(row)) * 111195 * 0.35;
+            for (var col = 0; col <= grid.cols; col++) {
+              grid.set(row, col, metres);
+            }
+          }
+          return http.Response.bytes(gzip.encode(grid.encode()), 200);
+        }),
+      );
+      await online.refresh();
+      final summary = online.sessions.value.single;
+      expect(summary.stats.maxSlopeDeg, closeTo(19.3, 1));
+      final detail = await online.load(summary.id);
+      expect(detail!.heights.at(day[9].lat, day[9].lon), isNotNull);
+    });
   });
 
   group('map repository', () {

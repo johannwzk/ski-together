@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'geo.dart';
-import 'heights.dart';
 import 'models.dart';
 import 'ski_map.dart';
 import 'spatial.dart';
