@@ -243,6 +243,36 @@ void main() {
     expect(find.text(S.meetThere), findsOneWidget);
   });
 
+  group('whom to call for a friend depends on where I am myself:', () {
+    TrackPoint at(double lat, double lon, {Duration ago = Duration.zero}) =>
+        TrackPoint(time: demoNow.subtract(ago), lat: lat, lon: lon, accuracy: 5);
+    // Tobi is in Austria all the while.
+    for (final (where, fixes, mountainRescue) in [
+      ('in Austria', [at(47.08, 10.47)], true),
+      ('abroad', [at(46.8, 9.83)], false),
+      ('without a position', <TrackPoint>[], false),
+      ('with an old position', [at(47.08, 10.47, ago: const Duration(minutes: 4))], false),
+      (
+        'with an old position and then a new one',
+        [at(46.8, 9.83, ago: const Duration(hours: 1)), at(47.08, 10.47)],
+        true,
+      ),
+    ]) {
+      testWidgets(where, (tester) async {
+        final world = await tester.openApp(
+          prepare: (w) => w.recorder.place = Stream.fromIterable(fixes),
+        );
+        world.group.needHelp('tobi');
+        await tester.settle();
+        await tester.tap(find.text(S.friendNeedsHelp('just now')).hitTestable());
+        await tester.settle();
+        await tester.pullUpPanel();
+        expect(find.text(S.call('112')), findsOneWidget);
+        expect(find.text(S.call('140')), mountainRescue ? findsOneWidget : findsNothing);
+      });
+    }
+  });
+
   testWidgets('the notification about a friend leads to them', (tester) async {
     for (final before in [false, true]) {
       final world = await tester.openApp(

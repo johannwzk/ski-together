@@ -255,8 +255,11 @@ class DemoRecorder implements RecorderController {
   Future<List<TrackPoint>> currentTrack() async =>
       _status == RecorderStatus.idle ? const [] : _trip.points.sublist(0, _index + 1);
 
+  /// Where the phone is instead of on the demo's day; for tests.
+  Stream<TrackPoint>? place;
+
   @override
-  Stream<TrackPoint> locate() => Stream.value(_trip.points[_index]);
+  Stream<TrackPoint> locate() => place ?? Stream.value(_trip.points[_index]);
 }
 
 Piste? _currentPiste(Segment s, GeoPoint at) {

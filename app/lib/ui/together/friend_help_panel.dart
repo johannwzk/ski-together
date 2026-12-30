@@ -98,7 +98,7 @@ class _FriendHelpPanelState extends State<FriendHelpPanel> with MyTimes {
             children: [
               if (coming.isNotEmpty) OnTheWay(coming),
               _where(context, place, old: old),
-              EmergencyCalls(at: old ? null : place.geo),
+              const EmergencyCallsFromHere(),
             ],
           ),
         ),
