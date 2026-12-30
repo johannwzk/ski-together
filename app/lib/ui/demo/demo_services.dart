@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:ski_core/ski_core.dart';
 
 import '../../app_api.dart';
+import '../../data/photo_picker.dart';
 import '../clock.dart';
 import '../format.dart';
 import 'demo_map.dart';
@@ -101,6 +102,7 @@ class DemoWorld {
     mapData: DemoMapData(),
     settings: settings,
     routes: DemoRoutes(),
+    backup: DemoBackup(),
     offlineMap: offlineMap,
     skiTimes: skiTimes,
   );
@@ -816,6 +818,20 @@ class DemoRoutes implements RouteStore {
   Future<void> update(RouteBook value) async => book.value = value;
 }
 
+class DemoBackup implements Backup {
+  @override
+  final ValueNotifier<DateTime?> lastSaved = ValueNotifier(null);
+
+  @override
+  Future<bool> save() async {
+    lastSaved.value = uiNow();
+    return true;
+  }
+
+  @override
+  Future<bool> saveGpx() async => true;
+}
+
 class DemoSessions implements SessionStore {
   DemoSessions(DateTime now) {
     const short = [..._morning, DemoLeg.rest(38), ..._afternoon];
@@ -893,30 +909,136 @@ class DemoSessions implements SessionStore {
   });
 
   @override
-  Future<void> rename(String id, String name) async {
+  Future<void> rename(String id, String name) async =>
+      _describe(id, (day) => day.copyWith(name: name));
+
+  void _describe(String id, SessionSummary Function(SessionSummary) change) {
     final old = _details[id];
     if (old == null) return;
-    final s = old.summary;
     _details[id] = SessionDetail(
       points: old.points,
       segments: old.segments,
-      summary: SessionSummary(
-        id: s.id,
-        name: name,
-        start: s.start,
-        end: s.end,
-        stats: s.stats,
-        areaName: s.areaName,
-        imported: s.imported,
-      ),
+      summary: change(old.summary),
     );
     _publish();
   }
 
   @override
-  Future<void> delete(String id) async {
-    _details.remove(id);
+  Future<void> setNote(String id, String note) async =>
+      _describe(id, (day) => day.copyWith(note: note));
+
+  /// Chosen photos, only kept as long as the demo runs.
+  final _photos = <Uint8List>[];
+
+  /// How photos are chosen.
+  Future<List<Uint8List>> Function() pick = pickPhotos;
+
+  @override
+  Future<void> addPhotos(String id) async {
+    final first = _photos.length;
+    _photos.addAll(await pick());
+    _describe(
+      id,
+      (day) =>
+          day.copyWith(photos: [...day.photos, for (var i = first; i < _photos.length; i++) i]),
+    );
+  }
+
+  @override
+  Future<Uint8List?> photo(int photo) => SynchronousFuture(_photos[photo]);
+
+  @override
+  Future<Undo?> deletePhoto(int photo) async {
+    final day = _details.values.where((d) => d.summary.photos.contains(photo)).firstOrNull;
+    if (day == null) return null;
+    final SessionSummary(:id, photos: before) = day.summary;
+    _describe(id, (day) => day.copyWith(photos: [...before]..remove(photo)));
+    return () async => _describe(id, (day) => day.copyWith(photos: before));
+  }
+
+  @override
+  Future<Undo?> delete(String id) => _change([id], const []);
+
+  @override
+  Future<Undo?> cut(String id, DateTime from, DateTime to) async {
+    final day = _details[id]!;
+    final all = await wholeTrack(id);
+    final undo = await _change(
+      [id],
+      [
+        _part(day, [
+          for (final p in all)
+            if (!p.time.isBefore(from) && !p.time.isAfter(to)) p,
+        ], id: id),
+      ],
+    );
+    _whole[id] = all;
+    return undo;
+  }
+
+  @override
+  Future<Undo?> split(String id, DateTime at) {
+    final day = _details[id]!;
+    final i = day.points.indexWhere((p) => !p.time.isBefore(at));
+    return _change(
+      [id],
+      [
+        _part(day, day.points.sublist(0, i), id: '$id-a'),
+        _part(day, day.points.sublist(i), id: '$id-b'),
+      ],
+    );
+  }
+
+  @override
+  Future<Undo?> join(String id, String other) {
+    final days = [_details[id]!, _details[other]!]
+      ..sort((a, b) => a.summary.start.compareTo(b.summary.start));
+    return _change(
+      [id, other],
+      [
+        _part(days.first, [for (final d in days) ...d.points], id: '$id-$other'),
+      ],
+    );
+  }
+
+  @override
+  Future<List<TrackPoint>> wholeTrack(String id) =>
+      SynchronousFuture(_whole[id] ?? _details[id]!.points);
+
+  final Map<String, List<TrackPoint>> _whole = {};
+
+  Future<Undo?> _change(List<String> away, List<SessionDetail> instead) async {
+    final before = {..._details};
+    away.forEach(_details.remove);
+    for (final d in instead) {
+      _details[d.summary.id] = d;
+    }
     _publish();
+    return () async {
+      _details
+        ..clear()
+        ..addAll(before);
+      _publish();
+    };
+  }
+
+  static SessionDetail _part(SessionDetail day, List<TrackPoint> points, {required String id}) {
+    final segments = segmentTrack(points, map: demoSkiMap);
+    return SessionDetail(
+      points: points,
+      segments: segments,
+      summary: SessionSummary(
+        id: id,
+        name: day.summary.name,
+        areaName: day.summary.areaName,
+        start: points.first.time,
+        end: points.last.time,
+        stats: computeStats(points, segments),
+        imported: day.summary.imported,
+        note: day.summary.note,
+        photos: day.summary.photos,
+      ),
+    );
   }
 
   void clear() {

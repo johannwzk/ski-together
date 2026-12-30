@@ -1,9 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ski_core/ski_core.dart';
 import 'package:skitogether/app_api.dart';
+import 'package:skitogether/ui/common/measure_text.dart';
 import 'package:skitogether/ui/day/segment_page.dart';
 import 'package:skitogether/ui/history/bests.dart';
+import 'package:skitogether/ui/history/bests_page.dart';
+import 'package:skitogether/ui/history/seasons.dart';
 import 'package:skitogether/ui/history/session_page.dart';
+import 'package:skitogether/ui/services.dart';
 import 'package:skitogether/ui/strings.dart';
 
 import 'harness.dart';
@@ -114,5 +118,27 @@ void main() {
     await tester.scrollTo(S.pisteNumber('24'));
     await tester.tapText(S.pisteNumber('24'));
     expect(find.byType(SegmentPage), findsOneWidget);
+  });
+
+  testWidgets('a day deleted from here no longer holds a best', (tester) async {
+    final sessions = (await tester.openApp()).services.sessions;
+    await tester.tapText(S.tabHistory);
+    await tester.tapText(S.bests);
+    String shown() => '${tester.widgetList<Stat>(find.byType(Stat)).first.measure}';
+    String descent(double m) => '${tester.element(find.byType(BestsPage)).fmt.ele(m)}';
+
+    final season = seasonOf(demoNow);
+    final descents = [
+      for (final d in sessions.sessions.value)
+        if (seasonOf(d.start) == season) (d.stats.descentM, d.id),
+    ]..sort((a, b) => b.$1.compareTo(a.$1));
+    expect(shown(), descent(descents.first.$1));
+
+    await tester.tapText(S.bestDay);
+    await sessions.delete(descents.first.$2);
+    await tester.pageBack();
+    await tester.settle();
+    expect(shown(), descent(descents[1].$1));
+    expect(descents[1].$1, lessThan(descents.first.$1));
   });
 }

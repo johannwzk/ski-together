@@ -157,7 +157,7 @@ void main() {
       expect(db.finishedSessions().single.name, 'Powder');
       expect(db.openSession(), isNull);
 
-      db.undoImport(added: longer.added, replaced: longer.replaced);
+      db.undoChange(added: longer.added, replaced: longer.replaced);
       expect(saved(), [(60, 120)]);
 
       import([way(0, 240)]);
@@ -172,7 +172,7 @@ void main() {
       expect(saved(), [(0, 59), (60, 120), (120, 240)]);
       expect(db.finishedSessions().where((s) => !s.imported).single.name, 'Mine');
       expect(counts(import([way(0, 240)])), (0, 0, 1));
-      db.undoImport(added: day.added, replaced: day.replaced);
+      db.undoChange(added: day.added, replaced: day.replaced);
       expect(saved(), [(60, 120)]);
     });
 

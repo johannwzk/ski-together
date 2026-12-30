@@ -164,6 +164,8 @@ class SessionSummary {
     required this.stats,
     this.areaName,
     this.imported = false,
+    this.note = '',
+    this.photos = const [],
   });
 
   final String id;
@@ -173,6 +175,22 @@ class SessionSummary {
   final TrackStats stats;
   final String? areaName;
   final bool imported;
+  final String note;
+
+  /// For [SessionStore.photo], in the order they were added.
+  final List<int> photos;
+
+  SessionSummary copyWith({String? name, String? note, List<int>? photos}) => SessionSummary(
+    id: id,
+    name: name ?? this.name,
+    start: start,
+    end: end,
+    stats: stats,
+    areaName: areaName,
+    imported: imported,
+    note: note ?? this.note,
+    photos: photos ?? this.photos,
+  );
 }
 
 /// A session with everything the detail screen needs.
@@ -190,6 +208,7 @@ class ImportResult {
     this.extended = 0,
     this.duplicates = 0,
     this.failed = const [],
+    this.tooNew = false,
   });
 
   /// Days that are new.
@@ -203,6 +222,9 @@ class ImportResult {
 
   /// Names of files that could not be read.
   final List<String> failed;
+
+  /// Among the files was a backup from a newer version of the app.
+  final bool tooNew;
 }
 
 typedef ImportProgress = ({int done, int total});
@@ -219,6 +241,9 @@ class GpxImport {
   final Future<void> Function() undo;
 }
 
+/// Takes back the last change of a day.
+typedef Undo = Future<void> Function();
+
 abstract class SessionStore {
   /// All saved sessions, newest first. Changes after import, stop, delete.
   ValueListenable<List<SessionSummary>> get sessions;
@@ -232,8 +257,29 @@ abstract class SessionStore {
   Future<Map<String, List<Segment>>> segmentsOf(List<String> ids);
   Future<void> rename(String id, String name);
 
-  /// Deletes for good. The UI asks first.
-  Future<void> delete(String id);
+  /// These change a day by hand, and return what undoes that, or null when it was not possible.
+  /// The numbers are computed anew before they end.
+  Future<Undo?> delete(String id);
+
+  /// Shows only the part [from]..[to] of all that was recorded. The rest stays on the phone.
+  Future<Undo?> cut(String id, DateTime from, DateTime to);
+
+  /// Makes two days of one, the second from [at] on.
+  Future<Undo?> split(String id, DateTime at);
+
+  /// Makes one day of two.
+  Future<Undo?> join(String id, String other);
+
+  /// Empty takes the note away.
+  Future<void> setNote(String id, String note);
+
+  /// Lets the person choose photos, and keeps copies of them at this day.
+  Future<void> addPhotos(String id);
+  Future<Uint8List?> photo(int photo);
+  Future<Undo?> deletePhoto(int photo);
+
+  /// All that was recorded, also what was cut off.
+  Future<List<TrackPoint>> wholeTrack(String id);
 
   /// Lets the person choose GPX files (also zip archives of them) and starts to import them.
   /// Null when cancelled.
@@ -656,6 +702,34 @@ abstract class RouteStore {
   Future<void> update(RouteBook book);
 }
 
+// ------------------------------------------------------------------- backup
+
+/// Files with all days, for the person to keep. A backup is read again by
+/// [SessionStore.importGpx].
+abstract class Backup {
+  /// When a backup was saved last, null for never.
+  ValueListenable<DateTime?> get lastSaved;
+
+  /// Lets the person save everything there is, but no group. Returns false when they did not.
+  Future<bool> save();
+
+  /// The same with one GPX file for each day, for other programs.
+  Future<bool> saveGpx();
+}
+
+class NoBackup implements Backup {
+  const NoBackup();
+
+  @override
+  ValueListenable<DateTime?> get lastSaved => const AlwaysStoppedAnimation(null);
+
+  @override
+  Future<bool> save() async => false;
+
+  @override
+  Future<bool> saveGpx() async => false;
+}
+
 // ------------------------------------------------------------------- bundle
 
 /// Everything a screen may need, handed down with an InheritedWidget.
@@ -667,6 +741,7 @@ class AppServices {
     required this.mapData,
     required this.settings,
     required this.routes,
+    this.backup = const NoBackup(),
     this.offlineMap = const NoOfflineMap(),
     this.skiTimes,
   });
@@ -677,6 +752,7 @@ class AppServices {
   final MapDataController mapData;
   final SettingsStore settings;
   final RouteStore routes;
+  final Backup backup;
   final OfflineMapController offlineMap;
 
   /// Null where the phone does not let an app start by itself (iPhone).

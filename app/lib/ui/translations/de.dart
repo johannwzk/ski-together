@@ -196,15 +196,24 @@ class TextsDe extends Texts {
   String get lowestPoint => 'Tiefster Punkt';
   String get steepestPart => 'Steilste Stelle';
   String get avgSlope => 'Steilheit im Schnitt';
-  String get deleteKeep => 'Behalten';
   String over(String length) => 'Über $length';
   String get rename => 'Umbenennen';
   String get renameTitle => 'Name dieses Tages';
   String get share => 'Als GPX teilen';
+  String get notesTitle => 'Notiz und Fotos';
+  String get noteTitle => 'Deine Notiz';
+  String get noteAdd => 'Notiz schreiben';
+  String get noteEdit => 'Notiz ändern';
+  String get noteHint => 'Was war an dem Tag besonders?';
+  String get photosAdd => 'Fotos hinzufügen';
+  String get photosFailed => 'Die Fotos konnten nicht hinzugefügt werden. Versuch es noch einmal.';
+  String photo(int n, int all) => 'Foto $n von $all';
+  String get photoDelete => 'Foto löschen';
+  String get photoDeleted => 'Foto gelöscht';
+  String get shareDay => 'Diesen Tag teilen';
+  String get sharePicture => 'Bild teilen';
   String get shareFailed => 'Das Teilen hat nicht geklappt. Versuch es nochmal.';
   String get delete => 'Löschen';
-  String get deleteTitle => 'Diesen Tag löschen?';
-  String get deleteText => 'Die Spur und alle Zahlen dazu sind dann endgültig weg.';
   String get sessionMissing => 'Dieser Tag konnte nicht geöffnet werden.';
   String get more => 'Mehr';
   String get colorBySpeed => 'Tempo';
@@ -675,6 +684,44 @@ class TextsDe extends Texts {
   String get noticeSaved => 'Dein Tag ist gespeichert';
   String get noticeSavedText => 'Die Aufzeichnung wurde von selbst beendet.';
   String get noticeSavedChannel => 'Tag gespeichert';
+
+  // changing a day
+  String get cutTitle => 'Anfang oder Ende abschneiden';
+  String get cutText =>
+      'Was du abschneidest, bleibt auf dem Handy. Hier kannst du es jederzeit zurückholen.';
+  String get cutStart => 'Anfang';
+  String get cutEnd => 'Ende';
+  String get cutWhole => 'Ganze Aufzeichnung';
+  String get minuteEarlier => 'eine Minute früher';
+  String get minuteLater => 'eine Minute später';
+  String get splitTitle => 'In zwei teilen';
+  String get splitText => 'Daraus werden zwei Tage mit eigenen Zahlen.';
+  String get splitAt => 'Zweiter Teil ab';
+  String get splitSave => 'Hier teilen';
+  String get joinTitle => 'Mit anderer verbinden';
+  String get joinText => 'Welche Aufzeichnung dieses Tages gehört dazu?';
+  String get undo => 'Rückgängig';
+  String get dayCut => 'Gespeichert';
+  String get daySplit => 'Das sind jetzt zwei Tage';
+  String get dayJoined => 'Das ist jetzt ein Tag';
+  String get dayDeleted => 'Tag gelöscht';
+  String get editFailed => 'Das hat nicht geklappt. Es wurde nichts geändert.';
+
+  // backup
+  String get backupTitle => 'Backup';
+  String get backupNever => 'Noch kein Backup';
+  String backupSaved(String date) => 'Letztes Backup: $date';
+  String get backupText =>
+      'Alle Tage, deine Einstellungen und Routen in einer Datei. Speichere sie, wo du willst. Beim Wiederherstellen geht kein Tag verloren.';
+  String get backupSave => 'Backup speichern';
+  String get backupRestore => 'Backup wiederherstellen';
+  String get gpxSaveAll => 'Alle Tage als GPX speichern';
+  String get backupDone => 'Backup gespeichert.';
+  String get gpxSaved => 'Tage als GPX gespeichert.';
+  String get backupFailed => 'Das hat nicht geklappt. Ist genug Speicher frei?';
+  String get backupTooNew =>
+      'Dieses Backup ist von einer neueren Version. Aktualisiere zuerst die App.';
+
   String noticeMeet(String? by, String? place, {required bool moved}) => switch ((by, place)) {
     (null, null) => moved ? 'Der Treffpunkt wurde verlegt' : 'Neuer Treffpunkt',
     (null, _) => moved ? 'Neuer Treffpunkt: $place' : 'Treffpunkt: $place',

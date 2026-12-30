@@ -9,7 +9,9 @@ shows your group where everyone is, when they will reach the top and where to me
 
 - **Together:** live positions of your group on a piste map, arrival estimates, meeting suggestions.
 - **My day:** speed, distance, vertical, slope steepness, runs, lifts and breaks.
-- **History:** every day stays on your phone. GPX import and export.
+- **History:** every day stays on your phone. Cut, split or join days, add a note and photos,
+  send friends a picture of the day. GPX import and export.
+- **Backup:** all days in one file, kept where you like.
 - **Your server, or none:** tracking works fully offline. Groups run on a small server
   anyone can host.
 

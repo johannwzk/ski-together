@@ -2,10 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
 import '../../app_api.dart';
-import '../common/busy_button.dart';
 import '../common/header_title.dart';
 import '../common/section.dart';
-import '../common/sheets.dart';
 import '../day/segment_list.dart';
 import '../day/segment_page.dart';
 import '../day/time_split.dart';
@@ -14,8 +12,11 @@ import '../format.dart';
 import '../services.dart';
 import '../strings.dart';
 import 'day_track.dart';
+import 'edit/day_menu.dart';
 import 'fast_ride.dart';
+import 'notes/day_notes.dart';
 import 'numbers.dart';
+import 'recap/share_day.dart';
 import 'track_charts.dart';
 import 'track_view.dart';
 
@@ -39,10 +40,26 @@ class _SessionPageState extends State<SessionPage> {
   final _cursor = ValueNotifier(0.0);
   DayTrack? _track;
 
+  /// Start and end of the day that is shown.
+  (DateTime, DateTime)? _span;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _detail ??= context.services.sessions.load(widget.id);
+    _detail ??= _load();
+  }
+
+  Future<SessionDetail?> _load() async {
+    final day = await context.services.sessions.load(widget.id);
+    if (day != null) _span = (day.summary.start, day.summary.end);
+    return day;
+  }
+
+  /// Loads the day again after it was cut.
+  void _follow(SessionSummary? now) {
+    if (now == null || _span == null || _span == (now.start, now.end)) return;
+    _span = null;
+    _detail = _load();
   }
 
   @override
@@ -52,34 +69,8 @@ class _SessionPageState extends State<SessionPage> {
   }
 
   Future<void> _share() async {
-    try {
-      await context.services.sessions.shareGpx(widget.id);
-    } on Exception {
-      if (mounted) showMessage(context, S.shareFailed);
-    }
-  }
-
-  Future<void> _rename(String name) => showSkiSheet<void>(
-    context,
-    (_) => _RenameSheet(
-      name: name,
-      onSave: (name) => context.services.sessions.rename(widget.id, name),
-    ),
-  );
-
-  Future<void> _delete() async {
-    final sure = await confirm(
-      context,
-      title: S.deleteTitle,
-      text: S.deleteText,
-      action: S.delete,
-      keep: S.deleteKeep,
-      dangerous: true,
-    );
-    if (!sure || !mounted) return;
-    final navigator = Navigator.of(context);
-    await context.services.sessions.delete(widget.id);
-    navigator.pop();
+    final day = await _detail;
+    if (day != null && mounted) await shareDay(context, day);
   }
 
   @override
@@ -87,30 +78,27 @@ class _SessionPageState extends State<SessionPage> {
     valueListenable: context.services.sessions.sessions,
     builder: (context, all, _) {
       final summary = all.where((s) => s.id == widget.id).firstOrNull;
+      _follow(summary);
       final name = summary == null ? '' : dayTitle(summary);
       return Scaffold(
         appBar: AppBar(
           title: HeaderTitle(name, below: summary == null ? null : context.fmt.date(summary.start)),
           actions: [
             IconButton(
-              tooltip: S.share,
+              tooltip: S.shareDay,
               onPressed: _share,
               icon: const Icon(Icons.ios_share_rounded),
             ),
-            PopupMenuButton<VoidCallback>(
-              tooltip: S.more,
-              onSelected: (action) => action(),
-              itemBuilder: (_) => [
-                PopupMenuItem(value: () => _rename(name), child: Text(S.rename)),
-                PopupMenuItem(value: _delete, child: Text(S.delete)),
-              ],
-            ),
+            if (summary != null) DayMenu(day: summary),
           ],
         ),
         body: FutureBuilder(
           future: _detail,
           builder: (context, loaded) => switch (loaded) {
-            AsyncSnapshot(:final data?) => _content(context, data),
+            AsyncSnapshot(:final data?) => KeyedSubtree(
+              key: ObjectKey(data),
+              child: _content(context, data, summary ?? data.summary),
+            ),
             AsyncSnapshot(connectionState: ConnectionState.done) => Center(
               child: Text(S.sessionMissing),
             ),
@@ -121,14 +109,20 @@ class _SessionPageState extends State<SessionPage> {
     },
   );
 
-  Widget _content(BuildContext context, SessionDetail day) {
-    final track = _track ??= DayTrack(day.points, day.segments);
+  Widget _content(BuildContext context, SessionDetail day, SessionSummary now) {
+    // Until a cut day is loaded, the page still shows it as it was.
+    if (!identical(_track?.points, day.points)) {
+      _track = DayTrack(day.points, day.segments);
+      _cursor.value = 0;
+    }
+    final track = _track!;
     void open(int index) => openSegment(context, track, index);
     final hasRuns = day.segments.any((s) => s.kind == SegmentKind.run);
     final hasTrack = track.profile.length > 1;
     final details = ListView(
       children: [
         Section(child: Numbers(day: day)),
+        DayNotes(day: now),
         if (day.segments.isNotEmpty)
           Section(
             title: S.dayTimeline,
@@ -160,48 +154,4 @@ class _SessionPageState extends State<SessionPage> {
         ? TrackView(day: track, cursor: _cursor, onOpen: open, child: details)
         : details;
   }
-}
-
-class _RenameSheet extends StatefulWidget {
-  const _RenameSheet({required this.name, required this.onSave});
-
-  final String name;
-  final Future<void> Function(String name) onSave;
-
-  @override
-  State<_RenameSheet> createState() => _RenameSheetState();
-}
-
-class _RenameSheetState extends State<_RenameSheet> {
-  late final _name = TextEditingController(text: widget.name);
-
-  @override
-  void dispose() {
-    _name.dispose();
-    super.dispose();
-  }
-
-  Future<void> _save() async {
-    final name = _name.text.trim();
-    if (name.isNotEmpty) await widget.onSave(name);
-    if (mounted) Navigator.pop(context);
-  }
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      SheetHeader(S.renameTitle),
-      TextField(
-        controller: _name,
-        autofocus: true,
-        maxLength: 80,
-        textCapitalization: TextCapitalization.sentences,
-        decoration: const InputDecoration(counterText: ''),
-        onSubmitted: (_) => _save(),
-      ),
-      const SizedBox(height: 18),
-      BusyButton(label: S.save, onPressed: _save),
-    ],
-  );
 }

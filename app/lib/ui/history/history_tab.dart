@@ -62,7 +62,7 @@ class _HistoryTabState extends State<HistoryTab> {
             onSeason: (s) => setState(() => _picked = s),
           ),
         ),
-        if (totals.runCount > 0) BestsTile(season: S.season(season), days: seasons[season]!),
+        if (totals.runCount > 0) BestsTile(season: season),
         for (final (i, m) in months.entries.indexed)
           MonthSection(
             key: ValueKey(m.key),
@@ -157,6 +157,8 @@ class _Empty extends StatelessWidget {
             Text(S.historyEmptyText, style: text.bodyLarge),
             const SizedBox(height: 26),
             BusyButton(label: S.importGpx, onPressed: onImport),
+            const SizedBox(height: 12),
+            BusyButton(label: S.backupRestore, quiet: true, onPressed: onImport),
           ],
         ),
       ),
