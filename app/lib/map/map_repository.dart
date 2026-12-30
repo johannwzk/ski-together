@@ -28,6 +28,9 @@ class MapRepository {
   static const _maxAgeEmpty = Duration(days: 1);
   static const _empty = '{}';
 
+  /// The list of piste maps is tiny. A map with a fault is taken off it, and must be gone soon.
+  static const _maxAgePisteMaps = Duration(hours: 1);
+
   /// Heights only change when pistes are built.
   static const _maxAgeHeights = Duration(days: 60);
 
@@ -166,7 +169,7 @@ class MapRepository {
 
   /// Where there are painted piste maps. Empty when that is not known.
   Future<List<PanoramaEntry>> pisteMaps({required bool refresh}) async {
-    final json = await _pisteMapJson('index', refresh ? _maxAge : null);
+    final json = await _pisteMapJson('index', refresh ? _maxAgePisteMaps : null);
     try {
       return json == null ? const [] : decodePanoramaList(json);
     } on FormatException {
@@ -176,7 +179,11 @@ class MapRepository {
 
   /// What to know about one of them. With [refresh] it is asked for again when it is older
   /// than [maxAge].
-  Future<Panorama?> pisteMap(String id, {required bool refresh, Duration maxAge = _maxAge}) async {
+  Future<Panorama?> pisteMap(
+    String id, {
+    required bool refresh,
+    Duration maxAge = const Duration(days: 1),
+  }) async {
     final json = await _pisteMapJson(id, refresh ? maxAge : null);
     try {
       return json == null ? null : Panorama.fromJson(json);

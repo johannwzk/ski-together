@@ -81,3 +81,8 @@ and the app says so. Repeat the steps above with the new file; phones find the n
 
 A map that is ready but not published yet lies in [`waiting/`](waiting). The app only learns about the
 maps in `maps/`: with an empty list there, nobody sees the button.
+
+To withdraw a map with a fault, take it off the list in `maps/index.json`, but keep the file: phones go on
+with the last list they got when there is none. They ask for the list every hour while somebody looks
+at the map, and then the button and the picture are gone, also where it was loaded before. Publishing is
+the map data workflow, which must not run twice on one day.

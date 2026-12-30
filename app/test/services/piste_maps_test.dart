@@ -217,6 +217,29 @@ void main() {
     });
   }
 
+  test('a map that was published or withdrawn is there or gone within an hour or two', () async {
+    web.list = (200, '{"v":1,"maps":[]}');
+    var maps = open()..lookAt(_here);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(maps.view.value.here, isNull);
+
+    web.list = null;
+    now = now.add(const Duration(hours: 2));
+    maps.lookAt(_here);
+    await until(() => maps.view.value.here != null);
+    await maps.load();
+    expect(maps.view.value.picture, isNotNull);
+
+    web.list = (200, '{"v":1,"maps":[]}');
+    now = now.add(const Duration(hours: 2));
+    maps.lookAt(_here);
+    await until(() => maps.view.value.here == null);
+    expect(maps.view.value.picture, isNull, reason: 'although it is still on the phone');
+    maps = open()..lookAt(_here);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(maps.view.value.here, isNull);
+  });
+
   test('is loaded once and is there without reception afterwards', () async {
     final maps = await lookHere();
     final seen = <(double?, bool)>[];

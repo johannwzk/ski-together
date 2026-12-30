@@ -116,14 +116,7 @@ class KeptPisteMaps implements PisteMapController {
       return _show();
     }
     final kept = await _Kept.read(_picture(id));
-    final here = await maps.pisteMap(
-      id,
-      refresh: refresh,
-      // Somebody waits for the positions on a new picture.
-      maxAge: kept != null && kept.fitting(_here) == null
-          ? const Duration(days: 1)
-          : const Duration(days: 7),
-    );
+    final here = await maps.pisteMap(id, refresh: refresh);
     if (id != _wanted) return;
     if (_here?.id != id) _problem = null;
     _setHere(here);
