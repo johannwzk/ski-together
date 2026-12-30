@@ -18,6 +18,7 @@ import 'fast_stretch.dart';
 import 'notes/day_notes.dart';
 import 'numbers.dart';
 import 'recap/share_day.dart';
+import 'simple_day.dart';
 import 'track_charts.dart';
 import 'track_view.dart';
 
@@ -136,6 +137,7 @@ class _SessionPageState extends State<SessionPage> {
 
   Widget _content(BuildContext context, SessionDetail day, SessionSummary now) {
     final track = _track!;
+    if (context.simple) return SimpleDay(day: now, track: track, cursor: _cursor);
     void open(int index) => openSegment(context, track, index);
     final hasRuns = day.segments.any((s) => s.kind == SegmentKind.run);
     final hasTrack = track.profile.length > 1;

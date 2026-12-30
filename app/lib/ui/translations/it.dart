@@ -605,6 +605,15 @@ class TextsIt extends Texts {
 
   /// After "su".
   @override
+  String get simpleMode => 'Modalità semplice';
+  @override
+  String get simpleModeText =>
+      'Solo velocità max e distanza. Tutto il resto viene comunque registrato.';
+  @override
+  String get simpleOffer => 'Troppi numeri? Modalità semplice';
+  @override
+  String get simpleOn => 'La modalità semplice è attiva. Puoi disattivarla nelle impostazioni.';
+  @override
   String pisteKind(Difficulty d, {required bool ungroomed}) => switch (d) {
     Difficulty.novice => 'pista verde',
     Difficulty.easy => 'pista blu',

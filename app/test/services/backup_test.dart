@@ -197,6 +197,7 @@ void main() {
         name: 'Mia',
         color: 0x123456,
         units: Units.imperial,
+        simple: true,
         onboardingDone: true,
         pisteAsked: true,
         refused: {RecordingIssue.batteryOptimization},
@@ -212,6 +213,7 @@ void main() {
     final undo = extras.takeOver(settings, routes, firstDays: true);
     final now = readSettings(fresh);
     expect((now.name, now.color, now.units), ('Mia', 0x123456, Units.imperial));
+    expect(now.simple, isTrue);
     expect(now.onboardingDone, isFalse);
     expect(now.pisteAsked, isTrue);
     expect(now.refused, isEmpty, reason: 'permissions belong to the phone');
