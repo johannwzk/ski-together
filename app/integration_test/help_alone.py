@@ -69,15 +69,13 @@ def recorded():
     return stored("SELECT count(*) FROM sessions"), stored("SELECT count(*) FROM points")
 
 
-def call_in_flight_mode(name):
-    """Calls for help without reception, and puts the phone away."""
+def hold_button():
+    """Opens the help page. Where the button is."""
     open_app()
     tap("^Together")
     tap("Tell your friends")
     tap("^Call for help$")
     find("North 47", 20)
-    flight_mode(True)
-    time.sleep(5)
     at = find("Hold to call for help", 5)
     for _ in range(3):
         if at:
@@ -85,7 +83,15 @@ def call_in_flight_mode(name):
         adb("shell", "input", "swipe", "500", "1700", "500", "900", "300")
         time.sleep(1)
         at = find("Hold to call for help", 5)
-    adb("shell", "input", "swipe", *map(str, (at or (500, 1500)) * 2), "2500")
+    return at or (500, 1500)
+
+
+def call_in_flight_mode(name):
+    """Calls for help without reception, and puts the phone away."""
+    x, y = hold_button()
+    flight_mode(True)
+    time.sleep(5)
+    adb("shell", "input", "swipe", *map(str, (x, y, x, y)), "2500")
     check("the page says that it is not sent yet", bool(find("Not sent yet", 10)))
     says("and so does the notice", time.time(), 15, "not sent yet")
     time.sleep(3)
@@ -94,6 +100,24 @@ def call_in_flight_mode(name):
     shoot(name)
     swipe_away()
     adb("shell", "input", "keyevent", "KEYCODE_SLEEP")
+
+
+def call_and_lock():
+    """Calls for help and locks the phone in the same moment."""
+    x, y = hold_button()
+    # The button takes 1.5 s. In one go, as each call of adb takes its time.
+    adb("shell", f"input swipe {x} {y} {x} {y} 1800; input keyevent KEYCODE_SLEEP")
+    begin = time.time()
+    says("the service is there at once", begin, 4, "Call for help")
+    dark = re.search(r"mWakefulness=(\w+)", adb("shell", "dumpsys", "power"))
+    check("and the screen is off", dark and dark[1] != "Awake", dark and dark[1])
+    arrives("the call goes out", begin, 30, called)
+
+
+def leads_to_help(what, pattern, name):
+    tap_notice(pattern, name)
+    check(what, bool(find("^Call 112", 15)))
+    shoot(f"31-{name}")
 
 
 def take_back():
@@ -140,12 +164,17 @@ try:
     arrives("and again later", time.time(), 200, seen_since(since + 60))
     check("nothing is recorded", recorded() == (0, 0), recorded())
 
+    print("\n== the notice leads to the help page", flush=True)
+    sent = "Call for help sent at"
+    leads_to_help("with the app closed", sent, "closed")
+    check("the page says that it was sent", bool(find("^Sent at", 10)))
+    leads_to_help("with that page open", sent, "open")
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    time.sleep(2)
+    check("which is there only once", tap("^History", 10))
+    leads_to_help("from another page", sent, "history")
+
     print("\n== a recording takes over", flush=True)
-    wake_up()
-    open_app()
-    tap("You have called for help", 30)
-    check("the page says that it was sent", bool(find("Sent at", 10)))
-    shoot("11-sent")
     swipe_away()
     open_app()
     tap("^My day")
@@ -163,6 +192,11 @@ try:
     arrives("also where I am", time.time(), 200, seen_since(since + 5))
     check("and no longer records", recorded() == points, f"{points} {recorded()}")
     take_back()
+
+    print("\n== the phone is locked right after the call", flush=True)
+    for _ in range(3):
+        call_and_lock()
+        take_back()
 
     print("\n== the phone kills the app", flush=True)
     grant("ACCESS_BACKGROUND_LOCATION")
@@ -185,8 +219,7 @@ try:
     if pid():  # taking a permission away ends the app on most versions
         kill()
     says("a notice says that the call was interrupted", time.time(), 60, "call for help was interrupted", INTERRUPTED)
-    wake_up()
-    open_app()
+    leads_to_help("it leads to the help page", "call for help was interrupted", "interrupted")
     says("opening the app is enough", time.time(), 30, "sent at")
     check("the other notice is gone", not notice(INTERRUPTED), notice(INTERRUPTED))
     since = phone_time()

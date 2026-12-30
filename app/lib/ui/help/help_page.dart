@@ -15,8 +15,21 @@ import 'hold_button.dart';
 import 'on_the_way.dart';
 import 'position_text.dart';
 
+const _route = RouteSettings(name: 'help');
+
 Future<void> openHelp(BuildContext context) =>
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const HelpPage()));
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(settings: _route, builder: (_) => const HelpPage()));
+
+/// Closes what lies on top, but not the page itself if it is already open.
+void returnToHelp(BuildContext context) {
+  var open = false;
+  Navigator.of(context).popUntil((route) {
+    open = route.settings.name == _route.name;
+    return open || route.isFirst;
+  });
+  if (!open) unawaited(openHelp(context));
+}
 
 /// Somebody is hurt. The numbers to call come first, then what they will ask
 /// for, and only then the friends.
@@ -185,8 +198,9 @@ class _Told extends StatelessWidget {
   /// Who has answered.
   final List<Member> coming;
 
-  /// Whether the phone sends the call and where I am without this page.
-  final bool goesOn;
+  /// Whether the phone sends the call and where I am without this page. Null while
+  /// that is not known.
+  final bool? goesOn;
 
   @override
   Widget build(BuildContext context) {
@@ -202,15 +216,16 @@ class _Told extends StatelessWidget {
             _Headline(S.helpNotSent, icon: Icons.cloud_off_rounded, bad: true)
           else
             _Headline(S.helpSent(context.fmt.time(sent)), icon: Icons.done_rounded),
-          if (sent == null)
-            Text(goesOn ? S.helpNotSentText : S.helpNotSentKeepOpen, style: text.bodyLarge)
-          else if (coming.isEmpty)
+          if (sent == null) ...[
+            if (goesOn != null)
+              Text(goesOn! ? S.helpNotSentText : S.helpNotSentKeepOpen, style: text.bodyLarge),
+          ] else if (coming.isEmpty)
             Text(S.helpNoAnswer, style: text.bodyLarge)
           else
             OnTheWay(coming),
           if (sent != null && help.place == null)
-            Text(goesOn ? S.helpNoPlaceYet : S.helpNoPlaceSent, style: text.bodyLarge)
-          else if (sent != null && !goesOn)
+            Text(goesOn ?? true ? S.helpNoPlaceYet : S.helpNoPlaceSent, style: text.bodyLarge)
+          else if (sent != null && goesOn == false)
             Text(S.helpMoveKeepOpen, style: text.bodyLarge),
         ],
       ),

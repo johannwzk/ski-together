@@ -164,6 +164,12 @@ void main() {
     expect(find.text(S.helpNotSentText), findsNothing);
     await tester.shoot('help-not-sent-keep-open');
 
+    // While the service is being started the page says neither.
+    world.recorder.runs.value = null;
+    await tester.settle();
+    expect(find.text(S.helpNotSentKeepOpen), findsNothing);
+    expect(find.text(S.helpNotSentText), findsNothing);
+
     // Once the service is up it goes on trying, also without a recording.
     world.recorder.runs.value = true;
     await tester.settle();
@@ -271,6 +277,41 @@ void main() {
         expect(find.text(S.call('140')), mountainRescue ? findsOneWidget : findsNothing);
       });
     }
+  });
+
+  testWidgets('the notification about my call leads to the help page', (tester) async {
+    for (final before in [false, true]) {
+      final world = await tester.openApp(
+        onMap: false,
+        prepare: (w) {
+          w.group.callForHelp(null);
+          if (before) w.group.showHelp.value = true;
+        },
+      );
+      if (!before) {
+        await tester.tapText(S.tabHistory);
+        world.group.showHelp.value = true;
+        await tester.settle();
+      }
+      expect(find.byType(HelpPage), findsOneWidget);
+      expect(world.group.showHelp.value, isFalse);
+
+      // Once more: still only one page.
+      world.group.showHelp.value = true;
+      await tester.settle();
+      await tester.pageBack();
+      await tester.settle();
+      expect(find.byType(HelpPage), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('and nowhere once the call is over', (tester) async {
+    final world = await tester.openApp(onMap: false);
+    world.group.showHelp.value = true;
+    await tester.settle();
+    expect(find.byType(HelpPage), findsNothing);
+    expect(world.group.showHelp.value, isFalse);
   });
 
   testWidgets('the notification about a friend leads to them', (tester) async {

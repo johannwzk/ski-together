@@ -154,7 +154,7 @@ class DemoRecorder implements RecorderController {
   );
 
   @override
-  final ValueNotifier<bool> runs = ValueNotifier(true);
+  final ValueNotifier<bool?> runs = ValueNotifier(true);
 
   int get _index => math.min(_startIndex + _world.elapsed, _trip.points.length - 1);
 
@@ -466,6 +466,9 @@ class DemoGroup implements GroupController {
 
   @override
   final ValueNotifier<bool> showMeet = ValueNotifier(false);
+
+  @override
+  final ValueNotifier<bool> showHelp = ValueNotifier(false);
 
   @override
   final ValueNotifier<String?> showMember = ValueNotifier(null);

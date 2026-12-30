@@ -18,13 +18,20 @@ class FakeHost implements RecorderHost {
   bool on = true;
   int stops = 0;
 
+  /// Holds up a check that asks whether the service runs.
+  Completer<void>? busy;
+
   /// For each start whether it was only for a call for help.
   final starts = <bool>[];
   final sent = <String>[];
   late void Function(Object) _onMessage;
 
   @override
-  Future<bool> get running async => on;
+  Future<bool> get running async {
+    await busy?.future;
+    return on;
+  }
+
   @override
   Future<bool> start({bool paused = false, bool onlyHelp = false}) async {
     starts.add(onlyHelp);
@@ -163,6 +170,22 @@ void main() {
       client.dispose();
     });
 
+    test('gets it at once, also in the middle of a check', () async {
+      await connect();
+      final seen = <bool?>[];
+      client.runs.addListener(() => seen.add(client.runs.value));
+      host.busy = Completer();
+      final check = client.notifySkiTimes();
+      help.call(null, null);
+      client.notifyHelp();
+      expect(seen, [null], reason: 'nobody is told to keep the app open');
+      host.busy!.complete();
+      await check;
+      expect(host.starts, [true]);
+      expect(seen, [null, true]);
+      client.dispose();
+    });
+
     test('hands the service over to a recording', () async {
       await connect();
       help.call(null, null);
@@ -178,10 +201,14 @@ void main() {
 
     test('has to do with the open app without the permission', () async {
       await connect(issue: RecordingIssue.locationPermission);
+      final seen = <bool?>[];
+      client.runs.addListener(() => seen.add(client.runs.value));
       help.call(null, null);
       await changed();
+      // Every attempt to send it says so.
+      await changed();
       expect(host.starts, isEmpty);
-      expect(client.runs.value, isFalse);
+      expect(seen, [null, false]);
       client.dispose();
     });
   });

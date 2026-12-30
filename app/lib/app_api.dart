@@ -78,7 +78,8 @@ abstract class RecorderController {
 
   /// Whether the background service runs: for a recording or, without one, for my
   /// call for help, which then goes out and stays up to date with the app closed.
-  ValueListenable<bool> get runs;
+  /// Null while it is being started for a call.
+  ValueListenable<bool?> get runs;
 
   /// Starts a session, or resumes the paused one. Throws [RecorderException]
   /// when location is not allowed.
@@ -432,6 +433,10 @@ abstract class GroupController {
 
   /// I am fine again. Never throws either.
   Future<void> endHelp();
+
+  /// The notification about my own call for help was tapped. The screens set it back
+  /// to false; by then the call may be over.
+  ValueNotifier<bool> get showHelp;
 
   /// The notification about somebody was tapped: their id. Set back to null once
   /// they are on screen; by then they may have left.

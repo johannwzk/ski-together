@@ -66,7 +66,7 @@ object RecorderGuard {
     }
 
     private fun tellInterrupted(context: Context) =
-        if (NoticeTexts.get(context, "onlyHelp", "").isEmpty()) Notice.INTERRUPTED.show(context)
+        if (!NoticeTexts.onlyHelp(context)) Notice.INTERRUPTED.show(context)
         else Notice.INTERRUPTED.show(
             context,
             NoticeTexts.get(context, "helpInterrupted.title", "Call for help interrupted"),

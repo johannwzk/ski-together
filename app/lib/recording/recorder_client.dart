@@ -39,16 +39,20 @@ class RecorderClient with WidgetsBindingObserver implements RecorderController {
   static DateTime _utcNow() => DateTime.now().toUtc();
 
   final _live = ValueNotifier(const LiveSnapshot(status: RecorderStatus.idle));
-  final _runs = ValueNotifier(false);
+  final _runs = ValueNotifier<bool?>(false);
   Timer? _heartbeat;
   DateTime? _lastMessage;
   bool _checking = false;
+
+  /// My call for help changed during a check that may have looked before.
+  bool _checkAgain = false;
+  bool _helpOut = false;
 
   @override
   ValueListenable<LiveSnapshot> get live => _live;
 
   @override
-  ValueListenable<bool> get runs => _runs;
+  ValueListenable<bool?> get runs => _runs;
 
   /// Connects to a running recording, or continues one that was cut short.
   Future<void> init() async {
@@ -117,8 +121,14 @@ class RecorderClient with WidgetsBindingObserver implements RecorderController {
         host.send(RecorderMessage.full);
       }
     } finally {
-      _runs.value = await host.running;
+      final runs = await host.running;
       _checking = false;
+      if (_checkAgain) {
+        _checkAgain = false;
+        await _check();
+      } else {
+        _runs.value = runs;
+      }
     }
   }
 
@@ -135,7 +145,13 @@ class RecorderClient with WidgetsBindingObserver implements RecorderController {
   /// My call for help changed.
   void notifyHelp() {
     // From the background the service may not start, and it already runs.
-    if (_heartbeat != null) unawaited(_check());
+    if (_heartbeat == null) return;
+    final out = HelpOutbox.isOut(db, now());
+    if (out && !_helpOut && _runs.value == false) _runs.value = null;
+    _helpOut = out;
+    // Not left to the next heartbeat: the phone may be locked by then.
+    _checkAgain = _checking;
+    unawaited(_check());
   }
 
   /// Usually the phone has started the recorder already. This is for the times it
@@ -228,6 +244,7 @@ class RecorderClient with WidgetsBindingObserver implements RecorderController {
       _ended();
     } finally {
       _checking = false;
+      if (_checkAgain) unawaited(_check());
     }
   }
 
