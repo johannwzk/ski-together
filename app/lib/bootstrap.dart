@@ -18,6 +18,8 @@ import 'group/group_client.dart';
 import 'map/map_data_controller.dart';
 import 'map/map_repository.dart';
 import 'map/offline_map.dart';
+import 'map/pdf_tiles.dart';
+import 'map/piste_maps.dart';
 import 'map/region_store.dart';
 import 'recording/recorder_client.dart';
 import 'recording/recorder_host.dart';
@@ -151,6 +153,14 @@ Future<AppServices> createServices() async {
       group: group,
       client: client,
     ),
+    pisteMaps: Platform.isAndroid
+        ? KeptPisteMaps(
+            dir: await KeptPisteMaps.defaultDir(),
+            maps: maps,
+            client: client,
+            pdf: AndroidPdfTiles(),
+          )
+        : const NoPisteMaps(),
     skiTimes: skiTimes,
   );
 }

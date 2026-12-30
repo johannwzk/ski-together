@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      matrix: { dir: [packages/core, tool/map_data, server, app] }
+      matrix: { dir: [packages/core, tool/map_data, tool/piste_maps, server, app] }
     defaults: { run: { working-directory: "${{ matrix.dir }}" } }
     steps:
       - uses: actions/checkout@v4

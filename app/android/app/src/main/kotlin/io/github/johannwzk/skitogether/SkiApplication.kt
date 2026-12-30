@@ -5,10 +5,13 @@ import com.pravera.flutter_foreground_task.FlutterForegroundTaskLifecycleListene
 import com.pravera.flutter_foreground_task.FlutterForegroundTaskPlugin
 import com.pravera.flutter_foreground_task.FlutterForegroundTaskStarter
 import io.flutter.embedding.engine.FlutterEngine
+import java.io.File
 
 class SkiApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        // The process of PdfService has nothing to do with recording.
+        if (File("/proc/self/cmdline").readText().trimEnd('\u0000').endsWith(":pdf")) return
         // Here and not in the activity, because Android may start the recorder
         // again without any screen.
         FlutterForegroundTaskPlugin.addTaskLifecycleListener(RecorderEngine())
