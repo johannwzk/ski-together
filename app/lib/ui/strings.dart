@@ -395,7 +395,7 @@ class Texts {
   String get placeHere => 'You are here';
   String noWay(OutOfReach why) => switch (why) {
     OutOfReach.startOffMap => 'You are too far from the lifts and pistes on your map',
-    OutOfReach.goalOffMap => 'It is too far from the lifts and pistes on your map',
+    OutOfReach.goalOffMap => 'That place is too far from the lifts and pistes on your map',
     OutOfReach.notConnected => 'No lift or piste leads there from here',
   };
   String get alreadyThere => 'There';

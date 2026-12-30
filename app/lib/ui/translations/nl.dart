@@ -427,7 +427,7 @@ class TextsNl extends Texts {
   String get placeHere => 'Je bent hier';
   String noWay(OutOfReach why) => switch (why) {
     OutOfReach.startOffMap => 'Je bent te ver van de liften en pistes op je kaart',
-    OutOfReach.goalOffMap => 'Het is te ver van de liften en pistes op je kaart',
+    OutOfReach.goalOffMap => 'Die plek is te ver van de liften en pistes op je kaart',
     OutOfReach.notConnected => 'Vanaf hier gaat er geen lift of piste naartoe',
   };
   String get alreadyThere => 'Er al';
@@ -720,7 +720,7 @@ class TextsNl extends Texts {
   String offlineLoading(String area) => 'Kaart van $area wordt opgeslagen';
   String offlineFailed(String area) => 'Kaart van $area niet opgeslagen';
   String get offlineFailedText => 'Probeer het opnieuw met een betere verbinding.';
-  String get offlineFullText => 'De opslag van je telefoon is vol. Maak eerst wat ruimte.';
+  String get offlineFullText => 'De opslag van je telefoon is vol. Maak eerst wat ruimte vrij.';
   String get offlineTitle => 'Offline kaart';
   String offlineKept(int mb, String date) => '$mb\u00A0MB, opgeslagen op $date';
   String offlineKeepArea(String area, int mb) => 'Kaart van $area opslaan, $mb\u00A0MB';

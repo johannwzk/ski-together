@@ -375,7 +375,8 @@ class TextsDe extends Texts {
   String get placeHere => 'Du bist hier';
   String noWay(OutOfReach why) => switch (why) {
     OutOfReach.startOffMap => 'Du bist zu weit weg von den Liften und Pisten auf deiner Karte',
-    OutOfReach.goalOffMap => 'Das ist zu weit weg von den Liften und Pisten auf deiner Karte',
+    OutOfReach.goalOffMap =>
+      'Dieser Ort ist zu weit weg von den Liften und Pisten auf deiner Karte',
     OutOfReach.notConnected => 'Von hier führt kein Lift und keine Piste dorthin',
   };
   String get alreadyThere => 'Da';

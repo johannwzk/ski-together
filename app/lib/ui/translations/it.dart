@@ -454,7 +454,8 @@ class TextsIt extends Texts {
   String get placeHere => 'Sei qui';
   String noWay(OutOfReach why) => switch (why) {
     OutOfReach.startOffMap => 'Sei troppo lontano dagli impianti e dalle piste della tua mappa',
-    OutOfReach.goalOffMap => 'È troppo lontano dagli impianti e dalle piste della tua mappa',
+    OutOfReach.goalOffMap =>
+      'Questo posto è troppo lontano dagli impianti e dalle piste della tua mappa',
     OutOfReach.notConnected => 'Da qui nessun impianto e nessuna pista porta lì',
   };
   String get alreadyThere => 'Sul posto';
