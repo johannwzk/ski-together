@@ -37,11 +37,16 @@ void main() {
 
     test('remember what was asked and turned down', () async {
       expect(readSettings(db).pisteAsked, isFalse);
-      await DbSettingsStore(
-        db,
-      ).update(const AppSettings(pisteAsked: true, refused: {RecordingIssue.batteryOptimization}));
+      await DbSettingsStore(db).update(
+        const AppSettings(
+          pisteAsked: true,
+          skiTimesAsked: true,
+          refused: {RecordingIssue.batteryOptimization},
+        ),
+      );
       final read = readSettings(openDb(db.path));
       expect(read.pisteAsked, isTrue);
+      expect(read.skiTimesAsked, isTrue);
       expect(read.refused, {RecordingIssue.batteryOptimization});
       // From before there was the question: chosen in the settings, or not.
       db.putJson('settings', {'maxDifficulty': 'easy'});

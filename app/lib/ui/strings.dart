@@ -346,8 +346,8 @@ class Texts {
   String placeAway(String time) => '$time from here';
   String get placeHere => 'You are here';
   String get placeNoWay => 'No way there found on your pistes';
-  String get alreadyThere => 'there';
-  String get noRoute => 'no way found';
+  String get alreadyThere => 'There';
+  String get noRoute => 'No way found';
 
   // groups
   String get noGroupTitle => 'Ski with friends';
@@ -700,7 +700,7 @@ class Texts {
   String get skiTimesFrom => 'From';
   String get skiTimesTo => 'To';
   String get skiTimesLastDay => 'Last day';
-  String get skiTimesMissing => 'The phone cannot start by itself';
+  String get skiTimesMissing => 'The app cannot start by itself';
   String skiTimesMissingText(String from) =>
       'Until this is allowed, you get a notification to tap at $from.';
 
@@ -714,6 +714,7 @@ class Texts {
     'While it records, your group sees where you are.',
   ];
   String get skiTimesOffer => 'Start tomorrow without a tap?';
+  String get skiTimesChoose => 'Choose times';
   String skiTimesToday(String from) => 'Starts by itself at $from';
   String get skiTimesTodayText => 'Press Start if you want to begin earlier.';
   String get skipToday => 'Not today';

@@ -68,7 +68,15 @@ class TextsIt extends Texts {
   String get tonight => 'stanotte';
   String get tomorrowNight => 'domani notte';
   String weekdayNight(int weekday) => '${weekdayNames[weekday - 1]} notte';
-  List<String> get weekdayNames => const ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica'];
+  List<String> get weekdayNames => const [
+    'lunedì',
+    'martedì',
+    'mercoledì',
+    'giovedì',
+    'venerdì',
+    'sabato',
+    'domenica',
+  ];
   List<String> get weekdays => const ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'];
 
   // recording
@@ -370,8 +378,8 @@ class TextsIt extends Texts {
   String placeAway(String time) => 'a $time da qui';
   String get placeHere => 'Sei qui';
   String get placeNoWay => 'Nessuna strada sulle piste che scii';
-  String get alreadyThere => 'sul posto';
-  String get noRoute => 'nessuna strada';
+  String get alreadyThere => 'Sul posto';
+  String get noRoute => 'Nessuna strada';
 
   // groups
   String get noGroupTitle => 'Scia con gli amici';
@@ -703,7 +711,7 @@ class TextsIt extends Texts {
   String get skiTimesFrom => 'Dalle';
   String get skiTimesTo => 'Alle';
   String get skiTimesLastDay => 'Ultimo giorno';
-  String get skiTimesMissing => 'Il telefono non può avviarsi da solo';
+  String get skiTimesMissing => 'L’app non può avviarsi da sola';
   String skiTimesMissingText(String from) =>
       'Finché non lo consenti, alle $from ricevi una notifica da toccare.';
   String get skiTimesMissingNoNotice => 'Finché non lo consenti, tocca tu Avvia.';
@@ -715,6 +723,7 @@ class TextsIt extends Texts {
     'Durante la registrazione il tuo gruppo vede dove sei.',
   ];
   String get skiTimesOffer => 'Domani avvio automatico?';
+  String get skiTimesChoose => 'Scegli gli orari';
   String skiTimesToday(String from) => 'Parte da sola alle $from';
   String get skiTimesTodayText => 'Tocca Avvia se vuoi iniziare prima.';
   String get skipToday => 'Oggi no';

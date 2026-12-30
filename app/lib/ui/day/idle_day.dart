@@ -123,9 +123,7 @@ class _Change extends StatelessWidget {
     final skip = !plan.skippedToday;
     return OutlinedButton(
       onPressed: () => skiTimes.skipToday(skip),
-      child: Text(
-        skip ? S.skipToday : S.startAfterAll(minuteOfDay(context.fmt, plan.times.from)),
-      ),
+      child: Text(skip ? S.skipToday : S.startAfterAll(minuteOfDay(context.fmt, plan.times.from))),
     );
   }
 }
@@ -147,16 +145,41 @@ class _Next extends StatelessWidget {
   }
 }
 
-/// On the evening of a day that was started by hand.
+/// On the evening of a day that was started by hand, until it is answered.
 class _Offer extends StatelessWidget {
   const _Offer();
 
   @override
   Widget build(BuildContext context) {
     final suggestion = context.services.skiTimes?.suggestion;
-    return suggestion == null
-        ? const SizedBox.shrink()
-        : _Tile(S.skiTimesOffer, text: skiTimesLine(context.fmt, suggestion));
+    if (suggestion == null || context.settings.skiTimesAsked) return const SizedBox.shrink();
+    return Section(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ListTile(
+            contentPadding: const EdgeInsets.fromLTRB(16, 4, 4, 0),
+            title: Text(S.skiTimesOffer),
+            subtitle: Text(skiTimesLine(context.fmt, suggestion)),
+            trailing: IconButton(
+              tooltip: S.notNow,
+              onPressed: () => noMoreSkiTimesOffer(context.services.settings),
+              icon: const Icon(Icons.close_rounded),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+            child: TextButton.icon(
+              onPressed: () => openSkiTimes(context),
+              icon: const Icon(Icons.chevron_right_rounded),
+              iconAlignment: IconAlignment.end,
+              label: Text(S.skiTimesChoose),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
