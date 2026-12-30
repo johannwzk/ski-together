@@ -664,6 +664,21 @@ class TextsDe extends Texts {
   String get noticeMeetChannel => 'Treffpunkt';
   String get noticeMeetCancelled => 'Treffpunkt aufgehoben';
 
+  String noticeMessage(String by, MessageKind kind) => switch (kind) {
+    MessageKind.waiting => '$by wartet auf dich',
+    MessageKind.onBreak => '$by macht Pause',
+    MessageKind.goingOn => '$by fährt weiter',
+    MessageKind.comeToMe => '$by: Komm zu mir',
+    MessageKind.onMyWay => '$by ist unterwegs',
+  };
+  String get noticeMessageChannel => 'Nachrichten aus der Gruppe';
+  String noticeHelp(String by) => '$by braucht Hilfe';
+  String get noticeHelpChannel => 'Hilferufe';
+  String get noticeHelpNoPlace => 'Der Ort ist nicht bekannt. Tippe hier, um mehr zu sehen.';
+  String noticeHelpOver(String by) => 'Der Hilferuf von $by ist vorbei';
+  String get noticeHelpOverChannel => 'Hilferuf ist vorbei';
+  String get noticeMemberTap => 'Tippe hier, um zu sehen, wo';
+
   String get noticeSkiTimeStarted => 'Aufzeichnung gestartet';
   String noticeSkiTimeStartedText(String from, String to) =>
       'Eingestellt von $from bis $to. Tippe hier, um deinen Tag zu sehen.';
@@ -706,6 +721,51 @@ class TextsDe extends Texts {
   String skiTimesTomorrow(String from) => 'Startet morgen um $from von selbst';
   String skiTimesNext(int weekday, String from) =>
       'Startet am ${weekdayNames[weekday - 1]} um $from von selbst';
+
+  // quick messages and help
+  String get messageTitle => 'Den Freunden schreiben';
+  Map<MessageKind, String> get messages => const {
+    MessageKind.waiting: 'Warte auf dich',
+    MessageKind.onBreak: 'Ich mache Pause',
+    MessageKind.goingOn: 'Fahre weiter',
+    MessageKind.comeToMe: 'Komm zu mir',
+    MessageKind.onMyWay: 'Bin unterwegs',
+  };
+  String get messageSent => 'Deine Freunde sehen es jetzt';
+  String get iNeedHelp => 'Ich brauche Hilfe';
+  String get helpTitle => 'Notfall';
+  String call(String number) => '$number anrufen';
+  String get helpPosition => 'Dein Standort zum Vorlesen';
+  String get helpNoPosition => 'Standort wird gesucht …';
+  String north(String degrees) => 'Nord $degrees°';
+  String south(String degrees) => 'Süd $degrees°';
+  String east(String degrees) => 'Ost $degrees°';
+  String west(String degrees) => 'West $degrees°';
+  String helpHeight(String height) => 'Höhe $height';
+  String helpAccuracy(String metres) => 'Auf $metres genau';
+  String helpPositionOld(String ago) => 'Hier warst du $ago';
+  String get helpFriends => 'Freunde rufen';
+  String get helpHold => 'Halten, um Hilfe zu rufen';
+  String get helpFriendsText =>
+      'Freunde, die gerade aufzeichnen oder die App offen haben, sehen, wo du bist, wenn ihr beide Empfang habt. Die Rettung wird damit nicht gerufen.';
+  String get helpSending => 'Noch nicht gesendet. Dein Handy versucht es weiter, bis es Empfang hat.';
+  String helpSent(String time) => 'Um $time gesendet. Deine Freunde sehen, wo du bist.';
+  String helpSentNoPlace(String time) =>
+      'Um $time gesendet. Dein Handy weiß noch nicht, wo du bist.';
+  String get helpOver => 'Mir geht es wieder gut';
+  String friendNeedsHelp(String ago) => 'Braucht Hilfe, gerufen $ago';
+  String emergencyNumber(EmergencyNumber number) => switch (number) {
+    EmergencyNumber.mountainRescue => 'Bergrettung in Österreich',
+    EmergencyNumber.europe => 'Notruf in ganz Europa',
+  };
+  String callFailed(String number) =>
+      'Die Telefon-App ging nicht auf. Wähle die $number selbst.';
+  String get youCalledForHelp => 'Du hast Hilfe gerufen';
+  String get helpWhere => 'Standort';
+  String get helpWhereUnknown => 'Das Handy kennt seinen Standort nicht. Ruf an.';
+  String get youAreOnYourWay => 'Deine Freunde wissen, dass du unterwegs bist';
+  String youSaid(String message) => 'Du: $message';
+  String get takeBack => 'Zurücknehmen';
 }
 
 class RouteTextsDe extends RouteTexts {

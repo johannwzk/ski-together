@@ -9,12 +9,14 @@ import '../services.dart';
 import '../settings/hardest_piste.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
+import 'friend_message.dart';
 import 'friend_status.dart';
 import 'friend_tile.dart';
 import 'group_sheet.dart';
 import 'invite_sheet.dart';
 import 'meet_title.dart';
 import 'member_sheet.dart';
+import 'message_sheet.dart';
 import 'offline_map_row.dart';
 import 'suggestions_sheet.dart';
 import 'tell_errors.dart';
@@ -40,10 +42,11 @@ class GroupPanel extends StatelessWidget {
   /// Height of what should be seen without pulling the panel up.
   final ValueChanged<double> onFirstHeight;
 
-  /// People whose position is fresh come first, who sits out last.
+  /// Who needs help comes first, then people whose position is fresh; who sits out last.
   List<Member> get _friends => view.others.toList()
     ..sort((a, b) {
       int rank(Member m) => switch (m.position) {
+        _ when m.help != null => -1,
         _ when m.away => 3,
         null => 2,
         final p => isOld(p) ? 1 : 0,
@@ -59,6 +62,7 @@ class GroupPanel extends StatelessWidget {
     final hidden = view.me?.paused ?? false;
     final admin = view.me?.admin ?? false;
     final meet = view.group!.meet;
+    final said = currentMessage(view.me);
     final tiles = [
       for (final m in friends)
         FriendTile(
@@ -76,9 +80,23 @@ class GroupPanel extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _GroupHeader(view: view, status: hidden ? null : status),
+              _GroupHeader(
+                view: view,
+                status: hidden ? null : status,
+                onTell: friends.isEmpty || !view.group!.canMessage
+                    ? null
+                    // Without a position in the group nobody would find me.
+                    : () => showSkiSheet<void>(context, (_) => MessageSheet(me: hidden ? null : me)),
+              ),
               if (view.link == GroupLink.offline)
                 _Note(S.offline(context.fmt.ago(view.updatedAt!)), icon: Icons.cloud_off_rounded),
+              if (said != null)
+                _Note(
+                  S.youSaid(S.messages[said.kind]!),
+                  icon: messageIcon(said.kind),
+                  action: S.takeBack,
+                  onAction: () => tellErrors(context, context.services.group.clearMessage),
+                ),
               if (view.me?.away ?? false)
                 _Note(
                   S.youSitOut,
@@ -147,12 +165,15 @@ class _WhereToMeet extends StatelessWidget {
 }
 
 class _GroupHeader extends StatelessWidget {
-  const _GroupHeader({required this.view, required this.status});
+  const _GroupHeader({required this.view, required this.status, required this.onTell});
 
   final GroupView view;
 
   /// Null while the position is hidden, which the panel says by itself.
   final RecorderStatus? status;
+
+  /// Null when there is nobody to tell, or no way to.
+  final VoidCallback? onTell;
 
   @override
   Widget build(BuildContext context) {
@@ -188,6 +209,12 @@ class _GroupHeader extends StatelessWidget {
               ],
             ),
           ),
+          if (onTell != null)
+            IconButton(
+              tooltip: S.messageTitle,
+              onPressed: onTell,
+              icon: const Icon(Icons.chat_bubble_outline_rounded),
+            ),
           IconButton(
             tooltip: S.inviteTitle,
             onPressed: () => showSkiSheet<void>(context, (_) => const InviteSheet()),

@@ -695,6 +695,21 @@ class TextsFr extends Texts {
   String get noticeMeetTap => 'Touche ici pour le voir sur la carte';
   String get noticeMeetChannel => 'Point de rendez-vous';
   String get noticeMeetCancelled => 'Point de rendez-vous annulé';
+
+  String noticeMessage(String by, MessageKind kind) => switch (kind) {
+    MessageKind.waiting => '$by t’attend',
+    MessageKind.onBreak => '$by fait une pause',
+    MessageKind.goingOn => '$by repart',
+    MessageKind.comeToMe => '$by : viens me rejoindre',
+    MessageKind.onMyWay => '$by arrive',
+  };
+  String get noticeMessageChannel => 'Messages du groupe';
+  String noticeHelp(String by) => '$by a besoin d’aide';
+  String get noticeHelpChannel => 'Appels à l’aide';
+  String get noticeHelpNoPlace => 'Le lieu n’est pas connu. Touche ici pour en savoir plus.';
+  String noticeHelpOver(String by) => 'L’appel à l’aide de $by est terminé';
+  String get noticeHelpOverChannel => 'Fin d’un appel à l’aide';
+  String get noticeMemberTap => 'Touche ici pour voir où';
   String get noticeSkiTimeStarted => 'Enregistrement démarré';
   String noticeSkiTimeStartedText(String from, String to) =>
       'Réglé de $from à $to. Touche ici pour voir ta journée.';
@@ -736,6 +751,51 @@ class TextsFr extends Texts {
   String skiTimesTomorrow(String from) => 'Démarre tout seul demain à $from';
   String skiTimesNext(int weekday, String from) =>
       'Démarre tout seul ${weekdayNames[weekday - 1]} à $from';
+
+  // quick messages and help
+  String get messageTitle => 'Prévenir tes amis';
+  Map<MessageKind, String> get messages => const {
+    MessageKind.waiting: 'Je t’attends',
+    MessageKind.onBreak: 'Je fais une pause',
+    MessageKind.goingOn: 'Je repars',
+    MessageKind.comeToMe: 'Viens me rejoindre',
+    MessageKind.onMyWay: 'J’arrive',
+  };
+  String get messageSent => 'Tes amis le voient maintenant';
+  String get iNeedHelp => 'J’ai besoin d’aide';
+  String get helpTitle => 'Urgence';
+  String call(String number) => 'Appeler le $number';
+  String get helpPosition => 'Ta position à lire au téléphone';
+  String get helpNoPosition => 'Recherche de ta position…';
+  String north(String degrees) => 'Nord $degrees°';
+  String south(String degrees) => 'Sud $degrees°';
+  String east(String degrees) => 'Est $degrees°';
+  String west(String degrees) => 'Ouest $degrees°';
+  String helpHeight(String height) => 'Altitude $height';
+  String helpAccuracy(String metres) => 'Précision $metres';
+  String helpPositionOld(String ago) => 'Tu étais ici $ago';
+  String get helpFriends => 'Appeler tes amis';
+  String get helpHold => 'Maintenir pour demander de l’aide';
+  String get helpFriendsText =>
+      'Tes amis qui enregistrent ou ont l’appli ouverte voient où tu es, si vous avez tous du réseau. Les secours ne sont pas prévenus.';
+  String get helpSending => 'Pas encore envoyé. Ton téléphone réessaie jusqu’à avoir du réseau.';
+  String helpSent(String time) => 'Envoyé à $time. Tes amis voient où tu es.';
+  String helpSentNoPlace(String time) =>
+      'Envoyé à $time. Ton téléphone ne sait pas encore où tu es.';
+  String get helpOver => 'Tout va bien';
+  String friendNeedsHelp(String ago) => 'A besoin d’aide, appel $ago';
+  String emergencyNumber(EmergencyNumber number) => switch (number) {
+    EmergencyNumber.mountainRescue => 'Secours en montagne en Autriche',
+    EmergencyNumber.europe => 'Numéro d’urgence dans toute l’Europe',
+  };
+  String callFailed(String number) =>
+      'L’appli Téléphone ne s’est pas ouverte. Compose le $number toi-même.';
+  String get youCalledForHelp => 'Tu as demandé de l’aide';
+  String get helpWhere => 'Position';
+  String get helpWhereUnknown => 'Son téléphone ne connaît pas sa position. Appelle.';
+  String get youAreOnYourWay => 'Tes amis savent que tu arrives';
+  String youSaid(String message) => 'Toi : $message';
+  String get takeBack => 'Annuler';
 }
 
 class RouteTextsFr extends RouteTexts {

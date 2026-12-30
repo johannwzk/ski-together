@@ -156,6 +156,54 @@ void main() {
       expect(world.group.view.value.me!.away, isFalse);
     });
 
+    testWidgets('messages, $suffix', (tester) async {
+      final world = await open(tester);
+      await tester.tap(find.byTooltip(S.messageTitle).hitTestable());
+      await tester.settle();
+      await tester.shoot('message-$suffix');
+      await tester.tapText(S.messages[MessageKind.waiting]!);
+      world.group.say('lena', MessageKind.comeToMe);
+      await tester.settle();
+      await tester.shoot('messages-rest-$suffix');
+      await tester.pullUpPanel();
+      await tester.shoot('messages-$suffix');
+    });
+
+    testWidgets('a friend needs help, $suffix', (tester) async {
+      final world = await open(tester);
+      world.group
+        ..needHelp('nora')
+        ..say('lena', MessageKind.onMyWay);
+      await tester.settle();
+      await tester.shoot('friend-help-group-$suffix');
+      await tester.tap(find.text('Nora').hitTestable().first);
+      await tester.settle();
+      await tester.shoot('friend-help-$suffix');
+      await tester.tapText(S.messages[MessageKind.onMyWay]!);
+      await tester.pullUpPanel();
+      await tester.shoot('friend-help-more-$suffix');
+    });
+
+    testWidgets('I need help, $suffix', (tester) async {
+      final world = await open(tester, onMap: false);
+      await tester.tap(find.byTooltip(S.helpTitle));
+      await tester.settle();
+      await tester.shoot('help-$suffix');
+      await tester.drag(find.byType(ListView).hitTestable(), const Offset(0, -900));
+      await tester.settle();
+      await tester.shoot('help-friends-$suffix');
+      await world.group.callForHelp(const GeoPoint(47.0721, 10.4419), accuracy: 6);
+      world.group.say('lena', MessageKind.onMyWay);
+      await tester.settle();
+      await tester.drag(find.byType(ListView).hitTestable(), const Offset(0, -900));
+      await tester.settle();
+      await tester.shoot('help-sent-$suffix');
+      await tester.closeSheet();
+      await tester.shoot('help-day-$suffix');
+      await tester.tapText(S.tabTogether);
+      await tester.shoot('help-map-$suffix');
+    });
+
     testWidgets('map sheets, $suffix', (tester) async {
       await open(tester);
       final view = tester.widget<SkiMapView>(find.byType(SkiMapView));
