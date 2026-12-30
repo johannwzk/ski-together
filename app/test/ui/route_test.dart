@@ -441,6 +441,9 @@ void main() {
     expect(book.value.following, isNull);
     expect(book.value.saved, hasLength(1));
 
+    // Until the message with "Undo" no longer lies over the button.
+    await tester.pump(const Duration(seconds: 9));
+    await tester.settle();
     await tester.openPlanner();
     await tester.tapText(RouteS.savedRoutes);
     await tester.tapText('Medrigjochbahn');
