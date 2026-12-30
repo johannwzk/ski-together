@@ -3,7 +3,6 @@ name: Before a release
 # app with a day and a group in it. Some update the server first, some the app.
 on:
   workflow_dispatch:
-  push: { branches: [release-checks] }
 permissions: { contents: read }
 env:
   GH_TOKEN: "${{ github.token }}"
