@@ -461,7 +461,11 @@ class GroupClient implements GroupController {
 
   @override
   Future<void> callForHelp(GeoPoint? where, {double? accuracy}) {
-    _help.call(where, accuracy);
+    // The page puts the place right, and may not know yet that the call is over.
+    final mine = _myHelp.value;
+    mine == null || mine.ended || mine.lost
+        ? _help.call(where, accuracy)
+        : _help.correct(where, accuracy);
     return _deliverHelp();
   }
 
