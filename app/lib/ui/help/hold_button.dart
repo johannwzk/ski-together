@@ -66,7 +66,11 @@ class _HoldButtonState extends State<HoldButton> with SingleTickerProviderStateM
     Widget label(Color ink) => Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
       child: Center(
-        child: Text(widget.label, textAlign: TextAlign.center, style: style.copyWith(color: ink)),
+        child: Text(
+          widget.label,
+          textAlign: TextAlign.center,
+          style: style.copyWith(color: ink),
+        ),
       ),
     );
     return Semantics(

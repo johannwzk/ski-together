@@ -45,7 +45,11 @@ class FriendMessage extends StatelessWidget {
                 text: S.messages[message.kind],
                 style: text.bodyMedium!.copyWith(fontWeight: FontWeight.w600),
                 children: [
-                  TextSpan(text: '  ${context.fmt.ago(message.at)}', style: text.bodySmall),
+                  // As one word: it goes to the next line as a whole.
+                  TextSpan(
+                    text: '  ${context.fmt.ago(message.at).replaceAll(' ', '\u00a0')}',
+                    style: text.bodySmall,
+                  ),
                 ],
               ),
             ),

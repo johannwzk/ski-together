@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
@@ -42,11 +44,10 @@ class GroupPanel extends StatelessWidget {
   /// Height of what should be seen without pulling the panel up.
   final ValueChanged<double> onFirstHeight;
 
-  /// Who needs help comes first, then people whose position is fresh; who sits out last.
+  /// People whose position is fresh come first, who sits out last.
   List<Member> get _friends => view.others.toList()
     ..sort((a, b) {
       int rank(Member m) => switch (m.position) {
-        _ when m.help != null => -1,
         _ when m.away => 3,
         null => 2,
         final p => isOld(p) ? 1 : 0,
@@ -63,15 +64,15 @@ class GroupPanel extends StatelessWidget {
     final admin = view.me?.admin ?? false;
     final meet = view.group!.meet;
     final said = currentMessage(view.me);
-    final tiles = [
-      for (final m in friends)
-        FriendTile(
-          member: m,
-          from: me,
-          onTap: () => onFollow(m.id),
-          onLongPress: admin ? () => showMember(context, m.id) : null,
-        ),
-    ];
+    FriendTile tile(Member m) => FriendTile(
+      member: m,
+      from: me,
+      onTap: () => onFollow(m.id),
+      onLongPress: admin ? () => showMember(context, m.id) : null,
+    );
+    final inNeed = friends.where((m) => m.help != null).map(tile).toList();
+    final tiles = friends.where((m) => m.help == null).map(tile).toList();
+    final first = math.max(0, 2 - inNeed.length);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -86,8 +87,11 @@ class GroupPanel extends StatelessWidget {
                 onTell: friends.isEmpty || !view.group!.canMessage
                     ? null
                     // Without a position in the group nobody would find me.
-                    : () => showSkiSheet<void>(context, (_) => MessageSheet(me: hidden ? null : me)),
+                    : () =>
+                          showSkiSheet<void>(context, (_) => MessageSheet(me: hidden ? null : me)),
               ),
+              // Before all else, so that a small phone shows it too.
+              ...inNeed,
               if (view.link == GroupLink.offline)
                 _Note(S.offline(context.fmt.ago(view.updatedAt!)), icon: Icons.cloud_off_rounded),
               if (said != null)
@@ -120,13 +124,14 @@ class GroupPanel extends StatelessWidget {
                   child: _WhereToMeet(me: me),
                 ),
               const RouteTile(),
-              ...tiles.take(2),
-              if (friends.isEmpty) _Note(S.alone, icon: Icons.person_add_alt_outlined),
+              // Asked once, so it must not wait below the edge.
               const OfflineMapRow(),
+              ...tiles.take(first),
+              if (friends.isEmpty) _Note(S.alone, icon: Icons.person_add_alt_outlined),
             ],
           ),
         ),
-        ...tiles.skip(2),
+        ...tiles.skip(first),
         const SizedBox(height: 10),
         if (friends.isEmpty)
           Padding(
@@ -196,7 +201,7 @@ class _GroupHeader extends StatelessWidget {
                 Text(
                   group.name,
                   style: text.titleLarge,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
                 Text(

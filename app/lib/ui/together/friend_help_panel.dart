@@ -68,11 +68,6 @@ class _FriendHelpPanelState extends State<FriendHelpPanel> with MyTimes {
                 onBack: widget.onBack,
                 onMore: widget.admin ? () => showMember(context, widget.member.id) : null,
               ),
-              if (place != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-                  child: _WayThere(to: place.geo, me: me, mine: myTimeTo(place.geo)),
-                ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
                 child: saysOnMyWay(view.me, since)
@@ -85,6 +80,11 @@ class _FriendHelpPanelState extends State<FriendHelpPanel> with MyTimes {
                         ),
                       ),
               ),
+              if (place != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+                  child: _WayThere(to: place.geo, me: me, mine: myTimeTo(place.geo)),
+                ),
             ],
           ),
         ),
