@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
+import 'package:skitogether/app_api.dart';
 import 'package:skitogether/ui/demo/demo_map.dart';
 import 'package:skitogether/ui/demo/demo_services.dart';
 import 'package:skitogether/ui/map/map_hit.dart';
@@ -237,6 +238,22 @@ void main() {
     await tester.tap(find.byTooltip(S.cancel));
     await tester.settle();
     expect(find.text(RouteS.tapGoal), findsNothing);
+  });
+
+  testWidgets('warnings make room while taps make a route', (tester) async {
+    await tester.openApp(
+      prepare: (world) => world.recorder.issues = [
+        RecordingIssue.batteryOptimization,
+        RecordingIssue.backgroundLocation,
+      ],
+    );
+    final warning = find.text(S.notAllAllowed);
+    expect(warning, findsOneWidget);
+    await tester.plan();
+    expect(warning, findsNothing);
+    await tester.tapLift(_medrig);
+    await tester.tapText(S.done);
+    expect(warning, findsOneWidget);
   });
 
   testWidgets('back ends the taps, not the app', (tester) async {

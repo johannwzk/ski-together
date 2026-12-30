@@ -971,7 +971,8 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
                   onHeight: (height) => setState(() => _bandHeight = height),
                   child: const PickBand(),
                 ),
-                RecordingNotes(issues: widget.issues, live: live),
+                // Losing the day cannot wait, the rest comes back after the last tap.
+                if (!_picks || live.saveFailed) RecordingNotes(issues: widget.issues, live: live),
                 Expanded(child: _aboveThePanel(context, mapData)),
               ],
             ),
