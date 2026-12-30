@@ -5,6 +5,8 @@ import 'package:skitogether/ui/day/segment_list.dart';
 import 'package:skitogether/ui/day/segment_page.dart';
 import 'package:skitogether/ui/day/timeline_bar.dart';
 import 'package:skitogether/ui/demo/demo_map.dart';
+import 'package:skitogether/ui/history/day_track.dart';
+import 'package:skitogether/ui/history/replay.dart';
 import 'package:skitogether/ui/history/scrub_area.dart';
 import 'package:skitogether/ui/history/slider_dot.dart';
 import 'package:skitogether/ui/history/track_charts.dart';
@@ -37,7 +39,7 @@ void main() {
   final slider = find.byType(TrackSlider).hitTestable();
   Offset onSlider(WidgetTester tester, double part) {
     final box = tester.getRect(find.descendant(of: slider, matching: find.byType(ScrubArea)));
-    return Offset(box.left + 32 + part * (box.width - 64), box.center.dy);
+    return Offset(box.left + 18 + part * (box.width - 50), box.center.dy);
   }
 
   Future<void> openDay(WidgetTester tester) async {
@@ -153,6 +155,48 @@ void main() {
     expect(slider, findsOneWidget);
   });
 
+  testWidgets('a replay plays runs and lifts, a finger on the slider ends it', (tester) async {
+    await openDay(tester);
+    final view = tester.widget<TrackSlider>(slider);
+    final day = view.day, cursor = view.cursor;
+    await tester.tap(find.byTooltip(S.replayStart));
+    await tester.pump();
+    var before = cursor.value;
+    for (var i = 0; i < 100; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(cursor.value, greaterThan(before));
+      before = cursor.value;
+      expect(day.segments[day.segmentAt(before)!].kind, isNot(SegmentKind.rest));
+    }
+    await tester.tap(find.byTooltip(S.replaySpeed));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('2×'), findsOneWidget);
+    await tester.tapAt(onSlider(tester, 0.5));
+    await tester.settle();
+    final stopped = cursor.value;
+    expect(stopped, closeTo(day.end / 2, day.end / 50));
+    expect(find.byTooltip(S.replayStart), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+    expect(cursor.value, stopped);
+  });
+
+  testWidgets('a replay stops at the end and starts anew', (tester) async {
+    await openDay(tester);
+    final view = tester.widget<TrackSlider>(slider);
+    await tester.tapAt(onSlider(tester, 0.98));
+    await tester.settle();
+    await tester.tap(find.byTooltip(S.replayStart));
+    for (var i = 0; i < 100 && find.byTooltip(S.replayPause).evaluate().isNotEmpty || i < 2; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byTooltip(S.replayStart), findsOneWidget);
+    expect(view.cursor.value, closeTo(view.day.endOf(view.day.segments.length - 1), 1));
+    await tester.tap(find.byTooltip(S.replayStart));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(view.cursor.value, lessThan(view.day.end / 10));
+  });
+
   testWidgets('the map fills the page and goes back', (tester) async {
     await openDay(tester);
     final small = tester.getSize(find.byType(SkiMapView).hitTestable());
@@ -176,6 +220,33 @@ void main() {
     ];
     int at(double x) => TimelineBar.barAt(day, x, 300);
     expect([at(5), at(100), at(151), at(157), at(200), at(299)], [0, 0, 1, 1, 2, 2]);
+  });
+
+  test('a replay takes 20 to 60 seconds and finds its way back', () {
+    TrackPoint point(int s) => TrackPoint(
+      time: _start.add(Duration(seconds: s)),
+      lat: 47 + s * 5e-5,
+      lon: 10.5,
+      ele: 2000,
+    );
+    DayTrack day(int runS) => DayTrack(
+      [for (var s = 0; s <= runS + 2000; s += 5) point(s)],
+      [
+        _segment(SegmentKind.run, 0, runS),
+        _segment(SegmentKind.rest, runS, runS + 1000),
+        _segment(SegmentKind.lift, runS + 1000, runS + 2000),
+      ],
+    );
+    expect(ReplayPlan(day(200)).length, 20);
+    expect(ReplayPlan(day(20000)).length, 60);
+    final plan = ReplayPlan(day(2750));
+    expect(plan.length, closeTo(30, 0.01));
+    for (final played in [0.0, 10.0, 27.0, 28.0, 30.0]) {
+      expect(plan.playedAt(plan.momentAt(played)), closeTo(played, 0.01));
+    }
+    expect(plan.momentAt(27.6), closeTo(3790, 1));
+    expect(plan.playedAt(3000), closeTo(27.5, 0.01));
+    expect(ReplayPlan(day(2750), only: 1).length, 30);
   });
 
   test('a short stop at the bottom of a lift is a wait', () {

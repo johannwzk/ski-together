@@ -8,6 +8,7 @@ import '../services.dart';
 import '../settings/settings_page.dart';
 import '../strings.dart';
 import '../theme/theme.dart';
+import 'bests_page.dart';
 import 'import_sheet.dart';
 import 'month_section.dart';
 import 'seasons.dart';
@@ -61,6 +62,7 @@ class _HistoryTabState extends State<HistoryTab> {
             onSeason: (s) => setState(() => _picked = s),
           ),
         ),
+        if (totals.runCount > 0) BestsTile(season: S.season(season), days: seasons[season]!),
         for (final (i, m) in months.entries.indexed)
           MonthSection(
             key: ValueKey(m.key),

@@ -710,13 +710,7 @@ class DemoRoutes implements RouteStore {
 class DemoSessions implements SessionStore {
   DemoSessions(DateTime now) {
     const short = [..._morning, DemoLeg.rest(38), ..._afternoon];
-    const long = [
-      ..._morning,
-      DemoLeg.rest(45),
-      ..._afternoon,
-      DemoLeg.rest(3),
-      ..._afternoon,
-    ];
+    const long = [..._morning, DemoLeg.rest(45), ..._afternoon, DemoLeg.rest(3), ..._afternoon];
     const valley = [
       DemoLeg.lift(_medrigjoch),
       DemoLeg.run(_valleyRun),
@@ -774,6 +768,20 @@ class DemoSessions implements SessionStore {
 
   @override
   Future<SessionDetail?> load(String id) => SynchronousFuture(_details[id]);
+
+  final _measured = <String, List<Segment>>{};
+
+  @override
+  Future<Map<String, List<Segment>>> segmentsOf(List<String> ids) => SynchronousFuture({
+    for (final id in ids)
+      if (_details[id] case final day?)
+        id: _measured[id] ??= [
+          for (final s in day.segments)
+            s.kind == SegmentKind.run
+                ? s.copyWith(pistes: pisteRides(day.points, s, demoSkiMap))
+                : s,
+        ],
+  });
 
   @override
   Future<void> rename(String id, String name) async {

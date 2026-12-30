@@ -12,6 +12,7 @@ import '../strings.dart';
 import '../theme/colors.dart';
 import '../theme/map_colors.dart';
 import 'day_track.dart';
+import 'replay.dart';
 import 'slider_dot.dart';
 import 'track_lines.dart';
 
@@ -23,6 +24,7 @@ class SessionMap extends StatefulWidget {
     required this.day,
     required this.cursor,
     required this.large,
+    required this.replay,
     this.shown,
   });
 
@@ -31,6 +33,7 @@ class SessionMap extends StatefulWidget {
 
   /// Whether the map fills the page.
   final ValueNotifier<bool> large;
+  final Replay replay;
 
   /// The run, lift or break to show; null for the whole day.
   final int? shown;
@@ -179,6 +182,16 @@ class _SessionMapState extends State<SessionMap> {
           ),
         ),
         Positioned(
+          right: 12,
+          top: 68,
+          child: ListenableBuilder(
+            listenable: widget.replay,
+            builder: (context, _) => widget.replay.playing
+                ? _SpeedButton(speed: widget.replay.speed, onPressed: widget.replay.nextSpeed)
+                : const SizedBox.shrink(),
+          ),
+        ),
+        Positioned(
           left: 0,
           right: 0,
           bottom: 0,
@@ -210,4 +223,28 @@ class _SessionMapState extends State<SessionMap> {
       ],
     );
   }
+}
+
+/// How fast the replay runs; a tap goes on to the next speed.
+class _SpeedButton extends StatelessWidget {
+  const _SpeedButton({required this.speed, required this.onPressed});
+
+  final double speed;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: S.replaySpeed,
+    child: TextButton(
+      style: TextButton.styleFrom(
+        backgroundColor: context.colors.surface,
+        foregroundColor: context.colors.ink,
+        fixedSize: const Size.square(48),
+        padding: EdgeInsets.zero,
+        shape: const CircleBorder(),
+      ),
+      onPressed: onPressed,
+      child: Text(speed == 0.5 ? '½×' : '${speed.round()}×', maxLines: 1, softWrap: false),
+    ),
+  );
 }
