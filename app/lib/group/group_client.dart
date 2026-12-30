@@ -26,7 +26,7 @@ class GroupClient implements GroupController {
     this.now = _utcNow,
   }) {
     _membership = StoredMembership.read(db);
-    _showHelp();
+    _readHelp();
     _show(GroupLink.offline);
     settings.addListener(_onSettings);
   }
@@ -79,6 +79,9 @@ class GroupClient implements GroupController {
   final ValueNotifier<bool> showMeet = ValueNotifier(false);
 
   @override
+  final ValueNotifier<bool> showHelp = ValueNotifier(false);
+
+  @override
   final ValueNotifier<String?> showMember = ValueNotifier(null);
 
   @override
@@ -88,6 +91,10 @@ class GroupClient implements GroupController {
   void openLink(Uri link) {
     if (link.scheme == 'skitogether' && link.host == 'meet') {
       showMeet.value = true;
+      return;
+    }
+    if (link.scheme == 'skitogether' && link.host == 'help') {
+      showHelp.value = true;
       return;
     }
     if (link.scheme == 'skitogether' && link.host == 'member') {
@@ -286,7 +293,7 @@ class GroupClient implements GroupController {
     StoredMembership.clear(db);
     _membership = null;
     _disconnect();
-    _showHelp();
+    _readHelp();
     _show(GroupLink.none);
     onChanged?.call();
   }
@@ -346,7 +353,7 @@ class GroupClient implements GroupController {
       updatedAt: now(),
     )..write(db);
     onChanged?.call();
-    _showHelp();
+    _readHelp();
     _show(GroupLink.connecting);
     _failures = 0;
     unawaited(_connect());
@@ -454,7 +461,11 @@ class GroupClient implements GroupController {
 
   @override
   Future<void> callForHelp(GeoPoint? where, {double? accuracy}) {
-    _help.call(where, accuracy);
+    // The page puts the place right, and may not know yet that the call is over.
+    final mine = _myHelp.value;
+    mine == null || mine.ended || mine.lost
+        ? _help.call(where, accuracy)
+        : _help.correct(where, accuracy);
     return _deliverHelp();
   }
 
@@ -465,7 +476,7 @@ class GroupClient implements GroupController {
     return _deliverHelp();
   }
 
-  void _showHelp() => _myHelp.value = _help.read();
+  void _readHelp() => _myHelp.value = _help.read();
 
   static const _helpAgain = Duration(seconds: 5);
 
@@ -473,11 +484,11 @@ class GroupClient implements GroupController {
   /// a screen.
   Future<void> _deliverHelp() async {
     _helpTimer?.cancel();
-    _showHelp();
+    _readHelp();
     final token = _membership?.token;
     final state = await _help.deliver();
     if (state != null && _membership?.token == token) _onState(state, _view.value.link);
-    _showHelp();
+    _readHelp();
     _helpTimer?.cancel();
     if (_help.pending) _helpTimer = Timer(_helpAgain, () => unawaited(_deliverHelp()));
   }

@@ -6,6 +6,7 @@ import 'package:ski_core/ski_core.dart';
 
 import '../app_api.dart';
 import '../data/database.dart';
+import '../group/help_outbox.dart';
 import 'live_message.dart';
 import 'permissions.dart';
 import 'position_source.dart';
@@ -38,12 +39,20 @@ class RecorderClient with WidgetsBindingObserver implements RecorderController {
   static DateTime _utcNow() => DateTime.now().toUtc();
 
   final _live = ValueNotifier(const LiveSnapshot(status: RecorderStatus.idle));
+  final _runs = ValueNotifier<bool?>(false);
   Timer? _heartbeat;
   DateTime? _lastMessage;
   bool _checking = false;
 
+  /// My call for help changed during a check that may have looked before.
+  bool _checkAgain = false;
+  bool _helpOut = false;
+
   @override
   ValueListenable<LiveSnapshot> get live => _live;
+
+  @override
+  ValueListenable<bool?> get runs => _runs;
 
   /// Connects to a running recording, or continues one that was cut short.
   Future<void> init() async {
@@ -74,11 +83,15 @@ class RecorderClient with WidgetsBindingObserver implements RecorderController {
   Future<void> _check() async {
     if (_checking) return;
     _checking = true;
+    _checkAgain = false;
     try {
       final open = db.openSession();
       if (open == null) {
         final live = _live.value;
-        if (live.status == RecorderStatus.idle) return await _startSkiTime();
+        if (live.status == RecorderStatus.idle) {
+          await _startSkiTime();
+          return await _startForHelp();
+        }
         if (live.saveFailed && await host.running) {
           // Stopped, but it still has points that it could not store so far.
           host.send(RecorderMessage.watch);
@@ -90,14 +103,7 @@ class RecorderClient with WidgetsBindingObserver implements RecorderController {
         return;
       }
       if (await host.running) {
-        final silent = _lastMessage == null ? null : now().difference(_lastMessage!);
-        _lastMessage ??= now();
-        if (silent != null && silent > const Duration(seconds: 20)) {
-          // The service is there but its recorder never came up.
-          _lastMessage = null;
-          await host.restart();
-        }
-        host.send(RecorderMessage.watch);
+        await _watch();
       } else if (Recorder.isStale(db, open, now())) {
         db.finishLeftOpen(open);
         _ended();
@@ -109,8 +115,48 @@ class RecorderClient with WidgetsBindingObserver implements RecorderController {
         host.send(RecorderMessage.full);
       }
     } finally {
+      final runs = await host.running;
       _checking = false;
+      if (_checkAgain) {
+        await _check();
+      } else {
+        _runs.value = runs;
+      }
     }
+  }
+
+  /// The service is there, but its recorder may never have come up.
+  Future<void> _watch() async {
+    final silent = _lastMessage == null ? null : now().difference(_lastMessage!);
+    _lastMessage ??= now();
+    if (silent != null && silent > const Duration(seconds: 20)) {
+      _lastMessage = null;
+      await host.restart();
+    }
+    host.send(RecorderMessage.watch);
+  }
+
+  /// Without a recording my call for help needs the service all the same, which ends
+  /// by itself once the call is over.
+  Future<void> _startForHelp() async {
+    if (db.openSession() != null || !HelpOutbox.isOut(db, now())) return;
+    if (await host.running) return _watch();
+    // Android ends an app whose location service starts without the permission.
+    if (await permissions.blocker() == RecordingIssue.locationPermission) return;
+    _lastMessage = null;
+    await host.start(onlyHelp: true);
+  }
+
+  /// My call for help changed.
+  void notifyHelp() {
+    // From the background the service may not start, and it already runs.
+    if (_heartbeat == null) return;
+    final out = HelpOutbox.isOut(db, now());
+    if (out && !_helpOut && _runs.value == false) _runs.value = null;
+    _helpOut = out;
+    // Not left to the next heartbeat: the phone may be locked by then.
+    _checkAgain = _checking;
+    unawaited(_check());
   }
 
   /// Usually the phone has started the recorder already. This is for the times it
@@ -125,8 +171,8 @@ class RecorderClient with WidgetsBindingObserver implements RecorderController {
   Future<void> notifySkiTimes() => _check();
 
   void _onMessage(Object message) {
-    if (message is! Map) return;
     _lastMessage = now();
+    if (message is! Map) return;
     final next = decodeLive(message.cast(), _live.value);
     if (next == null) {
       host.send(RecorderMessage.full);
@@ -203,6 +249,8 @@ class RecorderClient with WidgetsBindingObserver implements RecorderController {
       _ended();
     } finally {
       _checking = false;
+      // My call for help may need the service that has just ended.
+      unawaited(_check());
     }
   }
 

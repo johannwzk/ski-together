@@ -4,25 +4,44 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ski_core/ski_core.dart';
 import 'package:skitogether/app_api.dart';
 import 'package:skitogether/data/database.dart';
+import 'package:skitogether/group/group_api.dart';
+import 'package:skitogether/group/help_outbox.dart';
+import 'package:skitogether/group/membership.dart';
 import 'package:skitogether/recording/live_message.dart';
 import 'package:skitogether/recording/permissions.dart';
 import 'package:skitogether/recording/recorder_client.dart';
 import 'package:skitogether/recording/recorder_host.dart';
+import 'package:skitogether/recording/recorder_service.dart';
 
 import 'helpers.dart';
 
 class FakeHost implements RecorderHost {
   bool on = true;
   int stops = 0;
+  int restarts = 0;
+
+  /// Holds up a check that asks whether the service runs.
+  Completer<void>? busy;
+
+  /// For each start whether it was only for a call for help.
+  final starts = <bool>[];
   final sent = <String>[];
   late void Function(Object) _onMessage;
 
   @override
-  Future<bool> get running async => on;
+  Future<bool> get running async {
+    await busy?.future;
+    return on;
+  }
+
   @override
-  Future<bool> start({required bool paused}) async => on = true;
+  Future<bool> start({bool paused = false, bool onlyHelp = false}) async {
+    starts.add(onlyHelp);
+    return on = true;
+  }
+
   @override
-  Future<void> restart() async {}
+  Future<void> restart() async => restarts++;
   @override
   Future<void> stop() async {
     stops++;
@@ -35,6 +54,7 @@ class FakeHost implements RecorderHost {
   void listen(void Function(Object message) onMessage) => _onMessage = onMessage;
 
   void report(LiveSnapshot s) => _onMessage(LiveEncoder().encode(s));
+  void answer() => _onMessage(RecorderMessage.here);
 }
 
 void main() {
@@ -102,6 +122,136 @@ void main() {
     client.dispose();
   });
 
+  group('a call for help', () {
+    late HelpOutbox help;
+    late DateTime clock;
+
+    Future<void> connect({RecordingIssue? issue}) async {
+      clock = t0;
+      db.finishSession(session.key);
+      host.on = false;
+      StoredMembership(
+        server: Uri.parse('https://ski.example'),
+        memberId: 'me',
+        token: 'token',
+        group: GroupState(
+          id: 'g',
+          name: 'Crew',
+          inviteCode: 'code',
+          expiresAt: t0.add(const Duration(hours: 9)),
+          members: const [],
+        ),
+      ).write(db);
+      help = HelpOutbox(db: db, client: phoneClient(), now: () => t0);
+      client = RecorderClient(db: db, host: host, permissions: _Allowed(issue), now: () => clock);
+      await client.init();
+      await pumpEventQueue();
+    }
+
+    Future<void> changed() async {
+      client.notifyHelp();
+      await pumpEventQueue();
+    }
+
+    test('gets the service without a recording, and only once', () async {
+      await connect();
+      expect(host.starts, isEmpty);
+      expect(client.runs.value, isFalse);
+      help.call(const GeoPoint(47, 10), 5);
+      await changed();
+      expect(host.starts, [true]);
+      expect(client.runs.value, isTrue);
+      help.call(const GeoPoint(47, 10.1), 5);
+      await changed();
+      expect(host.starts, [true]);
+      expect(client.live.value.status, RecorderStatus.idle);
+
+      // It has ended by itself.
+      help.clear();
+      host.on = false;
+      await changed();
+      expect(host.starts, [true]);
+      expect(client.runs.value, isFalse);
+      client.dispose();
+    });
+
+    test('gets it at once, also in the middle of a check', () async {
+      await connect();
+      final seen = <bool?>[];
+      client.runs.addListener(() => seen.add(client.runs.value));
+      host.busy = Completer();
+      final check = client.notifySkiTimes();
+      help.call(null, null);
+      client.notifyHelp();
+      expect(seen, [null], reason: 'nobody is told to keep the app open');
+      host.busy!.complete();
+      await check;
+      expect(host.starts, [true]);
+      expect(seen, [null, true]);
+      client.dispose();
+    });
+
+    test('gets the service back when a recording had to be ended with it', () async {
+      await connect();
+      await client.start();
+      host.starts.clear();
+      final stopped = client.stop();
+      help.call(null, null);
+      client.notifyHelp();
+      // The recorder does not answer.
+      await stopped;
+      await pumpEventQueue();
+      expect(host.stops, 1);
+      expect(host.starts, [true]);
+      expect(client.runs.value, isTrue);
+      client.dispose();
+    });
+
+    test('restarts a service that never came up', () async {
+      await connect();
+      help.call(null, null);
+      await changed();
+      for (var i = 0; i < 10; i++) {
+        host.answer();
+        clock = clock.add(const Duration(seconds: 5));
+        await changed();
+      }
+      expect(host.restarts, 0);
+      for (var i = 0; i < 6; i++) {
+        clock = clock.add(const Duration(seconds: 5));
+        await changed();
+      }
+      expect(host.restarts, 1);
+      client.dispose();
+    });
+
+    test('hands the service over to a recording', () async {
+      await connect();
+      help.call(null, null);
+      await changed();
+      host.sent.clear();
+      await client.start();
+      await pumpEventQueue();
+      expect(db.openSession(), isNotNull);
+      expect(host.starts, [true]);
+      expect(host.sent, contains('sync'));
+      client.dispose();
+    });
+
+    test('has to do with the open app without the permission', () async {
+      await connect(issue: RecordingIssue.locationPermission);
+      final seen = <bool?>[];
+      client.runs.addListener(() => seen.add(client.runs.value));
+      help.call(null, null);
+      await changed();
+      // Every attempt to send it says so.
+      await changed();
+      expect(host.starts, isEmpty);
+      expect(seen, [null, false]);
+      client.dispose();
+    });
+  });
+
   group('my place', () {
     late StreamController<TrackPoint> phone;
     late List<TrackPoint> seen;
@@ -119,12 +269,8 @@ void main() {
       seen = [];
     }
 
-    LiveSnapshot at(TrackPoint p) => LiveSnapshot(
-      status: RecorderStatus.recording,
-      sessionId: session.id,
-      last: p,
-      gpsOk: true,
-    );
+    LiveSnapshot at(TrackPoint p) =>
+        LiveSnapshot(status: RecorderStatus.recording, sessionId: session.id, last: p, gpsOk: true);
 
     test('comes from the recording while there is one', () async {
       await look();

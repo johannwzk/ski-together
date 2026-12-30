@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_api.dart';
 import 'day/day_tab.dart';
+import 'help/help_page.dart';
 import 'history/history_tab.dart';
 import 'recording/issues.dart';
 import 'services.dart';
@@ -51,9 +52,11 @@ class ShellState extends State<Shell> {
     _onMap = Listenable.merge([_services.group.showMeet, _services.group.showMember])
       ..addListener(_onMapWanted);
     _services.skiTimes?.showDay.addListener(_onShowDay);
+    _services.group.showHelp.addListener(_onShowHelp);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _onMapWanted();
       _onShowDay();
+      _onShowHelp();
     });
   }
 
@@ -70,6 +73,7 @@ class ShellState extends State<Shell> {
     _services.recorder.live.removeListener(_onRecorder);
     _onMap.removeListener(_onMapWanted);
     _services.skiTimes?.showDay.removeListener(_onShowDay);
+    _services.group.showHelp.removeListener(_onShowHelp);
     _pages.dispose();
     super.dispose();
   }
@@ -99,6 +103,14 @@ class ShellState extends State<Shell> {
     showDay.value = false;
     Navigator.of(context).popUntil((route) => route.isFirst);
     _show(_day);
+  }
+
+  /// The notification about my own call for help was tapped.
+  void _onShowHelp() {
+    final group = _services.group;
+    if (!mounted || !group.showHelp.value) return;
+    group.showHelp.value = false;
+    if (!(group.myHelp.value?.ended ?? true)) returnToHelp(context);
   }
 
   /// Whoever starts a day alone wants to see its numbers. With friends or a

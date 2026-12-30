@@ -83,10 +83,6 @@ class Texts {
   String get stop => 'Stop';
   String get stopTitle => 'End this day?';
   String get stopText => 'It is saved in History. You can start again at any time.';
-  String get stopHelpText =>
-      'Your friends still see your call and where you are now. They do not see where you go after that.';
-  String get stopHelpNotSentText =>
-      'Your call for help has not been sent yet. If you end the day, it may never reach your friends.';
   String get stopConfirm => 'End and save';
   String get stopKeep => 'Keep recording';
   String get recording => 'Recording';
@@ -781,6 +777,17 @@ class Texts {
   String get noticeHelpOverChannel => 'Call for help is over';
   String get noticeHelpLost => 'Your friends no longer see your call for help';
   String get noticeHelpLostText => 'Call 112 if you still need help.';
+  // While nothing is recorded, the one notification of my own call for help.
+  String get noticeMyHelpNotSent => 'Call for help not sent yet';
+  String get noticeMyHelpNotSentText =>
+      'If it is urgent, call 112. Your friends hear of it as soon as there is reception.';
+  String noticeMyHelpSent(String time) => 'Call for help sent at $time';
+  String get noticeMyHelpSentText => 'Tap here when you are fine again.';
+  String get noticeMyHelpOver => 'Your call for help is over';
+  String get noticeMyHelpOverText => 'Your friends hear of it as soon as there is reception.';
+  String get noticeMyHelpInterrupted => 'Your call for help was interrupted';
+  String get noticeMyHelpInterruptedText =>
+      'Your phone stopped the app. Tap here to keep your call going.';
   String get noticeMemberTap => 'Tap to see where';
 
   String get noticeSkiTimeStarted => 'Recording started';
@@ -886,6 +893,8 @@ class Texts {
   String get helpNoAnswer => 'No answer yet. If it is urgent, call 112.';
   String get helpNoPlaceSent =>
       'Your phone does not know yet where you are. Keep this page open until it does.';
+  String get helpNoPlaceYet =>
+      'Your phone does not know yet where you are. As soon as it does, your friends see it too.';
   String get helpMoveKeepOpen => 'If you move, your friends only see it while this page is open.';
   String get helpLost => 'Your friends no longer see your call';
   String get helpLostText =>

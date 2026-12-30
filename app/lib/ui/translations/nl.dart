@@ -135,10 +135,6 @@ class TextsNl extends Texts {
   String get stop => 'Stop';
   String get stopTitle => 'Deze dag beëindigen?';
   String get stopText => 'Hij wordt opgeslagen in Geschiedenis. Je kunt altijd opnieuw starten.';
-  String get stopHelpText =>
-      'Je vrienden zien je hulproep nog en waar je nu bent. Ze zien niet waar je daarna heen gaat.';
-  String get stopHelpNotSentText =>
-      'Je hulproep is nog niet verzonden. Als je de dag beëindigt, komt hij misschien nooit aan.';
   String get stopConfirm => 'Beëindigen en opslaan';
   String get stopKeep => 'Doorgaan met opnemen';
   String get recording => 'Opname loopt';
@@ -782,6 +778,17 @@ class TextsNl extends Texts {
   String get noticeHelpOverChannel => 'Hulproep is voorbij';
   String get noticeHelpLost => 'Niemand ziet je hulproep meer';
   String get noticeHelpLostText => 'Bel 112 als je nog hulp nodig hebt.';
+  // While nothing is recorded, the one notification of my own call for help.
+  String get noticeMyHelpNotSent => 'Hulproep nog niet verzonden';
+  String get noticeMyHelpNotSentText =>
+      'Is het dringend, bel dan 112. Je vrienden horen het zodra er bereik is.';
+  String noticeMyHelpSent(String time) => 'Hulproep om $time verzonden';
+  String get noticeMyHelpSentText => 'Tik hier als het weer goed met je gaat.';
+  String get noticeMyHelpOver => 'Je hulproep is voorbij';
+  String get noticeMyHelpOverText => 'Je vrienden horen het zodra er bereik is.';
+  String get noticeMyHelpInterrupted => 'Je hulproep is onderbroken';
+  String get noticeMyHelpInterruptedText =>
+      'Je telefoon heeft de app gestopt. Tik hier, dan gaat je hulproep door.';
   String get noticeMemberTap => 'Tik hier om te zien waar';
   String get noticeSkiTimeStarted => 'Opname gestart';
   String noticeSkiTimeStartedText(String from, String to) =>
@@ -860,6 +867,8 @@ class TextsNl extends Texts {
   String get helpNoAnswer => 'Nog geen antwoord. Is het dringend, bel dan 112.';
   String get helpNoPlaceSent =>
       'Je telefoon weet nog niet waar je bent. Houd deze pagina open tot dat wel zo is.';
+  String get helpNoPlaceYet =>
+      'Je telefoon weet nog niet waar je bent. Zodra dat wel zo is, zien je vrienden het ook.';
   String get helpMoveKeepOpen =>
       'Als je je verplaatst, zien je vrienden dat alleen zolang deze pagina open is.';
   String get helpLost => 'Niemand ziet je hulproep meer';

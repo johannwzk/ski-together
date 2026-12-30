@@ -37,7 +37,7 @@ class _Host implements RecorderHost {
   @override
   Future<bool> get running async => on;
   @override
-  Future<bool> start({required bool paused}) async {
+  Future<bool> start({bool paused = false, bool onlyHelp = false}) async {
     starts++;
     return on = true;
   }

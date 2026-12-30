@@ -63,6 +63,8 @@ void main() {
     expect(ben.myHelp.value, isNull);
     await until(anna.view, (v) => seen(v).help == null);
 
+    anna.openLink(Uri.parse('skitogether://help'));
+    expect(anna.showHelp.value, isTrue);
     anna.openLink(Uri.parse('skitogether://member/${ben.view.value.myId}'));
     expect(anna.showMember.value, ben.view.value.myId);
   });

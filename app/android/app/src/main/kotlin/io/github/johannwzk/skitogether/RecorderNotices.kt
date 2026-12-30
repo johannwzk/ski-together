@@ -26,6 +26,12 @@ object NoticeTexts {
     fun get(context: Context, key: String, english: String) =
         kept(context).getString(key, null) ?: english
 
+    /** Whether the recorder runs, or ran last, only for my call for help. */
+    fun onlyHelp(context: Context) = get(context, "help", "") == "only"
+
+    /** Whether my call for help is out, also during a recording. */
+    fun helpIsOut(context: Context) = onlyHelp(context) || get(context, "help", "") == "also"
+
     fun keep(context: Context, texts: Map<String, String>) {
         kept(context).edit().apply { texts.forEach { (key, text) -> putString(key, text) } }.apply()
         if (Build.VERSION.SDK_INT < 26) return
@@ -38,6 +44,8 @@ object NoticeTexts {
         }
     }
 }
+
+val HELP_LINK: Uri = Uri.parse("skitogether://help")
 
 /** Notifications besides the one that shows that the recorder runs. */
 enum class Notice(
@@ -100,6 +108,8 @@ enum class Notice(
         }
         val open = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         when (id) {
+            INTERRUPTED.id -> if (NoticeTexts.helpIsOut(context)) open.setData(HELP_LINK)
+            HELP_LOST.id -> open.setData(HELP_LINK)
             MEET.id -> open.setData(Uri.parse("skitogether://meet"))
             SKI_TIME.id, SKI_TIME_TAP.id -> open.setData(Uri.parse("skitogether://day"))
         }

@@ -136,10 +136,6 @@ class TextsIt extends Texts {
   String get stop => 'Stop';
   String get stopTitle => 'Terminare questa giornata?';
   String get stopText => 'Viene salvata nella cronologia. Puoi ricominciare quando vuoi.';
-  String get stopHelpText =>
-      'I tuoi amici vedono ancora la tua richiesta e dove sei ora. Non vedono dove vai dopo.';
-  String get stopHelpNotSentText =>
-      'La tua richiesta di aiuto non è ancora stata inviata. Se termini la giornata, forse non arriverà mai.';
   String get stopConfirm => 'Termina e salva';
   String get stopKeep => 'Continua a registrare';
   String get recording => 'Registrazione';
@@ -806,6 +802,17 @@ class TextsIt extends Texts {
   String get noticeHelpOverChannel => 'Fine di una richiesta di aiuto';
   String get noticeHelpLost => 'I tuoi amici non vedono più la tua richiesta di aiuto';
   String get noticeHelpLostText => 'Chiama il 112 se hai ancora bisogno di aiuto.';
+  // While nothing is recorded, the one notification of my own call for help.
+  String get noticeMyHelpNotSent => 'Richiesta di aiuto non ancora inviata';
+  String get noticeMyHelpNotSentText =>
+      'Se è urgente, chiama il 112. I tuoi amici lo sapranno appena avrai campo.';
+  String noticeMyHelpSent(String time) => 'Richiesta di aiuto inviata alle $time';
+  String get noticeMyHelpSentText => 'Tocca qui quando starai di nuovo bene.';
+  String get noticeMyHelpOver => 'La tua richiesta di aiuto è finita';
+  String get noticeMyHelpOverText => 'I tuoi amici lo sapranno appena avrai campo.';
+  String get noticeMyHelpInterrupted => 'Richiesta di aiuto interrotta';
+  String get noticeMyHelpInterruptedText =>
+      'Il telefono ha fermato l’app. Tocca qui per riattivare la tua richiesta.';
   String get noticeMemberTap => 'Tocca per vedere dove';
   String get noticeSkiTimeStarted => 'Registrazione avviata';
   String noticeSkiTimeStartedText(String from, String to) =>
@@ -884,6 +891,8 @@ class TextsIt extends Texts {
   String get helpNoAnswer => 'Ancora nessuna risposta. Se è urgente, chiama il 112.';
   String get helpNoPlaceSent =>
       'Il telefono non sa ancora dove sei. Tieni aperta questa pagina finché non lo sa.';
+  String get helpNoPlaceYet =>
+      'Il telefono non sa ancora dove sei. Appena lo saprà, lo vedranno anche i tuoi amici.';
   String get helpMoveKeepOpen =>
       'Se ti sposti, i tuoi amici lo vedono solo finché questa pagina è aperta.';
   String get helpLost => 'I tuoi amici non vedono più la tua richiesta';

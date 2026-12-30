@@ -7,6 +7,7 @@ import 'package:ski_core/ski_core.dart';
 import 'package:skitogether/data/database.dart';
 import 'package:skitogether/group/help_outbox.dart';
 import 'package:skitogether/group/membership.dart';
+import 'package:sqlite3/sqlite3.dart' show sqlite3;
 
 import 'helpers.dart';
 
@@ -90,6 +91,74 @@ void main() {
     await help.deliver();
     expect(sent.map((s) => s.$2).toSet(), hasLength(1));
     expect(sent.map((s) => s.$3!['lat']), [null, 47, 47]);
+  });
+
+  test('a place that comes after the call is over makes no new one', () async {
+    help.correct(here, 5);
+    expect(help.read(), isNull);
+    help.call(null, null);
+    outbox().correct(here, 5);
+    expect(help.read()!.place, here);
+    outbox().end();
+    help.correct(const GeoPoint(47, 11), 5);
+    expect((help.read()!.ended, help.read()!.place), (true, here));
+    await help.deliver();
+    expect(sent.map((s) => s.$1), ['DELETE']);
+    help.correct(here, 5);
+    expect(help.read(), isNull);
+  });
+
+  group('on a full phone', () {
+    late void Function(String sql) raw;
+
+    void fill() =>
+        raw("CREATE TRIGGER full BEFORE INSERT ON kv BEGIN SELECT RAISE(ABORT, 'full'); END");
+    void makeRoom() => raw('DROP TRIGGER full');
+
+    setUp(() {
+      final file = sqlite3.open(KeptApart.pathFor(db.path));
+      addTearDown(file.close);
+      raw = file.execute;
+    });
+
+    test('the call is sent all the same, and stored once there is room', () async {
+      fill();
+      help.call(null, null);
+      expect((help.read()!.sentAt, help.pending), (null, true));
+      help.correct(here, 5);
+      await help.deliver();
+      expect(sent.single.$3!['lat'], 47);
+      expect(help.read()!.sentAt, isNotNull);
+      expect(HelpOutbox.isOut(db, clock), isFalse);
+
+      makeRoom();
+      expect(help.pending, isTrue);
+      await help.deliver();
+      expect(help.pending, isFalse);
+      expect(outbox().read()!.sentAt, isNotNull);
+      expect(sent, hasLength(1));
+    });
+
+    test('it can be taken back', () async {
+      help.call(here, 5);
+      await help.deliver();
+      fill();
+      help.end();
+      await help.deliver();
+      expect(sent.map((s) => s.$1), ['PUT', 'DELETE']);
+      expect(help.read(), isNull);
+    });
+
+    test('what somebody else could store counts', () async {
+      help.call(null, null);
+      fill();
+      help.correct(here, 5);
+      makeRoom();
+      outbox().end();
+      expect(help.read()!.ended, isTrue);
+      await help.deliver();
+      expect(sent.map((s) => s.$1), ['DELETE']);
+    });
   });
 
   test('what changes on the way is sent as well', () async {

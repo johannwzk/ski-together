@@ -2,12 +2,34 @@ package io.github.johannwzk.skitogether
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        leadToHelp(intent)
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        leadToHelp(intent)
+        super.onNewIntent(intent)
+    }
+
+    /**
+     * The notice of the recorder is the one of flutter_foreground_task, whose tap only
+     * opens the app. While it is about my call for help, it leads there.
+     */
+    private fun leadToHelp(intent: Intent) {
+        if (intent.getStringExtra("intentData") == "onNotificationPressed" && NoticeTexts.onlyHelp(this)) {
+            intent.data = HELP_LINK
+        }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger

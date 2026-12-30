@@ -9,6 +9,9 @@ import '../ui/strings.dart';
 import 'recorder.dart';
 import 'recorder_texts.dart';
 
+/// Whether my call for help is out: not at all, during a recording, or alone.
+enum KeptHelp { none, also, only }
+
 /// Notifications besides the one that shows that the recorder runs
 /// (`RecorderNotices.kt`).
 class RecorderNotices implements GroupNotices {
@@ -30,6 +33,9 @@ class RecorderNotices implements GroupNotices {
   /// In the language in use. Android keeps them for the notices it shows when
   /// the app was stopped.
   void setTexts() => _call('texts', noticeTexts());
+
+  /// Android keeps this too, for the notice that the phone has stopped the recorder.
+  void keepHelp(KeptHelp help) => _call('texts', {'help': help.name});
 
   void clearPaused() => _call('clearPaused');
 

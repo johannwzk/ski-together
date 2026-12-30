@@ -65,6 +65,7 @@ Future<AppServices> createServices() async {
     onChanged: recorder.notifySync,
     notices: notices,
   );
+  group.myHelp.addListener(recorder.notifyHelp);
   mapData = CachedMapDataController(
     db: db,
     maps: maps,

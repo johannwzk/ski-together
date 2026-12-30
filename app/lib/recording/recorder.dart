@@ -91,6 +91,7 @@ class Recorder {
   TrackPoint? _movingFrom;
   StreamSubscription<TrackPoint>? _peek;
   int _peekUntil = 0;
+  void Function()? _onPeekOver;
   int _nextPeek = 0;
   GeoPoint? _pausedPlace;
   bool _endingByItself = false;
@@ -354,23 +355,41 @@ class Recorder {
     return skied;
   }
 
+  /// A short look at the GPS while it is not recording, until the first good fix,
+  /// which is not stored. Without one [onNone] gets the best of the others. Recording
+  /// ends it: the GPS has room for one listener only.
+  void peek(
+    void Function(TrackPoint fix) onFix, {
+    int seconds = _peekTicks,
+    void Function(TrackPoint? best)? onNone,
+  }) {
+    if (_status == RecorderStatus.recording || _peek != null) return;
+    TrackPoint? best;
+    _peekUntil = _ticks + seconds;
+    _onPeekOver = () => onNone?.call(best);
+    _peek = source.fixes().listen(
+      (p) {
+        if ((p.accuracy ?? 0) > 50) {
+          if (best == null || p.accuracy! <= best!.accuracy!) best = p;
+          return;
+        }
+        _endPeek();
+        onFix(p);
+      },
+      onError: (_) {},
+      cancelOnError: false,
+    );
+  }
+
   void _peekWhilePaused() {
-    if (_peek != null) {
-      if (_ticks >= _peekUntil) _endPeek();
-      return;
-    }
-    if (_ticks < _nextPeek) return;
+    if (_peek != null || _ticks < _nextPeek) return;
     final since = _pausedSince;
     if (since == null || now().difference(since) < _peekAfter) return;
     _nextPeek = _ticks + _peekEveryTicks;
-    _peekUntil = _ticks + _peekTicks;
-    // Neither stored nor shared.
-    _peek = source.fixes().listen(_onPeek, onError: (_) {}, cancelOnError: false);
+    peek(_onPeek);
   }
 
   void _onPeek(TrackPoint p) {
-    if ((p.accuracy ?? 0) > 50) return;
-    _endPeek();
     final from = _pausedPlace ??= p.geo;
     if (distanceM(from, p.geo) < _movedOnM) return;
     _pausedPlace = p.geo;
@@ -403,6 +422,10 @@ class Recorder {
       }
     }
     if (_ticks % 30 == 0) _keepAlive();
+    if (_peek != null && _ticks >= _peekUntil) {
+      _endPeek();
+      _onPeekOver?.call();
+    }
     if (_status == RecorderStatus.recording) {
       if (++_silentTicks >= _silenceLimit) {
         _restarts++;

@@ -35,7 +35,7 @@ object RecorderGuard {
         ForegroundServiceStatus.setData(context, ForegroundServiceAction.API_STOP)
         val me = RunningAppProcessInfo()
         ActivityManager.getMyMemoryState(me)
-        if (me.importance != RunningAppProcessInfo.IMPORTANCE_FOREGROUND) Notice.INTERRUPTED.show(context)
+        if (me.importance != RunningAppProcessInfo.IMPORTANCE_FOREGROUND) tellInterrupted(context)
     }
 
     /**
@@ -60,10 +60,17 @@ object RecorderGuard {
             if (mayStartInBackground(context)) {
                 RestartReceiver().onReceive(context, intent)
             } else {
-                Notice.INTERRUPTED.show(context)
+                tellInterrupted(context)
             }
         }
     }
+
+    private fun tellInterrupted(context: Context) =
+        if (!NoticeTexts.helpIsOut(context)) Notice.INTERRUPTED.show(context)
+        else Notice.INTERRUPTED.show(
+            context,
+            NoticeTexts.get(context, "helpInterrupted.title", "Call for help interrupted"),
+            NoticeTexts.get(context, "helpInterrupted.text", "Your phone stopped the app. Tap here to keep your call going."))
 
     fun recordingExpected(context: Context) =
         !ForegroundServiceStatus.getData(context).isCorrectlyStopped()

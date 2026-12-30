@@ -76,6 +76,11 @@ enum RecordingIssue {
 abstract class RecorderController {
   ValueListenable<LiveSnapshot> get live;
 
+  /// Whether the background service runs: for a recording or, without one, for my
+  /// call for help, which then goes out and stays up to date with the app closed.
+  /// Null while it is being started for a call.
+  ValueListenable<bool?> get runs;
+
   /// Starts a session, or resumes the paused one. Throws [RecorderException]
   /// when location is not allowed.
   Future<void> start();
@@ -418,17 +423,20 @@ abstract class GroupController {
   Future<void> clearMessage();
 
   /// Null while I have not called for help. Recording does not end by itself while
-  /// a call is out that is not [MyHelp.lost], and only then it is sent without the
-  /// app being open.
+  /// a call is out that is not [MyHelp.lost].
   ValueListenable<MyHelp?> get myHelp;
 
   /// Calls the group for help. Never throws: without reception it is sent again
-  /// and again, also when the app is closed while recording. Once more while a
+  /// and again, also with the app closed if [RecorderController.runs]. Once more while a
   /// call is out corrects its place.
   Future<void> callForHelp(GeoPoint? where, {double? accuracy});
 
   /// I am fine again. Never throws either.
   Future<void> endHelp();
+
+  /// The notification about my own call for help was tapped. The screens set it back
+  /// to false; by then the call may be over.
+  ValueNotifier<bool> get showHelp;
 
   /// The notification about somebody was tapped: their id. Set back to null once
   /// they are on screen; by then they may have left.

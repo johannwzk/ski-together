@@ -17,6 +17,7 @@ import '../ui/language.dart';
 import '../ui/strings.dart';
 import 'blocked_positions.dart';
 import 'group_news.dart';
+import 'help_place.dart';
 import 'live_message.dart';
 import 'permissions.dart';
 import 'position_sharer.dart';
@@ -39,6 +40,9 @@ abstract final class RecorderMessage {
 
   /// New map cells are on the phone.
   static const map = 'map';
+
+  /// The answer to [watch] while nothing is recorded.
+  static const here = 'here';
 }
 
 /// Runs the foreground service. Android gives it its own isolate, which lives on
@@ -60,12 +64,14 @@ class RecorderTask extends TaskHandler {
 
   /// How often my call for help is tried again without reception.
   static const _helpEverySeconds = 10;
+  static const _skiTimeEverySeconds = 30;
 
   late final AppDb _db;
   late final Recorder _recorder;
   late final PositionSharer _sharer;
   late final GroupNews _news;
   late final HelpOutbox _help;
+  late final HelpPlace _helpPlace;
   late final MapRepository _maps;
   final _encoder = LiveEncoder();
   final _client = phoneClient();
@@ -80,6 +86,7 @@ class RecorderTask extends TaskHandler {
   int _watchedUntil = 0;
   int _nextNotification = 0;
   String? _shownText;
+  KeptHelp? _keptHelp;
   GeoPoint? _mapCenter;
   bool _loadingMap = false;
   int _nextMapTry = 0;
@@ -104,6 +111,7 @@ class RecorderTask extends TaskHandler {
       onSent: (news) => _news.onPositionSent(news),
     );
     _help = HelpOutbox(db: _db, client: _client);
+    _helpPlace = HelpPlace(db: _db, recorder: _recorder, sharer: _sharer, help: _help);
     _news = GroupNews(
       db: _db,
       recorder: _recorder,
@@ -123,17 +131,33 @@ class RecorderTask extends TaskHandler {
       _db.finishLeftOpen(open);
       open = null;
     }
-    if (open == null) {
-      if (!skiTime) {
-        await FlutterForegroundTask.stopService();
-        return;
-      }
-      _db.startSkiTime(timestamp);
-      _notices.showSkiTime(_db.skiTimes!);
+    final record = open != null || skiTime;
+    if (!record && !_callIsOut) {
+      await FlutterForegroundTask.stopService();
+      return;
     }
+    if (open == null && skiTime) _startSkiTime(timestamp);
     _recorder.sync();
-    _listenToBarometer();
+    _keepHelp();
+    if (!record) _notifyHelp();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => _onTick());
+  }
+
+  void _startSkiTime(DateTime now) {
+    _db.startSkiTime(now);
+    _notices.showSkiTime(_db.skiTimes!);
+  }
+
+  bool get _callIsOut => HelpOutbox.isOut(_db, DateTime.now().toUtc());
+
+  /// For the notice that the phone has stopped the app.
+  void _keepHelp() {
+    final help = !_callIsOut
+        ? KeptHelp.none
+        : _recorder.status == RecorderStatus.idle
+        ? KeptHelp.only
+        : KeptHelp.also;
+    if (help != _keptHelp) _notices.keepHelp(_keptHelp = help);
   }
 
   void _readSettings() {
@@ -146,13 +170,46 @@ class RecorderTask extends TaskHandler {
   void _onTick() {
     _tick++;
     _recorder.tick();
-    if (_recorder.status == RecorderStatus.idle) return;
+    final idle = _recorder.status == RecorderStatus.idle;
+    if (idle && !_stayForHelp()) return;
     _sharer.tick();
+    _helpPlace.tick();
     _news.tick();
-    if (_tick % _helpEverySeconds == 0 && _help.pending) unawaited(_help.deliver());
-    _followMap();
-    if (_tick < _watchedUntil) _publish();
+    if (_tick % _helpEverySeconds == 0) {
+      if (_help.pending) unawaited(_help.deliver());
+      _keepHelp();
+    }
+    if (!idle) {
+      _followMap();
+      if (_tick < _watchedUntil) _publish();
+    }
     if (_tick >= _nextNotification) _notify();
+  }
+
+  /// While nothing is recorded only my call for help keeps the service up. False
+  /// when it is over or a recording has begun.
+  bool _stayForHelp() {
+    if (!_callIsOut) {
+      // A recording may have begun in the same moment.
+      if (_db.openSession() == null) {
+        _stop();
+      } else {
+        _recorder.sync();
+      }
+      return false;
+    }
+    final now = DateTime.now().toUtc();
+    // The alarm leaves a service alone that runs already.
+    if (_tick % _skiTimeEverySeconds != 0 || !_db.skiTimeAt(now)) return true;
+    _startSkiTime(now);
+    _recorder.sync();
+    return false;
+  }
+
+  void _stop() {
+    if (!(_timer?.isActive ?? false)) return;
+    _timer!.cancel();
+    unawaited(FlutterForegroundTask.stopService());
   }
 
   void _publish() => FlutterForegroundTask.sendDataToMain(_encoder.encode(_recorder.snapshot()));
@@ -161,12 +218,15 @@ class RecorderTask extends TaskHandler {
     _publish();
     _notices.clearPaused();
     if (status == RecorderStatus.idle) {
-      _timer?.cancel();
       _notices.clearSkiTime();
-      unawaited(FlutterForegroundTask.stopService());
+      unawaited(_barometer?.cancel());
+      _barometer = null;
+      if (!_callIsOut) return _stop();
     } else {
-      _notify();
+      _barometer ??= _listenToBarometer();
     }
+    _keepHelp();
+    _notify();
   }
 
   // ------------------------------------------------------------ notification
@@ -174,6 +234,7 @@ class RecorderTask extends TaskHandler {
   void _notify() {
     // Every update makes the system do some work, so not each second.
     _nextNotification = _tick + _notifyEverySeconds;
+    if (_recorder.status == RecorderStatus.idle) return _notifyHelp();
     final live = _recorder.snapshot();
     final paused = live.status == RecorderStatus.paused;
     final blocked = live.gpsOk || paused ? null : _blocked.issue;
@@ -188,6 +249,19 @@ class RecorderTask extends TaskHandler {
         : S.noticeNoGps;
     final text = blocked != null ? S.issueTitles[blocked]! : notificationText(live.stats, _units);
     if (!paused) unawaited(_blocked.look(gpsOk: live.gpsOk));
+    _show(title, text, [button(paused: paused)]);
+  }
+
+  void _notifyHelp() {
+    final call = _help.read();
+    if (call == null) return;
+    // Soon, since somebody may be waiting for it.
+    if (_help.pending) _nextNotification = _tick + 1;
+    final (title, text) = helpNoticeText(call, _units);
+    _show(title, text, const []);
+  }
+
+  void _show(String title, String text, List<NotificationButton> buttons) {
     final shown = '$language$title$text';
     if (shown == _shownText) return;
     _shownText = shown;
@@ -195,7 +269,7 @@ class RecorderTask extends TaskHandler {
       FlutterForegroundTask.updateService(
         notificationTitle: title,
         notificationText: text,
-        notificationButtons: [button(paused: paused)],
+        notificationButtons: buttons,
       ),
     );
   }
@@ -266,14 +340,13 @@ class RecorderTask extends TaskHandler {
 
   // ------------------------------------------------------------------ others
 
-  void _listenToBarometer() {
-    _barometer = barometerEventStream(samplingPeriod: const Duration(seconds: 1)).listen(
-      (e) => _recorder.onPressure(e.pressure),
-      // Many phones have none.
-      onError: (_) {},
-      cancelOnError: true,
-    );
-  }
+  StreamSubscription<BarometerEvent> _listenToBarometer() =>
+      barometerEventStream(samplingPeriod: const Duration(seconds: 1)).listen(
+        (e) => _recorder.onPressure(e.pressure),
+        // Many phones have none.
+        onError: (_) {},
+        cancelOnError: true,
+      );
 
   @override
   void onReceiveData(Object data) {
@@ -286,9 +359,13 @@ class RecorderTask extends TaskHandler {
       case RecorderMessage.full:
         _encoder.reset();
         _watchedUntil = _tick + _watchSeconds;
-        _publish();
+        // Else the screens would take it for the end of a recording.
+        if (_recorder.status != RecorderStatus.idle) _publish();
       case RecorderMessage.watch:
         _watchedUntil = _tick + _watchSeconds;
+        if (_recorder.status == RecorderStatus.idle) {
+          FlutterForegroundTask.sendDataToMain(RecorderMessage.here);
+        }
       case RecorderMessage.map:
         _mapCenter = null;
         _nextMapTry = 0;
@@ -310,6 +387,16 @@ class RecorderTask extends TaskHandler {
       await saveDaysOffThread(_db.path);
     }
   }
+}
+
+/// What the notification says while the service runs only for my [call] for help.
+(String, String) helpNoticeText(MyHelp call, Units units) {
+  final sent = call.sentAt;
+  return call.ended
+      ? (S.noticeMyHelpOver, S.noticeMyHelpOverText)
+      : sent == null
+      ? (S.noticeMyHelpNotSent, S.noticeMyHelpNotSentText)
+      : (S.noticeMyHelpSent(Fmt(units).time(sent)), S.noticeMyHelpSentText);
 }
 
 String notificationText(TrackStats s, Units units) {

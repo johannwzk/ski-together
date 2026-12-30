@@ -153,6 +153,9 @@ class DemoRecorder implements RecorderController {
     const LiveSnapshot(status: RecorderStatus.idle),
   );
 
+  @override
+  final ValueNotifier<bool?> runs = ValueNotifier(true);
+
   int get _index => math.min(_startIndex + _world.elapsed, _trip.points.length - 1);
 
   void _publish() {
@@ -252,8 +255,11 @@ class DemoRecorder implements RecorderController {
   Future<List<TrackPoint>> currentTrack() async =>
       _status == RecorderStatus.idle ? const [] : _trip.points.sublist(0, _index + 1);
 
+  /// Where the phone is instead of on the demo's day; for tests.
+  Stream<TrackPoint>? place;
+
   @override
-  Stream<TrackPoint> locate() => Stream.value(_trip.points[_index]);
+  Stream<TrackPoint> locate() => place ?? Stream.value(_trip.points[_index]);
 }
 
 Piste? _currentPiste(Segment s, GeoPoint at) {
@@ -460,6 +466,9 @@ class DemoGroup implements GroupController {
 
   @override
   final ValueNotifier<bool> showMeet = ValueNotifier(false);
+
+  @override
+  final ValueNotifier<bool> showHelp = ValueNotifier(false);
 
   @override
   final ValueNotifier<String?> showMember = ValueNotifier(null);
