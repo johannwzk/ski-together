@@ -36,6 +36,11 @@ object NoticeTexts {
         kept(context).edit().apply { texts.forEach { (key, text) -> putString(key, text) } }.apply()
         if (Build.VERSION.SDK_INT < 26) return
         val manager = context.getSystemService(NotificationManager::class.java)
+        // Up to 0.3.0, not seen on the lock screen. A recording from before the update
+        // still uses it.
+        if (manager.activeNotifications.none { it.notification.channelId == "recording" }) {
+            runCatching { manager.deleteNotificationChannel("recording") }
+        }
         for (channel in manager.notificationChannels) {
             channel.name = texts["${channel.id}.channel"] ?: continue
             texts["${channel.id}.channelText"]?.let { channel.description = it }

@@ -69,6 +69,8 @@ try:
     first = wait("min to the top", 300)
     check("tells the minutes to the top and the lift, nothing else",
           first and re.fullmatch(r"~\d+ min to the top", first[1]) and re.fullmatch(r"\D+", first[2]), first)
+    # Off by itself: a phone that hides silent notices still has to show this one.
+    print("silent ones:", adb("shell", "settings", "get", "secure", "lock_screen_show_silent_notifications"), flush=True)
     text = lock_screen("01-lock-screen-lift")
     check("the lock screen shows it", any("min to the top" in t for t in text), text)
     skier.moving = False
@@ -96,8 +98,10 @@ try:
     check("changes seldom", count <= 14, f"{count} times in {time.time() - start:.0f} s")
     gaps = [b[0] - a[0] for a, b in zip(said, said[1:]) if a[1] == b[1]]
     check("the numbers wait", all(g > 24 for g in gaps), gaps)
-    channel = re.search(r"NotificationChannel\{[^}]*mId='recording'[^}]*\}", adb("shell", "dumpsys", "notification"))
-    check("makes no sound", channel and re.search("mImportance=[12]\\b", channel[0]), channel and channel[0])
+    channel = re.search(r"NotificationChannel\{[^}]*mId='recordingShown'[^}]*\}", adb("shell", "dumpsys", "notification"))
+    print(channel and channel[0], flush=True)
+    check("makes no sound and does not vibrate",
+          channel and "mSound=null" in channel[0] and "mVibrationEnabled=false" in channel[0])
     check("everybody may see it on the lock screen", re.search(rf"id={SERVICE} .*?vis=PUBLIC", adb("shell", "dumpsys", "notification"), re.S))
 finally:
     server.kill()
