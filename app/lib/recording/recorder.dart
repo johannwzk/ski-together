@@ -5,6 +5,7 @@ import 'package:ski_core/ski_core.dart';
 import '../app_api.dart';
 import '../data/database.dart';
 import '../data/lift_rides.dart';
+import '../group/help_outbox.dart';
 import 'position_source.dart';
 import 'ski_times.dart';
 
@@ -47,7 +48,7 @@ class Recorder {
   static const staleAfter = Duration(hours: 3);
   static const _forgottenPause = Duration(hours: 6);
   static const _forgottenStop = Duration(hours: 3);
-  static const _skiTimeRest = Duration(minutes: 10);
+  static const _skiTimeRest = Duration(hours: 1);
   static const _flushEveryTicks = 3;
 
   /// With only the rough location allowed, Android moves every fix by a kilometre or more
@@ -124,7 +125,9 @@ class Recorder {
   static const _pausedKey = 'recorder.pausedAt';
 
   /// Whether [session] was left open so long ago that it must not be continued.
+  /// A call for help goes on being sent while recording, so that is continued.
   static bool isStale(AppDb db, SessionRow session, DateTime now) {
+    if (HelpOutbox.isOut(db, now)) return false;
     final alive = db.getJson(_aliveKey) as int? ?? 0;
     final seen = [
       alive,
@@ -221,16 +224,30 @@ class Recorder {
     if (empty) {
       db.deleteSession(s.id);
     } else {
+      _storeRides(segments);
+      db.finishSession(s.key);
+      var points = _points;
+      if (_endingByItself && db.startedByItself(s)) {
+        // The hour of rest before the end is no part of the day.
+        final end = _movedUntil(segments);
+        if (end != null && db.cut(s.id, _points.first.time, end)) {
+          points = [
+            for (final p in _points)
+              if (!p.time.isAfter(end)) p,
+          ];
+        }
+      }
       // Provisional; the history computes it again with the final algorithm.
       db.setAnalysis(
         s.key,
         detection: 0,
-        stats: computeStats(_points, segments),
-        segments: segments,
-        areaName: _map.isEmpty ? null : areaOf(_points, _map)?.name,
+        stats: computeStats(points, segments),
+        segments: [
+          for (final x in segments)
+            if (!x.end.isAfter(points.last.time)) x,
+        ],
+        areaName: _map.isEmpty ? null : areaOf(points, _map)?.name,
       );
-      _storeRides(segments);
-      db.finishSession(s.key);
     }
     final saved = _points.isNotEmpty && !empty;
     _session = null;
@@ -317,7 +334,24 @@ class Recorder {
     final seconds = from == null ? 0 : p.time.difference(from.time).inSeconds;
     if (from != null && seconds < 60) return;
     _movingFrom = p;
-    if (from != null && distanceM(from.geo, p.geo) > seconds * 1.7) _movedAt = now();
+    if (from != null && _faster(from, p)) _movedAt = now();
+  }
+
+  static bool _faster(TrackPoint from, TrackPoint to) =>
+      distanceM(from.geo, to.geo) > to.time.difference(from.time).inSeconds * 1.7;
+
+  /// The end of the last lift, run or ride home.
+  DateTime? _movedUntil(List<Segment> segments) {
+    final skied = segments.where((s) => s.kind != SegmentKind.rest).lastOrNull?.end;
+    TrackPoint? to;
+    for (final p in _points.reversed) {
+      if (skied != null && !p.time.isAfter(skied)) break;
+      if ((p.accuracy ?? 0) > 50) continue;
+      if (to != null && to.time.difference(p.time).inSeconds < 60) continue;
+      if (to != null && _faster(p, to)) return to.time;
+      to = p;
+    }
+    return skied;
   }
 
   void _peekWhilePaused() {
@@ -396,6 +430,8 @@ class Recorder {
   /// group's map all night.
   bool _stopForgotten() {
     final time = now();
+    // My call for help is sent again and again only while recording.
+    if (HelpOutbox.isOut(db, time)) return false;
     final paused = _status == RecorderStatus.paused ? _pausedSince : null;
     if (paused != null && time.difference(paused) > _forgottenPause) return true;
 

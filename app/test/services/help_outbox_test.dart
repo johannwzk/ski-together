@@ -12,7 +12,7 @@ import 'helpers.dart';
 
 void main() {
   const here = GeoPoint(47, 10, 2000);
-  final group = GroupState(
+  final crew = GroupState(
     id: 'g',
     name: 'Crew',
     inviteCode: 'code',
@@ -39,7 +39,7 @@ void main() {
         r.body.isEmpty ? null : (jsonDecode(r.body) as Map).cast(),
       ));
       onTheWay?.call();
-      return http.Response(jsonEncode(group.toJson()), 200);
+      return http.Response(jsonEncode(crew.toJson()), 200);
     }),
   );
 
@@ -47,7 +47,7 @@ void main() {
     server: Uri.parse('https://ski.example'),
     memberId: 'me',
     token: token,
-    group: group,
+    group: crew,
   ).write(db);
 
   setUp(() {
@@ -103,20 +103,23 @@ void main() {
     expect(help.read(), isNull);
   });
 
-  test('taking it back without reception still reaches the group, and a new call is a new one', () async {
-    help.call(here, 5);
-    await help.deliver();
-    reception = false;
-    help.end();
-    await help.deliver();
-    expect(help.read()!.ended, isTrue);
-    reception = true;
-    await help.deliver();
-    help.call(here, 5);
-    await help.deliver();
-    expect(sent.map((s) => s.$1), ['PUT', 'DELETE', 'PUT']);
-    expect(sent.last.$2, isNot(sent.first.$2));
-  });
+  test(
+    'taking it back without reception still reaches the group, and a new call is a new one',
+    () async {
+      help.call(here, 5);
+      await help.deliver();
+      reception = false;
+      help.end();
+      await help.deliver();
+      expect(help.read()!.ended, isTrue);
+      reception = true;
+      await help.deliver();
+      help.call(here, 5);
+      await help.deliver();
+      expect(sent.map((s) => s.$1), ['PUT', 'DELETE', 'PUT']);
+      expect(sent.last.$2, isNot(sent.first.$2));
+    },
+  );
 
   test('is over with the group and after half a day', () async {
     help.call(here, 5);
@@ -130,5 +133,75 @@ void main() {
     help.call(here, 5);
     expect(await help.deliver(), isNull);
     expect(sent, isEmpty);
+  });
+
+  group('what the server says', () {
+    late HelpCall mine;
+
+    GroupState says(HelpCall? call, {bool canMessage = true}) => GroupState(
+      id: 'g',
+      name: 'Crew',
+      inviteCode: 'code',
+      expiresAt: t0.add(const Duration(hours: 9)),
+      canMessage: canMessage,
+      members: [Member(id: 'me', name: 'Alex', color: 1, help: call)],
+    );
+
+    setUp(() async {
+      help.call(here, 5);
+      await help.deliver();
+      mine = HelpCall(id: sent.single.$2, at: t0, place: here);
+      clock = clock.add(const Duration(minutes: 2));
+    });
+
+    bool sendsAgainFor(GroupState group) {
+      help.compare(group);
+      return help.pending;
+    }
+
+    test('nothing to do while it has the call', () {
+      expect(sendsAgainFor(says(mine)), isFalse);
+    });
+
+    test('a call without its place is sent again, with the same id', () async {
+      expect(sendsAgainFor(says(HelpCall(id: mine.id, at: t0))), isTrue);
+      await help.deliver();
+      expect((sent.last.$2, sent.last.$3!['lat']), (mine.id, 47));
+      // The answer to a question asked before that.
+      expect(sendsAgainFor(says(HelpCall(id: mine.id, at: t0))), isFalse);
+    });
+
+    test('a call it does not know is sent again', () {
+      expect(sendsAgainFor(says(null)), isTrue);
+    });
+
+    test('an old server is left alone', () {
+      expect(sendsAgainFor(says(null, canMessage: false)), isFalse);
+    });
+
+    test('a call that is over is not sent again', () {
+      help.end();
+      help.compare(says(null));
+      expect(help.read()!.ended, isTrue);
+    });
+  });
+
+  test('out of the group the call is lost, once, until I put it away', () async {
+    help.call(here, 5);
+    expect(HelpOutbox.isOut(db, clock), isTrue);
+    expect(help.lose('another'), isFalse);
+    expect((help.lose('token'), help.lose('token')), (true, false));
+    StoredMembership.clear(db);
+    expect((help.read()!.lost, help.pending), (true, false));
+    expect(HelpOutbox.isOut(db, clock), isFalse);
+    help.end();
+    expect(help.read(), isNull);
+  });
+
+  test('a call taken back is not lost', () {
+    help.call(here, 5);
+    help.end();
+    expect(help.lose('token'), isFalse);
+    expect(help.read(), isNull);
   });
 }

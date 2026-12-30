@@ -37,28 +37,39 @@ class StoredMembership {
     );
   }
 
-  /// The recorder hears of a new end first when no screen is open.
-  static void setExpiry(AppDb db, String token, DateTime expiresAt) => db.transaction(() {
+  /// Changes what is stored of the group with [token]. Returns what was there
+  /// before, or null when it is no longer the group.
+  static StoredMembership? update(
+    AppDb db,
+    String token,
+    StoredMembership? Function(StoredMembership m) change,
+  ) => db.transaction(() {
     final m = read(db);
-    if (m == null || m.token != token) return;
-    final group = {...m.group.toJson(), 'expiresAt': expiresAt.millisecondsSinceEpoch};
-    m.copyWith(group: GroupState.fromJson(group)).write(db);
+    if (m == null || m.token != token) return null;
+    final changed = change(m)?..write(db);
+    return changed == null ? null : m;
   });
 
-  /// For the recorder, which hears of the group while no screen is open. Returns
-  /// what was stored before, or null when a screen has heard since it [asked].
+  /// The recorder hears of a new end first when no screen is open.
+  static void setExpiry(AppDb db, String token, DateTime expiresAt) => update(db, token, (m) {
+    final group = {...m.group.toJson(), 'expiresAt': expiresAt.millisecondsSinceEpoch};
+    return m.copyWith(group: GroupState.fromJson(group));
+  });
+
+  /// Stores what the server said. Whoever does so has to tell what is new in it,
+  /// compared with what was stored before; that is returned, or null when somebody
+  /// else has heard since this was [asked].
   static StoredMembership? setGroup(
     AppDb db,
     String token,
     GroupState group, {
     required DateTime asked,
     required DateTime now,
-  }) => db.transaction(() {
-    final m = read(db);
-    if (m == null || m.token != token || (m.updatedAt?.isAfter(asked) ?? false)) return null;
-    m.copyWith(group: group, updatedAt: now).write(db);
-    return m;
-  });
+  }) => update(
+    db,
+    token,
+    (m) => m.updatedAt?.isAfter(asked) ?? false ? null : m.copyWith(group: group, updatedAt: now),
+  );
 
   static void clear(AppDb db) => db.putJson(_key, null);
 

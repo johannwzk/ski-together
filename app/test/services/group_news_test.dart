@@ -5,6 +5,8 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:ski_core/ski_core.dart';
 import 'package:skitogether/data/database.dart';
+import 'package:skitogether/group/group_notices.dart';
+import 'package:skitogether/group/help_outbox.dart';
 import 'package:skitogether/group/membership.dart';
 import 'package:skitogether/recording/group_news.dart';
 import 'package:skitogether/recording/recorder.dart';
@@ -18,23 +20,23 @@ void main() {
   late GroupState group;
   late bool reception;
   late bool watched;
+  late bool member;
   late int asked;
+  late HelpOutbox help;
+  late ToldNotices notices;
 
-  /// Titles of the notices, quiet ones in brackets, "-" for taken away.
-  late List<String> told;
-
-  GroupState state({MeetPoint? meet, bool away = false, GroupMessage? message, HelpCall? help}) =>
+  GroupState state({MeetPoint? meet, bool away = false, GroupMessage? message, HelpCall? call}) =>
       GroupState(
-    id: 'g',
-    name: 'Crew',
-    inviteCode: 'code',
-    expiresAt: t0.add(const Duration(hours: 9)),
-    members: [
-      Member(id: 'me', name: 'Alex', color: 1, awaySince: away ? t0 : null),
-      Member(id: 'l', name: 'Lena', color: 2, message: message, help: help),
-    ],
-    meet: meet,
-  );
+        id: 'g',
+        name: 'Crew',
+        inviteCode: 'code',
+        expiresAt: t0.add(const Duration(hours: 9)),
+        members: [
+          Member(id: 'me', name: 'Alex', color: 1, awaySince: away ? t0 : null),
+          Member(id: 'l', name: 'Lena', color: 2, message: message, help: call),
+        ],
+        meet: meet,
+      );
 
   MeetPoint at(String label, {String by = 'l', double lat = 47}) =>
       MeetPoint(lat: lat, lon: 10, label: label, byMemberId: by, setAt: clock);
@@ -53,29 +55,29 @@ void main() {
     reception = true;
     watched = false;
     asked = 0;
-    told = [];
+    member = true;
+    notices = ToldNotices();
     group = state();
     saw(group);
+    final client = MockClient((request) async {
+      asked++;
+      if (!reception) throw http.ClientException('no reception');
+      if (!member) return http.Response('{"error":"unauthorized"}', 401);
+      return http.Response(jsonEncode(group.toJson()), 200);
+    });
+    help = HelpOutbox(db: db, client: client, now: () => clock);
     news = GroupNews(
       db: db,
       recorder: Recorder(db: db, source: FakeGps(), now: () => clock),
       now: () => clock,
       watched: () => watched,
-      show: (n) => told.add(
-        n == null
-            ? '-'
-            : n.loud
-            ? n.title
-            : '(${n.title})',
-      ),
-      showMember: (id, kind, n) => told.add('$id ${kind.name}: ${n?.title ?? '-'}'),
-      client: MockClient((request) async {
-        asked++;
-        if (!reception) throw http.ClientException('no reception');
-        return http.Response(jsonEncode(group.toJson()), 200);
-      }),
+      notices: notices,
+      help: help,
+      client: client,
     );
   });
+
+  List<String> told() => notices.told;
 
   Future<void> pass(int seconds, {int? positionEvery}) async {
     for (var i = 1; i <= seconds; i++) {
@@ -88,14 +90,20 @@ void main() {
 
   test('tells once that a meeting point was set, moved and cancelled', () async {
     await pass(70);
-    expect(told, isEmpty);
+    expect(told(), isEmpty);
     group = state(meet: at('Gratli'));
     await pass(300);
     group = state(meet: at('Medrig', lat: 47.1));
     await pass(300);
     group = state();
     await pass(300);
-    expect(told, ['Lena: meet at Gratli', 'Lena: now meet at Medrig', '(Meeting point cancelled)']);
+    expect(told(), [
+      'Lena: meet at Gratli',
+      '-',
+      'Lena: now meet at Medrig',
+      '-',
+      '(Meeting point cancelled)',
+    ]);
   });
 
   test('says nothing about one that was there before, or is set once more', () async {
@@ -106,33 +114,33 @@ void main() {
     await pass(100);
     group = state(meet: at('Gratli'));
     await pass(100);
-    expect(told, isEmpty);
+    expect(told(), isEmpty);
   });
 
   test('does not tell me what I set myself', () async {
     group = state(meet: at('Gratli', by: 'me'));
     await pass(100);
-    expect(told.where((t) => t != '-'), isEmpty);
+    expect(told().where((t) => t != '-'), isEmpty);
   });
 
   test('leaves alone who sits out, but not once they are back', () async {
     group = state(meet: at('Gratli'), away: true);
     await pass(100);
-    expect(told, isEmpty);
+    expect(told(), isEmpty);
     group = state(meet: at('Gratli'));
     await pass(100);
-    expect(told, ['Lena: meet at Gratli']);
+    expect(told(), ['Lena: meet at Gratli']);
   });
 
   test('tells it after a time without reception, and only how it is by then', () async {
     reception = false;
     group = state(meet: at('Gratli'));
     await pass(600, positionEvery: 1000);
-    expect(told, isEmpty);
+    expect(told(), isEmpty);
     group = state(meet: at('Medrig', lat: 47.1));
     reception = true;
     await pass(31);
-    expect(told, ['Lena: meet at Medrig']);
+    expect(told(), ['Lena: meet at Medrig']);
   });
 
   test('leaves it to the screen while somebody looks, and does not repeat it', () async {
@@ -145,24 +153,7 @@ void main() {
     saw(group);
     watched = false;
     await pass(200);
-    expect(told, isEmpty);
-  });
-
-  test('takes the notice away when the group is left', () async {
-    group = state(meet: at('Gratli'));
-    await pass(2);
-    StoredMembership.clear(db);
-    news.reload();
-    expect(told, ['Lena: meet at Gratli', '-']);
-  });
-
-  test('takes the notice away when a screen heard that it was cancelled', () async {
-    group = state(meet: at('Gratli'));
-    await pass(2);
-    group = state();
-    saw(group);
-    await pass(70);
-    expect(told, ['Lena: meet at Gratli', '-']);
+    expect(told(), isEmpty);
   });
 
   test('ignores an answer that is older than what a screen has heard', () async {
@@ -197,12 +188,12 @@ void main() {
     group = state(meet: at('Gratli'));
     news.onPositionSent(8);
     await pumpEventQueue();
-    expect((asked, told.last), (1, 'Lena: meet at Gratli'));
+    expect((asked, told().last), (1, 'Lena: meet at Gratli'));
   });
 
   GroupMessage message(String id, MessageKind kind) =>
       GroupMessage(id: id, kind: kind, at: clock, place: const GeoPoint(47, 10));
-  HelpCall help(String id) => HelpCall(id: id, at: clock);
+  HelpCall call(String id) => HelpCall(id: id, at: clock);
 
   test('messages are told once each, and taken away when they are over', () async {
     group = state(message: message('1', MessageKind.waiting));
@@ -211,7 +202,7 @@ void main() {
     await pass(200);
     group = state();
     await pass(200);
-    expect(told, [
+    expect(told(), [
       'l message: Lena is waiting for you',
       'l message: -',
       'l message: Lena is waiting for you',
@@ -220,11 +211,11 @@ void main() {
   });
 
   test('a call that is over leaves a quiet notice', () async {
-    group = state(help: help('1'));
+    group = state(call: call('1'));
     await pass(200);
     group = state();
     await pass(200);
-    expect(told, [
+    expect(told(), [
       'l help: Lena needs help',
       'l help: -',
       'l helpOver: The call for help from Lena is over',
@@ -235,24 +226,24 @@ void main() {
     group = state(
       away: true,
       meet: at('Gratli'),
-      help: help('1'),
+      call: call('1'),
       message: message('1', MessageKind.onBreak),
     );
     await pass(200);
-    expect(told, ['l help: Lena needs help']);
-    group = state(meet: at('Gratli'), help: help('1'));
+    expect(told(), ['l help: Lena needs help']);
+    group = state(meet: at('Gratli'), call: call('1'));
     await pass(200);
-    expect(told, ['l help: Lena needs help', 'Lena: meet at Gratli']);
+    expect(told(), ['l help: Lena needs help', 'l message: -', 'Lena: meet at Gratli']);
   });
 
   test('an old message is not told after a time without reception', () async {
-    group = state(message: message('1', MessageKind.waiting), help: help('1'));
+    group = state(message: message('1', MessageKind.waiting), call: call('1'));
     reception = false;
     await pass(1);
     clock = clock.add(const Duration(minutes: 40));
     reception = true;
     await pass(100);
-    expect(told, ['l help: Lena needs help']);
+    expect(told(), ['l help: Lena needs help']);
   });
 
   test('my own message and call are not told', () async {
@@ -266,13 +257,56 @@ void main() {
           id: 'me',
           name: 'Alex',
           color: 1,
-          help: help('1'),
+          help: call('1'),
           message: message('1', MessageKind.waiting),
         ),
       ],
     );
     await pass(200);
-    expect(told, isEmpty);
+    expect(told(), isEmpty);
+  });
+
+  test('without the group its notices go, and I hear that my own call is not seen', () async {
+    group = state(meet: at('Gratli'), message: message('1', MessageKind.waiting), call: call('1'));
+    await pass(2);
+    help.call(const GeoPoint(47, 10), 5);
+    notices.told.clear();
+    member = false;
+    await pass(400);
+    expect(told(), [
+      'l message: -',
+      'l help: -',
+      '-',
+      'me helpLost: Your friends no longer see your call for help',
+    ]);
+    expect(help.read()!.lost, isTrue);
+  });
+
+  test('a screen on the friends keeps all but calls for help quiet', () {
+    List<String> tell(GroupState before, GroupState after) {
+      final notices = ToldNotices();
+      changesIn(
+        before,
+        after,
+        myId: 'me',
+        now: clock,
+        watching: true,
+      ).forEach((change) => change.show(notices));
+      return notices.told;
+    }
+
+    final all = state(
+      meet: at('Gratli'),
+      message: message('1', MessageKind.waiting),
+      call: call('1'),
+    );
+    expect(tell(state(), all), ['l help: Lena needs help']);
+    expect(tell(all, state()), [
+      'l help: -',
+      'l helpOver: The call for help from Lena is over',
+      'l message: -',
+      '-',
+    ]);
   });
 
   test('words', () {

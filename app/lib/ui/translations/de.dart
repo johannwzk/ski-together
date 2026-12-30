@@ -746,6 +746,9 @@ class TextsDe extends Texts {
   String get noticeHelpNoPlace => 'Der Ort ist nicht bekannt. Tippe hier, um mehr zu sehen.';
   String noticeHelpOver(String by) => 'Der Hilferuf von $by ist vorbei';
   String get noticeHelpOverChannel => 'Hilferuf ist vorbei';
+  String get noticeHelpLost => 'Deine Freunde sehen deinen Hilferuf nicht mehr';
+  String get noticeHelpLostText =>
+      'Die Gruppe ist für dich zu Ende. Ruf 112 an, wenn du noch Hilfe brauchst.';
   String get noticeMemberTap => 'Tippe hier, um zu sehen, wo';
 
   String get noticeSkiTimeStarted => 'Aufzeichnung gestartet';
@@ -774,7 +777,7 @@ class TextsDe extends Texts {
   String get skiTimesMissingNoNotice => 'Bis das erlaubt ist, drück selbst auf Start.';
   String get goodToKnow => 'Gut zu wissen';
   List<String> skiTimesNotes(String to) => [
-    'Nach $to endet die Aufzeichnung, sobald du 10 Minuten weder Ski noch Lift gefahren bist.',
+    'Nach $to endet die Aufzeichnung, sobald du eine Stunde weder Ski noch Lift gefahren bist.',
     'Pause und Stopp gehen wie immer. Nach Stopp startet sie an diesem Tag nicht noch einmal.',
     'Tage ohne Lift oder Abfahrt werden nicht gespeichert.',
     'Während der Aufzeichnung sieht deine Gruppe, wo du bist.',
@@ -817,7 +820,8 @@ class TextsDe extends Texts {
   String get helpHold => 'Halten, um Hilfe zu rufen';
   String get helpFriendsText =>
       'Freunde, die gerade aufzeichnen oder die App offen haben, sehen, wo du bist, wenn ihr beide Empfang habt. Die Rettung wird damit nicht gerufen.';
-  String get helpSending => 'Noch nicht gesendet. Dein Handy versucht es weiter, bis es Empfang hat.';
+  String get helpSending =>
+      'Noch nicht gesendet. Dein Handy versucht es weiter, bis es Empfang hat.';
   String helpSent(String time) => 'Um $time gesendet. Deine Freunde sehen, wo du bist.';
   String helpSentNoPlace(String time) =>
       'Um $time gesendet. Dein Handy weiß noch nicht, wo du bist.';
@@ -827,8 +831,7 @@ class TextsDe extends Texts {
     EmergencyNumber.mountainRescue => 'Bergrettung in Österreich',
     EmergencyNumber.europe => 'Notruf in ganz Europa',
   };
-  String callFailed(String number) =>
-      'Die Telefon-App ging nicht auf. Wähle die $number selbst.';
+  String callFailed(String number) => 'Die Telefon-App ging nicht auf. Wähle die $number selbst.';
   String get youCalledForHelp => 'Du hast Hilfe gerufen';
   String get helpWhere => 'Standort';
   String get helpWhereUnknown => 'Das Handy kennt seinen Standort nicht. Ruf an.';

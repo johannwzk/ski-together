@@ -11,6 +11,7 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
+        NoticeChannel(applicationContext, messenger, recorder = false)
         MethodChannel(messenger, "skitogether/settings").setMethodCallHandler { call, result ->
             if (call.method == "notifications") result.success(openNotificationSettings())
             else result.notImplemented()

@@ -773,6 +773,9 @@ class TextsIt extends Texts {
   String get noticeHelpNoPlace => 'Il luogo non è noto. Tocca per saperne di più.';
   String noticeHelpOver(String by) => 'La richiesta di aiuto di $by è finita';
   String get noticeHelpOverChannel => 'Fine di una richiesta di aiuto';
+  String get noticeHelpLost => 'I tuoi amici non vedono più la tua richiesta di aiuto';
+  String get noticeHelpLostText =>
+      'Il gruppo per te è finito. Chiama il 112 se hai ancora bisogno di aiuto.';
   String get noticeMemberTap => 'Tocca per vedere dove';
   String get noticeSkiTimeStarted => 'Registrazione avviata';
   String noticeSkiTimeStartedText(String from, String to) =>
@@ -800,7 +803,7 @@ class TextsIt extends Texts {
   String get skiTimesMissingNoNotice => 'Finché non lo consenti, tocca tu Avvia.';
   String get goodToKnow => 'Buono a sapersi';
   List<String> skiTimesNotes(String to) => [
-    'Dopo le $to la registrazione finisce quando per 10 minuti non hai sciato né preso un impianto.',
+    'Dopo le $to la registrazione finisce quando per un’ora non hai sciato né preso un impianto.',
     'Pausa e Stop funzionano come sempre. Dopo Stop, quel giorno non riparte.',
     'I giorni senza impianti né discese non vengono salvati.',
     'Durante la registrazione il tuo gruppo vede dove sei.',
@@ -845,16 +848,14 @@ class TextsIt extends Texts {
       'Gli amici che stanno registrando o hanno l’app aperta vedono dove sei, se avete tutti campo. I soccorsi non vengono avvisati.';
   String get helpSending => 'Non ancora inviato. Il telefono riprova finché non c’è campo.';
   String helpSent(String time) => 'Inviato alle $time. I tuoi amici vedono dove sei.';
-  String helpSentNoPlace(String time) =>
-      'Inviato alle $time. Il telefono non sa ancora dove sei.';
+  String helpSentNoPlace(String time) => 'Inviato alle $time. Il telefono non sa ancora dove sei.';
   String get helpOver => 'Sto di nuovo bene';
   String friendNeedsHelp(String ago) => 'Ha bisogno di aiuto, chiamata $ago';
   String emergencyNumber(EmergencyNumber number) => switch (number) {
     EmergencyNumber.mountainRescue => 'Soccorso alpino in Austria',
     EmergencyNumber.europe => 'Numero di emergenza in tutta Europa',
   };
-  String callFailed(String number) =>
-      'L’app Telefono non si è aperta. Componi tu il $number.';
+  String callFailed(String number) => 'L’app Telefono non si è aperta. Componi tu il $number.';
   String get youCalledForHelp => 'Hai chiesto aiuto';
   String get helpWhere => 'Posizione';
   String get helpWhereUnknown => 'Il suo telefono non conosce la posizione. Chiama.';

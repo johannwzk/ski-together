@@ -28,21 +28,25 @@ class HelpOutbox {
   /// Null also once the call is over, or when it was for another group.
   MyHelp? read() => _read()?.view;
 
-  _Stored? _read() {
+  _Stored? _read() => _stored(db, now());
+
+  static _Stored? _stored(AppDb db, DateTime now) {
     final j = db.getJson(_key) as Map<String, Object?>?;
     if (j == null) return null;
     final stored = _Stored.fromJson(j);
-    if (stored.token != StoredMembership.read(db)?.token) return null;
-    if (now().difference(stored.call.at) > HelpCall.lifetime) return null;
-    return stored;
+    if (now.difference(stored.call.at) > HelpCall.lifetime) return null;
+    return stored.lost || stored.token == StoredMembership.read(db)?.token ? stored : null;
   }
+
+  /// Whether a call is out, or taken back without the group knowing it yet.
+  static bool isOut(AppDb db, DateTime now) => _stored(db, now)?.lost == false;
 
   /// Once more while a call is out corrects its place.
   void call(GeoPoint? place, double? accuracy) => db.transaction(() {
     final token = StoredMembership.read(db)?.token;
     if (token == null) return;
     final open = switch (_read()) {
-      final s? when !s.view.ended => s,
+      final s? when !s.ended && !s.lost => s,
       _ => null,
     };
     _write(
@@ -62,8 +66,36 @@ class HelpOutbox {
 
   void end() => db.transaction(() {
     final open = _read();
-    if (open == null || open.view.ended) return;
-    _write(open.changed(change: open.change + 1, ended: true));
+    if (open == null || open.ended) return;
+    _write(open.lost ? null : open.changed(change: open.change + 1, ended: true));
+  });
+
+  /// Forgets the call, because I left the group or am in a new one.
+  void clear() => _write(null);
+
+  /// To be called when I am no longer in the group with [token], without having
+  /// left it. Returns true, once, when a call was out: friends no longer see it.
+  bool lose(String token) => db.transaction(() {
+    final open = _read();
+    if (open == null || open.lost || open.token != token) return false;
+    _write(open.ended ? null : open.changed(lost: true));
+    return !open.ended;
+  });
+
+  static const _sureAfter = Duration(minutes: 1);
+
+  /// Sends the call again when the server does not have it, or only without its
+  /// place: it writes no places down, so a restart loses them. [group] is what the
+  /// server just said.
+  void compare(GroupState group) => db.transaction(() {
+    final open = _read(), m = StoredMembership.read(db);
+    if (open == null || m == null || open.ended || open.pending || !group.canMessage) return;
+    // The answer may have been on its way before the call was.
+    final sent = open.sentAt;
+    if (sent == null || now().difference(sent) < _sureAfter) return;
+    final there = group.members.where((x) => x.id == m.memberId).firstOrNull?.help;
+    if (there?.id == open.call.id && (there?.place != null || open.call.place == null)) return;
+    _write(open.changed(change: open.change + 1));
   });
 
   static String _newId() {
@@ -84,9 +116,9 @@ class HelpOutbox {
     _sending = true;
     try {
       final json = await GroupApi(m.server, client: client, token: m.token).send(
-        s.view.ended ? 'DELETE' : 'PUT',
+        s.ended ? 'DELETE' : 'PUT',
         '/api/me/help/${s.call.id}',
-        body: s.view.ended ? null : (s.call.toJson()..remove('id')),
+        body: s.ended ? null : (s.call.toJson()..remove('id')),
       );
       db.transaction(() {
         final newest = _read();
@@ -95,9 +127,9 @@ class HelpOutbox {
         _write(
           newest.change != s.change
               ? newest.changed(sentAt: now())
-              : s.view.ended
+              : newest.ended
               ? null
-              : s.changed(sentAt: now(), sentChange: s.change),
+              : newest.changed(sentAt: now(), sentChange: s.change),
         );
       });
       return GroupState.fromJson(json);
@@ -117,6 +149,7 @@ class _Stored {
     this.sentChange = 0,
     this.sentAt,
     this.ended = false,
+    this.lost = false,
   });
 
   final String token;
@@ -127,19 +160,23 @@ class _Stored {
   final int sentChange;
   final DateTime? sentAt;
   final bool ended;
+  final bool lost;
 
-  bool get pending => change != sentChange;
+  bool get pending => change != sentChange && !lost;
 
-  MyHelp get view => MyHelp(at: call.at, place: call.place, sentAt: sentAt, ended: ended);
+  MyHelp get view =>
+      MyHelp(at: call.at, place: call.place, sentAt: sentAt, ended: ended, lost: lost);
 
-  _Stored changed({int? change, int? sentChange, DateTime? sentAt, bool? ended}) => _Stored(
-    token: token,
-    call: call,
-    change: change ?? this.change,
-    sentChange: sentChange ?? this.sentChange,
-    sentAt: sentAt ?? this.sentAt,
-    ended: ended ?? this.ended,
-  );
+  _Stored changed({int? change, int? sentChange, DateTime? sentAt, bool? ended, bool? lost}) =>
+      _Stored(
+        token: token,
+        call: call,
+        change: change ?? this.change,
+        sentChange: sentChange ?? this.sentChange,
+        sentAt: sentAt ?? this.sentAt,
+        ended: ended ?? this.ended,
+        lost: lost ?? this.lost,
+      );
 
   Map<String, Object?> toJson() => {
     'token': token,
@@ -148,6 +185,7 @@ class _Stored {
     'sentChange': sentChange,
     'sentAt': sentAt?.millisecondsSinceEpoch,
     'ended': ended,
+    'lost': lost,
   };
 
   static _Stored fromJson(Map<String, Object?> j) => _Stored(
@@ -160,5 +198,6 @@ class _Stored {
       _ => null,
     },
     ended: j['ended']! as bool,
+    lost: j['lost'] as bool? ?? false,
   );
 }

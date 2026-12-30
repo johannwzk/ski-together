@@ -23,7 +23,7 @@ class SkiApplication : Application() {
             onEngineWillDestroy()
             flutterEngine?.dartExecutor?.binaryMessenger?.let {
                 gps = GpsChannel(this@SkiApplication, it)
-                notices = NoticeChannel(this@SkiApplication, it)
+                notices = NoticeChannel(this@SkiApplication, it, recorder = true)
             }
             Notice.SKI_TIME_TAP.clear(this@SkiApplication)
             RecorderGuard.recorderRuns = true

@@ -65,7 +65,9 @@ enum class Notice(
     // One for each member, told apart by its tag.
     MESSAGE(7357, "Message from the group", "", "message", "Messages from the group", true),
     HELP(7358, "Call for help", "", "help", "Calls for help", true),
-    HELP_OVER(7358, "Call for help is over", "", "helpOver", "Call for help is over", false);
+    HELP_OVER(7358, "Call for help is over", "", "helpOver", "Call for help is over", false),
+    // About my own call.
+    HELP_LOST(7359, "Your friends no longer see your call for help", "", "help", "Calls for help", true);
 
     /**
      * [until] when it is of any use, [member] who it comes from, [at] when they said it;
@@ -82,7 +84,7 @@ enum class Notice(
                 if (loud) NotificationManager.IMPORTANCE_HIGH else NotificationManager.IMPORTANCE_LOW)
                 .apply {
                     enableVibration(loud)
-                    if (this@Notice == HELP) {
+                    if (channel == HELP.channel) {
                         // Heard through a helmet, and with the ringer off.
                         vibrationPattern = LONG_VIBRATION
                         setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
@@ -107,7 +109,7 @@ enum class Notice(
         if (member != null) {
             open.setData(Uri.parse("skitogether://member").buildUpon().appendPath(member).build())
         }
-        if (this == HELP) builder.setCategory(Notification.CATEGORY_ALARM)
+        if (channel == HELP.channel) builder.setCategory(Notification.CATEGORY_ALARM)
         if (at != null) builder.setWhen(at)
         builder.setSmallIcon(R.drawable.ic_recording)
             .setContentTitle(title ?: own("title", this.title))
@@ -118,7 +120,7 @@ enum class Notice(
             .setAutoCancel(true)
             // Otherwise Android may bundle it with the recorder's own one, and a tap
             // on the bundle only opens the app.
-            .setGroup(channel)
+            .setGroup(if (this == HELP_LOST) name else channel)
         if (this == STILL_PAUSED) {
             val resume = PendingIntent.getBroadcast(
                 context, id, Intent(context, ContinueReceiver::class.java),
@@ -159,8 +161,11 @@ enum class Notice(
     }
 }
 
-/** Lets the recorder show notices, and tells it when "Continue" was pressed. */
-class NoticeChannel(private val context: Context, messenger: BinaryMessenger) {
+/**
+ * Lets Dart show notices. The one of the [recorder] also tells it when "Continue"
+ * was pressed.
+ */
+class NoticeChannel(private val context: Context, messenger: BinaryMessenger, recorder: Boolean) {
     private val channel = MethodChannel(messenger, "skitogether/notices")
 
     init {
@@ -169,29 +174,29 @@ class NoticeChannel(private val context: Context, messenger: BinaryMessenger) {
                 "texts" -> NoticeTexts.keep(context, call.arguments<Map<String, String>>()!!)
                 "stillPaused" -> Notice.STILL_PAUSED.show(context)
                 "saved" -> Notice.SAVED.show(context)
-                "meet", "meetCancelled" ->
-                    (if (call.method == "meet") Notice.MEET else Notice.MEET_CANCELLED)
-                        .show(context, call.argument<String>("title"), call.argument<String>("text"))
-                "member" -> memberNotice(call).show(context, call.argument("title"), call.argument("text"),
+                "group" -> groupNotice(call).show(context, call.argument("title"), call.argument("text"),
                     member = call.argument("member"), at = call.argument("at"))
-                "clearMember" -> memberNotice(call).clear(context, call.argument("member"))
+                "clearGroup" -> groupNotice(call).clear(context, call.argument("member"))
                 "skiTime" -> Notice.SKI_TIME.show(context, text = call.argument<String>("text"))
                 "notRecording" ->
                     Notice.NOT_RECORDING.show(context, call.argument<String>("title"), call.argument<String>("text"))
                 "clearSkiTime" -> Notice.SKI_TIME.clear(context)
-                "clearMeet" -> Notice.MEET.clear(context)
                 "clearPaused" -> Notice.STILL_PAUSED.clear(context)
                 else -> return@setMethodCallHandler result.notImplemented()
             }
             result.success(null)
         }
-        current = this
+        if (recorder) current = this
     }
 
-    private fun memberNotice(call: MethodCall) = when (call.argument<String>("kind")) {
+    private fun groupNotice(call: MethodCall) = when (val kind = call.argument<String>("kind")) {
+        "meet" -> Notice.MEET
+        "meetCancelled" -> Notice.MEET_CANCELLED
+        "message" -> Notice.MESSAGE
         "help" -> Notice.HELP
         "helpOver" -> Notice.HELP_OVER
-        else -> Notice.MESSAGE
+        "helpLost" -> Notice.HELP_LOST
+        else -> error("no notice for $kind")
     }
 
     fun sendContinue() = channel.invokeMethod("continue", null)

@@ -359,7 +359,7 @@ class GroupException implements Exception {
 
 /// My own call for help. It reaches the group only, never the rescue service.
 class MyHelp {
-  const MyHelp({required this.at, this.place, this.sentAt, this.ended = false});
+  const MyHelp({required this.at, this.place, this.sentAt, this.ended = false, this.lost = false});
 
   /// When I called.
   final DateTime at;
@@ -372,6 +372,10 @@ class MyHelp {
 
   /// Taken back, but the group has not heard that yet.
   final bool ended;
+
+  /// Friends no longer see it, because the group ended or I was removed. Stays
+  /// until [GroupController.endHelp] or a new group; there is nobody to send it to.
+  final bool lost;
 }
 
 abstract class GroupController {
@@ -413,7 +417,9 @@ abstract class GroupController {
   /// Takes my message back.
   Future<void> clearMessage();
 
-  /// Null while I have not called for help.
+  /// Null while I have not called for help. Recording does not end by itself while
+  /// a call is out that is not [MyHelp.lost], and only then it is sent without the
+  /// app being open.
   ValueListenable<MyHelp?> get myHelp;
 
   /// Calls the group for help. Never throws: without reception it is sent again
@@ -427,6 +433,10 @@ abstract class GroupController {
   /// The notification about somebody was tapped: their id. Set back to null once
   /// they are on screen; by then they may have left.
   ValueNotifier<String?> get showMember;
+
+  /// To be set by the screens: whether the map with the friends is what one sees.
+  /// Then there are no notifications but for calls for help.
+  ValueNotifier<bool> get watched;
 
   // For admins only; others get a [GroupException] `not_admin`.
   Future<void> updateGroup({String? name, DateTime? expiresAt});

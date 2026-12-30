@@ -1,8 +1,12 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/testing.dart';
+import 'package:http/http.dart' as http;
 import 'package:ski_core/ski_core.dart';
 import 'package:skitogether/app_api.dart';
 import 'package:skitogether/data/database.dart';
+import 'package:skitogether/group/help_outbox.dart';
+import 'package:skitogether/group/membership.dart';
 import 'package:skitogether/recording/permissions.dart';
 import 'package:skitogether/recording/recorder.dart';
 import 'package:skitogether/recording/recorder_client.dart';
@@ -122,9 +126,22 @@ void main() {
       r = Recorder(db: db, source: gps, now: () => clock, onNotice: notices.add);
     });
 
+    /// Sits where the last fix was.
     void rest(int minutes) {
       for (var i = 0; i < minutes * 60 && r.status != RecorderStatus.idle; i++) {
         clock = clock.add(const Duration(seconds: 1));
+        if (r.last case final p? when i % 5 == 0) {
+          gps.emit(
+            TrackPoint(
+              time: clock.toUtc(),
+              lat: p.lat,
+              lon: p.lon,
+              ele: p.ele,
+              speed: 0,
+              accuracy: 5,
+            ),
+          );
+        }
         r.tick();
       }
     }
@@ -153,30 +170,83 @@ void main() {
       r.sync();
     }
 
-    test('a run over the end is not cut off, ten minutes later it is over', () {
+    test('a run over the end is not cut off, an hour later it is over', () {
       begin(at(15, 40));
       ski(at(15, 57));
-      expect(clock.isAfter(at(16, 3)), isTrue);
+      final down = clock;
+      expect(down.isAfter(at(16, 3)), isTrue);
       expect(r.status, RecorderStatus.recording);
-      rest(8);
+      rest(57);
       expect(r.status, RecorderStatus.recording);
       rest(5);
       expect(r.status, RecorderStatus.idle);
-      expect(db.finishedSessions().single.stats!.runCount, 1);
+      final day = db.finishedSessions().single;
+      expect(day.stats!.runCount, 1);
+      expect(day.end.difference(down).inMinutes.abs(), lessThan(3), reason: 'without the hour');
+      expect(db.points(day.key).last.time.isAfter(day.end), isFalse);
       expect(notices, [RecorderNotice.savedByItself]);
       expect(db.skiTimeAt(clock), isFalse);
+    });
+
+    test('the last run after a long stop in a hut is part of the day', () {
+      begin(at(15, 40));
+      ski(at(15, 50));
+      rest(50);
+      ski(clock);
+      final down = clock;
+      rest(62);
+      expect(r.status, RecorderStatus.idle);
+      final day = db.finishedSessions().single;
+      expect(day.end.difference(down).inMinutes.abs(), lessThan(3));
     });
 
     test('at the end of a day without skiing nothing is left', () {
       begin(at(15, 40));
       gps.emit(fix(0));
-      rest(19);
+      rest(59);
       expect(r.status, RecorderStatus.recording);
       rest(3);
       expect(r.status, RecorderStatus.idle);
       expect(db.finishedSessions(), isEmpty);
       expect(db.openSession(), isNull);
       expect(notices, isEmpty);
+    });
+
+    test('does not end by itself while my call for help is out', () async {
+      final help = HelpOutbox(
+        db: db,
+        client: MockClient((_) async => throw http.ClientException('no reception')),
+        now: () => clock.toUtc(),
+      );
+      final group = GroupState(
+        id: 'g',
+        name: 'Crew',
+        inviteCode: 'code',
+        expiresAt: at(0, 0, 12).toUtc(),
+        members: const [Member(id: 'me', name: 'Alex', color: 1)],
+      );
+      StoredMembership(
+        server: Uri.parse('https://ski.example'),
+        memberId: 'me',
+        token: 'token',
+        group: group,
+      ).write(db);
+      begin(at(15, 40));
+      ski(at(15, 50));
+      help.call(const GeoPoint(47, 10), 5);
+      rest(300);
+      expect(r.status, RecorderStatus.recording);
+      final session = db.openSession()!;
+      expect(Recorder.isStale(db, session, clock.add(const Duration(hours: 6))), isFalse);
+      // Taken back, but the friends do not know yet.
+      help.end();
+      rest(2);
+      expect(r.status, RecorderStatus.recording);
+      help.clear();
+      expect(Recorder.isStale(db, session, clock.add(const Duration(hours: 6))), isTrue);
+      rest(2);
+      expect(r.status, RecorderStatus.idle);
+      expect(notices, [RecorderNotice.savedByItself]);
     });
 
     test('stopping it by hand keeps even that', () {
@@ -200,7 +270,7 @@ void main() {
       ski(at(15, 1));
       clock = at(15, 55);
       r.pause();
-      rest(6);
+      rest(58);
       expect(r.status, RecorderStatus.paused);
       rest(6);
       expect(r.status, RecorderStatus.idle);
