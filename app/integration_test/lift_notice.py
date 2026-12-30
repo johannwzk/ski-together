@@ -63,6 +63,8 @@ try:
     wait("km", 300)
 
     print("\n== on a lift, which stops for a while", flush=True)
+    # An emulator has no lock screen by itself.
+    print(adb("shell", "locksettings", "set-pin", "1234"), flush=True)
     screen_off()
     first = wait("min to the top", 300)
     check("tells the minutes to the top and the lift, nothing else",
@@ -82,7 +84,8 @@ try:
           wait(r"^Recording \| [\d.]+\s\w+ · max \d+\skm/h$", 90), said[-3:])
 
     print("\n== on skis", flush=True)
-    lock_screen("03-lock-screen-skiing")
+    text = lock_screen("03-lock-screen-skiing")
+    check("the lock screen shows the numbers", any("· max" in t for t in text), text)
     steps = [m for _, title, _ in ride if (m := minutes(title)) is not None]
     check("the minutes only go down", len(steps) > 1 and steps == sorted(steps, reverse=True), steps)
 
