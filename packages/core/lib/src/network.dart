@@ -134,7 +134,8 @@ class SkiNetwork {
   final _areaNodes = <int, Set<int>>{};
   final _meetings = <({int sample, int a, int b})>[];
 
-  /// The piste's difficulty, guessed from its steepness when the map has none.
+  /// What the piste takes, see [Piste.skiedAs], guessed from its steepness when
+  /// the map does not say.
   Difficulty difficultyOf(int piste) => _difficulty[piste];
 
   int _last(int piste) => _first[piste + 1] - 1;
@@ -203,7 +204,7 @@ class SkiNetwork {
   }
 
   Difficulty _judge(Piste piste, int start, int end) {
-    if (piste.difficulty != Difficulty.unknown) return piste.difficulty;
+    if (piste.skiedAs != Difficulty.unknown) return piste.skiedAs;
     final range = _eleRange(start, end);
     if (range == null) return Difficulty.intermediate;
     // An outline goes down one side and up the other.

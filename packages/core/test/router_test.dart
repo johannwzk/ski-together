@@ -104,6 +104,28 @@ void main() {
       expect(router.route(at(300, 1050), at(600, 900), careful)!.aboveLimitM, isNotEmpty,
           reason: 'also to a place on the same piste');
     });
+
+    test('an ungroomed piste is a ski route, whatever its colour', () {
+      for (final grooming in ['backcountry', 'mogul']) {
+        final rough = piste('rough', _traverse.line, grooming: grooming);
+        SkiRoute route(GeoPoint from, GeoPoint to, [List<Piste> more = const []]) =>
+            SkiRouter(mapOf(lifts: [_west, _east], pistes: [_eastRun, rough, ...more]))
+                .route(from, to, _anyone)!;
+
+        final only = route(at(0, 0), at(1000, 0));
+        expect(_names(only), ['west', 'rough', 'east-run']);
+        expect(only.aboveLimitM.keys, [Difficulty.freeride]);
+        expect(route(at(600, 900), at(1000, 0)).aboveLimitM.keys, [Difficulty.freeride],
+            reason: 'away from the middle of it');
+        expect(route(at(0, 0), at(600, 900)).aboveLimitM.keys, [Difficulty.freeride],
+            reason: 'to somebody who waits there');
+
+        final other = piste('other', [at(20, 1200), at(500, 1000), at(1095, 650)]);
+        final groomed = route(at(0, 0), at(1000, 0), [other]);
+        expect(_names(groomed), ['west', 'other', 'east-run']);
+        expect(groomed.aboveLimitM, isEmpty);
+      }
+    });
   });
 
   test('unmarked difficulty is judged by steepness', () {

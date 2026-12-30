@@ -408,9 +408,9 @@ class TextsIt extends Texts {
   String get meetWho => 'Chi viene?';
   String get meetTooFew => 'Scegli almeno due persone.';
   String meetHardPiste(String name, String distance, Difficulty hardest) =>
-      '$name deve sciare $distance su pista ${difficultyColors[hardest]!.toLowerCase()}.';
+      '$name deve sciare $distance su ${pisteKind(hardest)}.';
   String meetHardPisteYou(String distance, Difficulty hardest) =>
-      'Devi sciare $distance su pista ${difficultyColors[hardest]!.toLowerCase()}.';
+      'Devi sciare $distance su ${pisteKind(hardest)}.';
   String meetNeedsLift(String name) => 'A $name serve un impianto che forse è già chiuso.';
   String get meetNeedsLiftYou => 'Ti serve un impianto che forse è già chiuso.';
   String get meetNeedLift => 'Ad alcuni serve un impianto che forse è già chiuso.';
@@ -593,6 +593,20 @@ class TextsIt extends Texts {
     Difficulty.intermediate: 'Rossa',
     Difficulty.advanced: 'Nera',
   };
+
+  /// After "su".
+  @override
+  String pisteKind(Difficulty d) => switch (d) {
+    Difficulty.novice => 'pista verde',
+    Difficulty.easy => 'pista blu',
+    Difficulty.intermediate => 'pista rossa',
+    Difficulty.advanced => 'pista nera',
+    Difficulty.expert => 'pista molto difficile',
+    Difficulty.extreme => 'pista estrema',
+    Difficulty.freeride => 'itinerario sciistico non battuto',
+    Difficulty.unknown => 'pista non classificata',
+  };
+
   String pisteNumbers(List<String> refs) => 'Piste ${refs.join(', ')}';
   String pisteNumber(String ref) => 'Pista $ref';
   String get unnamedPiste => 'Pista senza nome';
@@ -899,8 +913,7 @@ class RouteTextsIt extends RouteTexts {
   String down(String lift) => '$lift in discesa';
   String via(List<String> names) => 'per ${names.join(', ')}';
   String about(String duration, String until) => 'circa $duration, fino\u00A0alle\u00A0$until';
-  String hard(String distance, Difficulty hardest) =>
-      '$distance su pista ${S.difficultyColors[hardest]!.toLowerCase()}';
+  String hard(String distance, Difficulty hardest) => '$distance su ${S.pisteKind(hardest)}';
 
   // saving and sharing
   String get share => 'Condividi con il gruppo';

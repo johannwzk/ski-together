@@ -107,6 +107,13 @@ class Piste {
   final List<double> profile;
   final double profileStepM;
 
+  /// What it takes to ski it: a colour promises a groomed piste, and without
+  /// grooming this is a ski route, whatever its colour.
+  Difficulty get skiedAs => switch (grooming) {
+    'backcountry' || 'mogul' => Difficulty.freeride,
+    _ => difficulty,
+  };
+
   /// The numbers of a stretch that several pistes share, like "30, 32".
   List<String> get refs => [
     for (final r in ref?.split(RegExp('[,;/]')) ?? const <String>[])

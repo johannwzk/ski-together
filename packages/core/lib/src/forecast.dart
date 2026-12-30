@@ -568,7 +568,7 @@ class _RunLine {
           ? 1.0
           : (top - bottom) / math.max(1, metres[b] - metres[a]);
       seconds.add(
-        seconds.last + relaxedSkiSeconds(_pistes[i].difficulty, metres[i] - metres[i - 1], slope),
+        seconds.last + relaxedSkiSeconds(_pistes[i].skiedAs, metres[i] - metres[i - 1], slope),
       );
     }
   }

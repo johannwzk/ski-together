@@ -34,8 +34,7 @@ class RouteTexts {
   String count(int lifts, int runs) =>
       [if (lifts > 0) S.liftCount(lifts), if (runs > 0 || lifts == 0) S.runCount(runs)].join(', ');
   String about(String duration, String until) => 'about $duration, until\u00A0$until';
-  String hard(String distance, Difficulty hardest) =>
-      '$distance of ${S.difficultyColors[hardest]!.toLowerCase()} piste';
+  String hard(String distance, Difficulty hardest) => '$distance of ${S.pisteKind(hardest)}';
 
   // saving and sharing
   String get share => 'Share with group';

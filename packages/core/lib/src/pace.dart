@@ -45,7 +45,7 @@ List<RunPace> measureRuns(List<Segment> segments, List<TrackPoint> points, SkiMa
   return paces;
 }
 
-Difficulty? _difficultyAt(GeoPoint p, SkiMap map) => nearestPiste(p, map, maxM: 40)?.difficulty;
+Difficulty? _difficultyAt(GeoPoint p, SkiMap map) => nearestPiste(p, map, maxM: 40)?.skiedAs;
 
 /// The [SkierProfile.speedFactor] of someone with these runs, 1 without any.
 ///

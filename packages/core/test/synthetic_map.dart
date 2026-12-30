@@ -15,8 +15,15 @@ Lift lift(String id, List<GeoPoint> line, {LiftType type = LiftType.chairLift, b
     Lift(id: id, type: type, line: line, name: id, twoWay: twoWay, areaIds: const ['area']);
 
 Piste piste(String id, List<GeoPoint> line,
-        {Difficulty difficulty = Difficulty.easy, bool isArea = false}) =>
-    Piste(id: id, difficulty: difficulty, line: line, name: id, isArea: isArea, areaIds: const ['area']);
+        {Difficulty difficulty = Difficulty.easy, String? grooming, bool isArea = false}) =>
+    Piste(
+        id: id,
+        difficulty: difficulty,
+        line: line,
+        name: id,
+        grooming: grooming,
+        isArea: isArea,
+        areaIds: const ['area']);
 
 const testArea = SkiArea(id: 'area', name: 'Testberg', center: GeoPoint(47, 10), country: 'AT');
 
