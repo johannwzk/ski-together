@@ -135,6 +135,25 @@ void main() {
     expect(late.aboveLimitM.keys, ['red']);
   });
 
+  test('nor are kilometres of a black piste worth some minutes', () {
+    // Down three kilometres to the other, or the other comes up in 24 minutes.
+    final map = mapOf(lifts: [
+      lift('Talbahn', [at(0, -1800), at(0, 1200)]),
+    ], pistes: [
+      piste('Querfahrt', [at(300, 1230), at(20, 1200)]),
+      piste('Schwarze', [at(300, 1230), at(20, -1790)], difficulty: Difficulty.advanced),
+    ]);
+    final first = suggestMeetings(SkiRouter(map, rideSeconds: (_) => 20 * 60), map, [
+      MeetMember(
+          id: 'blue',
+          position: at(300, 1230),
+          profile: const SkierProfile(maxDifficulty: Difficulty.easy)),
+      MeetMember(id: 'below', position: at(0, -1800)),
+    ]).first;
+    expect(first.label, 'Top of Talbahn');
+    expect(first.aboveLimitM, isEmpty);
+  });
+
   test('is empty when there is no common place', () {
     expect(suggestMeetings(router, map, const []), isEmpty);
     expect(
