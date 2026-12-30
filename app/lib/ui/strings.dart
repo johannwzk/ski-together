@@ -544,8 +544,8 @@ class Texts {
     Difficulty.easy => 'blue piste',
     Difficulty.intermediate => 'red piste',
     Difficulty.advanced => 'black piste',
-    Difficulty.expert => 'very hard piste',
-    Difficulty.extreme => 'extremely hard piste',
+    Difficulty.expert => 'very difficult piste',
+    Difficulty.extreme => 'extremely difficult piste',
     Difficulty.freeride => 'ungroomed ski route',
     Difficulty.unknown => 'ungraded piste',
   };

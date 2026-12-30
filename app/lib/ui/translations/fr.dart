@@ -610,7 +610,7 @@ class TextsFr extends Texts {
     Difficulty.advanced => 'piste noire',
     Difficulty.expert => 'piste très difficile',
     Difficulty.extreme => 'piste extrême',
-    Difficulty.freeride => 'itinéraire à ski non damé',
+    Difficulty.freeride => 'un itinéraire à ski non damé',
     Difficulty.unknown => 'piste non classée',
   };
 

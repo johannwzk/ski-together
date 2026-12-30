@@ -610,7 +610,7 @@ class TextsIt extends Texts {
     Difficulty.advanced => 'pista nera',
     Difficulty.expert => 'pista molto difficile',
     Difficulty.extreme => 'pista estrema',
-    Difficulty.freeride => 'itinerario sciistico non battuto',
+    Difficulty.freeride => 'un itinerario sciistico non battuto',
     Difficulty.unknown => 'pista non classificata',
   };
 
