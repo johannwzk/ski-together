@@ -151,9 +151,14 @@ void main() {
       expect(tester.cutTexts, isEmpty);
     });
 
-    testWidgets('a run fits on a small phone with large text: ${l.ownName}', (tester) async {
+    testWidgets('a run and the bests fit on a small phone with large text: ${l.ownName}', (
+      tester,
+    ) async {
       await tester.openApp(speaks: l, textScale: 1.3, size: smallPhone);
       await tester.tapText(S.tabHistory);
+      await tester.tapText(S.bests);
+      expect(tester.cutTexts, isEmpty);
+      await tester.closeSheet();
       await tester.tapText('See');
       expect(tester.cutTexts, isEmpty);
       final run = S.pisteNumbers(['24', '32', '30']);

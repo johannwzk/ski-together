@@ -247,6 +247,9 @@ abstract class SessionStore {
   /// last sessions, 1 as long as there are too few.
   double get pace;
   Future<SessionDetail?> load(String id);
+
+  /// The runs, lifts and breaks of sessions by their ids, without their points.
+  Future<Map<String, List<Segment>>> segmentsOf(List<String> ids);
   Future<void> rename(String id, String name);
 
   /// These change a day by hand, and return what undoes that, or null when it was not possible.

@@ -65,7 +65,26 @@ Json segmentToJson(Segment s) => _clean({
   'id': s.featureId,
   'name': s.featureName,
   if (s.featureIds.isNotEmpty) 'ids': s.featureIds,
+  if (s.pistes.isNotEmpty) 'pistes': [for (final p in s.pistes) _rideToJson(p)],
 });
+
+Json _rideToJson(PisteRide r) => _clean({
+  'id': r.pisteId,
+  'kind': r.difficulty.name,
+  'm': r.distanceM,
+  'ref': r.ref,
+  'name': r.name,
+  'max': r.maxSpeed,
+});
+
+PisteRide _rideFromJson(Json j) => PisteRide(
+  pisteId: j['id']! as String,
+  difficulty: Difficulty.parse(j['kind'] as String?),
+  distanceM: _d(j['m'])!,
+  ref: j['ref'] as String?,
+  name: j['name'] as String?,
+  maxSpeed: _d(j['max']),
+);
 
 Segment segmentFromJson(Json j) => Segment(
   kind: SegmentKind.values.byName(j['kind']! as String),
@@ -85,6 +104,7 @@ Segment segmentFromJson(Json j) => Segment(
   featureId: j['id'] as String?,
   featureName: j['name'] as String?,
   featureIds: [...?(j['ids'] as List?)?.cast<String>()],
+  pistes: [for (final r in j['pistes'] as List? ?? const []) _rideFromJson((r as Map).cast())],
 );
 
 Json pointToJson(TrackPoint p) => _clean({

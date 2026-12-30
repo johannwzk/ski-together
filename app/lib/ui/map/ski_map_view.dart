@@ -24,6 +24,9 @@ import 'place_sign.dart';
 class SkiMapController {
   MapMover? _mover;
 
+  /// Where the map looks, while it moves too; null before there is a map.
+  final camera = ValueNotifier<MapCamera?>(null);
+
   // Called by whatever draws the map.
   void attach(MapMover mover) => _mover = mover;
   void detach(MapMover mover) {
@@ -330,8 +333,16 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
     }
   }
 
+  void _tellCamera() {
+    final at = _map?.cameraPosition;
+    if (at == null) return;
+    final center = GeoPoint(at.target.latitude, at.target.longitude);
+    widget.view.controller?.camera.value = MapCamera(center, at.zoom);
+  }
+
   void _created(MapLibreMapController map) {
-    _map = map;
+    _map = map..addListener(_tellCamera);
+    _tellCamera();
     if (_covered) map.pauseMap().ignore();
     _goToNext();
   }

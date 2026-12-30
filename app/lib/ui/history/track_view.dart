@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'day_track.dart';
+import 'replay.dart';
 import 'session_map.dart';
 import 'track_slider.dart';
 
@@ -28,11 +29,21 @@ class TrackView extends StatefulWidget {
   State<TrackView> createState() => _TrackViewState();
 }
 
-class _TrackViewState extends State<TrackView> {
+class _TrackViewState extends State<TrackView> with SingleTickerProviderStateMixin {
   final _large = ValueNotifier(false);
+  late final _replay = Replay(vsync: this, cursor: widget.cursor, plan: _plan());
+
+  ReplayPlan _plan() => ReplayPlan(widget.day, only: widget.shown);
+
+  @override
+  void didUpdateWidget(TrackView old) {
+    super.didUpdateWidget(old);
+    if (old.day != widget.day || old.shown != widget.shown) _replay.plan = _plan();
+  }
 
   @override
   void dispose() {
+    _replay.dispose();
     _large.dispose();
     super.dispose();
   }
@@ -54,6 +65,7 @@ class _TrackViewState extends State<TrackView> {
               day: widget.day,
               cursor: widget.cursor,
               large: _large,
+              replay: _replay,
               shown: widget.shown,
             ),
           ),
@@ -63,6 +75,7 @@ class _TrackViewState extends State<TrackView> {
             child: TrackSlider(
               day: widget.day,
               cursor: widget.cursor,
+              replay: _replay,
               shown: widget.shown,
               onOpen: widget.onOpen,
             ),

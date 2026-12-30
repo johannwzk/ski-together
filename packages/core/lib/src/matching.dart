@@ -184,6 +184,20 @@ List<Segment> runParts(List<TrackPoint> points, Segment run, SkiMap map) {
   ];
 }
 
+/// The pistes of [run] for its saved result, see [runParts].
+List<PisteRide> pisteRides(List<TrackPoint> points, Segment run, SkiMap map) => [
+      for (final part in runParts(points, run, map))
+        if (map.pisteById[part.featureId] case final piste?)
+          PisteRide(
+            pisteId: piste.id,
+            difficulty: piste.difficulty,
+            distanceM: part.distanceM,
+            ref: piste.ref,
+            name: piste.name,
+            maxSpeed: part.maxSpeed,
+          ),
+    ];
+
 /// Maps often cut one piste into several lines.
 bool _samePiste(Piste? a, Piste? b) =>
     identical(a, b) ||
