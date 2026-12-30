@@ -94,7 +94,7 @@ def allow_all():
 
 def come_back():
     """Leaves the app and opens it again. It runs on, unless Android closed it meanwhile."""
-    shell("input keyevent KEYCODE_HOME")
+    phone.home()
     time.sleep(1)
     shell(f"am start -W -n {APP}/.MainActivity")
     time.sleep(3)
@@ -185,6 +185,48 @@ def first_start():
     phone.shoot("all-allowed")
 
 
+def refused():
+    """No is an answer: the app does not push somebody on into the settings."""
+    print("--- refused", flush=True)
+    if API >= 33:
+        no_notifications()
+        come_back()
+        for time_ in ("first", "second"):
+            phone.tap("^Fix$")
+            phone.tap("(?i)^don.t allow$", 10)
+            left_alone("Notifications are off", f"{time_} no")
+        allow_all()
+    forget("ACCESS_BACKGROUND_LOCATION")
+    come_back()
+    phone.tap("^Fix$")
+    phone.expect("(?i)allow all the time", "no page to refuse on", 8)
+    phone.shoot("no-page")
+    phone.back()
+    left_alone("not allowed all the time", "left the page")
+    print(shell(f"dumpsys package {APP} | grep BACKGROUND_LOCATION"), flush=True)
+    # Android 12 takes that for a last no. Who asks again gets at least to the app's page.
+    # Closed first, because notifications() leaves its own page open there.
+    shell("am force-stop com.android.settings")
+    phone.tap("^Fix$")
+    time.sleep(3)
+    phone.shoot("asked-again")
+    if phone.front() == APP:
+        phone.failed.append("left the page, asked again: the button does nothing")
+    phone.back()
+    left_alone("not allowed all the time", "left again")
+    allow_all()
+    come_back()
+
+
+def left_alone(warning, what):
+    time.sleep(3)
+    phone.shoot(what.replace(" ", "-"))
+    if phone.front() != APP:
+        phone.failed.append(f"{what}: sent on into the settings")
+        come_back()
+    phone.expect(warning, f"{what}: the warning is gone", 8)
+
+
 def refused_for_good():
     """Android asks no more, so only its settings are left."""
     print("--- refused for good", flush=True)
@@ -245,6 +287,8 @@ try:
     phone.tap(TOGETHER)
     phone.expect("^Pause$", "the recording ended on the way")
     phone.shoot("end")
+    # Last, because Android 12 does not forget a no.
+    refused()
     if f"Process: {APP}" in adb("logcat", "-d", "-b", "crash"):
         phone.failed.append("the app crashed")
 finally:

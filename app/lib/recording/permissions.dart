@@ -82,10 +82,12 @@ class RecordingPermissions {
     await permission.request();
     asked.stop();
     if (await permission.isGranted) return;
-    // After one refusal there is another dialog, and after a first one there will be.
-    if (refusedOnce || await permission.shouldShowRequestRationale) return;
+    // A refusal changes this, the first one as well as the second.
+    if (await permission.shouldShowRequestRationale != refusedOnce) return;
     // Nobody reads and answers a dialog that fast; a slow phone needs a while to show none.
-    if (asked.elapsed < const Duration(seconds: 2)) await _inSettings(settings);
+    // For the location all the time Android always says that it can ask again, and now and
+    // then its question closes by itself. A dialog that was there before is known: less time.
+    if (asked.elapsed < Duration(seconds: refusedOnce ? 1 : 2)) await _inSettings(settings);
   }
 
   /// Opens a page of the phone's settings and waits until somebody comes back,

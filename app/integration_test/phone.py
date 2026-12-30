@@ -54,6 +54,13 @@ class Phone:
                 if words(n) == ("Close app" if "Launcher" in hung[0] else "Wait"):
                     self.touch(n)
             return []
+        # Google's own message, now and then, when location is switched off.
+        if any(words(n) == "No location access" for n in seen):
+            print("closed: No location access", flush=True)
+            for n in seen:
+                if words(n) == "Close":
+                    self.touch(n)
+            return []
         return seen
 
     def screen(self):
@@ -120,6 +127,16 @@ class Phone:
         found = (re.search(r"topResumedActivity=.*? ([\w.]+)/", seen)
                  or re.search(r"ResumedActivity: .*? ([\w.]+)/", seen))
         return found[1] if found else ""
+
+    def home(self):
+        """Leaves the app. On a slow phone the key would otherwise also close what is opened next."""
+        app = self.front()
+        shell("input keyevent KEYCODE_HOME")
+        for _ in range(20):
+            if self.front() not in ("", app):
+                break
+            time.sleep(1)
+        time.sleep(1)
 
     def open_link(self, link):
         """As a tap on a link in a chat: Android decides which app opens it."""

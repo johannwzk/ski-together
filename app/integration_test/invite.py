@@ -215,7 +215,7 @@ def with_app(first):
     phone.expect("Invite friends", "the link does not lead to the friends")
 
     second = Group("Chalet crew", "Mia")
-    shell("input keyevent KEYCODE_HOME")
+    phone.home()
     phone.open_link(second.link)
     phone.expect("Join .Chalet crew", "no question for the second group while recording")
     phone.shoot("other-group-while-recording")
