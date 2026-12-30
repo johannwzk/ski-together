@@ -683,6 +683,11 @@ class TextsIt extends Texts {
       'Quote da Mapzen, SRTM, EU-DEM e altri',
       'https://github.com/tilezen/joerd/blob/master/docs/attribution.md',
     ),
+    (
+      'Mapterhorn',
+      'Quote del terreno per la pendenza, da dati aperti di molti paesi',
+      'https://mapterhorn.com/attribution',
+    ),
   ];
   String get linkFailed => 'Impossibile aprire la pagina.';
 

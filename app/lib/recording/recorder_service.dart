@@ -330,6 +330,8 @@ class RecorderTask extends TaskHandler {
     try {
       _recorder.setMap(await _maps.cachedCells(cells));
       if (await _maps.refresh(cells)) _recorder.setMap(await _maps.cachedCells(cells));
+      final near = mapCellsAround(at, radiusM: 6000);
+      if (await _maps.refreshHeights(near)) _recorder.setMap(await _maps.cachedCells(cells));
       _mapCenter = at;
     } catch (_) {
       _nextMapTry = _tick + 120;

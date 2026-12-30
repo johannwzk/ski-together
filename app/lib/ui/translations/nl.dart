@@ -661,6 +661,11 @@ class TextsNl extends Texts {
       'Hoogtes van Mapzen, SRTM, EU-DEM en anderen',
       'https://github.com/tilezen/joerd/blob/master/docs/attribution.md',
     ),
+    (
+      'Mapterhorn',
+      'Terreinhoogtes voor de steilheid, uit open data van veel landen',
+      'https://mapterhorn.com/attribution',
+    ),
   ];
   String get linkFailed => 'De pagina kon niet worden geopend.';
 

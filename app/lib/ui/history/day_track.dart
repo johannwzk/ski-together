@@ -3,15 +3,18 @@ import 'package:ski_core/ski_core.dart';
 /// A day as the pages about it need it: measured once, then looked up. Moments
 /// are seconds since the start of the [profile], shared by map, slider and charts.
 class DayTrack {
-  DayTrack(this.points, this.segments, {this.here});
+  DayTrack(this.points, this.segments, {this.heights = Heights.none, this.here});
 
   final List<TrackPoint> points;
   final List<Segment> segments;
 
+  /// Of the ground: they say how steep it was.
+  final Heights heights;
+
   /// Where the person is now, while the day is still being recorded.
   final GeoPoint? here;
 
-  late final TrackProfile profile = TrackProfile(points);
+  late final TrackProfile profile = TrackProfile(points, heights: heights);
 
   double get end => profile.seconds;
   double startOf(int index) => _inside(segments[index].start);

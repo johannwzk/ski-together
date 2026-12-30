@@ -616,6 +616,11 @@ class TextsDe extends Texts {
       'Höhen von Mapzen, SRTM, EU-DEM und anderen',
       'https://github.com/tilezen/joerd/blob/master/docs/attribution.md',
     ),
+    (
+      'Mapterhorn',
+      'Geländehöhen für die Steilheit, aus offenen Daten vieler Länder',
+      'https://mapterhorn.com/attribution',
+    ),
   ];
   String get linkFailed => 'Die Seite konnte nicht geöffnet werden.';
 

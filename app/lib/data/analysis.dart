@@ -8,7 +8,7 @@ import 'lift_rides.dart';
 
 /// Raise this when detection in ski_core gives different results; all saved
 /// sessions are then computed again from their points.
-const detectionVersion = 4;
+const detectionVersion = 5;
 
 /// Computes segments, totals and area of saved sessions from their raw points.
 class SessionAnalyzer {
@@ -28,10 +28,11 @@ class SessionAnalyzer {
     final cells = await _cellsOf(db.path, session.key);
     try {
       await maps.refresh(cells);
+      await maps.refreshHeights(cells);
     } on MapOffline {
       // Compute without; names and lift times follow later.
     }
-    final hasMap = maps.hasAll(cells);
+    final hasMap = _hasMap(cells);
     if (session.detection == _withoutMap && !hasMap) return false;
     await _compute(db.path, maps, session.key, cells, hasMap ? _complete : _withoutMap);
     return true;
@@ -40,9 +41,11 @@ class SessionAnalyzer {
   /// Like [update], but at once, with the map data the phone has.
   Future<void> updateNow(SessionRow session) async {
     final cells = await _cellsOf(db.path, session.key);
-    final detection = maps.hasAll(cells) ? _complete : _withoutMap;
+    final detection = _hasMap(cells) ? _complete : _withoutMap;
     await _compute(db.path, maps, session.key, cells, detection);
   }
+
+  bool _hasMap(List<String> cells) => maps.hasAll(cells) && maps.hasHeights(cells);
 
   static Future<List<String>> _cellsOf(String path, int key) => Isolate.run(() {
     final db = AppDb.open(path);
