@@ -84,6 +84,10 @@ void main(List<String> args) {
   );
   stdout.writeln('named: ${pairing.named} lifts');
   final quality = Quality.of(PanoramaPlacer(pairing.panorama, map));
+  File('$out.far').writeAsStringSync(
+    [for (final f in quality.far) '${f.id} ${f.t.toStringAsFixed(2)} ${f.off.toStringAsFixed(4)}']
+        .join('\n'),
+  );
   stdout
     ..writeln(quality)
     ..writeln(quality.badJoins.take(40).join(', '));

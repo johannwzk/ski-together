@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:piste_maps/drawing.dart';
+import 'package:piste_maps/pair.dart';
 import 'package:ski_core/ski_core.dart';
 import 'package:test/test.dart';
 
@@ -52,5 +53,19 @@ void main() {
     expect(lines.map((l) => l.style), ['#ff0000/2.00', '#000000/1.00/dash']);
     expect(lines.first.points, const [PicturePoint(0.2, 0.1), PicturePoint(1, 0.1)]);
     expect(lines.last.points, const [PicturePoint(0.4, 0.5), PicturePoint(0.6, 0.5)]);
+  });
+
+  test('finds a piste that runs back over its own line', () {
+    // 1 km straight down the mountain.
+    const geo = [GeoPoint(47, 10), GeoPoint(46.991, 10)];
+    PictureLine line(List<(double, double, double)> marks) => PictureLine(
+      id: 'w1',
+      marks: [for (final (t, x, y) in marks) (t: t, at: PicturePoint(x, y))],
+      lengthM: 1000,
+    );
+    expect(foldedM(line([(0, 0.5, 0.1), (1, 0.5, 0.2)]), geo), 0);
+    expect(foldedM(line([(0, 0.5, 0.1), (0.5, 0.5, 0.2), (1, 0.5, 0.1)]), geo), greaterThan(300));
+    // Stands still for the lower half.
+    expect(foldedM(line([(0, 0.5, 0.1), (0.5, 0.5, 0.2), (1, 0.5, 0.2)]), geo), greaterThan(300));
   });
 }

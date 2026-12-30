@@ -417,6 +417,7 @@ class Pairing {
       }
     }
     _dropPoints();
+    _dropFolded();
     _dropClashes();
     _dropTorn();
   }
@@ -482,6 +483,23 @@ class Pairing {
       if (l.lengthM < 60 || widthsPerM(l) > usual / 4 || recipe.hands.containsKey(l.id)) continue;
       notes.add('Piste ${map.pisteById[l.id]!.ref ?? ''} ${l.id} left out: became a point');
       left[l.id] = found.remove(l.id)!;
+    }
+  }
+
+  /// A piste that runs back over its own drawn line has two places for the same point of the
+  /// picture, often hundreds of metres apart. One that stays where it is for long says little.
+  void _dropFolded() {
+    for (final p in pistes) {
+      final line = found[p.id];
+      if (line == null) continue;
+      final folded = foldedM(line, p.line);
+      if (folded < 20) continue;
+      if (recipe.hands.containsKey(p.id)) {
+        notes.add('Paired by hand, but folded over $folded m: ${_nameOf(p.id)}');
+        continue;
+      }
+      notes.add('Piste ${_nameOf(p.id)} left out: folded over $folded m');
+      left[p.id] = found.remove(p.id)!;
     }
   }
 
@@ -592,27 +610,35 @@ class Pairing {
         );
       }
       if (layer.isEmpty) return null;
-      final cost = List.filled(layer.length, none), back = List.filled(layer.length, 0);
+      // Each place twice, once for each way along its line: nobody turns round on a piste.
+      final cost = List.filled(2 * layer.length, none), back = List.filled(2 * layer.length, 0);
       if (i == 0) {
-        cost.setAll(0, own);
+        for (var k = 0; k < cost.length; k++) {
+          cost[k] = own[k >> 1];
+        }
       } else {
         final last = layers.last, lastCost = costs.last;
         final wx = want.at.x - expected[i - 1].at.x, wy = want.at.y - expected[i - 1].at.y;
         final step = math.sqrt(wx * wx + wy * wy) + 0.002;
-        for (var k = 0; k < layer.length; k++) {
-          final c = layer[k];
-          for (var j = 0; j < last.length; j++) {
+        for (var k = 0; k < cost.length; k++) {
+          final c = layer[k >> 1];
+          for (var j = 0; j < lastCost.length; j++) {
             if (lastCost[j] >= cost[k]) continue;
-            final b = last[j];
+            final b = last[j >> 1];
             final dx = c.at.x - b.at.x - wx, dy = c.at.y - b.at.y - wy;
             var total = lastCost[j] + 0.8 * math.sqrt(dx * dx + dy * dy) / step;
-            if (c.line != b.line) total += 1 + c.at.distanceTo(b.at) / 0.004;
+            if (c.line != b.line) {
+              total += 1 + c.at.distanceTo(b.at) / 0.004;
+            } else {
+              if (k.isOdd ? c.along > b.along : c.along < b.along) continue;
+              if (k.isOdd != j.isOdd) total += 4;
+            }
             if (total < cost[k]) {
               cost[k] = total;
               back[k] = j;
             }
           }
-          cost[k] += own[k];
+          cost[k] += own[k >> 1];
         }
       }
       layers.add(layer);
@@ -626,7 +652,7 @@ class Pairing {
     final total = costs.last[k];
     final path = <PictureMark>[];
     for (var i = steps; i >= 0; i--) {
-      path.add((t: i / steps, at: layers[i][k].at));
+      path.add((t: i / steps, at: layers[i][k >> 1].at));
       k = from[i][k];
     }
     return (
@@ -803,6 +829,28 @@ PicturePoint _along(PictureLine line, double t) {
     return PicturePoint(a.at.x + (b.at.x - a.at.x) * s, a.at.y + (b.at.y - a.at.y) * s);
   }
   return line.marks.first.at;
+}
+
+/// How many metres of a piste lie on the picture where another part of it lies that is far away:
+/// it comes back to the same place, or it does not move on for more than 150 m.
+int foldedM(PictureLine line, List<GeoPoint> geo) {
+  final steps = math.max(2, line.lengthM ~/ 10);
+  final all = [
+    for (var i = 0; i <= steps; i++) (at: _along(line, i / steps), geo: _at(geo, i / steps)),
+  ];
+  var folded = 0;
+  for (var i = 0; i < all.length; i++) {
+    var away = 0.0;
+    for (var j = i + 1; j < all.length; j++) {
+      final d = all[i].at.distanceTo(all[j].at);
+      away = math.max(away, d);
+      if (d > 0.0015) continue;
+      if (distanceM(all[i].geo, all[j].geo) < (away > 0.004 ? 60 : 150)) continue;
+      folded += 10;
+      break;
+    }
+  }
+  return folded;
 }
 
 /// As few marks as describe the course within a few thousandths of the width: the

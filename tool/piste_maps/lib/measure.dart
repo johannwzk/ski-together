@@ -5,14 +5,16 @@ import 'package:ski_core/ski_core.dart';
 /// How well places are put when the lift or piste they are on is left out and only its
 /// neighbours are known.
 class Quality {
-  Quality(this.off, this.shown, this.wrong, this.right, this.joins, this.badJoins);
+  Quality(this.off, this.shown, this.far, this.right, this.joins, this.badJoins);
 
   /// Of the places that would be shown, how far off, sorted.
   final List<double> off;
   final int shown;
 
-  /// Shown places that are more than 0.03 widths off.
-  final int wrong;
+  /// Shown places that are more than 0.01 widths off: the ones to look at by eye.
+  final List<({String id, double t, double off})> far;
+
+  Iterable<({String id, double t, double off})> get wrong => far.where((f) => f.off > 0.03);
 
   /// Shown places that are nearest to their own line.
   final int right;
@@ -25,8 +27,8 @@ class Quality {
   int get tried => off.length;
 
   static Quality of(PanoramaPlacer placer) {
-    final off = <double>[], badJoins = <String>[];
-    var shown = 0, wrong = 0, right = 0, joins = 0;
+    final off = <double>[], badJoins = <String>[], far = <({String id, double t, double off})>[];
+    var shown = 0, right = 0, joins = 0;
     for (final id in placer.pairedIds) {
       final geo = lineOf(placer.map, id);
       final n = math.max(2, (lineLengthM(geo) / 200).round());
@@ -39,7 +41,7 @@ class Quality {
         off.add(d);
         if (guess.errorWidths > PanoramaPlacer.maxErrorWidths) continue;
         shown++;
-        if (d > 0.03) wrong++;
+        if (d > 0.01) far.add((id: id, t: i / n, off: d));
         final nearest = placer.touch(guess.at, withinWidths: 1).firstOrNull;
         // Where lines meet, either is right.
         if (nearest != null &&
@@ -61,7 +63,7 @@ class Quality {
         }
       }
     }
-    return Quality(off..sort(), shown, wrong, right, joins, badJoins);
+    return Quality(off..sort(), shown, far, right, joins, badJoins);
   }
 
   String part(double q) =>
@@ -70,7 +72,7 @@ class Quality {
   @override
   String toString() =>
       'left out: median ${part(0.5)}, 90 % within ${part(0.9)} of the width, $tried places\n'
-      'shown: $shown, of these $wrong more than 3 % off, $right on the right line\n'
+      'shown: $shown, of these ${wrong.length} more than 3 % off${wrong.map((f) => ' ${f.id} at ${f.t.toStringAsFixed(2)}').join(',')}, $right on the right line\n'
       'joins: $joins, of these ${badJoins.length} torn apart';
 }
 
