@@ -117,6 +117,19 @@ void main() {
     expect(hard.aboveLimitM(careful.maxDifficulty).keys, [Difficulty.advanced]);
   });
 
+  test('says that a ski route is not groomed only when the map does', () {
+    for (final (grooming, ungroomed) in [('backcountry', true), (null, false)]) {
+      final route = piste('route', [at(0, 1200), at(300, 1000), at(990, 20)],
+          difficulty: Difficulty.freeride, grooming: grooming);
+      final router = SkiRouter(mapOf(lifts: _map.lifts, pistes: [..._map.pistes, route]));
+      final planner = RoutePlanner(router, const SkierProfile());
+      final plan = planner.add(
+          planner.add(planner.begin(planner.startNear(at(0, 0))!), 'west')!, 'route')!;
+      expect(plan.aboveLimitM(Difficulty.expert).keys, [Difficulty.freeride]);
+      expect(plan.skiRoutesUngroomed, ungroomed);
+    }
+  });
+
   test('includes the part of a piste that was tapped', () {
     final traversed = planOf(['west', 'traverse']);
     final lower = planner.add(traversed, 'east-run', near: at(1080, 300))!;

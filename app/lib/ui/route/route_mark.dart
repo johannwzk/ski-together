@@ -64,10 +64,18 @@ class RouteMark extends StatelessWidget {
 
 /// Says that a way goes over pistes harder than wanted.
 class HardNote extends StatelessWidget {
-  const HardNote({super.key, required this.difficulty, required this.metres});
+  const HardNote({
+    super.key,
+    required this.difficulty,
+    required this.metres,
+    required this.ungroomed,
+  });
 
   final Difficulty difficulty;
   final double metres;
+
+  /// Whether the map says so, where it is a ski route.
+  final bool ungroomed;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -82,7 +90,7 @@ class HardNote extends StatelessWidget {
         Icon(Icons.warning_amber_rounded, color: context.colors.warnInk),
         Expanded(
           child: Text(
-            RouteS.hard('${context.fmt.distance(metres)}', difficulty),
+            RouteS.hard('${context.fmt.distance(metres)}', difficulty, ungroomed: ungroomed),
             style: Theme.of(context).textTheme.titleSmall!.copyWith(color: context.colors.warnInk),
           ),
         ),

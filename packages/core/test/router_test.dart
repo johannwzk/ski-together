@@ -116,6 +116,7 @@ void main() {
         final only = route(at(0, 0), at(1000, 0));
         expect(_names(only), ['west', 'rough', 'east-run']);
         expect(only.aboveLimitM.keys, [Difficulty.freeride]);
+        expect(only.skiRoutesUngroomed, isTrue);
         expect(route(at(600, 900), at(1000, 0)).aboveLimitM.keys, [Difficulty.freeride],
             reason: 'away from the middle of it');
         expect(route(at(0, 0), at(600, 900)).aboveLimitM.keys, [Difficulty.freeride],
@@ -126,6 +127,52 @@ void main() {
         expect(_names(groomed), ['west', 'other', 'east-run']);
         expect(groomed.aboveLimitM, isEmpty);
       }
+    });
+
+    test('of a ski route without a word on grooming, nobody claims that it has none', () {
+      final silent = piste('silent', _traverse.line, difficulty: Difficulty.freeride);
+      final map = mapOf(lifts: [_west, _east], pistes: [_eastRun, silent]);
+      final way = SkiRouter(map).route(at(0, 0), at(1000, 0), _anyone)!;
+      expect(way.aboveLimitM.keys, [Difficulty.freeride]);
+      expect(way.skiRoutesUngroomed, isFalse);
+    });
+
+    test('and so is one that is called a ski route', () {
+      Difficulty of(String? name, {String? ref, Difficulty difficulty = Difficulty.easy}) => Piste(
+            id: 'p',
+            name: name,
+            ref: ref,
+            difficulty: difficulty,
+            grooming: 'classic',
+            line: const [],
+          ).skiedAs;
+      for (final name in [
+        'Skiroute - Madloch - Zug',
+        'Bergerhöh-Skiroute',
+        'Schiroute Mausefalle',
+        'Ski Route 3',
+        'Itinéraire de Pralan / Les Reines',
+        'Itineraire',
+        'Itinerario Luna',
+        'Skiroute - Nesslegg - Schröcken, Schröcken',
+        "Piste d'itinéraire",
+        'Jean Blanc (itineraire)',
+      ]) {
+        expect(of(name, ref: '310'), Difficulty.freeride, reason: name);
+      }
+      for (final name in [
+        null,
+        '',
+        'Skiweg',
+        'Route des Crêtes',
+        "L'Itinéraire",
+        'L’Itinéraire',
+      ]) {
+        expect(of(name), Difficulty.easy, reason: name);
+      }
+      expect(of('Skiroute - Mattunjoch, Valfagehrjoch', ref: '90, 85'), Difficulty.easy,
+          reason: 'shared with a piste');
+      expect(of('Skiroute 7', difficulty: Difficulty.novice), Difficulty.novice);
     });
   });
 

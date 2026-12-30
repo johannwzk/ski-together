@@ -276,6 +276,7 @@ class TextsDe extends Texts {
   String get noPosition =>
       'Dein Standort ist noch nicht bekannt. Geh ins Freie oder warte einen Moment.';
   String get mapOffline => 'Keine Verbindung. Lifte und Pisten sind vom letzten Mal.';
+  String get mapMissing => 'Keine Verbindung. Lifte und Pisten sind noch nicht auf diesem Handy.';
   String get mapLoading => 'Lifte und Pisten werden geladen';
 
   // friends
@@ -337,10 +338,14 @@ class TextsDe extends Texts {
   String meetWithout(List<String> names) => 'Ohne ${listOf(names)}: kein aktueller Standort.';
   String get meetWho => 'Wer kommt?';
   String get meetTooFew => 'Wähle mindestens zwei Leute.';
-  String meetHardPiste(String name, String distance, Difficulty hardest) =>
-      '$name muss $distance auf ${pisteKind(hardest)} fahren.';
-  String meetHardPisteYou(String distance, Difficulty hardest) =>
-      'Du musst $distance auf ${pisteKind(hardest)} fahren.';
+  String meetHardPiste(
+    String name,
+    String distance,
+    Difficulty hardest, {
+    required bool ungroomed,
+  }) => '$name muss $distance auf ${pisteKind(hardest, ungroomed: ungroomed)} fahren.';
+  String meetHardPisteYou(String distance, Difficulty hardest, {required bool ungroomed}) =>
+      'Du musst $distance auf ${pisteKind(hardest, ungroomed: ungroomed)} fahren.';
   String meetNeedsLift(String name) => '$name braucht einen Lift, der vielleicht schon zu ist.';
   String get meetNeedsLiftYou => 'Du brauchst einen Lift, der vielleicht schon zu ist.';
   String get meetNeedLift => 'Manche brauchen einen Lift, der vielleicht schon zu ist.';
@@ -372,7 +377,12 @@ class TextsDe extends Texts {
   };
   String placeAway(String time) => '$time von hier';
   String get placeHere => 'Du bist hier';
-  String get placeNoWay => 'Kein Weg dorthin über deine Pisten';
+  String noWay(OutOfReach why) => switch (why) {
+    OutOfReach.startOffMap => 'Du bist zu weit weg von den Liften und Pisten auf deiner Karte',
+    OutOfReach.goalOffMap =>
+      'Dieser Ort ist zu weit weg von den Liften und Pisten auf deiner Karte',
+    OutOfReach.notConnected => 'Von hier führt kein Lift und keine Piste dorthin',
+  };
   String get alreadyThere => 'Da';
   String get noRoute => 'Kein Weg gefunden';
 
@@ -521,14 +531,15 @@ class TextsDe extends Texts {
 
   /// After "auf".
   @override
-  String pisteKind(Difficulty d) => switch (d) {
+  String pisteKind(Difficulty d, {required bool ungroomed}) => switch (d) {
     Difficulty.novice => 'grüner Piste',
     Difficulty.easy => 'blauer Piste',
     Difficulty.intermediate => 'roter Piste',
     Difficulty.advanced => 'schwarzer Piste',
     Difficulty.expert => 'sehr schwerer Piste',
     Difficulty.extreme => 'extrem schwerer Piste',
-    Difficulty.freeride => 'nicht präparierter Skiroute',
+    Difficulty.freeride when ungroomed => 'nicht präparierter Skiroute',
+    Difficulty.freeride => 'eventuell nicht präparierter Skiroute',
     Difficulty.unknown => 'nicht eingestufter Piste',
   };
 
@@ -672,6 +683,7 @@ class TextsDe extends Texts {
   String offlineLoading(String area) => 'Karte von $area wird gespeichert';
   String offlineFailed(String area) => 'Karte von $area nicht gespeichert';
   String get offlineFailedText => 'Versuch es mit besserer Verbindung nochmal.';
+  String get offlineFullText => 'Der Speicher deines Handys ist voll. Mach erst etwas Platz.';
   String get offlineTitle => 'Offline-Karte';
   String offlineKept(int mb, String date) => '$mb\u00A0MB, gespeichert am $date';
   String offlineKeepArea(String area, int mb) => 'Karte von $area speichern, $mb\u00A0MB';
@@ -887,7 +899,8 @@ class RouteTextsDe extends RouteTexts {
   String down(String lift) => '$lift hinunter';
   String via(List<String> names) => 'über ${names.join(', ')}';
   String about(String duration, String until) => 'etwa $duration, bis\u00A0$until';
-  String hard(String distance, Difficulty hardest) => '$distance auf ${S.pisteKind(hardest)}';
+  String hard(String distance, Difficulty hardest, {required bool ungroomed}) =>
+      '$distance auf ${S.pisteKind(hardest, ungroomed: ungroomed)}';
 
   // saving and sharing
   String get share => 'Mit der Gruppe teilen';

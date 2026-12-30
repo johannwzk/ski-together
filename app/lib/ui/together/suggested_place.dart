@@ -2,17 +2,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
 import '../../app_api.dart';
-import '../clock.dart';
 import '../common/busy_button.dart';
 import '../map/place_sign.dart';
 import '../services.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
 import 'arrivals.dart';
+import 'late_lifts.dart';
 import 'meet_title.dart';
-
-/// Hour of the day. The map knows no closing times; many lifts stop at about four.
-const _liftsMayClose = 15;
 
 /// One good place, who is there when, and what speaks against it.
 class SuggestedPlace extends StatelessWidget {
@@ -74,34 +71,26 @@ class SuggestedPlace extends StatelessWidget {
               for (final id in suggestion.leftOut.keys) id: null,
             },
           ),
-          for (final MapEntry(key: id, value: above) in suggestion.aboveLimitM.entries)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(_beyond(context, id, above), style: text.bodySmall),
-            ),
-          if (suggestion.needsLift.isNotEmpty && uiNow().toLocal().hour >= _liftsMayClose)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(_needsLift(suggestion.needsLift), style: text.bodySmall),
-            ),
+          // Not over the suggestion: somebody may have left the group since.
+          for (final member in view.group?.members ?? const <Member>[])
+            if (suggestion.aboveLimitM[member.id] case final above?)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(_beyond(context, member, above), style: text.bodySmall),
+              ),
+          LateLifts(view: view, ids: suggestion.needsLift),
           if (narrow) Padding(padding: const EdgeInsets.only(top: 14), child: button),
         ],
       ),
     );
   }
 
-  String _needsLift(Set<String> ids) {
-    if (ids.length > 1) return S.meetNeedLift;
-    return ids.single == view.myId ? S.meetNeedsLiftYou : S.meetNeedsLift(_name(ids.single));
-  }
-
-  String _name(String id) => view.group!.members.firstWhere((m) => m.id == id).name;
-
   /// Somebody has to ski something harder than they like.
-  String _beyond(BuildContext context, String id, Map<Difficulty, double> above) {
+  String _beyond(BuildContext context, Member member, Map<Difficulty, double> above) {
     final hardest = above.keys.reduce((a, b) => a.index > b.index ? a : b);
     final distance = '${context.fmt.distance(above[hardest]!)}';
-    if (id == view.myId) return S.meetHardPisteYou(distance, hardest);
-    return S.meetHardPiste(_name(id), distance, hardest);
+    final ungroomed = suggestion.ungroomed.contains(member.id);
+    if (member.id == view.myId) return S.meetHardPisteYou(distance, hardest, ungroomed: ungroomed);
+    return S.meetHardPiste(member.name, distance, hardest, ungroomed: ungroomed);
   }
 }

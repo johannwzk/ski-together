@@ -33,7 +33,7 @@ class RouteLeg {
 }
 
 class SkiRoute {
-  const SkiRoute(this.legs, {this.aboveLimitM = const {}});
+  const SkiRoute(this.legs, {this.aboveLimitM = const {}, this.skiRoutesUngroomed = false});
 
   final List<RouteLeg> legs;
 
@@ -42,7 +42,17 @@ class SkiRoute {
   /// does not count.
   final Map<Difficulty, double> aboveLimitM;
 
+  /// Whether the map says of all ski routes in [aboveLimitM] that they are not
+  /// groomed, see [Piste.isUngroomed].
+  final bool skiRoutesUngroomed;
+
   double get seconds => legs.fold(0, (sum, leg) => sum + leg.seconds);
+
+  /// Whether a lift has to be taken; one already ridden, [onLiftId], does not count.
+  bool needsLift({String? onLiftId}) {
+    final riding = onLiftId != null && legs.firstOrNull?.lift?.id == onLiftId;
+    return legs.skip(riding ? 1 : 0).any((leg) => leg.lift != null);
+  }
 }
 
 /// Why there is no way to a place.
@@ -58,8 +68,9 @@ enum OutOfReach {
   notConnected,
 }
 
-/// When someone arrives, and how much the way asks of them.
-typedef RouteArrival = ({double seconds, double hardship});
+/// When someone arrives, and how much the way asks of them: [aboveLimitM] are
+/// the metres on pistes above their limit, [hardship] weighs them by how far above.
+typedef RouteArrival = ({double seconds, double hardship, double aboveLimitM});
 
 /// Usual seconds lost at a lift: the queue below, and gathering again above.
 ///
@@ -181,14 +192,18 @@ class RouteReach {
     final walk = _net.valleyWalkSeconds(_from, to.place);
     return walk == null || walk > best.seconds / 2 || !_net.isAtBottom(to.place)
         ? best
-        : _Arrival(best.search, walk, 0);
+        : _Arrival(best.search, walk);
   }
 
   RouteArrival? _arrival(NetDestination to) {
     final best = _best(to);
     return best == null
         ? null
-        : (seconds: best.seconds + (_firstLeg?.seconds ?? 0), hardship: best.hardship);
+        : (
+            seconds: best.seconds + (_firstLeg?.seconds ?? 0),
+            hardship: best.hardship,
+            aboveLimitM: best.aboveLimitM,
+          );
   }
 
   /// Null when [to] is out of reach.
@@ -216,11 +231,13 @@ class RouteReach {
 /// The best arrival: through [goal], straight down one piste when [direct] is
 /// set as well, or on foot when there is no goal.
 class _Arrival {
-  const _Arrival(this.search, this.seconds, this.hardship, {this.goal, this.direct});
+  const _Arrival(this.search, this.seconds,
+      {this.hardship = 0, this.aboveLimitM = 0, this.goal, this.direct});
 
   final _Search search;
   final double seconds;
   final double hardship;
+  final double aboveLimitM;
   final NetAccess? goal;
   final NetAccess? direct;
 
@@ -264,6 +281,7 @@ class _Search {
 
   late final _seconds = Float64List(_net.nodeCount);
   late final _hardship = Float64List(_net.nodeCount);
+  late final _aboveLimitM = Float64List(_net.nodeCount);
   late final _cost = Float64List(_net.nodeCount)..fillRange(0, _net.nodeCount, double.infinity);
   late final _cameFrom =
       List<({int node, NetEdge? edge, NetAccess? start})?>.filled(_net.nodeCount, null);
@@ -280,29 +298,24 @@ class _Search {
     return false;
   }
 
-  double _accessHardship(NetAccess a, {required bool arriving}) {
-    final hardness = _reach._hardness(a.piste);
-    final skied = hardness == 0 || a.node == null
-        ? 0.0
-        : hardness * lineLengthM(_net.accessLine(a, arriving: arriving));
-    return skied + _roughHardness * a.roughM;
-  }
+  double _accessAboveM(NetAccess a, {required bool arriving}) =>
+      _reach._hardness(a.piste) == 0 || a.node == null
+          ? 0
+          : lineLengthM(_net.accessLine(a, arriving: arriving));
 
-  double _edgeHardship(int from, NetEdge edge) {
-    if (edge.kind != NetEdgeKind.ski) return 0;
-    final hardness = _reach._hardness(edge.feature);
-    return hardness == 0 ? 0 : hardness * lineLengthM(_net.lineOf(from, edge));
-  }
+  double _accessHardship(NetAccess a, double aboveM) =>
+      _reach._hardness(a.piste) * aboveM + _roughHardness * a.roughM;
 
   void _run(Iterable<NetAccess> starts) {
     final queue = CostQueue();
-    void arrive(int node, double seconds, double hardship,
+    void arrive(int node, double seconds, double hardship, double aboveM,
         ({int node, NetEdge? edge, NetAccess? start}) step) {
       final cost = _costOf(seconds, hardship);
       if (cost >= _cost[node]) return;
       _cost[node] = cost;
       _seconds[node] = seconds;
       _hardship[node] = hardship;
+      _aboveLimitM[node] = aboveM;
       _cameFrom[node] = step;
       queue.add(cost, node);
     }
@@ -310,7 +323,8 @@ class _Search {
     for (final start in starts) {
       final node = start.node;
       if (node == null || !_usable(start)) continue;
-      arrive(node, _reach._accessSeconds(start), _accessHardship(start, arriving: false),
+      final aboveM = _accessAboveM(start, arriving: false);
+      arrive(node, _reach._accessSeconds(start), _accessHardship(start, aboveM), aboveM,
           (node: -1, edge: null, start: start));
     }
     while (queue.isNotEmpty) {
@@ -318,33 +332,39 @@ class _Search {
       if (cost > _cost[node]) continue;
       for (final edge in _net.edges[node]) {
         if (edge.kind == NetEdgeKind.ski && !_allowed(edge.feature)) continue;
-        arrive(edge.to, _seconds[node] + _reach._seconds(edge),
-            _hardship[node] + _edgeHardship(node, edge), (node: node, edge: edge, start: null));
+        final hardness = edge.kind == NetEdgeKind.ski ? _reach._hardness(edge.feature) : 0.0;
+        final aboveM = hardness == 0 ? 0.0 : lineLengthM(_net.lineOf(node, edge));
+        arrive(edge.to, _seconds[node] + _reach._seconds(edge), _hardship[node] + hardness * aboveM,
+            _aboveLimitM[node] + aboveM, (node: node, edge: edge, start: null));
       }
     }
   }
 
   _Arrival? best(NetDestination to) {
     _Arrival? best;
-    void offer(double seconds, double hardship, {NetAccess? goal, NetAccess? direct}) {
+    void offer(double seconds,
+        {double hardship = 0, double aboveM = 0, NetAccess? goal, NetAccess? direct}) {
       if (_costOf(seconds, hardship) < (best?.cost ?? double.infinity)) {
-        best = _Arrival(this, seconds, hardship, goal: goal, direct: direct);
+        best = _Arrival(this, seconds,
+            hardship: hardship, aboveLimitM: aboveM, goal: goal, direct: direct);
       }
     }
 
     final from = _reach._from;
     final walk = _net.directWalkSeconds(from, to.place);
-    if (walk != null) offer(walk, 0);
+    if (walk != null) offer(walk);
     if (!keepLimit) {
       final far = _net.valleyWalkSeconds(from, to.place);
-      if (far != null) offer(far, _roughHardness * distanceM(from, to.place));
+      if (far != null) offer(far, hardship: _roughHardness * distanceM(from, to.place));
     }
     for (final goal in keepLimit ? to.accesses : to.accesses.followedBy(to.far)) {
       if (!_usable(goal)) continue;
       final node = goal.node;
       if (node != null && _cost[node].isFinite) {
+        final aboveM = _accessAboveM(goal, arriving: true);
         offer(_seconds[node] + _reach._accessSeconds(goal),
-            _hardship[node] + _accessHardship(goal, arriving: true),
+            hardship: _hardship[node] + _accessHardship(goal, aboveM),
+            aboveM: _aboveLimitM[node] + aboveM,
             goal: goal);
       }
       if (goal.piste < 0) continue;
@@ -352,10 +372,10 @@ class _Search {
         final ski = _net.directSkiSeconds(start, goal);
         if (ski == null) continue;
         final hardness = _reach._hardness(goal.piste);
-        offer(
-            start.walkSeconds + ski / _reach._skier.speedFactor + goal.walkSeconds,
-            _roughHardness * (start.roughM + goal.roughM) +
-                (hardness == 0 ? 0 : hardness * lineLengthM(_net.directLine(start, goal))),
+        final aboveM = hardness == 0 ? 0.0 : lineLengthM(_net.directLine(start, goal));
+        offer(start.walkSeconds + ski / _reach._skier.speedFactor + goal.walkSeconds,
+            hardship: _roughHardness * (start.roughM + goal.roughM) + hardness * aboveM,
+            aboveM: aboveM,
             goal: goal,
             direct: start);
       }
@@ -368,11 +388,15 @@ class _Search {
     final from = _reach._from, speed = _reach._skier.speedFactor;
     final legs = _Legs(_net, _allowed, _reach._firstLeg);
     final above = <Difficulty, double>{};
+    var maybeGroomedM = 0.0;
     void ski(double seconds, List<GeoPoint> line, int piste) {
       legs.add(seconds, line, piste: piste);
       if (_reach._hardness(piste) == 0) return;
-      above.update(_net.difficultyOf(piste), (m) => m + lineLengthM(line),
-          ifAbsent: () => lineLengthM(line));
+      final difficulty = _net.difficultyOf(piste), metres = lineLengthM(line);
+      above.update(difficulty, (m) => m + metres, ifAbsent: () => metres);
+      if (difficulty == Difficulty.freeride && !_net.map.pistes[piste].isUngroomed) {
+        maybeGroomedM += metres;
+      }
     }
 
     final goal = best.goal, direct = best.direct;
@@ -406,7 +430,11 @@ class _Search {
     const crossingM = 25;
     final hardest = above.entries.where((e) => e.value > crossingM).toList()
       ..sort((a, b) => b.key.index.compareTo(a.key.index));
-    return SkiRoute(legs.finish(), aboveLimitM: Map.fromEntries(hardest));
+    return SkiRoute(
+      legs.finish(),
+      aboveLimitM: Map.fromEntries(hardest),
+      skiRoutesUngroomed: above.containsKey(Difficulty.freeride) && maybeGroomedM <= crossingM,
+    );
   }
 }
 

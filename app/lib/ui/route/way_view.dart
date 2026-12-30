@@ -91,7 +91,11 @@ class WayLegs extends StatelessWidget {
         if (hard != null)
           Padding(
             padding: const EdgeInsets.only(top: 10),
-            child: HardNote(difficulty: hard.key, metres: hard.value),
+            child: HardNote(
+              difficulty: hard.key,
+              metres: hard.value,
+              ungroomed: way.skiRoutesUngroomed,
+            ),
           ),
         const SizedBox(height: 8),
         for (final leg in way.legs)

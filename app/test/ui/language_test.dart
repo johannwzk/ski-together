@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/rendering.dart';
@@ -7,8 +8,11 @@ import 'package:ski_core/ski_core.dart';
 import 'package:skitogether/app_api.dart';
 import 'package:skitogether/ui/language.dart';
 import 'package:skitogether/ui/route/route_strings.dart';
+import 'package:skitogether/ui/route/route_watch.dart';
+import 'package:skitogether/ui/route/way_page.dart';
 import 'package:skitogether/ui/strings.dart';
 import 'package:skitogether/ui/together/meet_title.dart';
+import 'package:skitogether/ui/together/panel.dart';
 import 'package:skitogether/ui/together/search_page.dart';
 
 import 'harness.dart';
@@ -78,13 +82,18 @@ void main() {
   for (final l in Language.values) {
     test('every kind of piste has words where a way is harder than liked: ${l.ownName}', () {
       language = l;
-      final places = <String Function(Difficulty)>[
-        (d) => RouteS.hard('1 km', d),
-        (d) => S.meetHardPiste('Anna', '1 km', d),
-        (d) => S.meetHardPisteYou('1 km', d),
+      final places = <String Function(Difficulty, bool)>[
+        (d, ungroomed) => RouteS.hard('1 km', d, ungroomed: ungroomed),
+        (d, ungroomed) => S.meetHardPiste('Anna', '1 km', d, ungroomed: ungroomed),
+        (d, ungroomed) => S.meetHardPisteYou('1 km', d, ungroomed: ungroomed),
       ];
       for (final says in places) {
-        expect({for (final d in Difficulty.values) says(d)}, hasLength(Difficulty.values.length));
+        final texts = {
+          for (final d in Difficulty.values)
+            for (final ungroomed in [false, true]) says(d, ungroomed),
+        };
+        // Only for a ski route it matters what the map says about grooming.
+        expect(texts, hasLength(Difficulty.values.length + 1));
       }
     });
   }
@@ -213,6 +222,34 @@ void main() {
       await tester.settle();
       expect(tester.cutTexts, isEmpty);
       await tester.tapText(RouteS.here);
+      expect(tester.cutTexts, isEmpty);
+    });
+
+    testWidgets('no map, no way and no room fit on a small phone with large text: ${l.ownName}', (
+      tester,
+    ) async {
+      final world = await tester.openApp(
+        speaks: l,
+        textScale: 1.3,
+        size: smallPhone,
+        prepare: (w) => w.offlineMap.fail(storageFull: true),
+      );
+      expect(tester.cutTexts, isEmpty);
+      for (final far in const [GeoPoint(48, 12)]) {
+        final context = tester.element(find.byType(TogetherPanel));
+        final hut = SkiPlace(id: 'hut', kind: PlaceKind.hut, name: 'Hut', point: far);
+        unawaited(WayPage.open(context, RouteScope.of(context, listen: false), WayGoal.place(hut)));
+        await tester.settle();
+        expect(find.text(S.noWay(OutOfReach.goalOffMap)), findsOneWidget);
+        expect(tester.cutTexts, isEmpty);
+        await tester.closeSheet();
+      }
+      (world.services.mapData.view as ValueNotifier<MapDataView>).value = MapDataView(
+        status: MapDataStatus.offline,
+        map: SkiMap(areas: const [], lifts: const [], pistes: const []),
+      );
+      await tester.settle();
+      expect(find.text(S.mapMissing), findsOneWidget);
       expect(tester.cutTexts, isEmpty);
     });
 

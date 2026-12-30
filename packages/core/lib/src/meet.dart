@@ -35,6 +35,7 @@ class MeetSuggestion {
     this.hut,
     this.leftOut = const {},
     this.aboveLimitM = const {},
+    this.ungroomed = const {},
     this.needsLift = const {},
   });
 
@@ -57,6 +58,9 @@ class MeetSuggestion {
 
   /// Members whose way goes beyond their limit, see [SkiRoute.aboveLimitM].
   final Map<String, Map<Difficulty, double>> aboveLimitM;
+
+  /// Those of them for whom [SkiRoute.skiRoutesUngroomed] holds.
+  final Set<String> ungroomed;
 
   /// Members who still have to get on a lift, which may close before that late
   /// in the day.
@@ -100,6 +104,15 @@ List<MeetSuggestion> _suggest(
       router.reachFrom(m.position, m.profile, onLiftId: m.onLiftId, down: m.down),
   ];
 
+  // Sparing people a short stretch above their limit is worth about five minutes
+  // more until all are there, however hard it is. Otherwise a few metres of ski
+  // route would count like an hour. Each metre counts a second besides: nobody
+  // skis kilometres of a piste that is too hard to save the others some minutes.
+  const mostForHardship = 10 * 60.0;
+  double tooHard(Iterable<RouteArrival> there) =>
+      math.min(mostForHardship, there.fold(0.0, (sum, a) => sum + a.hardship)) +
+      there.fold(0.0, (sum, a) => sum + a.aboveLimitM);
+
   var most = math.min(2, members.length);
   final scored = <({double score, _Place place, List<RouteArrival?> arrivals})>[];
   for (final place in places) {
@@ -111,13 +124,10 @@ List<MeetSuggestion> _suggest(
     final seconds = there.map((a) => a.seconds);
     final last = seconds.reduce(math.max), wait = last - seconds.reduce(math.min);
     final mean = seconds.reduce((a, b) => a + b) / most;
-    // A second for each metre above someone's limit: 300 m of it are worth
-    // a place that takes five minutes longer.
-    final hardship = there.fold(0.0, (sum, a) => sum + a.hardship);
     scored.add((
       // Some waiting is fine. Counted in full, it would send the first ones on
       // a detour that nobody gains from.
-      score: last + 0.5 * wait + 0.5 * mean + place.handicap + hardship,
+      score: last + 0.5 * wait + 0.5 * mean + place.handicap + tooHard(there),
       place: place,
       arrivals: arrivals,
     ));
@@ -140,7 +150,7 @@ MeetSuggestion _suggestion(List<MeetMember> members, List<RouteReach> people, _P
   final seconds = <String, double>{};
   final leftOut = <String, OutOfReach>{};
   final aboveLimitM = <String, Map<Difficulty, double>>{};
-  final needsLift = <String>{};
+  final ungroomed = <String>{}, needsLift = <String>{};
   for (final (i, member) in members.indexed) {
     final arrival = arrivals[i];
     if (arrival == null) {
@@ -150,8 +160,8 @@ MeetSuggestion _suggestion(List<MeetMember> members, List<RouteReach> people, _P
     seconds[member.id] = arrival.seconds;
     final way = people[i].routeTo(place.place)!;
     if (way.aboveLimitM.isNotEmpty) aboveLimitM[member.id] = way.aboveLimitM;
-    final riding = member.onLiftId != null && way.legs.first.lift?.id == member.onLiftId;
-    if (way.legs.skip(riding ? 1 : 0).any((leg) => leg.lift != null)) needsLift.add(member.id);
+    if (way.skiRoutesUngroomed) ungroomed.add(member.id);
+    if (way.needsLift(onLiftId: member.onLiftId)) needsLift.add(member.id);
   }
   return MeetSuggestion(
     label: place.label,
@@ -161,6 +171,7 @@ MeetSuggestion _suggestion(List<MeetMember> members, List<RouteReach> people, _P
     waitSeconds: seconds.values.reduce(math.max) - seconds.values.reduce(math.min),
     leftOut: leftOut,
     aboveLimitM: aboveLimitM,
+    ungroomed: ungroomed,
     needsLift: needsLift,
   );
 }

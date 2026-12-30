@@ -519,6 +519,7 @@ class OfflineMapView {
     this.loading,
     this.progress = 0,
     this.failed,
+    this.storageFull = false,
     this.kept,
     this.keptAt,
     this.tiles,
@@ -536,6 +537,9 @@ class OfflineMapView {
 
   /// The last download did not finish. The map kept before is still there.
   final OfflineArea? failed;
+
+  /// Why it failed: there was no room left for it.
+  final bool storageFull;
 
   final OfflineArea? kept;
   final DateTime? keptAt;

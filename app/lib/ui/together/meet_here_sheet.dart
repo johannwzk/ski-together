@@ -24,7 +24,7 @@ class MeetHereSheet extends StatefulWidget {
 class _MeetHereSheetState extends State<MeetHereSheet> {
   final _name = TextEditingController();
   late final String _suggested;
-  Future<Map<String, double?>>? _arrivals;
+  Future<PlaceTimes>? _arrivals;
 
   @override
   void didChangeDependencies() {
@@ -68,12 +68,7 @@ class _MeetHereSheetState extends State<MeetHereSheet> {
         decoration: InputDecoration(hintText: S.meetOwnName, counterText: ''),
       ),
       const SizedBox(height: 18),
-      FutureBuilder(
-        future: _arrivals,
-        builder: (context, times) => times.hasData
-            ? Arrivals(view: context.services.group.view.value, seconds: times.data!)
-            : const SizedBox(height: 40),
-      ),
+      PlaceArrivals(view: context.services.group.view.value, times: _arrivals),
       const SizedBox(height: 20),
       MeetButton(at: widget.at, label: () => _label),
     ],

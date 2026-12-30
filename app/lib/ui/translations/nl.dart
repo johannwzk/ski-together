@@ -324,6 +324,7 @@ class TextsNl extends Texts {
   };
   String get noPosition => 'Je locatie is nog niet bekend. Ga naar buiten of wacht even.';
   String get mapOffline => 'Geen verbinding. Liften en pistes zijn van de vorige keer.';
+  String get mapMissing => 'Geen verbinding. Liften en pistes staan nog niet op deze telefoon.';
   String get mapLoading => 'Liften en pistes laden';
 
   // friends
@@ -389,10 +390,14 @@ class TextsNl extends Texts {
   String meetWithout(List<String> names) => 'Zonder ${listOf(names)}: geen actuele locatie.';
   String get meetWho => 'Wie komt er?';
   String get meetTooFew => 'Kies minstens twee mensen.';
-  String meetHardPiste(String name, String distance, Difficulty hardest) =>
-      '$name moet $distance ${pisteKind(hardest)} skiën.';
-  String meetHardPisteYou(String distance, Difficulty hardest) =>
-      'Je moet $distance ${pisteKind(hardest)} skiën.';
+  String meetHardPiste(
+    String name,
+    String distance,
+    Difficulty hardest, {
+    required bool ungroomed,
+  }) => '$name moet $distance ${pisteKind(hardest, ungroomed: ungroomed)} skiën.';
+  String meetHardPisteYou(String distance, Difficulty hardest, {required bool ungroomed}) =>
+      'Je moet $distance ${pisteKind(hardest, ungroomed: ungroomed)} skiën.';
   String meetNeedsLift(String name) => '$name heeft een lift nodig die misschien al dicht is.';
   String get meetNeedsLiftYou => 'Je hebt een lift nodig die misschien al dicht is.';
   String get meetNeedLift => 'Sommigen hebben een lift nodig die misschien al dicht is.';
@@ -424,7 +429,11 @@ class TextsNl extends Texts {
   };
   String placeAway(String time) => '$time hiervandaan';
   String get placeHere => 'Je bent hier';
-  String get placeNoWay => 'Geen weg erheen over jouw pistes';
+  String noWay(OutOfReach why) => switch (why) {
+    OutOfReach.startOffMap => 'Je bent te ver van de liften en pistes op je kaart',
+    OutOfReach.goalOffMap => 'Die plek is te ver van de liften en pistes op je kaart',
+    OutOfReach.notConnected => 'Vanaf hier gaat er geen lift of piste naartoe',
+  };
   String get alreadyThere => 'Er al';
   String get noRoute => 'Geen weg gevonden';
 
@@ -568,14 +577,15 @@ class TextsNl extends Texts {
 
   /// Follows "1,3 km".
   @override
-  String pisteKind(Difficulty d) => switch (d) {
+  String pisteKind(Difficulty d, {required bool ungroomed}) => switch (d) {
     Difficulty.novice => 'groene piste',
     Difficulty.easy => 'blauwe piste',
     Difficulty.intermediate => 'rode piste',
     Difficulty.advanced => 'zwarte piste',
     Difficulty.expert => 'heel moeilijke piste',
     Difficulty.extreme => 'extreem moeilijke piste',
-    Difficulty.freeride => 'ongeprepareerde skiroute',
+    Difficulty.freeride when ungroomed => 'ongeprepareerde skiroute',
+    Difficulty.freeride => 'mogelijk ongeprepareerde skiroute',
     Difficulty.unknown => 'niet-ingedeelde piste',
   };
 
@@ -715,6 +725,7 @@ class TextsNl extends Texts {
   String offlineLoading(String area) => 'Kaart van $area wordt opgeslagen';
   String offlineFailed(String area) => 'Kaart van $area niet opgeslagen';
   String get offlineFailedText => 'Probeer het opnieuw met een betere verbinding.';
+  String get offlineFullText => 'De opslag van je telefoon is vol. Maak eerst wat ruimte vrij.';
   String get offlineTitle => 'Offline kaart';
   String offlineKept(int mb, String date) => '$mb\u00A0MB, opgeslagen op $date';
   String offlineKeepArea(String area, int mb) => 'Kaart van $area opslaan, $mb\u00A0MB';
@@ -891,7 +902,8 @@ class RouteTextsNl extends RouteTexts {
   String down(String lift) => '$lift omlaag';
   String via(List<String> names) => 'via ${names.join(', ')}';
   String about(String duration, String until) => 'ongeveer $duration, tot\u00A0$until';
-  String hard(String distance, Difficulty hardest) => '$distance ${S.pisteKind(hardest)}';
+  String hard(String distance, Difficulty hardest, {required bool ungroomed}) =>
+      '$distance ${S.pisteKind(hardest, ungroomed: ungroomed)}';
 
   // saving and sharing
   String get share => 'Delen met de groep';

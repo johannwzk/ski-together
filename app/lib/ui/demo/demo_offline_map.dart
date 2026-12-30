@@ -26,9 +26,10 @@ class DemoOfflineMap implements OfflineMapController {
     kept: view.value.kept,
     keptAt: view.value.keptAt,
   );
-  void fail() => view.value = OfflineMapView(
+  void fail({bool storageFull = false}) => view.value = OfflineMapView(
     here: _see,
     failed: _see,
+    storageFull: storageFull,
     kept: view.value.kept,
     keptAt: view.value.keptAt,
   );

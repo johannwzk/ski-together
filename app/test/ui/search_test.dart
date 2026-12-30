@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
+import 'package:skitogether/app_api.dart';
 import 'package:skitogether/ui/demo/demo_map.dart';
+import 'package:skitogether/ui/demo/demo_services.dart';
 import 'package:skitogether/ui/strings.dart';
 import 'package:skitogether/ui/together/lift_sheet.dart';
 import 'package:skitogether/ui/together/map_buttons.dart';
@@ -85,6 +87,36 @@ void main() {
     await tester.settle();
     expect(find.byType(FindMark), findsWidgets);
   });
+
+  for (final (status, says) in [
+    (MapDataStatus.loading, S.mapLoading),
+    (MapDataStatus.offline, S.mapMissing),
+    (MapDataStatus.none, S.noPosition),
+    (MapDataStatus.ready, S.searchNothing),
+  ]) {
+    testWidgets('does not say "nothing" while the map is not there: ${status.name}', (
+      tester,
+    ) async {
+      void noMap(DemoWorld world) =>
+          (world.services.mapData.view as ValueNotifier<MapDataView>).value = MapDataView(
+            status: status,
+            map: SkiMap(areas: const [], lifts: const [], pistes: const []),
+          );
+      await tester.openApp(prepare: noMap);
+      expect(find.text(S.mapOffline), findsNothing);
+      expect(
+        find.text(S.mapMissing),
+        status == MapDataStatus.offline ? findsOneWidget : findsNothing,
+      );
+      await openSearch(tester);
+      await type(tester, 'versingbahn');
+      expect(
+        find.descendant(of: find.byType(SearchPage), matching: find.text(says)),
+        findsOneWidget,
+      );
+      await tester.shoot('search-empty-${status.name}');
+    });
+  }
 
   for (final scale in [1.0, 1.3]) {
     testWidgets('every map button can be tapped on a small phone, text x$scale', (tester) async {

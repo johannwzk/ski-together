@@ -335,6 +335,8 @@ class TextsFr extends Texts {
   };
   String get noPosition => 'Ta position n’est pas encore connue. Va dehors ou attends un instant.';
   String get mapOffline => 'Pas de connexion. Remontées et pistes datent de la dernière fois.';
+  String get mapMissing =>
+      'Pas de connexion. Remontées et pistes ne sont pas encore sur ce téléphone.';
   String get mapLoading => 'Chargement des remontées et des pistes';
 
   // friends
@@ -412,10 +414,14 @@ class TextsFr extends Texts {
   String meetWithout(List<String> names) => 'Sans ${listOf(names)} : pas de position récente.';
   String get meetWho => 'Qui vient ?';
   String get meetTooFew => 'Choisis au moins deux personnes.';
-  String meetHardPiste(String name, String distance, Difficulty hardest) =>
-      '$name doit skier $distance sur ${pisteKind(hardest)}.';
-  String meetHardPisteYou(String distance, Difficulty hardest) =>
-      'Tu dois skier $distance sur ${pisteKind(hardest)}.';
+  String meetHardPiste(
+    String name,
+    String distance,
+    Difficulty hardest, {
+    required bool ungroomed,
+  }) => '$name doit skier $distance sur ${pisteKind(hardest, ungroomed: ungroomed)}.';
+  String meetHardPisteYou(String distance, Difficulty hardest, {required bool ungroomed}) =>
+      'Tu dois skier $distance sur ${pisteKind(hardest, ungroomed: ungroomed)}.';
   String meetNeedsLift(String name) =>
       '$name a besoin d’une remontée qui est peut-être déjà fermée.';
   String get meetNeedsLiftYou => 'Tu as besoin d’une remontée qui est peut-être déjà fermée.';
@@ -449,7 +455,11 @@ class TextsFr extends Texts {
   };
   String placeAway(String time) => 'à $time d’ici';
   String get placeHere => 'Tu y es';
-  String get placeNoWay => 'Aucun chemin par les pistes que tu skies';
+  String noWay(OutOfReach why) => switch (why) {
+    OutOfReach.startOffMap => 'Tu es trop loin des remontées et des pistes de ta carte',
+    OutOfReach.goalOffMap => 'Cet endroit est trop loin des remontées et des pistes de ta carte',
+    OutOfReach.notConnected => 'Aucune remontée ni piste n’y mène d’ici',
+  };
   String get alreadyThere => 'Sur place';
   String get noRoute => 'Aucun chemin';
 
@@ -597,14 +607,15 @@ class TextsFr extends Texts {
 
   /// After "sur".
   @override
-  String pisteKind(Difficulty d) => switch (d) {
+  String pisteKind(Difficulty d, {required bool ungroomed}) => switch (d) {
     Difficulty.novice => 'piste verte',
     Difficulty.easy => 'piste bleue',
     Difficulty.intermediate => 'piste rouge',
     Difficulty.advanced => 'piste noire',
     Difficulty.expert => 'piste très difficile',
     Difficulty.extreme => 'piste extrême',
-    Difficulty.freeride => 'un itinéraire à ski non damé',
+    Difficulty.freeride when ungroomed => 'un itinéraire à ski non damé',
+    Difficulty.freeride => 'un itinéraire à ski qui n’est peut-être pas damé',
     Difficulty.unknown => 'piste non classée',
   };
 
@@ -741,6 +752,7 @@ class TextsFr extends Texts {
   String offlineLoading(String area) => 'Enregistrement de la carte : $area';
   String offlineFailed(String area) => 'Carte non enregistrée : $area';
   String get offlineFailedText => 'Réessaie avec une meilleure connexion.';
+  String get offlineFullText => 'La mémoire de ton téléphone est pleine. Fais d’abord de la place.';
   String get offlineTitle => 'Carte hors connexion';
   String offlineKept(int mb, String date) => '$mb Mo, enregistrée le $date';
   String offlineKeepArea(String area, int mb) => 'Enregistrer la carte : $area, $mb Mo';
@@ -917,7 +929,8 @@ class RouteTextsFr extends RouteTexts {
   String down(String lift) => '$lift en descente';
   String via(List<String> names) => 'par ${names.join(', ')}';
   String about(String duration, String until) => 'environ $duration, jusqu’à\u00A0$until';
-  String hard(String distance, Difficulty hardest) => '$distance sur ${S.pisteKind(hardest)}';
+  String hard(String distance, Difficulty hardest, {required bool ungroomed}) =>
+      '$distance sur ${S.pisteKind(hardest, ungroomed: ungroomed)}';
 
   // saving and sharing
   String get share => 'Partager avec le groupe';

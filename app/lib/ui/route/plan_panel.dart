@@ -168,7 +168,11 @@ class _Summary extends StatelessWidget {
           if (hard != null)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: HardNote(difficulty: hard.key, metres: hard.value),
+              child: HardNote(
+                difficulty: hard.key,
+                metres: hard.value,
+                ungroomed: plan.skiRoutesUngroomed,
+              ),
             ),
         ],
       ),

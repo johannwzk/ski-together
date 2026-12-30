@@ -1,15 +1,15 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
 import '../clock.dart';
+import '../common/screen_clock.dart';
 import '../format.dart';
 import '../map/map_scene.dart';
 import '../map/ski_map_view.dart';
 import '../services.dart';
 import '../settings/hardest_piste.dart';
 import '../strings.dart';
+import '../together/late_lifts.dart';
 import 'route_lines.dart';
 import 'route_strings.dart';
 import 'route_tools.dart';
@@ -79,41 +79,36 @@ class WayPage extends StatefulWidget {
 
 enum _Search { running, noPosition, noWay, found }
 
-class _WayPageState extends State<WayPage> {
+class _WayPageState extends State<WayPage> with ScreenClock {
   final _map = SkiMapController();
-  Timer? _next;
   int _triesWithoutPosition = 0;
   var _search = _Search.running;
   bool _touched = false;
   GeoPoint? _me;
   late GeoPoint _pin = widget.goal.places.first;
   SkiRoute? _way;
+  OutOfReach? _whyNot;
+  bool _needsLift = false;
   DateTime _foundAt = uiNow();
   List<TrackLine> _lines = const [];
 
+  /// The map itself needs a moment before it knows the position.
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _find());
-  }
+  Duration get every => Duration(seconds: _me == null ? 2 : 25);
 
   @override
-  void dispose() {
-    _next?.cancel();
-    super.dispose();
-  }
-
-  Future<void> _find() async {
-    if (!mounted) return;
+  Future<void> onClock() async {
     final services = context.services;
     final live = services.recorder.live.value;
     final at = live.last?.geo ?? await _map.myLocation();
     if (!mounted) return;
-    _next = Timer(Duration(seconds: at == null ? 2 : 25), _find);
     if (at == null) {
-      // The map itself needs a moment before it knows the position.
       if (++_triesWithoutPosition > 3) setState(() => _search = _Search.noPosition);
       return;
+    }
+    if (_me == null) {
+      _me = at;
+      restartClock();
     }
     final tools = await RouteTools.of(services);
     if (!mounted) return;
@@ -135,6 +130,8 @@ class _WayPageState extends State<WayPage> {
       _me = at;
       _pin = nearest ?? _pin;
       _way = way;
+      _whyNot = way == null ? reach.outOfReach(_pin) : null;
+      _needsLift = way?.needsLift(onLiftId: riding?.lift.id) ?? false;
       _foundAt = uiNow();
       _search = way == null ? _Search.noWay : _Search.found;
       final line = [for (final leg in way?.legs ?? const <RouteLeg>[]) ...leg.line];
@@ -165,7 +162,7 @@ class _WayPageState extends State<WayPage> {
     final message = switch (_search) {
       _Search.running => RouteS.loading,
       _Search.noPosition => S.noPosition,
-      _Search.noWay => S.placeNoWay,
+      _Search.noWay => S.noWay(_whyNot!),
       _Search.found => seconds < 45 ? S.placeHere : null,
     };
     if (message != null) return Text(message, style: text.titleMedium);
@@ -179,6 +176,7 @@ class _WayPageState extends State<WayPage> {
             WayNumber(RouteS.onTheWay, fmt.minutes(Duration(seconds: seconds))),
           ],
         ),
+        if (_needsLift) const LateLifts.mine(),
         WayLegs(way: way!),
       ],
     );

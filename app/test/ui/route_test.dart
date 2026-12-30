@@ -13,6 +13,7 @@ import 'package:skitogether/ui/route/route_strings.dart';
 import 'package:skitogether/ui/route/route_tile.dart';
 import 'package:skitogether/ui/route/route_tools.dart';
 import 'package:skitogether/ui/route/route_watch.dart';
+import 'package:skitogether/ui/route/way_view.dart';
 import 'package:skitogether/ui/strings.dart';
 
 import 'harness.dart';
@@ -243,6 +244,19 @@ void main() {
       await see(tester, 23, {'me': 5, 'a': 23});
       expect(watch.group!.memberIds, {'me'});
       expect(back, findsNothing);
+    });
+
+    testWidgets('and late in the day hears that lifts close', (tester) async {
+      await start(tester);
+      await see(tester, 1, {'me': 0, 'a': 0, 'b': 0});
+      for (final (minutes, says) in [(22, findsNothing), (180, findsOneWidget)]) {
+        await see(tester, minutes, {'me': 0, 'a': 22, 'b': 21});
+        await tester.tapText(RouteS.backToGroup);
+        expect(find.byType(WayLegs), findsOneWidget);
+        expect(find.text(S.meetNeedsLiftYou), says);
+        await tester.shoot('back-late-$minutes');
+        await tester.closeSheet();
+      }
     });
 
     testWidgets('somebody who sat out only once back', (tester) async {
