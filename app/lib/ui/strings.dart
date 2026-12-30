@@ -238,7 +238,8 @@ class Texts {
   String get chartByDistance => 'Distance';
   String get chartByTime => 'Time';
   String get fastRide => 'Fastest stretch';
-  String get fastRideText => 'Average speed over the whole stretch.';
+  String get fastRideText => 'Average speed over the whole stretch. Tap one to see it on the map.';
+  String get wholeDay => 'Whole day';
   String get numbers => 'Numbers';
   String get recordTime => 'Total time';
   String get showOnMap => 'Show on map';
@@ -561,7 +562,7 @@ class Texts {
   String get nameMissing => 'Type your name, so friends know who you are.';
   String get simpleMode => 'Simple mode';
   String get simpleModeText =>
-      'Shows only your top speed and distance. Everything else is still recorded and comes back when you switch this off.';
+      'Only your top speed and distance. Everything else is still recorded.';
   String get simpleOffer => 'Too many numbers? Simple mode';
   String get simpleOn => 'Simple mode is on. You can switch it off in the settings.';
   String get yourColor => 'Your colour';

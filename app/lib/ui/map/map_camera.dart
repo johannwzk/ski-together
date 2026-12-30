@@ -37,12 +37,15 @@ class MapCamera {
   GeoPoint unproject(Offset o, Size size) =>
       _unmercator(_mercator(center) + (o - size.center(Offset.zero)) / _world);
 
+  /// Close enough for a run, with some of what is around it.
+  static const fitZoom = 14.8;
+
   /// The camera that shows all [points] inside [size] without [padding].
   static MapCamera fit(
     List<GeoPoint> points,
     Size size, {
     EdgeInsets padding = EdgeInsets.zero,
-    double maxZoom = 14.8,
+    double maxZoom = fitZoom,
   }) {
     if (points.isEmpty) return const MapCamera(GeoPoint(46.8, 10.5), 6);
     var box = Rect.fromPoints(_mercator(points.first), _mercator(points.first));

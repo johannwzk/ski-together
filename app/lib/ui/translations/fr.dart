@@ -284,7 +284,9 @@ class TextsFr extends Texts {
   String get chartByDistance => 'Distance';
   String get chartByTime => 'Durée';
   String get fastRide => 'Passage le plus rapide';
-  String get fastRideText => 'Vitesse moyenne sur tout le passage.';
+  String get fastRideText =>
+      'Vitesse moyenne sur tout le passage. Touche une ligne pour la voir sur la carte.';
+  String get wholeDay => 'Toute la journée';
   String get numbers => 'Chiffres';
   String get recordTime => 'Durée totale';
   String get showOnMap => 'Voir sur la carte';
@@ -606,7 +608,7 @@ class TextsFr extends Texts {
   String get simpleMode => 'Mode simple';
   @override
   String get simpleModeText =>
-      'N’affiche que ta vitesse max et ta distance. Tout le reste est toujours enregistré et revient quand tu le désactives.';
+      'Seulement ta vitesse max et ta distance. Tout le reste est quand même enregistré.';
   @override
   String get simpleOffer => 'Trop de chiffres ? Mode simple';
   @override

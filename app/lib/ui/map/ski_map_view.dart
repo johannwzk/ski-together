@@ -33,8 +33,12 @@ class SkiMapController {
     if (_mover == mover) _mover = null;
   }
 
-  void fit(List<GeoPoint> points, {EdgeInsets padding = const EdgeInsets.all(48)}) =>
-      _mover?.fit(points, padding);
+  /// Shows all [points], never closer than [maxZoom].
+  void fit(
+    List<GeoPoint> points, {
+    EdgeInsets padding = const EdgeInsets.all(48),
+    double maxZoom = MapCamera.fitZoom,
+  }) => _mover?.fit(points, padding, maxZoom);
 
   void moveTo(GeoPoint point, {double minZoom = 14.5}) => _mover?.moveTo(point, minZoom);
 
@@ -47,7 +51,7 @@ class SkiMapController {
 }
 
 abstract class MapMover {
-  void fit(List<GeoPoint> points, EdgeInsets padding);
+  void fit(List<GeoPoint> points, EdgeInsets padding, double maxZoom);
   void moveTo(GeoPoint point, double minZoom);
   void keepInView(GeoPoint point, EdgeInsets padding);
   Future<GeoPoint?> myLocation();
@@ -356,10 +360,9 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
   }
 
   @override
-  void fit(List<GeoPoint> points, EdgeInsets padding) {
+  void fit(List<GeoPoint> points, EdgeInsets padding, double maxZoom) {
     if (points.isEmpty) return;
-    final camera = MapCamera.fit(points, widget.size, padding: padding);
-    _go(camera);
+    _go(MapCamera.fit(points, widget.size, padding: padding, maxZoom: maxZoom));
   }
 
   @override

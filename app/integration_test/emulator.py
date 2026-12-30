@@ -98,6 +98,16 @@ def tap(pattern, seconds=25, needed=True):
     return bool(at)
 
 
+def gone(pattern, seconds=10):
+    """Waits until nothing on the screen reads like this any more, such as a sheet that is closing."""
+    end = time.time() + seconds
+    while time.time() < end:
+        seen = nodes()  # empty when the screen could not be read
+        if seen and not any(re.search(pattern, words(n)) for n in seen):
+            return True
+    return False
+
+
 def between(a, b, part):
     return [x + (y - x) * part for x, y in zip(a, b)]
 

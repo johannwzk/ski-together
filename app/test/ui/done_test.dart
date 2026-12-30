@@ -46,9 +46,11 @@ void main() {
   testWidgets('it keeps what was chosen and typed', (tester) async {
     final world = await tester.openApp(onMap: false);
     await openSettings(tester);
-    await tester.enterText(find.byType(TextField), 'Alexandra');
     await tester.scrollTo(S.unitNames[Units.imperial]!);
     await tester.tapText(S.unitNames[Units.imperial]!);
+    await tester.drag(find.byType(ListView).hitTestable(), const Offset(0, 2000));
+    await tester.settle();
+    await tester.enterText(find.byType(TextField), 'Alexandra');
     await tester.tapText(S.done);
     final kept = world.settings.settings.value;
     expect(kept.units, Units.imperial);

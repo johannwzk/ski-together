@@ -193,7 +193,7 @@ void main() {
     final world = await tester.openApp(prepare: simple);
     world.group.needHelp('tobi');
     await tester.settle();
-    expect(find.text(S.friendNeedsHelp('just now')).hitTestable(), findsOneWidget);
+    expect(find.text(S.friendNeedsHelp(S.justNow)).hitTestable(), findsOneWidget);
     await tester.shoot('simple-help');
     world.group.endHelpOf('tobi');
     await world.group.callForHelp(const GeoPoint(47.0721, 10.4419), accuracy: 6);

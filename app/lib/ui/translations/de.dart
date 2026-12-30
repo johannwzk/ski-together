@@ -224,7 +224,9 @@ class TextsDe extends Texts {
   String get chartByDistance => 'Strecke';
   String get chartByTime => 'Zeit';
   String get fastRide => 'Schnellste Strecke';
-  String get fastRideText => 'Tempo im Schnitt über die ganze Strecke.';
+  String get fastRideText =>
+      'Tempo im Schnitt über die ganze Strecke. Tippe auf eine Zeile, um sie auf der Karte zu sehen.';
+  String get wholeDay => 'Ganzer Tag';
   String get numbers => 'Zahlen';
   String get recordTime => 'Gesamtzeit';
   String get showOnMap => 'Auf der Karte zeigen';
@@ -530,7 +532,7 @@ class TextsDe extends Texts {
   String get simpleMode => 'Einfacher Modus';
   @override
   String get simpleModeText =>
-      'Zeigt nur Topspeed und gefahrene Strecke. Alles andere wird weiter aufgezeichnet und ist wieder da, wenn du ihn ausschaltest.';
+      'Nur Topspeed und gefahrene Strecke. Alles andere wird trotzdem aufgezeichnet.';
   @override
   String get simpleOffer => 'Zu viele Zahlen? Einfacher Modus';
   @override

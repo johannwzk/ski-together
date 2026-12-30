@@ -49,6 +49,32 @@ List<TrackLine> coloredTrack(
   return out;
 }
 
+/// A stretch in colour on the rest of the day, which is only grey.
+List<TrackLine> stretchTrack(
+  DayTrack day, {
+  required double from,
+  required double to,
+  required bool dark,
+}) {
+  final colors = dark ? SkiColors.dark : SkiColors.light;
+  final track = day.profile;
+  return [
+    for (final (i, s) in day.segments.indexed)
+      if (s.kind != SegmentKind.rest)
+        TrackLine(
+          [
+            for (var p = track.indexAt(day.startOf(i)); p < track.indexAt(day.endOf(i)); p += 3)
+              track.geo(p),
+            track.at(day.endOf(i)).geo,
+          ],
+          colors.rest,
+          casing: colors.surface,
+          width: _liftWidth,
+        ),
+    ...coloredTrack(track, speedScale, from: from, to: to, dark: dark),
+  ];
+}
+
 /// A whole day, runs coloured and lifts as quiet grey lines, or [only] one run.
 /// Without a [scale] all runs have the same colour.
 List<TrackLine> dayTrack(DayTrack day, ColorScale? scale, {required bool dark, int? only}) {
