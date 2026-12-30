@@ -91,9 +91,11 @@ class _PisteMapSheetState extends State<PisteMapSheet> {
       children: [
         SheetHeader(
           S.pisteMapOf(map.name),
-          text: view.picture == null
-              ? S.pisteMapText(_host(source.file), (source.bytes / 1e6).round())
-              : S.pisteMapRough,
+          text: switch (view.picture) {
+            null => S.pisteMapText(_host(source.file), (source.bytes / 1e6).round()),
+            PisteMapPicture(panorama: null) => S.pisteMapNew,
+            _ => S.pisteMapRough,
+          },
         ),
         if (view.progress case final progress?) ...[
           Text(view.preparing ? S.pisteMapPreparing : S.pisteMapLoading),
