@@ -107,6 +107,10 @@ class GroupPanel extends StatelessWidget {
     final inNeed = friends.where((m) => m.help != null).map(tile).toList();
     final tiles = friends.where((m) => m.help == null).map(tile).toList();
     final first = math.max(0, 2 - inNeed.length);
+    final note = _note(context);
+    // Has to be answered while there is reception, so it takes the place of the
+    // note whenever that is free.
+    final mapOnTop = note == null && inNeed.isEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -126,7 +130,8 @@ class GroupPanel extends StatelessWidget {
               ),
               // Before all else, so that a small phone shows it too.
               ...inNeed,
-              ?_note(context),
+              ?note,
+              if (mapOnTop) const OfflineMapRow(),
               if (meet != null)
                 _MeetTile(meet: meet, view: view, from: me, onTap: onMeet)
               else if (friends.isNotEmpty)
@@ -141,7 +146,7 @@ class GroupPanel extends StatelessWidget {
           ),
         ),
         ...tiles.skip(first),
-        const OfflineMapRow(),
+        if (!mapOnTop) const OfflineMapRow(),
         const SizedBox(height: 10),
         if (friends.isEmpty)
           Padding(
