@@ -354,9 +354,9 @@ class Texts {
   String get meetWho => 'Who is coming?';
   String get meetTooFew => 'Choose at least two people.';
   String meetHardPiste(String name, String distance, Difficulty hardest) =>
-      '$name has to ski $distance of ${difficultyColors[hardest]!.toLowerCase()} piste.';
+      '$name has to ski $distance of ${pisteKind(hardest)}.';
   String meetHardPisteYou(String distance, Difficulty hardest) =>
-      'You have to ski $distance of ${difficultyColors[hardest]!.toLowerCase()} piste.';
+      'You have to ski $distance of ${pisteKind(hardest)}.';
   String meetNeedsLift(String name) => '$name needs a lift, which may already be closed.';
   String get meetNeedsLiftYou => 'You need a lift, which may already be closed.';
   String get meetNeedLift => 'Some need a lift, which may already be closed.';
@@ -527,6 +527,18 @@ class Texts {
     Difficulty.easy: 'Blue',
     Difficulty.intermediate: 'Red',
     Difficulty.advanced: 'Black',
+  };
+
+  /// Follows "1.3 km of" where a way is harder than liked.
+  String pisteKind(Difficulty d) => switch (d) {
+    Difficulty.novice => 'green piste',
+    Difficulty.easy => 'blue piste',
+    Difficulty.intermediate => 'red piste',
+    Difficulty.advanced => 'black piste',
+    Difficulty.expert => 'very difficult piste',
+    Difficulty.extreme => 'extremely difficult piste',
+    Difficulty.freeride => 'ungroomed ski route',
+    Difficulty.unknown => 'ungraded piste',
   };
   String pisteNumbers(List<String> refs) => 'Pistes ${refs.join(', ')}';
   String pisteNumber(String ref) => 'Piste $ref';

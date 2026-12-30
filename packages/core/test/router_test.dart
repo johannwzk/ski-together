@@ -1,4 +1,5 @@
 import 'package:ski_core/ski_core.dart';
+import 'package:ski_core/src/spatial.dart';
 import 'package:test/test.dart';
 
 import 'synthetic_map.dart';
@@ -104,6 +105,28 @@ void main() {
       expect(router.route(at(300, 1050), at(600, 900), careful)!.aboveLimitM, isNotEmpty,
           reason: 'also to a place on the same piste');
     });
+
+    test('an ungroomed piste is a ski route, whatever its colour', () {
+      for (final grooming in ['backcountry', 'mogul']) {
+        final rough = piste('rough', _traverse.line, grooming: grooming);
+        SkiRoute route(GeoPoint from, GeoPoint to, [List<Piste> more = const []]) =>
+            SkiRouter(mapOf(lifts: [_west, _east], pistes: [_eastRun, rough, ...more]))
+                .route(from, to, _anyone)!;
+
+        final only = route(at(0, 0), at(1000, 0));
+        expect(_names(only), ['west', 'rough', 'east-run']);
+        expect(only.aboveLimitM.keys, [Difficulty.freeride]);
+        expect(route(at(600, 900), at(1000, 0)).aboveLimitM.keys, [Difficulty.freeride],
+            reason: 'away from the middle of it');
+        expect(route(at(0, 0), at(600, 900)).aboveLimitM.keys, [Difficulty.freeride],
+            reason: 'to somebody who waits there');
+
+        final other = piste('other', [at(20, 1200), at(500, 1000), at(1095, 650)]);
+        final groomed = route(at(0, 0), at(1000, 0), [other]);
+        expect(_names(groomed), ['west', 'other', 'east-run']);
+        expect(groomed.aboveLimitM, isEmpty);
+      }
+    });
   });
 
   test('unmarked difficulty is judged by steepness', () {
@@ -202,6 +225,24 @@ void main() {
     expect(_names(router.route(at(1000, 1200), at(1000, 0), _anyone)), ['field', 'lower']);
     expect(_names(router.route(at(950, 900), at(1100, 600), _anyone)), ['field']);
     expect(_names(router.route(at(950, 900), at(1000, 1200), _anyone)), ['field', 'lower', 'east']);
+  });
+
+  test('goes round the bend of an area, not straight over the ground beside it', () {
+    // Down the west side, then along the bottom to the east.
+    final area = piste('bend', [
+      at(0, 1200), at(100, 1200), at(100, 200), at(1200, 200), //
+      at(1200, 0), at(0, 0), at(0, 1200),
+    ], isArea: true);
+    final middle = piste('middle', [at(50, 300), at(60, 150), at(300, 100)]);
+    final router = SkiRouter(mapOf(lifts: [_west, _east], pistes: [area, middle]));
+    final route = router.route(at(50, 1150), at(1150, 50), _anyone)!;
+    for (final leg in route.legs) {
+      for (var i = 1; i < leg.line.length; i++) {
+        final a = leg.line[i - 1], b = leg.line[i];
+        final half = GeoPoint((a.lat + b.lat) / 2, (a.lon + b.lon) / 2);
+        expect(insideRing(half, area.line) || projectOnLine(half, area.line)!.distanceM < 50, isTrue);
+      }
+    }
   });
 
   test('an unnamed area takes the name of the piste through it', () {

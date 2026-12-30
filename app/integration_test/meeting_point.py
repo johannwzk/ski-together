@@ -60,6 +60,8 @@ try:
 
     print("\n== no reception for a minute", flush=True)
     flight_mode(True)
+    # The connection lives on for about a second.
+    time.sleep(5)
     meet(PLACES[0])
     time.sleep(60)
     api("DELETE", "/api/meet", token=lena)

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:ski_core/ski_core.dart';
@@ -8,7 +9,8 @@ import 'package:ski_core/ski_core.dart';
 abstract class PositionSource {
   Stream<TrackPoint> fixes();
 
-  static PositionSource forPlatform() => Platform.isAndroid ? AndroidGps() : GeolocatorSource();
+  static PositionSource forPlatform() =>
+      Platform.isAndroid ? AndroidGps() : GeolocatorSource();
 }
 
 /// The GPS chip itself, once a second, through our own small channel
@@ -48,15 +50,16 @@ class GeolocatorSource implements PositionSource {
 }
 
 /// For a screen while nothing is recorded: the last place the phone knows, then
-/// where it is now. Only here the fused provider is right, since it is quicker. It is asked
-/// through Android: asked through Google's services, geolocator opens a dialog when "Location
-/// Accuracy" is off, which covered the emergency numbers.
+/// where it is now. Only here Google's provider is right, since it is quicker.
 Stream<TrackPoint> phonePosition() async* {
   if (await Geolocator.getLastKnownPosition() case final last?) yield _point(last);
   yield* Geolocator.getPositionStream(
     locationSettings: Platform.isAndroid
         ? AndroidSettings(
-            forceLocationManager: true,
+            // Asked through Google's services, geolocator opens a dialog over the emergency
+            // numbers when "Location Accuracy" is off. Android itself has the fused provider
+            // only since version 12; before, only the GPS would be left, silent indoors.
+            forceLocationManager: (await DeviceInfoPlugin().androidInfo).version.sdkInt >= 31,
             accuracy: LocationAccuracy.best,
             intervalDuration: const Duration(seconds: 2),
             useMSLAltitude: true,

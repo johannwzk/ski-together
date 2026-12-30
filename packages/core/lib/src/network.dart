@@ -134,7 +134,8 @@ class SkiNetwork {
   final _areaNodes = <int, Set<int>>{};
   final _meetings = <({int sample, int a, int b})>[];
 
-  /// The piste's difficulty, guessed from its steepness when the map has none.
+  /// What the piste takes, see [Piste.skiedAs], guessed from its steepness when
+  /// the map does not say.
   Difficulty difficultyOf(int piste) => _difficulty[piste];
 
   int _last(int piste) => _first[piste + 1] - 1;
@@ -203,7 +204,7 @@ class SkiNetwork {
   }
 
   Difficulty _judge(Piste piste, int start, int end) {
-    if (piste.difficulty != Difficulty.unknown) return piste.difficulty;
+    if (piste.skiedAs != Difficulty.unknown) return piste.skiedAs;
     final range = _eleRange(start, end);
     if (range == null) return Difficulty.intermediate;
     // An outline goes down one side and up the other.
@@ -367,7 +368,8 @@ class SkiNetwork {
           if (leaving && distanceM(place, _place[top]) <= _stationM) _link(s, _nodeAt(top));
         }
       }
-      _stationGrid.visit(place, farM, (other, _) => _link(s, other));
+      // The practice lifts of Stuben are 276 m from its cable car.
+      _stationGrid.visit(place, 300, (other, _) => _link(s, other));
       for (final area in _areasAround(place, marginM: _snapM)) {
         (_areaNodes[area] ??= {}).add(s);
       }
@@ -386,15 +388,35 @@ class SkiNetwork {
     return found;
   }
 
-  /// Seconds to ski straight across an area, null when it goes up. Slightly
-  /// dear, so that routes follow the piste drawn through the area if there is one.
+  /// Seconds to ski straight across an area, null when it goes up or leaves the
+  /// area. Slightly dear, so that routes follow the piste drawn through the area
+  /// if there is one.
   double? _cross(int area, GeoPoint a, GeoPoint b) {
+    final seconds = _crossSeconds(area, a, b);
+    return seconds == null || _strays(area, a, b) ? null : seconds;
+  }
+
+  double? _crossSeconds(int area, GeoPoint a, GeoPoint b) {
     final metres = distanceM(a, b), climb = _climb(a, b);
     if (climb > (metres < 50 ? 3 : 1)) return null;
     return 4 +
         1.25 * _skiSeconds(area, metres, -climb / math.max(1, metres)) +
         math.max(0.0, climb) * 8;
   }
+
+  /// Whether the straight line from [a] to [b] leads over ground outside of
+  /// [area]: many are drawn around a bend, or with several arms.
+  bool _strays(int area, GeoPoint a, GeoPoint b) {
+    const stepM = 25.0;
+    final metres = distanceM(a, b), cells = _areaCells[area] ??= _AreaCells(map.pistes[area].line);
+    // The ends may lie beside the area, like a lift station.
+    for (var at = _snapM; at < metres - _snapM; at += stepM) {
+      if (!cells.covers(_between(a, b, at / metres))) return true;
+    }
+    return false;
+  }
+
+  final _areaCells = <int, _AreaCells>{};
 
   void _fillAreas() {
     _areaNodes.forEach((area, nodes) {
@@ -409,14 +431,15 @@ class SkiNetwork {
   /// The closest nodes of [area] below [place] ([leaving]) or above it. Those
   /// further away are reached through them.
   List<(int, double)> _nearestInArea(int area, GeoPoint place, {required bool leaving}) {
-    final found = <(int, double)>[];
+    final below = <(int, double)>[];
     for (final node in _areaNodes[area] ?? const <int>{}) {
       final other = _nodePlace[node];
-      final seconds = leaving ? _cross(area, place, other) : _cross(area, other, place);
-      if (seconds != null) found.add((node, seconds));
+      final seconds =
+          leaving ? _crossSeconds(area, place, other) : _crossSeconds(area, other, place);
+      if (seconds != null) below.add((node, seconds));
     }
-    found.sort((a, b) => a.$2.compareTo(b.$2));
-    return found.length > 16 ? found.sublist(0, 16) : found;
+    below.sort((a, b) => a.$2.compareTo(b.$2));
+    return below.where((n) => !_strays(area, place, _nodePlace[n.$1])).take(16).toList();
   }
 
   void _addSkiing() {
@@ -772,6 +795,54 @@ class SkiNetwork {
 extension PisteLabel on Piste {
   /// What the signs call it, null when unknown.
   String? get label => name ?? ref;
+}
+
+/// The ground inside an outline and a little beside it, as squares: asking the
+/// outline itself takes far too long for areas that span a whole ski resort.
+class _AreaCells {
+  _AreaCells(List<GeoPoint> ring)
+      : _lonDeg = _latDeg / math.max(0.05, math.cos(ring.first.lat * math.pi / 180)) {
+    final sides = <int, List<double>>{};
+    for (var i = 0; i < ring.length; i++) {
+      final a = ring[i], b = ring[(i + 1) % ring.length];
+      final steps = (distanceM(a, b) / 15).ceil();
+      for (var s = 0; s <= steps; s++) {
+        final at = SkiNetwork._between(a, b, s / math.max(1, steps));
+        final row = _row(at.lat), column = _column(at.lon);
+        for (var y = row - 1; y <= row + 1; y++) {
+          for (var x = column - 1; x <= column + 1; x++) {
+            _cells.add(_key(y, x));
+          }
+        }
+      }
+      // Where the middle of each row of squares crosses the outline.
+      final low = math.min(a.lat, b.lat) / _latDeg - 0.5;
+      final high = math.max(a.lat, b.lat) / _latDeg - 0.5;
+      for (var row = low.ceil(); row < high; row++) {
+        final t = ((row + 0.5) * _latDeg - a.lat) / (b.lat - a.lat);
+        (sides[row] ??= []).add(a.lon + (b.lon - a.lon) * t);
+      }
+    }
+    sides.forEach((row, lons) {
+      lons.sort();
+      for (var i = 0; i + 1 < lons.length; i += 2) {
+        for (var x = _column(lons[i]); x <= _column(lons[i + 1]); x++) {
+          _cells.add(_key(row, x));
+        }
+      }
+    });
+  }
+
+  // About 25 m.
+  static const _latDeg = 0.000225;
+  final double _lonDeg;
+  final _cells = <int>{};
+
+  int _row(double lat) => (lat / _latDeg).floor();
+  int _column(double lon) => (lon / _lonDeg).floor();
+  static int _key(int row, int column) => row * (1 << 22) + column;
+
+  bool covers(GeoPoint p) => _cells.contains(_key(_row(p.lat), _column(p.lon)));
 }
 
 /// Finds points within some metres of a place.

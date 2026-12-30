@@ -44,6 +44,9 @@ void main() {
     );
     const unknown = Piste(id: 'u', difficulty: Difficulty.unknown, line: [a, b]);
     expect(isHarder(unknown, Difficulty.novice), isFalse);
+    const rough =
+        Piste(id: 'r', difficulty: Difficulty.easy, grooming: 'backcountry', line: [a, b]);
+    expect(isHarder(rough, Difficulty.advanced), isTrue, reason: 'a ski route');
   });
 
   test('beside steepness colours, arrows and areas have none of their own', () {

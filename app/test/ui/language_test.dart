@@ -75,6 +75,20 @@ void main() {
     expect(Language.of(const AppSettings(language: 'xx'), phone), Language.de);
   });
 
+  for (final l in Language.values) {
+    test('every kind of piste has words where a way is harder than liked: ${l.ownName}', () {
+      language = l;
+      final places = <String Function(Difficulty)>[
+        (d) => RouteS.hard('1 km', d),
+        (d) => S.meetHardPiste('Anna', '1 km', d),
+        (d) => S.meetHardPisteYou('1 km', d),
+      ];
+      for (final says in places) {
+        expect({for (final d in Difficulty.values) says(d)}, hasLength(Difficulty.values.length));
+      }
+    });
+  }
+
   test('everybody reads the name of a meeting point in their language', () {
     language = Language.de;
     expect(meetTitle('Top of Versingbahn'), 'Bergstation Versingbahn');

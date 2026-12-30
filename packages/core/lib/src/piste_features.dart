@@ -45,8 +45,8 @@ List<DrawnLine> drawnPistes(SkiMap map) => _drawn[map] ??= roundedLines(
 /// Nobody knows about one without a colour, so it does not count.
 bool isHarder(Piste piste, Difficulty? hardest) =>
     hardest != null &&
-    piste.difficulty != Difficulty.unknown &&
-    piste.difficulty.index > hardest.index;
+    piste.skiedAs != Difficulty.unknown &&
+    piste.skiedAs.index > hardest.index;
 
 /// Source "pistes". With [plain] arrows and areas have no colour of their own, so
 /// that nobody takes it for a steepness. Those harder than [hardest] are to be pale.

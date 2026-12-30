@@ -386,9 +386,9 @@ class TextsNl extends Texts {
   String get meetWho => 'Wie komt er?';
   String get meetTooFew => 'Kies minstens twee mensen.';
   String meetHardPiste(String name, String distance, Difficulty hardest) =>
-      '$name moet $distance ${_color(hardest)} piste skiën.';
+      '$name moet $distance ${pisteKind(hardest)} skiën.';
   String meetHardPisteYou(String distance, Difficulty hardest) =>
-      'Je moet $distance ${_color(hardest)} piste skiën.';
+      'Je moet $distance ${pisteKind(hardest)} skiën.';
   String meetNeedsLift(String name) => '$name heeft een lift nodig die misschien al dicht is.';
   String get meetNeedsLiftYou => 'Je hebt een lift nodig die misschien al dicht is.';
   String get meetNeedLift => 'Sommigen hebben een lift nodig die misschien al dicht is.';
@@ -560,6 +560,19 @@ class TextsNl extends Texts {
     Difficulty.easy: 'Blauw',
     Difficulty.intermediate: 'Rood',
     Difficulty.advanced: 'Zwart',
+  };
+
+  /// Follows "1,3 km".
+  @override
+  String pisteKind(Difficulty d) => switch (d) {
+    Difficulty.novice => 'groene piste',
+    Difficulty.easy => 'blauwe piste',
+    Difficulty.intermediate => 'rode piste',
+    Difficulty.advanced => 'zwarte piste',
+    Difficulty.expert => 'heel moeilijke piste',
+    Difficulty.extreme => 'extreem moeilijke piste',
+    Difficulty.freeride => 'ongeprepareerde skiroute',
+    Difficulty.unknown => 'niet-ingedeelde piste',
   };
 
   /// "rode", as in "rode piste".
@@ -885,7 +898,7 @@ class RouteTextsNl extends RouteTexts {
   String down(String lift) => '$lift omlaag';
   String via(List<String> names) => 'via ${names.join(', ')}';
   String about(String duration, String until) => 'ongeveer $duration, tot\u00A0$until';
-  String hard(String distance, Difficulty hardest) => '$distance ${TextsNl._color(hardest)} piste';
+  String hard(String distance, Difficulty hardest) => '$distance ${S.pisteKind(hardest)}';
 
   // saving and sharing
   String get share => 'Delen met de groep';
