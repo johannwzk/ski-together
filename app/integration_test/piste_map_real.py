@@ -164,12 +164,15 @@ def online(seconds):
 
 def brake(on):
     """Good but not perfect reception, so that there is a middle of the download."""
-    device = re.search(r"dev (\S+)", subprocess.run(["ip", "route", "show", "default"], capture_output=True, text=True).stdout)[1]
-    subprocess.run(["sudo", "tc", "qdisc", "del", "dev", device, "ingress"], capture_output=True)
+    subprocess.run(["sudo", "nft", "delete", "table", "inet", "slow"], capture_output=True)
     if on:
-        subprocess.run(["sudo", "tc", "qdisc", "add", "dev", device, "handle", "ffff:", "ingress"], check=True)
-        subprocess.run(["sudo", "tc", "filter", "add", "dev", device, "parent", "ffff:", "protocol", "ip", "u32", "match", "u32",
-                        "0", "0", "police", "rate", "10mbit", "burst", "300k", "drop", "flowid", ":1"], check=True)
+        rules = """table inet slow {
+            chain input {
+                type filter hook input priority -300; policy accept;
+                tcp sport 443 limit rate over 1250 kbytes/second burst 300 kbytes drop
+            }
+        }"""
+        subprocess.run(["sudo", "nft", "-f", "-"], input=rules.encode(), check=True)
 
 
 def still(seconds=15):
@@ -388,6 +391,11 @@ try:
         ref, way, at, _ = FRIENDS[who]
         Friend(token, {"kind": "skiing", "featureName": ref}, at, at, 200).start()
     become_root()
+    brake(True)
+    brake(False)
+    # Hangs are read from Android's log below; the emulator's own programs must not cover the app.
+    sh("settings put global hide_error_dialogs 1; settings put secure long_press_timeout 2000")
+    time.sleep(30)  # it is still busy after booting
     note("Android", sh("getprop ro.build.version.release").strip())
     note("memory of the phone", sh("grep MemTotal /proc/meminfo").strip())
     sh("settings put system screen_off_timeout 1800000; svc power stayon true")
@@ -396,14 +404,24 @@ try:
         adb("shell", "pm", "grant", APP, f"android.permission.{p}")
     log, memory = Log(), Memory()
     log.start()
-    memory.start()
     skier = Skier()
     skier.moving, skier.bottom = False, PLACES[0][2]
     skier.start()
     open_app()
     find("With friends", 90)
+    time.sleep(10)
+    for _ in range(3):
+        open_link(PHONE, code)
+        if find("Join .Ski day", 30):
+            break
+        # A tap on the link again, as a person would.
+        print(*[l[:260] for l in adb("logcat", "-d", "-s", "ActivityTaskManager", "ActivityManager").splitlines() if APP in l][-12:], sep="\n")
     join(PHONE, code)
+    tap("^Up to red$", 10, needed=False)
+    for _ in range(3):
+        tap("^Later$|^Not now$", 4, needed=False)
     app = pid()
+    memory.start()
 
     print("\n== loading, broken off in the middle", flush=True)
     tap("^Together")
