@@ -40,6 +40,8 @@ class Panel {
       children: [_meet, _route, _rows, _alone, _share, _watchers],
     );
     root = el('section', className: 'panel', children: [_head, _list]);
+    // Until the group is known: there may well be friends in it.
+    show(_list, false);
     _pullable();
     web.window.addEventListener('resize', ((web.Event _) => pull(_at)).toJS);
   }
@@ -107,6 +109,7 @@ class Panel {
 
   void update(GroupState group, String ownId, List<FriendView> friends, String? followed) {
     setText(_title, group.name);
+    show(_list, true);
     final meet = group.meet;
     show(_meet, meet != null);
     if (meet != null) {
