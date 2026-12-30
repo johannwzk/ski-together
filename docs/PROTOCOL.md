@@ -68,7 +68,7 @@ don't, and apps then don't offer them.
 
 - `kind` is one of `waiting`, `onBreak`, `goingOn`, `comeToMe`, `onMyWay`. A member's newest
   message is in the group's state for half an hour. Four can be sent at once, then one every two
-  minutes; more get `too_many_requests`.
+  minutes; more get `too_many_requests`. The same one again within 30 seconds is not a new one.
 - A call for help reaches the group only, not the rescue service. Its `id` is chosen by the
   phone, which repeats the same request until it gets an answer, and later to move the place.
   A call that was taken back stays so, even when an older request arrives late. After 12 hours it
