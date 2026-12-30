@@ -59,6 +59,7 @@ try:
 
     print("\n== join links", flush=True)
     join(PHONE, code)
+    tap("^Up to red$")
     one_page("joining with the app never opened before", "join-first")
     check("the app is open", front() == APP, front())
     open_link(PHONE, mia["group"]["inviteCode"])
@@ -97,10 +98,7 @@ try:
     while not notice(SKI_TIME) and time.time() < began + 180:
         time.sleep(3)
     check("recording starts by itself and says so", bool(notice(SKI_TIME)), notice(SKI_TIME))
-    tap_notice("Recording started", "ski-time")
-    if front() != APP:  # Android had put it together with the other one
-        tap("Recording started", 5)
-        time.sleep(4)
+    tap_notice("^Recording started", "ski-time", grouped=True)
     check("tapping it shows the recording", bool(find("Pause", 15)))
     one_page("the ski times", "ski-time")
     check("no crash", f"Process: {APP}" not in adb("logcat", "-d", "-b", "crash"))

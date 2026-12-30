@@ -387,7 +387,7 @@ def screen_off():
     time.sleep(20)
 
 
-def tap_notice(pattern, name):
+def tap_notice(pattern, name, grouped=False):
     wake_up()
     adb("shell", "input", "keyevent", "KEYCODE_HOME")
     for _ in range(3):  # going home may close it again
@@ -395,6 +395,9 @@ def tap_notice(pattern, name):
         adb("shell", "cmd", "statusbar", "expand-notifications")
         if find(pattern, 5):
             break
+    # From Android 16 on several notices of an app are one, which only opens the app.
+    if grouped and tap("^Expand$", 5, needed=False):
+        time.sleep(2)
     shoot(f"30-notice-{name}")
     tap(pattern)
     time.sleep(4)
