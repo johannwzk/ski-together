@@ -72,6 +72,10 @@ class RouteTexts {
   String get changeStart => 'Change the start';
   String get replaced => 'Route replaced.';
   String get added => 'Added to the route.';
+
+  /// After the group's route was changed or replaced.
+  String get changedMine => 'Changed on your map only.';
+  String get shareChanged => 'Share';
   String get endsThere => 'The route already ends there.';
 
   // places of one's own

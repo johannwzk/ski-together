@@ -640,7 +640,7 @@ class TextsIt extends Texts {
   String get yourColor => 'Il tuo colore';
   String colorNumber(int n) => 'Colore $n';
   String get hardestPiste => 'La pista più difficile che scii';
-  String get hardestPisteText => 'I punti d’incontro usano solo piste fino a questa.';
+  String get hardestPisteText => 'I punti d’incontro e i percorsi usano solo piste fino a questa.';
   String get askHardest => 'Quali piste ti piacciono?';
   String get askHardestText => 'Per percorsi e punti d’incontro. Puoi cambiarlo più tardi.';
   String upToPiste(Difficulty hardest) => 'Fino alle ${_colors(hardest)}';
@@ -1029,6 +1029,8 @@ class RouteTextsIt extends RouteTexts {
   String get changeStart => 'Cambia la partenza';
   String get replaced => 'Percorso sostituito.';
   String get added => 'Aggiunto al percorso.';
+  String get changedMine => 'Modificato solo sulla tua mappa.';
+  String get shareChanged => 'Condividi';
   String get endsThere => 'Il percorso finisce già lì.';
   String get savePlace => 'Salva questo posto';
   String get savePlaceTitle => 'Salva il posto';

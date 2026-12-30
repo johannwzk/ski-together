@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
 import '../clock.dart';
+import '../common/busy_button.dart';
 import '../common/sheets.dart';
 import '../services.dart';
 import '../settings/hardest_piste.dart';
@@ -14,6 +15,7 @@ import 'route_strings.dart';
 import 'route_warnings.dart';
 import 'route_watch.dart';
 import 'saved_routes_sheet.dart';
+import 'share_route.dart';
 
 /// The route of the day in the panel: what comes next, and when. Nothing
 /// without a route.
@@ -23,8 +25,52 @@ class RouteTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final watch = RouteScope.of(context);
-    final route = watch.route;
-    if (route == null) return const SizedBox.shrink();
+    if (watch.route == null) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Strip(watch: watch),
+        if (watch.covered != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+            child: _GroupsRoute(watch: watch),
+          ),
+      ],
+    );
+  }
+}
+
+/// Below an own route that has taken the place of the group's: the way to have
+/// the same one as the others again.
+class _GroupsRoute extends StatelessWidget {
+  const _GroupsRoute({required this.watch});
+
+  final RouteWatch watch;
+
+  @override
+  Widget build(BuildContext context) {
+    final routes = context.services.routes;
+    return maySetRoute(context)
+        ? BusyButton(
+            label: RouteS.share,
+            quiet: true,
+            onPressed: () => shareChanged(context, watch),
+          )
+        : OutlinedButton(
+            onPressed: () => routes.update(routes.book.value.follow(null)),
+            child: FittedBox(child: Text(RouteS.showGroups)),
+          );
+  }
+}
+
+class _Strip extends StatelessWidget {
+  const _Strip({required this.watch});
+
+  final RouteWatch watch;
+
+  @override
+  Widget build(BuildContext context) {
+    final route = watch.route!;
     void open() => RoutePage.open(context, watch);
     void remove() => removeRoute(context, watch);
     void ask() => askToRemoveRoute(context, watch);
