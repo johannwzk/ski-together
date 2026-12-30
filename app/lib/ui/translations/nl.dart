@@ -770,7 +770,8 @@ class TextsNl extends Texts {
   @override
   String get pisteMapPage => 'Pagina van het skigebied openen';
   @override
-  String get pisteMapUnreadable => 'Dit bestand kon niet worden gelezen.';
+  String get pisteMapUnreadable =>
+      'Deze telefoon kon het bestand niet openen. De gewone kaart werkt zoals altijd.';
   @override
   String get pisteMapNew => 'Deze pistekaart is nieuw, posities volgen binnenkort.';
   @override

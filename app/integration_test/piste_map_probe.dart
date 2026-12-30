@@ -1,6 +1,7 @@
 /// The app with invented friends and a piste map it has to load: a PDF drawn here and given
 /// out by the phone itself, as large and as full as a real one. Says in the log whether every
-/// size of the picture is right, and what it cost. Started by piste_map.py.
+/// size of the picture is right, and what it cost. The first file it gives out is broken.
+/// Started by piste_map.py.
 library;
 
 import 'dart:async';
@@ -66,13 +67,17 @@ Future<void> main() async {
     southWest: GeoPoint(46.9, 10.3),
     northEast: GeoPoint(47.2, 10.7),
   );
+  // First a file that only looks like one.
+  var broken = true;
   server.listen((request) async {
     final answer = request.response;
     switch (request.uri.path) {
       case '/map.pdf':
-        answer.headers.set('etag', '"1"');
-        answer.contentLength = plan.length;
-        answer.add(plan);
+        final file = broken ? latin1.encode('%PDF-1.4\n${'0' * 200000}') : plan;
+        answer.headers.set('etag', broken ? '"0"' : '"1"');
+        broken = false;
+        answer.contentLength = file.length;
+        answer.add(file);
       case '/piste_maps/index.json':
         answer.write(jsonEncode(encodePanoramaList([list])));
       case '/piste_maps/invented.json':
@@ -106,19 +111,25 @@ void _watch(ValueListenable<PisteMapView> view) {
   view.addListener(() {
     final now = view.value;
     if (now.preparing && !clock.isRunning) {
-      clock.start();
+      clock
+        ..reset()
+        ..start();
       timer = Timer.periodic(
         const Duration(milliseconds: 100),
         (_) => most = math.max(most, ProcessInfo.currentRss),
       );
     }
-    if (now.problem case final problem?) _say('failed: ${problem.name}');
+    if (now.problem case final problem?) {
+      clock.stop();
+      timer?.cancel();
+      _say('failed: ${problem.name}');
+    }
     final picture = now.picture;
     if (picture == null || checked != null) return;
     checked = picture;
     timer?.cancel();
     _say(
-      'prepared in ${clock.elapsedMilliseconds} ms, '
+      'prepared in ${clock.elapsedMilliseconds} ms, the app itself had '
       '${before ~/ 1000000} MB before, at most ${most ~/ 1000000} MB',
     );
     unawaited(

@@ -715,7 +715,8 @@ class Texts {
   String get pisteMapPreparing => 'Preparing the map';
   String get pisteMapMoved => 'The resort’s website no longer has it at this address.';
   String get pisteMapPage => 'Open the resort’s page';
-  String get pisteMapUnreadable => 'This file could not be read.';
+  String get pisteMapUnreadable =>
+      'This phone could not open the file. The normal map works as before.';
   String get pisteMapNew => 'This piste map is new, positions follow soon.';
   String pisteMapMissing(String names) => 'Not on this map: $names';
   String pisteMapCredits(String owner) => 'Piste map © $owner · positions © OpenStreetMap';

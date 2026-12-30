@@ -195,8 +195,11 @@ class MapRepository {
       }
     }
     try {
-      return (jsonDecode(await file.readAsString()) as Map).cast();
+      final json = jsonDecode(await file.readAsString());
+      return json is Map ? json.cast() : null;
     } on FileSystemException {
+      return null;
+    } on FormatException {
       return null;
     }
   }

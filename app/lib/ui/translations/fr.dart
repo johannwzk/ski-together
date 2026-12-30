@@ -797,7 +797,8 @@ class TextsFr extends Texts {
   @override
   String get pisteMapPage => 'Ouvrir la page de la station';
   @override
-  String get pisteMapUnreadable => 'Ce fichier n’a pas pu être lu.';
+  String get pisteMapUnreadable =>
+      'Ce téléphone n’a pas pu ouvrir le fichier. La carte normale fonctionne comme avant.';
   @override
   String get pisteMapNew => 'Ce plan des pistes est nouveau, les positions arrivent bientôt.';
   @override

@@ -78,6 +78,27 @@ void main() {
     expect(maps.calls.last, 'load');
   });
 
+  for (final (problem, text) in [
+    (PisteMapProblem.unreadable, () => S.pisteMapUnreadable),
+    (PisteMapProblem.storageFull, () => S.offlineFullText),
+  ]) {
+    testWidgets('with ${problem.name} it says so and the normal map stays', (tester) async {
+      final maps = await open(tester, loaded: false);
+      await tester.tapText(S.pisteMapLoad);
+      maps.progress(0.6, preparing: true);
+      await tester.settle();
+      maps.fail(problem);
+      await tester.settle();
+      expect(find.text(text()), findsOneWidget);
+      expect(find.text(S.tryAgain), findsOneWidget);
+      await tester.shoot('piste_map_${problem.name}');
+      await tester.closeSheet();
+      expect(surface, findsNothing);
+      expect(find.byTooltip(S.layers), findsOneWidget);
+      expect(find.byTooltip(S.pisteMap), findsOneWidget);
+    });
+  }
+
   testWidgets('it goes on behind a closed sheet and takes the map from nobody', (tester) async {
     final maps = await open(tester, loaded: false);
     await tester.tapText(S.pisteMapLoad);

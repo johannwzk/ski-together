@@ -36,7 +36,7 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         NoticeChannel(applicationContext, messenger, recorder = false)
-        pdfTiles = PdfTiles(messenger)
+        pdfTiles = PdfTiles(applicationContext, messenger)
         MethodChannel(messenger, "skitogether/settings").setMethodCallHandler { call, result ->
             if (call.method == "notifications") result.success(openNotificationSettings())
             else result.notImplemented()

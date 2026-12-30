@@ -730,7 +730,8 @@ class TextsDe extends Texts {
   @override
   String get pisteMapPage => 'Seite des Skigebiets öffnen';
   @override
-  String get pisteMapUnreadable => 'Diese Datei ließ sich nicht lesen.';
+  String get pisteMapUnreadable =>
+      'Dieses Handy konnte die Datei nicht öffnen. Die normale Karte funktioniert wie bisher.';
   @override
   String get pisteMapNew => 'Dieser Pistenplan ist neu, Positionen folgen bald.';
   @override

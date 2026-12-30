@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 
-/// Cuts a page of a PDF into tiles at `level/x_y.jpg`, see `PdfTiles.kt`.
+/// Cuts a page of a PDF into tiles at `level/x_y.jpg`, see `PdfService.kt`.
 abstract class PdfTiles {
   /// The [crop] of the page (left, top, right, bottom in parts of it), [width] pixels wide,
   /// as [levels] sizes into the folder [into]. A page behind the last one means the last.

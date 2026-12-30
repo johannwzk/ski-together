@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
@@ -32,6 +33,9 @@ class _Web extends http.BaseClient {
   bool offline = false;
   int status = 200;
 
+  /// What the data workflow's page answers for the list instead.
+  (int, String)? list;
+
   /// The connection breaks after this many bytes, once each.
   final breaks = <int>[];
 
@@ -60,6 +64,9 @@ class _Web extends http.BaseClient {
     if (offline) throw http.ClientException('offline');
     asked.add(request);
     if (request.url.host != 'testberg.example') {
+      if (list case (final status, final body)? when request.url.path.endsWith('index.json')) {
+        return http.StreamedResponse(Stream.value(utf8.encode(body)), status);
+      }
       final json = switch (request.url.pathSegments.last) {
         'index.json' => encodePanoramaList([
           const PanoramaEntry(
@@ -184,6 +191,31 @@ void main() {
     await until(() => maps.view.value.here == null);
     expect(web.atResort, isEmpty);
   });
+
+  for (final (what, answer) in const [
+    ('no list yet', (404, 'Not found')),
+    ('no piste map on it', (200, '{"v":1,"maps":[]}')),
+    ('a login page', (200, '<html>Welcome to our hotel</html>')),
+    ('something odd', (200, '[1,2]')),
+    ('half of it', (200, '{"v":1,"maps":[{"id":"testberg"}]}')),
+    ('a list for later versions', (200, '{"v":2,"maps":"all"}')),
+    ('a broken server', (500, '')),
+    ('no reception', null),
+  ]) {
+    test('nothing is offered and nothing fails with $what', () async {
+      web
+        ..list = answer
+        ..offline = answer == null;
+      final maps = open()..lookAt(_here);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(maps.view.value.here, isNull);
+      expect(maps.view.value.problem, isNull);
+      await maps.load();
+      expect(maps.view.value.progress, isNull);
+      expect(web.atResort, isEmpty);
+      expect(Directory(p.join(dir.path, 'plans')).existsSync(), isFalse);
+    });
+  }
 
   test('is loaded once and is there without reception afterwards', () async {
     final maps = await lookHere();
@@ -329,6 +361,53 @@ void main() {
     await maps.load();
     expect(maps.view.value.problem, PisteMapProblem.unreadable);
     expect(kept(), isEmpty);
+  });
+
+  group('on the phone', () {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    const channel = MethodChannel('skitogether/pdf');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    tearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    for (final (code, text, problem) in const [
+      ('unreadable', 'java.lang.OutOfMemoryError', PisteMapProblem.unreadable),
+      ('unreadable', 'the process ended', PisteMapProblem.unreadable),
+      ('full', 'java.io.IOException', PisteMapProblem.storageFull),
+    ]) {
+      test('$text leaves no picture and a plain word: $problem', () async {
+        final maps = KeptPisteMaps(
+          dir: p.join(dir.path, 'plans'),
+          maps: MapRepository(
+            dir: p.join(dir.path, 'map'),
+            client: web,
+            base: Uri.parse('https://data.example/'),
+          ),
+          client: web,
+          pdf: AndroidPdfTiles(),
+        )..lookAt(_here);
+        await until(() => maps.view.value.here != null);
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          // Some of the tiles were there already.
+          final into = (call.arguments as Map)['into'] as String;
+          File(p.join(into, '0', '0_0.jpg')).createSync(recursive: true);
+          throw PlatformException(code: code, message: text);
+        });
+        await maps.load();
+        expect(maps.view.value.problem, problem);
+        expect(maps.view.value.picture, isNull);
+        expect(maps.view.value.progress, isNull);
+        expect(kept(), isEmpty);
+
+        messenger.setMockMethodCallHandler(
+          channel,
+          (call) async => {'width': 8192, 'height': 4096},
+        );
+        await maps.load();
+        expect(maps.view.value.problem, isNull);
+        expect(maps.view.value.picture, isNotNull);
+      });
+    }
   });
 
   test('is gone after removing it', () async {
