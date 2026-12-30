@@ -94,7 +94,10 @@ void main() {
     });
 
     testWidgets('names the next day when today is not one', (tester) async {
-      await openDay(tester, times: SkiTimes(days: const {6, 7}, lastDay: _times.lastDay));
+      await openDay(
+        tester,
+        times: SkiTimes(days: const {6, 7}, lastDay: _times.lastDay),
+      );
       expect(find.text(S.dayIdleTitle), findsOneWidget);
       await tester.tapText(S.skiTimesNext(DateTime.saturday, '9:00'));
       expect(find.byType(SkiTimesPage), findsOneWidget);
@@ -130,19 +133,48 @@ void main() {
       expect(find.text(S.skiTimesMissingNoNotice), findsOneWidget);
     });
 
-    testWidgets('offers it after a day that was started by hand', (tester) async {
-      final world = await tester.openApp(onMap: false);
-      await tester.tapText(S.stop);
-      await tester.tapText(S.stopConfirm);
-      await tester.settle();
-      await tester.scrollTo(S.skiTimesOffer);
-      await tester.tapText(S.skiTimesOffer);
-      await tester.tap(find.byType(Switch));
-      await tester.settle();
-      expect(world.skiTimes.times.value, isNotNull);
-      await tester.closeSheet();
-      expect(find.text(S.skiTimesOffer), findsNothing);
-      expect(find.text(S.skiTimesTomorrow('9:00')), findsOneWidget);
+    group('after a day that was started by hand', () {
+      Future<void> skiOneDay(WidgetTester tester) async {
+        if (find.text(S.start).hitTestable().evaluate().isNotEmpty) await tester.tapText(S.start);
+        await tester.tapText(S.stop);
+        await tester.tapText(S.stopConfirm);
+        await tester.settle();
+      }
+
+      testWidgets('offers it, until the times are set', (tester) async {
+        final world = await tester.openApp(onMap: false);
+        await skiOneDay(tester);
+        await tester.scrollTo(S.skiTimesChoose);
+        await tester.tapText(S.skiTimesChoose);
+        await tester.tap(find.byType(Switch));
+        await tester.settle();
+        expect(world.skiTimes.times.value, isNotNull);
+        await tester.closeSheet();
+        expect(find.text(S.skiTimesOffer), findsNothing);
+        expect(find.text(S.skiTimesTomorrow('9:00')), findsOneWidget);
+        await world.skiTimes.save(null);
+        await tester.settle();
+        expect(find.text(S.skiTimesOffer), findsNothing, reason: 'switched off again');
+      });
+
+      testWidgets('offers it, until that is closed', (tester) async {
+        final world = await tester.openApp(onMap: false);
+        await skiOneDay(tester);
+        // Only looked at: that is no answer.
+        await tester.scrollTo(S.skiTimesChoose);
+        await tester.tapText(S.skiTimesChoose);
+        await tester.closeSheet();
+        await tester.tap(find.byTooltip(S.notNow).hitTestable());
+        await tester.settle();
+        expect(find.text(S.skiTimesOffer), findsNothing);
+        expect(world.settings.settings.value.skiTimesAsked, isTrue);
+        await skiOneDay(tester);
+        expect(find.text(S.showDay), findsOneWidget);
+        expect(find.text(S.skiTimesOffer), findsNothing);
+        await tester.tap(find.byTooltip(S.settings).hitTestable());
+        await tester.settle();
+        await tester.scrollTo(S.skiTimes);
+      });
     });
 
     testWidgets('opens when the notification about the start is tapped', (tester) async {
@@ -242,7 +274,7 @@ void main() {
       await tester.tapText(S.stop);
       await tester.tapText(S.stopConfirm);
       await tester.settle();
-      await tester.scrollTo(S.skiTimesOffer);
+      await tester.scrollTo(S.skiTimesChoose);
       await tester.shoot('ski-times-offer-$suffix');
     });
   }

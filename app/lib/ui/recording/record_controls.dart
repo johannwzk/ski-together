@@ -10,9 +10,12 @@ import 'start_recording.dart';
 
 /// Start, or Pause and Stop. The same large buttons on the map and in "My day".
 class RecordControls extends StatelessWidget {
-  const RecordControls({super.key, required this.issues});
+  const RecordControls({super.key, required this.issues, this.onStart});
 
   final RecordingIssues issues;
+
+  /// Start was tapped; recording can also begin by itself.
+  final VoidCallback? onStart;
 
   Future<void> _stop(BuildContext context) async {
     final recorder = context.services.recorder;
@@ -36,7 +39,10 @@ class RecordControls extends StatelessWidget {
           icon: Icons.play_arrow_rounded,
           label: S.start,
           go: true,
-          onPressed: () => startRecording(context, issues),
+          onPressed: () {
+            onStart?.call();
+            startRecording(context, issues);
+          },
         ),
         final status => Row(
           children: [

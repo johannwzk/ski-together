@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:skitogether/ui/common/avatar.dart';
 import 'package:skitogether/ui/map/ski_map_view.dart';
+import 'package:skitogether/ui/strings.dart';
 import 'package:skitogether/ui/together/panel.dart';
 
 import 'harness.dart';
@@ -43,6 +44,13 @@ void main() {
       }
     });
   }
+
+  testWidgets('every map button can be tapped on a low screen', (tester) async {
+    await tester.openApp(size: smallPhone);
+    for (final label in [S.layers, S.fitAll, S.locateMe]) {
+      expect(find.byTooltip(label).hitTestable(), findsOneWidget, reason: label);
+    }
+  });
 
   testWidgets('pulled up, the panel ends with its content', (tester) async {
     await tester.openApp(

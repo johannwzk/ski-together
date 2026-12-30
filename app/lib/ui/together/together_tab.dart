@@ -62,6 +62,9 @@ class _TogetherTabState extends State<TogetherTab> {
   /// Somebody has moved the map, which then stays where it is.
   bool _touched = false;
 
+  /// The map goes along with me while recording, until somebody moves it.
+  bool _withMe = false;
+
   /// The friend being watched, and whether the map still goes along.
   String? _followed;
   bool _goAlong = false;
@@ -94,7 +97,8 @@ class _TogetherTabState extends State<TogetherTab> {
     _route = RouteWatch(_services, widget.issues);
     _status = _services.recorder.live.value.status;
     _located = widget.issues.locationAllowed;
-    _seekMe = _status != RecorderStatus.idle && _ownPosition == null;
+    _withMe = _status != RecorderStatus.idle;
+    _seekMe = _withMe && _ownPosition == null;
     final known = _aroundMe();
     _initialFit = known.isNotEmpty ? known : _areaOr(_alps);
     _startClock();
@@ -133,6 +137,7 @@ class _TogetherTabState extends State<TogetherTab> {
   void _follow(String? id) {
     if (id == _followed) return _showFollowed(again: true);
     setState(() => _followed = id);
+    if (id != null) _withMe = false;
     _clock.cancel();
     _startClock();
     _settling = true;
@@ -162,7 +167,7 @@ class _TogetherTabState extends State<TogetherTab> {
   void _showFollowed({bool again = false}) {
     final member = _followedMember;
     if (again) _goAlong = _touched = true;
-    if (member == null || !_goAlong) return;
+    if (member == null || !_goAlong || !_inFront) return;
     final f = forecastOf(member, _services.mapData)!;
     final all = [f.lastPoint, f.point, ...f.ahead];
     if (all.every((p) => distanceM(p, f.point) < 100)) {
@@ -208,16 +213,17 @@ class _TogetherTabState extends State<TogetherTab> {
     ];
   }
 
-  /// After Start the map shows once where I am.
+  /// After Start the map shows where I am, and keeps me in its free part.
   void _onLive() {
     final status = _services.recorder.live.value.status;
-    if (_status == RecorderStatus.idle && status != RecorderStatus.idle) {
+    if (_status == RecorderStatus.idle && status != RecorderStatus.idle && _mayGoToMe) {
       _touched = false;
-      _seekMe = true;
+      _withMe = _seekMe = true;
     }
     _status = status;
     final last = _services.recorder.live.value.last;
-    if (!_seekMe || last == null || uiNow().difference(last.time).inMinutes > 1) return;
+    if (last == null || uiNow().difference(last.time).inMinutes > 1) return;
+    if (!_seekMe) return _keepMeInView(last.geo);
     _seekMe = false;
     if (_touched) return;
     final all = _aroundMe();
@@ -226,6 +232,23 @@ class _TogetherTabState extends State<TogetherTab> {
     } else {
       _map.moveTo(last.geo);
     }
+  }
+
+  /// A recording that begins by itself takes the map from nobody who looks around.
+  bool get _mayGoToMe =>
+      _followed == null && (!_touched || !_onScreen || !TickerMode.valuesOf(context).enabled);
+
+  void _onStart() => _touched = false;
+
+  bool get _onScreen =>
+      (WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed) ==
+      AppLifecycleState.resumed;
+
+  /// No sheet about a lift, piste or place is open, and no planner.
+  bool get _inFront => ModalRoute.of(context)?.isCurrent ?? true;
+
+  void _keepMeInView(GeoPoint me) {
+    if (_withMe && _onScreen && _inFront) _map.keepInView(me, padding: _freePart());
   }
 
   /// The panel also tells of a new size in the middle of a build, when nothing may be redrawn.
@@ -265,13 +288,14 @@ class _TogetherTabState extends State<TogetherTab> {
 
   void _leaveMap() {
     _touched = true;
-    _goAlong = false;
+    _goAlong = _withMe = false;
   }
 
   Future<void> _locate() async {
     _leaveMap();
     final at = _ownPosition ?? await _map.myLocation();
     if (at != null) {
+      _withMe = true;
       _map.moveTo(at);
     } else {
       await widget.issues.check();
@@ -331,6 +355,7 @@ class _TogetherTabState extends State<TogetherTab> {
   void _openMeet() {
     final meet = _services.group.view.value.group?.meet;
     if (meet == null) return;
+    _leaveMap();
     _map.moveTo(meet.geo);
     unawaited(showSkiSheet<void>(context, (_) => MeetPointSheet(me: _ownPosition), dimmed: false));
   }
@@ -393,9 +418,17 @@ class _TogetherTabState extends State<TogetherTab> {
   /// Room for the panel at rest and the numbers on top.
   EdgeInsets _mapPadding() => EdgeInsets.fromLTRB(56, 160, 108, _height * _rest + 40);
 
+  /// What the numbers on top, the panel at rest and the buttons leave free.
+  EdgeInsets _freePart() => EdgeInsets.fromLTRB(0, _headerRoom, 70, _height * _rest);
+
+  /// About what the numbers on top need.
+  static const _headerRoom = 120.0;
+
   double _height = 0;
 
-  double get _rest => (_restHeight / _height).clamp(0.2, 0.55);
+  /// On a low screen the panel leaves enough of the map for two buttons.
+  double get _rest =>
+      (_restHeight / _height).clamp(0.2, (1 - (_headerRoom + 170) / _height).clamp(0.2, 0.55));
 
   @override
   Widget build(BuildContext context) {
@@ -486,6 +519,7 @@ class _TogetherTabState extends State<TogetherTab> {
                 rest: _rest,
                 onRestHeight: (height) => setState(() => _restHeight = height),
                 issues: widget.issues,
+                onStart: _onStart,
                 me: _ownPosition,
                 followed: followed,
                 onFollow: _follow,
@@ -529,8 +563,8 @@ class _TogetherTabState extends State<TogetherTab> {
           Expanded(child: _MapNotes(mapData: mapData)),
           Padding(
             padding: const EdgeInsets.only(right: 14, bottom: 14),
-            child: Column(
-              spacing: 12,
+            child: MapButtons(
+              height: box.maxHeight * (1 - _rest) - _headerRoom - 14,
               children: [
                 MapButton(
                   icon: Icons.layers_outlined,
