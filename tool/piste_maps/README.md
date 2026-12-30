@@ -46,14 +46,18 @@ outside the repository.
    Lifts are found by their printed name and by where the others say they should be. Pistes follow the lines
    of their colour. What it gets wrong or leaves out is paired by hand with `hands`, or left out with `skip`.
    A piste is left out by itself when it cannot be right: it shares a drawn line with one that is
-   over 100 m away, it does not meet the pistes it meets on the mountain, or it shrank to a point.
+   over 100 m away, it does not meet the pistes it meets on the mountain, it runs back over its own line or
+   stands still for more than 150 m, or it shrank to a point.
    The app leaves a gap there.
 5. Check it. All of these have to be good before a map goes to `maps/`:
    - **Printed numbers.** A tap on a printed piste number must find that piste. Look at every one that finds
      another (`out.json.taps`) and explain it.
    - **Neighbours.** Without looking at the numbers: places next to each other on the mountain are next to each
      other on the picture, and no drawn line belongs to two pistes that are apart. `joins` says how many do not meet.
-   - **By eye.** Draw the pairs over the picture and look at every part of it closely.
+   - **By eye, one by one.** Put every single piste on the picture beside the same piste on the ground, with
+     marks at every tenth, and compare the bends, the crossings and both ends. No number replaces this: the numbers above were
+     good while pistes were cut across a loop, sat on the line next to them or on the wrong side of a lift. After
+     every change look again at what is new or has moved. If you are not sure, `skip` it.
    - **Left out.** Each lift and piste is hidden in turn and placed by the others alone. Half of them
      should be within about 0.5 % of the width, and none that is shown more than 3 % off.
    - **Blind.** With `--blind` the pairing does not use the piste numbers. They must still fit.
@@ -73,4 +77,4 @@ and the app says so. Repeat the steps above with the new file; phones find the n
 
 | Area | Season | Lifts | Pistes | Printed numbers | Left out: half / 90 % within |
 |---|---|---|---|---|---|
-| Ischgl – Samnaun | 2026/27 | 46 of 47 | 230 of 278 | 93 right, 5 beside unpaired ones, 24 without a piste | 0.36 % / 0.90 % of the width |
+| Ischgl – Samnaun | 2026/27 | 46 of 47 | 203 of 278 | 94 right, 5 beside unpaired ones, 23 without a piste | 0.35 % / 0.91 % of the width |
