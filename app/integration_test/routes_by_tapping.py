@@ -9,8 +9,9 @@ import json, math, struct, subprocess, sys, time
 from emulator import *
 
 # On two red pistes, each time in the middle and with no other for hundreds of metres.
+# The route to the first does not pass the second: it would hide the red there.
 HALFWAY = (47.06853, 10.44863, 1457)
-ANOTHER = (47.06764, 10.46844, 1623)
+ANOTHER = (47.07109, 10.45897, 1487)
 RED, YELLOW = (0xCE, 0x3F, 0x45), (0xFF, 0xC8, 0x00)
 
 
@@ -34,9 +35,6 @@ def go_to(place, name):
         at, middle = nearest(RED)
         there = bool(at) and math.dist(at, middle) < 90
     shoot(name)
-    if not there:
-        with open(f"{OUT}/location.txt", "w") as f:
-            f.write(adb("shell", "dumpsys", "location"))
     needs("the map shows where I am", there, f"after {time.time() - begin:.0f} s, {at}, middle {middle}")
 
 
@@ -131,6 +129,8 @@ try:
     first = route_to("Familien-Talabfahrt", HALFWAY, "1")
 
     print("\n== another piste instead", flush=True)
+    # As when they update themselves: the map has to find me again afterwards.
+    adb("shell", "pkill", "-f", "com.google.android.gms.persistent")
     go_to(ANOTHER, "12-another")
     second = route_to("Talabfahrt", ANOTHER, "2")
     check("the new route takes the place of the old one without a question", second != first)
@@ -163,6 +163,7 @@ try:
     check("it is kept", len(book().get("places", [])) == 1, book().get("places"))
     adb("shell", "am", "force-stop", APP)
     open_app()
+    tap("^Together")
     go_to(BOTTOM, "22-new-start")
     tap("^Search")
     check("the search shows it after a new start", bool(find("My place", 15)))
@@ -176,6 +177,8 @@ try:
 finally:
     with open(f"{OUT}/logcat.txt", "w") as f:
         f.write(adb("logcat", "-d"))
+    with open(f"{OUT}/location.txt", "w") as f:
+        f.write(adb("shell", "dumpsys", "location"))
     server.kill()
 print("\nFAILED: " + "; ".join(failed) if failed else "\nAll steps worked")
 sys.exit(bool(failed))

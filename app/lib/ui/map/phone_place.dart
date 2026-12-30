@@ -25,6 +25,11 @@ class _PhonePlaceState extends State<PhonePlace> {
   late final AppLifecycleListener _lifecycle;
   StreamSubscription<TrackPoint>? _fixes;
 
+  /// After Google's services were restarted, for example by an update, a request
+  /// from before can stay without an answer. A new one gets it.
+  static const _patience = Duration(minutes: 1);
+  Timer? _silence;
+
   @override
   void initState() {
     super.initState();
@@ -60,7 +65,18 @@ class _PhonePlaceState extends State<PhonePlace> {
     _stop();
   }
 
+  void _listen() {
+    _stop();
+    _silence = Timer(_patience, _listen);
+    _fixes = _recorder!.locate().listen((fix) {
+      _silence?.cancel();
+      _silence = Timer(_patience, _listen);
+      widget.onFix(fix);
+    });
+  }
+
   void _stop() {
+    _silence?.cancel();
     unawaited(_fixes?.cancel());
     _fixes = null;
   }
@@ -77,7 +93,7 @@ class _PhonePlaceState extends State<PhonePlace> {
         recorder.live.value.status != RecorderStatus.recording;
     if (listens == (_fixes != null)) return;
     if (listens) {
-      _fixes = recorder.locate().listen((fix) => widget.onFix(fix));
+      _listen();
     } else {
       _stop();
     }

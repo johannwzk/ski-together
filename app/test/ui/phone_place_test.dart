@@ -67,6 +67,28 @@ void main() {
     expect(phonePlace.hasListener, isFalse, reason: 'the recording knows it');
   });
 
+  testWidgets('it asks again when nothing came for a minute', (tester) async {
+    var asked = 0;
+    await open(tester);
+    world.recorder.place = Stream.multi((out) {
+      asked++;
+      out.addStream(phonePlace.stream);
+    }, isBroadcast: true);
+    await tester.pump(const Duration(seconds: 61));
+    expect(asked, 1);
+    for (var i = 0; i < 4; i++) {
+      await found(tester, here);
+      await tester.pump(const Duration(seconds: 30));
+    }
+    expect(asked, 1, reason: 'places keep coming');
+    await tester.pump(const Duration(seconds: 61));
+    expect(asked, 2);
+
+    await tester.tapText(S.tabDay);
+    await tester.pump(const Duration(minutes: 5));
+    expect(asked, 2, reason: 'the map is not seen');
+  });
+
   testWidgets('the map opens where I am, first at the old place, then at the new one', (
     tester,
   ) async {
