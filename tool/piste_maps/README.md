@@ -55,7 +55,7 @@ outside the repository.
    - **Neighbours.** Without looking at the numbers: places next to each other on the mountain are next to each
      other on the picture, and no drawn line belongs to two pistes that are apart. `joins` says how many do not meet.
    - **By eye, one by one.** Put every single piste on the picture beside the same piste on the ground, with
-     marks at every tenth, and compare the bends, the crossings and both ends. No number replaces this: the numbers above were
+     marks at every tenth, and compare the bends, the crossings and both ends. Draw the stations of the lifts in as well. No number replaces this: the numbers above were
      good while pistes were cut across a loop, sat on the line next to them or on the wrong side of a lift. After
      every change look again at what is new or has moved. If you are not sure, `skip` it.
    - **Left out.** Each lift and piste is hidden in turn and placed by the others alone. Half of them
@@ -77,4 +77,4 @@ and the app says so. Repeat the steps above with the new file; phones find the n
 
 | Area | Season | Lifts | Pistes | Printed numbers | Left out: half / 90 % within |
 |---|---|---|---|---|---|
-| Ischgl – Samnaun | 2026/27 | 46 of 47 | 203 of 278 | 94 right, 5 beside unpaired ones, 23 without a piste | 0.35 % / 0.91 % of the width |
+| Ischgl – Samnaun | 2026/27 | 46 of 47 | 196 of 278 | 94 right, 5 beside unpaired ones, 23 without a piste | 0.36 % / 0.91 % of the width |
