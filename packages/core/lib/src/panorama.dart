@@ -507,7 +507,8 @@ class PanoramaPlacer {
       _paths[id]?.between(from, to);
 
   /// The course of [line] over the picture: along the paired lifts and pistes it follows,
-  /// guessed between them, and with a gap where nothing is known.
+  /// guessed between them, and with a gap where nothing is known or it follows a lift or
+  /// piste that is not paired.
   List<List<PicturePoint>> course(List<GeoPoint> line) {
     final samples = _samples(line, 20);
     if (samples.isEmpty) return const [];
@@ -525,6 +526,11 @@ class PanoramaPlacer {
 
     for (var i = 0; i < samples.length;) {
       final path = steps[i].path;
+      if (steps[i] == _Step.unpaired) {
+        add(null);
+        i++;
+        continue;
+      }
       if (path == null) {
         final guess = _guess(_east(samples[i]), _north(samples[i]));
         add(guess == null || guess.errorWidths > maxErrorWidths ? null : guess.at);
@@ -549,17 +555,23 @@ class PanoramaPlacer {
   /// The paired line each sample is on, preferring to stay on one over hopping between
   /// neighbours: the cheapest sequence of lines (Viterbi).
   List<_Step> _follow(List<GeoPoint> samples) {
-    const none = _Step(null, 0);
+    const none = _Step.beside;
     var costs = <_Step, double>{none: 0};
     final before = <Map<_Step, _Step>>[];
     for (final p in samples) {
       final here = <_Step, double>{none: 1.5};
       for (final i in _near.near(p, onLineM)) {
-        final path = _paths[_features[i].id];
-        if (path == null) continue;
-        final at = projectOnLine(p, path.geo)!;
-        if (at.distanceM > onLineM || !path.shows(at.fraction)) continue;
-        here[_Step(path, at.fraction)] = at.distanceM / 20;
+        final f = _features[i];
+        final at = projectOnLine(p, f.line);
+        if (at == null || at.distanceM > onLineM) continue;
+        final path = _paths[f.id];
+        if (path == null || !path.shows(at.fraction)) {
+          // As in [_nearest]: this one has to be clearly closer.
+          final cost = (at.distanceM + 10) / 20;
+          here[_Step.unpaired] = math.min(here[_Step.unpaired] ?? cost, cost);
+        } else {
+          here[_Step(path, at.fraction)] = at.distanceM / 20;
+        }
       }
       final next = <_Step, double>{}, from = <_Step, _Step>{};
       for (final MapEntry(key: step, value: cost) in here.entries) {
@@ -642,6 +654,12 @@ class _Anchor {
 /// The same path again for the same place on it, whatever its fraction.
 class _Step {
   const _Step(this.path, this.t);
+
+  /// Beside all lifts and pistes.
+  static const beside = _Step(null, 0);
+
+  /// On one the picture tells nothing about.
+  static const unpaired = _Step(null, 1);
 
   final _Path? path;
   final double t;

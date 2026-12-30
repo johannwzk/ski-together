@@ -112,6 +112,13 @@ void main() {
     expect(course.single.last, _near(painted(2500, 100), 0.001));
   });
 
+  test('a route does not follow the neighbours of what is not paired', () {
+    final parts = _placer.course(_geo(_secret));
+    for (final p in parts.expand((part) => part)) {
+      expect(p, _near(painted(1300, 2100), 0.02));
+    }
+  });
+
   test('a route breaks off where nothing is known', () {
     final last = _placer.course(_geo(_secret)).lastOrNull?.last;
     expect(last == null || last.distanceTo(painted(-600, 1700)) > 0.05, isTrue);
