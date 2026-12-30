@@ -142,7 +142,7 @@ class MapRepository {
     final exists = stat.type == FileSystemEntityType.file;
     if (exists) {
       final enough = stat.size <= _empty.length ? _maxAgeEmpty : maxAge;
-      if (now().difference(stat.modified) < enough) return false;
+      if (enough > Duration.zero && now().difference(stat.modified) < enough) return false;
     }
     final response = await client
         .get(

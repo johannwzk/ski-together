@@ -208,7 +208,7 @@ class KeptPisteMaps implements PisteMapController {
     }
     _progress(job, 0, preparing: true);
     final path = file.path;
-    final sha = await Isolate.run(() async => '${await sha256.bind(File(path).openRead()).first}');
+    final sha = await _shaOf(path);
     if (sha != source.sha256) {
       // The pairs for the resort's new file may be there already.
       final newest = await maps.pisteMap(map.id, refresh: true, maxAge: Duration.zero);
@@ -255,6 +255,10 @@ class KeptPisteMaps implements PisteMapController {
     ).write(_picture(map.id));
     await _tidyUp(folder, keep: {into.path, _picture(map.id).path});
   }
+
+  /// Static, as nothing else may go along to the other isolate.
+  static Future<String> _shaOf(String path) =>
+      Isolate.run(() async => '${await sha256.bind(File(path).openRead()).first}');
 
   static Future<bool> _isPdf(File file) async {
     final open = await file.open();
