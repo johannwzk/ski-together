@@ -85,4 +85,4 @@ maps in `maps/`: with an empty list there, nobody sees the button.
 To withdraw a map with a fault, take it off the list in `maps/index.json`, but keep the file: phones go on
 with the last list they got when there is none. They ask for the list every hour while somebody looks
 at the map, and then the button and the picture are gone, also where it was loaded before. Publishing is
-the map data workflow, which must not run twice on one day.
+the map data workflow. A second run on one day uses the files the first one downloaded.

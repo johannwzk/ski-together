@@ -17,7 +17,15 @@ jobs:
       - uses: subosito/flutter-action@v2
         with: { channel: stable, flutter-version: 3.50.4, cache: true }
       - run: dart pub get
+      # OpenSkiData may be asked once a day. A second run on the same day takes the files of the
+      # first, for example to withdraw a piste map with a fault.
+      - run: echo "DAY=$(date -u +%F)" >> "$GITHUB_ENV"
+      - name: Files of an earlier run today
+        id: today
+        uses: actions/cache/restore@v4
+        with: { path: "${{ runner.temp }}/in", key: "ski-data-${{ env.DAY }}" }
       - name: Download
+        if: steps.today.outputs.cache-hit != 'true'
         run: |
           mkdir -p "$RUNNER_TEMP/in" && cd "$RUNNER_TEMP/in"
           for f in ski_areas lifts runs; do
@@ -25,6 +33,11 @@ jobs:
               -O "https://tiles.openskimap.org/geojson/$f.geojson"
           done
           ls -l
+      - name: Keep the files for today
+        if: steps.today.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with: { path: "${{ runner.temp }}/in", key: "ski-data-${{ env.DAY }}" }
       # Pistes and lifts matter more than huts: go on without them, or with last week's.
       - name: Download huts
         id: huts
