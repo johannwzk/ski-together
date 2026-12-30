@@ -273,7 +273,12 @@ class GroupRegistry {
 
   static const _slowDown = ApiError(429, 'too_many_requests', 'Too many messages, wait a minute.');
 
+  /// The same message again this soon is a second tap, or a phone that got no answer.
+  static const _sameMessage = Duration(seconds: 30);
+
   GroupState sendMessage(Caller c, MessageKind kind, GeoPoint? place) {
+    final last = c._member.message;
+    if (last?.kind == kind && _now().difference(last!.at) < _sameMessage) return c._group.view;
     if (!_messages.allow(c.memberId)) throw _slowDown;
     c._member.message = GroupMessage(id: _secret(6), kind: kind, at: _now(), place: place);
     return _news(c._group);

@@ -47,6 +47,19 @@ void main() {
     expect(member(ben).message, isNull);
   });
 
+  test('a second tap is not a second message', () {
+    groups.sendMessage(ben, MessageKind.waiting, null);
+    final first = member(ben).message!, news = groups.newsOf(anna);
+    for (var i = 0; i < 10; i++) {
+      now = now.add(const Duration(seconds: 2));
+      groups.sendMessage(ben, MessageKind.waiting, null);
+    }
+    expect((member(ben).message!.id, groups.newsOf(anna)), (first.id, news));
+    now = now.add(const Duration(minutes: 1));
+    groups.sendMessage(ben, MessageKind.waiting, null);
+    expect(member(ben).message!.id, isNot(first.id));
+  });
+
   test('messages go after half an hour', () {
     groups.sendMessage(ben, MessageKind.waiting, null);
     now = now.add(const Duration(minutes: 31));
@@ -55,8 +68,8 @@ void main() {
   });
 
   test('nobody can flood the others, and help is never held up by messages', () {
-    for (var i = 0; i < 4; i++) {
-      groups.sendMessage(ben, MessageKind.waiting, null);
+    for (final kind in MessageKind.values.take(4)) {
+      groups.sendMessage(ben, kind, null);
     }
     expect(() => groups.sendMessage(ben, MessageKind.waiting, null), refused(429));
     groups.callForHelp(ben, HelpCall(id: 'h1', at: now, place: here));

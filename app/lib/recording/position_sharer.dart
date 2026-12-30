@@ -25,7 +25,7 @@ class PositionSharer {
   final Recorder recorder;
   final http.Client client;
   final Future<int?> Function()? battery;
-  
+
   /// With the number of the news from [GroupApi.sendPosition].
   final void Function(int? news)? onSent;
 
