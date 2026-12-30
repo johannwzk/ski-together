@@ -6,7 +6,6 @@ import 'package:skitogether/ui/demo/demo_services.dart';
 import 'package:skitogether/ui/recording/issue_banner.dart';
 import 'package:skitogether/ui/recording/prepare_sheet.dart';
 import 'package:skitogether/ui/recording/record_controls.dart';
-import 'package:skitogether/ui/route/plan_page.dart';
 import 'package:skitogether/ui/route/route_strings.dart';
 import 'package:skitogether/ui/strings.dart';
 import 'package:skitogether/ui/together/suggestions_sheet.dart';
@@ -69,7 +68,7 @@ void main() {
       await tester.tapText(RouteS.plan);
       expect(find.text(S.askHardest), findsOneWidget);
       await tester.closeSheet();
-      expect(find.byType(PlanPage), findsOneWidget);
+      expect(find.text(RouteS.tapStart), findsOneWidget);
       expect(asked(world), isTrue);
       expect(world.settings.settings.value.maxDifficulty, const AppSettings().maxDifficulty);
     });

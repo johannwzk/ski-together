@@ -1,18 +1,14 @@
-import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 import 'package:skitogether/ui/common/sheets.dart';
 import 'package:skitogether/ui/demo/demo_map.dart';
-import 'package:skitogether/ui/route/route_watch.dart';
-import 'package:skitogether/ui/route/way_page.dart';
-import 'package:skitogether/ui/route/way_view.dart';
 import 'package:skitogether/ui/shell.dart';
 import 'package:skitogether/ui/strings.dart';
 import 'package:skitogether/ui/together/meet_here_sheet.dart';
 import 'package:skitogether/ui/together/panel.dart';
-import 'package:skitogether/ui/together/place_sheet.dart';
+import 'package:skitogether/ui/together/spot_sheet.dart';
 import 'package:skitogether/ui/together/suggested_place.dart';
 
 import 'harness.dart';
@@ -113,15 +109,6 @@ void main() {
       return tester.element(find.byType(TogetherPanel));
     }
 
-    testWidgets('on the way to a place at $hour:30', (tester) async {
-      final context = await open(tester);
-      unawaited(WayPage.open(context, RouteScope.of(context, listen: false), WayGoal.place(hut)));
-      await tester.settle();
-      expect(find.byType(WayLegs), findsOneWidget);
-      expect(hint, says);
-      await tester.shoot('way-late-$hour');
-    });
-
     testWidgets('at "Meet at this place?" at $hour:30', (tester) async {
       final context = await open(tester);
       showSkiSheet<void>(context, (_) => MeetHereSheet(at: top, me: null));
@@ -134,7 +121,7 @@ void main() {
       final context = await open(tester, inGroup: false);
       showSkiSheet<void>(
         context,
-        (_) => PlaceSheet(place: hut, me: demoSkiMap.lifts.first.bottom, onRoute: () {}),
+        (_) => SpotSheet.place(hut, me: demoSkiMap.lifts.first.bottom, actions: const SizedBox()),
       );
       await tester.settle();
       expect(hint, says);

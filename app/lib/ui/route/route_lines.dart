@@ -4,7 +4,6 @@ import 'package:ski_core/ski_core.dart';
 
 import '../map/map_scene.dart';
 import '../theme/colors.dart';
-import '../theme/map_colors.dart';
 
 const _ink = SkiColors.onGo;
 const _behind = Color(0xFF8798A5);
@@ -30,22 +29,3 @@ List<GeoPoint> _rounded(List<GeoPoint> points) {
   }
   return out;
 }
-
-Color optionColor(RouteOption option, {required bool dark}) => switch (option.piste) {
-  null => dark ? const Color(0xFFF2F6F8) : _ink,
-  final piste => difficultyColor(piste.difficulty, dark: dark),
-};
-
-/// A plan so far, and the lifts and pistes that can follow, in their own colours
-/// with a yellow rim.
-List<TrackLine> planLines(RoutePlan plan, List<RouteOption> options, {required bool dark}) => [
-  if (plan.steps.isNotEmpty) routeLine([for (final part in plan.parts) ...part.line]),
-  for (final option in options)
-    if (!option.down)
-      TrackLine(
-        _rounded(option.line),
-        optionColor(option, dark: dark),
-        casing: SkiColors.go,
-        width: 2.2,
-      ),
-];

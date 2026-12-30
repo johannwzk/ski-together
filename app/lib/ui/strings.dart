@@ -348,7 +348,6 @@ class Texts {
   String get meetHere => 'Meet here';
   String get meetTitle => 'Good places to meet';
   String get meetNote => 'Times are estimates for the pistes each person skis.';
-  String get meetNeedsGroup => 'Create or join a group first to set a meeting point.';
   String get meetSearching => 'Looking for places everybody can reach';
   String liftTop(String lift) => 'Top of $lift';
   String liftBottom(String lift) => 'Bottom of $lift';
@@ -557,6 +556,12 @@ class Texts {
   String pisteNumbers(List<String> refs) => 'Pistes ${refs.join(', ')}';
   String pisteNumber(String ref) => 'Piste $ref';
   String get unnamedPiste => 'Piste without a name';
+
+  /// [pistes] as "5 / 7", empty when they have no names.
+  String junction(String pistes) => pistes.isEmpty ? 'Junction' : 'Junction $pistes';
+
+  /// For a place without a name.
+  String get spot => 'Place on the map';
   String get steepnessAlong => 'Steepness from top to bottom';
   String get noProfile => 'No height data for this one.';
 

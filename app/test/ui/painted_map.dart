@@ -76,11 +76,7 @@ class PaintedMapState extends State<PaintedMap> implements MapMover {
       return GestureDetector(
         // Like the native map, which then takes every drag for itself.
         onHorizontalDragUpdate: view.keepsDrags ? (_) {} : null,
-        onTapUp: (d) {
-          final at = camera.unproject(d.localPosition, _size);
-          view.onTap?.call(hitAt(d.localPosition));
-          view.onTapAt?.call(at, camera.metersPerPixel * fingerPx);
-        },
+        onTapUp: (d) => view.onTap?.call(hitAt(d.localPosition)),
         onLongPressStart: (d) => view.onLongPress?.call(
           camera.unproject(d.localPosition, _size),
           camera.metersPerPixel * fingerPx,
@@ -195,16 +191,10 @@ class _MapPainter extends CustomPainter {
         hollow: p.guessed,
       );
     }
-    if (scene.spot case final spot?) ring(spot, 11, SkiColors.go, SkiColors.onGo, 4);
-    if (scene.meet case final meet?) dot(meet, SkiColors.go, 'M');
-    for (final tag in scene.tags) {
-      final corner = camera.project(tag.at, size) - tag.size.center(Offset.zero);
-      canvas
-        ..save()
-        ..translate(corner.dx, corner.dy);
-      tag.paint(canvas);
-      canvas.restore();
+    for (final spot in scene.spots) {
+      ring(spot, 11, SkiColors.go, SkiColors.onGo, 4);
     }
+    if (scene.meet case final meet?) dot(meet, SkiColors.go, 'M');
   }
 
   @override

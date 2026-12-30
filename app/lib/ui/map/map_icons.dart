@@ -8,7 +8,6 @@ import 'package:ski_core/ski_core.dart';
 import '../common/avatar.dart';
 import '../theme/colors.dart';
 import 'map_scene.dart';
-import 'map_tag.dart';
 import 'place_sign.dart';
 
 /// Pixels per logical pixel of all images drawn for the map.
@@ -111,8 +110,6 @@ Future<Uint8List> meetIcon() => _png(const Size(44, 54), (canvas) {
 
 Future<Uint8List> placeSign(PlaceKind kind, {required bool dark}) =>
     _png(placeSignSize, (canvas) => paintPlaceSign(canvas, kind, dark: dark));
-
-Future<Uint8List> tagIcon(MapTag tag) => _png(tag.size, tag.paint);
 
 /// A friend's circle with initials; grey with a coloured rim when old, hollow
 /// when they are only thought to be there.

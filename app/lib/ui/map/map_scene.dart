@@ -9,7 +9,6 @@ import '../common/avatar.dart';
 import '../format.dart';
 import '../theme/colors.dart';
 import '../theme/map_colors.dart';
-import 'map_tag.dart';
 import 'place_sign.dart';
 
 enum PisteColoring { difficulty, steepness }
@@ -75,9 +74,6 @@ class MapPerson {
   int get hashCode => Object.hash(id, name, color, at, old, guessed, note);
 }
 
-/// Not part of the map style: added with the first tag.
-const tagSource = 'tags';
-
 /// What a map shows on top of the landscape.
 @immutable
 class MapScene {
@@ -94,8 +90,7 @@ class MapScene {
     this.meetLabel = '',
     this.highlight = const [],
     this.junctions = const [],
-    this.spot,
-    this.tags = const [],
+    this.spots = const [],
   });
 
   final SkiMap skiMap;
@@ -121,11 +116,8 @@ class MapScene {
   /// Where pistes meet, once they are known.
   final List<Junction> junctions;
 
-  /// The place a finger has just picked.
-  final GeoPoint? spot;
-
-  /// On top of everything. Where two would cover each other, only one is drawn.
-  final List<MapTag> tags;
+  /// Places a finger has picked, and where the route shown goes to.
+  final List<GeoPoint> spots;
 
   /// GeoJSON for each source of the map style. Compare the [keys] first: only
   /// sources whose key changed have to be sent again.
@@ -174,10 +166,7 @@ class MapScene {
     'highlight': () => _collection([
       for (final line in highlight) geoJsonLine(roundedLine(line).points, const {}),
     ]),
-    'spot': () => _collection([if (spot != null) _point(spot!)]),
-    tagSource: () => _collection([
-      for (final (i, t) in tags.indexed) _point(t.at, {'icon': t.icon, 'order': i}),
-    ]),
+    'spot': () => _collection([for (final at in spots) _point(at)]),
   };
 
   Map<String, Object?> get keys => {
@@ -193,8 +182,7 @@ class MapScene {
     'me': (me, meColor),
     'meet': (meet, meetLabel),
     'highlight': _ListKey(highlight),
-    'spot': spot,
-    tagSource: _ListKey(tags),
+    'spot': _ListKey(spots),
   };
 }
 

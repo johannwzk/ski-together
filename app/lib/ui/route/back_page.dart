@@ -87,7 +87,7 @@ class _BackPageState extends State<BackPage> with ScreenClock {
     if (step.isPlace) {
       final last = step.way.map((part) => part.piste).nonNulls.lastOrNull;
       return step.label.isNotEmpty
-          ? step.label
+          ? step.title
           : last == null
           ? RouteS.theEnd
           : RouteS.onPiste(pisteTitle(last));

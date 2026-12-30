@@ -13,24 +13,15 @@ class RouteTexts {
 
   // planning
   String get plan => 'Plan a route';
+  String get tapGoal => 'Tap where you want to go';
   String get tapStart => 'Tap where to start';
-  String get tapNext => 'Tap what comes next';
-  String get end => 'No lift leads on from here';
-  String get startHere => 'Start where I am';
+  String get tapNext => 'Tap where to go next';
   String get start => 'Start';
-  String get undo => 'Undo';
-
-  /// Takes the last piste or lift off the route: a narrow button with an arrow back.
-  String get undoStep => 'Undo';
-  String get startOver => 'Start over';
-  String get startedOver => 'Route cleared.';
   String get savedRoutes => 'Saved routes';
-  String get nothingHere => 'Nothing here. Tap a lift or a piste.';
-  String get nothingAround => 'No lift near you. Tap where to start.';
-  String get noWay => 'No way there from here.';
+  String get nothingHere =>
+      'Nothing here. Tap a lift, a piste or a hut, or hold your finger on any other place.';
   String get full => 'This route is long enough.';
   String down(String lift) => '$lift down';
-  String via(List<String> names) => 'via ${names.join(', ')}';
   String count(int lifts, int runs) =>
       [if (lifts > 0) S.liftCount(lifts), if (runs > 0 || lifts == 0) S.runCount(runs)].join(', ');
   String about(String duration, String until) => 'about $duration, until\u00A0$until';
@@ -63,7 +54,6 @@ class RouteTexts {
   String get theEnd => 'End';
   String get loading => 'Looking for the way';
   String get unknown => 'Not on your ski map yet';
-  String get change => 'Change route';
   String get remove => 'Remove route';
   String get removed => 'Route removed.';
   String get removeMine => 'Remove from my map';
@@ -75,8 +65,14 @@ class RouteTexts {
 
   // the way to a hut, lift or piste
   String get here => 'Route here';
-  String get arrival => 'Arrival';
-  String get onTheWay => 'On the way';
+  String get addStop => 'Add a stop';
+
+  /// On a narrow button.
+  String get addHere => 'Add to route';
+  String get changeStart => 'Change the start';
+  String get replaced => 'Route replaced.';
+  String get added => 'Added to the route.';
+  String get endsThere => 'The route already ends there.';
 
   // back to the others
   String get backToGroup => 'Back to the group';
@@ -89,4 +85,5 @@ class RouteTexts {
   String pisteStart(String piste) => 'Start of $piste';
   String pisteEnd(String piste) => 'End of $piste';
   String get walk => 'On foot';
+  String onFoot(String distance) => '$distance on foot';
 }

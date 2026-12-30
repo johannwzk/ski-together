@@ -215,7 +215,7 @@ void main() {
       await tester.settle();
       await tester.shoot('lift-$suffix');
       await tester.closeSheet();
-      view.onTap!(MapHit(piste: piste));
+      view.onTap!(MapHit(piste: piste, at: piste.line[piste.line.length ~/ 2]));
       await tester.settle();
       await tester.shoot('piste-$suffix');
       expect(find.textContaining(pisteTitle(piste)), findsWidgets);

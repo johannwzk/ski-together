@@ -5,7 +5,6 @@ import 'package:skitogether/ui/demo/demo_map.dart';
 import 'package:skitogether/ui/demo/demo_services.dart';
 import 'package:skitogether/ui/map/map_hit.dart';
 import 'package:skitogether/ui/map/ski_map_view.dart';
-import 'package:skitogether/ui/route/plan_page.dart';
 import 'package:skitogether/ui/route/route_strings.dart';
 import 'package:skitogether/ui/strings.dart';
 import 'package:skitogether/ui/together/panel.dart';
@@ -127,7 +126,7 @@ void main() {
 
   final chosen = {
     'a lift': MapHit(lift: demoSkiMap.lifts.first),
-    'a piste': MapHit(piste: demoSkiMap.pistes.first),
+    'a piste': MapHit(piste: demoSkiMap.pistes.first, at: demoSkiMap.pistes.first.line.first),
     'a hut': MapHit(place: demoSkiMap.places.firstWhere((p) => p.kind != PlaceKind.toilets)),
   };
   for (final MapEntry(key: name, value: what) in chosen.entries) {
@@ -176,13 +175,13 @@ void main() {
     await expectStill(tester);
   });
 
-  testWidgets('an open planner is left alone', (tester) async {
+  testWidgets('the map stays while taps make a route', (tester) async {
     await open(tester);
     lookClosely();
     await tester.pullUpPanel();
     await tester.scrollTo(RouteS.plan);
     await tester.tapText(RouteS.plan);
-    expect(find.byType(PlanPage), findsOneWidget);
+    expect(find.text(RouteS.tapGoal), findsOneWidget);
     await expectStill(tester);
   });
 
