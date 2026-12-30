@@ -699,6 +699,26 @@ class Texts {
   String get samsungText =>
       'If a day still ends early: open the battery settings of your phone and add Ski Together to the apps that never sleep.';
 
+  // piste map
+  String get pisteMap => 'Piste map';
+  String get normalMap => 'Normal map';
+  String pisteMapOf(String name) => 'Piste map of $name';
+  String pisteMapText(String host, int mb) =>
+      'Comes straight from $host, about $mb\u00A0MB. After that it works offline.';
+  String get pisteMapLoad => 'Download';
+  String get pisteMapLoading => 'Downloading';
+  String get pisteMapPreparing => 'Preparing the map';
+  String get pisteMapMoved => 'The resort’s website no longer has it at this address.';
+  String get pisteMapPage => 'Open the resort’s page';
+  String get pisteMapUnreadable => 'This file could not be read.';
+  String get pisteMapNew => 'This piste map is new, positions follow soon.';
+  String pisteMapMissing(String names) => 'Not on this map: $names';
+  String pisteMapCredits(String owner) => 'Piste map © $owner · positions © OpenStreetMap';
+  String get pisteMapNotHere => 'You are not on this piste map.';
+  String get pisteMapHold => 'Hold a lift or a piste.';
+  String get pisteMapRough =>
+      'It is painted, not to scale: positions on it are only roughly right.';
+
   // notifications
   String get noticeChannel => 'Recording';
   String get noticeChannelText => 'Shown while a ski day is being recorded';

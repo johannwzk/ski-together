@@ -703,6 +703,43 @@ class TextsDe extends Texts {
   String get samsungText =>
       'Falls ein Tag trotzdem zu früh endet: Öffne die Akku-Einstellungen deines Handys und setze Ski Together auf die Liste der Apps, die nie in den Standby gehen.';
 
+  // piste map
+  @override
+  String get pisteMap => 'Pistenplan';
+  @override
+  String get normalMap => 'Normale Karte';
+  @override
+  String pisteMapOf(String name) => 'Pistenplan von $name';
+  @override
+  String pisteMapText(String host, int mb) =>
+      'Kommt direkt von $host, etwa $mb\u00A0MB. Danach geht er auch ohne Empfang.';
+  @override
+  String get pisteMapLoad => 'Herunterladen';
+  @override
+  String get pisteMapLoading => 'Wird geladen';
+  @override
+  String get pisteMapPreparing => 'Wird vorbereitet';
+  @override
+  String get pisteMapMoved =>
+      'Auf der Website des Skigebiets liegt er nicht mehr an dieser Adresse.';
+  @override
+  String get pisteMapPage => 'Seite des Skigebiets öffnen';
+  @override
+  String get pisteMapUnreadable => 'Diese Datei ließ sich nicht lesen.';
+  @override
+  String get pisteMapNew => 'Dieser Pistenplan ist neu, Positionen folgen bald.';
+  @override
+  String pisteMapMissing(String names) => 'Nicht auf diesem Plan: $names';
+  @override
+  String pisteMapCredits(String owner) => 'Pistenplan © $owner · Positionen © OpenStreetMap';
+  @override
+  String get pisteMapNotHere => 'Du bist nicht auf diesem Pistenplan.';
+  @override
+  String get pisteMapHold => 'Halte einen Lift oder eine Piste gedrückt.';
+  @override
+  String get pisteMapRough =>
+      'Er ist gemalt und nicht maßstäblich: Positionen darauf stimmen nur ungefähr.';
+
   // notifications
   String get noticeChannel => 'Aufzeichnung';
   String get noticeChannelText => 'Erscheint, während ein Skitag aufgezeichnet wird';

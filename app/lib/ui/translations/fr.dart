@@ -771,6 +771,42 @@ class TextsFr extends Texts {
   String get samsungText =>
       'Si une journée s’arrête quand même trop tôt : ouvre les réglages de batterie du téléphone et ajoute Ski Together aux applis jamais mises en veille.';
 
+  // piste map
+  @override
+  String get pisteMap => 'Plan des pistes';
+  @override
+  String get normalMap => 'Carte normale';
+  @override
+  String pisteMapOf(String name) => 'Plan des pistes de $name';
+  @override
+  String pisteMapText(String host, int mb) =>
+      'Vient directement de $host, environ $mb\u00A0Mo. Il marche ensuite sans connexion.';
+  @override
+  String get pisteMapLoad => 'Télécharger';
+  @override
+  String get pisteMapLoading => 'Téléchargement';
+  @override
+  String get pisteMapPreparing => 'Préparation du plan';
+  @override
+  String get pisteMapMoved => 'Le site de la station ne l’a plus à cette adresse.';
+  @override
+  String get pisteMapPage => 'Ouvrir la page de la station';
+  @override
+  String get pisteMapUnreadable => 'Ce fichier n’a pas pu être lu.';
+  @override
+  String get pisteMapNew => 'Ce plan des pistes est nouveau, les positions arrivent bientôt.';
+  @override
+  String pisteMapMissing(String names) => 'Pas sur ce plan : $names';
+  @override
+  String pisteMapCredits(String owner) => 'Plan des pistes © $owner · positions © OpenStreetMap';
+  @override
+  String get pisteMapNotHere => 'Tu n’es pas sur ce plan des pistes.';
+  @override
+  String get pisteMapHold => 'Appuie longuement sur une remontée ou une piste.';
+  @override
+  String get pisteMapRough =>
+      'Il est peint, pas à l’échelle : les positions n’y sont qu’approximatives.';
+
   // notifications
   String get noticeChannel => 'Enregistrement';
   String get noticeChannelText => 'S’affiche pendant l’enregistrement d’une journée de ski';
