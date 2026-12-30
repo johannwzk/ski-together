@@ -45,6 +45,7 @@ jobs:
         run: |
           dart run bin/build_map.dart "$RUNNER_TEMP/in" "$RUNNER_TEMP/site" | tee -a "$GITHUB_STEP_SUMMARY"
           cp site/index.html "$RUNNER_TEMP/site/"
+          cp -r ../piste_maps/maps "$RUNNER_TEMP/site/piste_maps"
       - uses: actions/upload-pages-artifact@v3
         with: { path: "${{ runner.temp }}/site" }
       - id: deploy

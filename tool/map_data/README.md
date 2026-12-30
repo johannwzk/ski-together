@@ -10,6 +10,7 @@ does this every Monday and publishes them on GitHub Pages:
 |---|---|
 | `cells/<key>.json` | Lifts, pistes, areas and places (huts, restaurants, toilets) of a 0.1° cell; key from `mapCellKey`. 404 means: nothing there |
 | `areas.json` | All named downhill areas: id, name, centre, country |
+| `piste_maps/` | Where lifts and pistes are on the piste maps of some areas, copied from [`tool/piste_maps`](../piste_maps) |
 | `meta.json` | Date, format version, counts, attribution |
 | `places.geojsonseq` | The places again, as they came from OpenStreetMap. Next week's build uses it when their source fails |
 
