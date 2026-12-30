@@ -1138,6 +1138,19 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     (icon: Icons.my_location_rounded, label: S.locateMe, onPressed: _locate),
   ];
 
+  MapCredits get _mapCredits => MapCredits(
+    S.attribution,
+    onTap: () =>
+        Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const AboutPage())),
+  );
+
+  MapCredits? get _pisteMapCredits {
+    final owner = _pisteMode.view.here?.source?.owner;
+    return owner == null
+        ? null
+        : MapCredits(S.pisteMapCredits(owner), onTap: () => PisteMapSheet.open(context));
+  }
+
   /// Buttons and map credits ride on the panel until it is half open, then give way.
   Widget _aboveThePanel(BuildContext context, MapDataView mapData, PictureScene? picture) =>
       LayoutBuilder(
@@ -1170,14 +1183,20 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
           },
           child: MapButtons(
             height: _buttonRoom,
-            notes: picture == null
-                ? _MapNotes(mapData: mapData)
-                : PisteMapNotes(view: _pisteMode.view, scene: picture),
+            note: picture == null ? _mapNote(mapData) : pisteMapNote(_pisteMode.view, picture),
+            credits: picture == null ? _mapCredits : _pisteMapCredits,
             buttons: _buttons,
           ),
         ),
       );
 }
+
+/// Whether the ski map is current.
+String? _mapNote(MapDataView mapData) => switch (mapData.status) {
+  MapDataStatus.loading when mapData.map.isEmpty => S.mapLoading,
+  MapDataStatus.offline => mapData.map.isEmpty ? S.mapMissing : S.mapOffline,
+  _ => null,
+};
 
 /// Keeps the clock and battery of the phone readable over the map.
 class _StatusBarStrip extends StatelessWidget {
@@ -1196,44 +1215,4 @@ class _StatusBarStrip extends StatelessWidget {
           : HeaderBlock(child: height);
     },
   );
-}
-
-/// Map credits, required by the licences, and whether the ski map is current.
-class _MapNotes extends StatelessWidget {
-  const _MapNotes({required this.mapData});
-
-  final MapDataView mapData;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final style = Theme.of(context).textTheme.labelSmall!;
-    final note = switch (mapData.status) {
-      MapDataStatus.loading when mapData.map.isEmpty => S.mapLoading,
-      MapDataStatus.offline => mapData.map.isEmpty ? S.mapMissing : S.mapOffline,
-      _ => null,
-    };
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (note != null)
-          Container(
-            margin: const EdgeInsets.fromLTRB(14, 0, 14, 8),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(10)),
-            child: Text(note, style: style.copyWith(color: c.ink)),
-          ),
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () =>
-              Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const AboutPage())),
-          child: Container(
-            color: c.surface,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            child: Text(S.attribution, style: style.copyWith(fontSize: 11)),
-          ),
-        ),
-      ],
-    );
-  }
 }
