@@ -77,8 +77,9 @@ Future<void> _join(Future<Parts> parts, web.HTMLInputElement field) async {
     _follow(parts, membership.memberId, membership.token, membership.group);
   } on ApiFailure catch (e) {
     _say(t.failure(e.code));
-  } catch (_) {
+  } catch (e) {
     // An old browser may lack something. Silence would be worse than not knowing what.
+    web.console.error('$e'.toJS);
     _page.classList.remove('joined');
     _say(t.didNotWork);
   }
