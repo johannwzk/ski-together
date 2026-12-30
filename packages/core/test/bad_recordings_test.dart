@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:ski_core/ski_core.dart';
 import 'package:test/test.dart';
 
@@ -71,6 +73,43 @@ void main() {
           // Heights above the sea stay the reported ones.
           expect(segments.last.endEle, closeTo(points.last.ele!, 15));
         },
+      );
+    }
+  });
+
+  test('an elevation from indoors counts nowhere', () {
+    for (final guess in [-95.0, 110.0]) {
+      check(
+        (d) => d
+          ..rest(60)
+          ..ski(1500, 300)
+          ..pause(300)
+          ..ski(1500, 300)
+          ..rest(60),
+        (s, p, _) {
+          // A minute after the stop until just before the next metres.
+          final indoors = s > 280 && s < 480;
+          final wild = s % 3 == 0 ? guess * 2 : guess + s % 7;
+          return TrackPoint(
+            time: p.time,
+            lat: p.lat,
+            lon: p.lon,
+            ele: p.ele! + (indoors ? wild : 0),
+            speed: p.speed,
+            accuracy: indoors ? 45 + s % 30 : 3,
+          );
+        },
+        (points, segments) {
+          final good = points.where((p) => p.accuracy == 3).map((p) => p.ele!);
+          final stats = computeStats(points, segments);
+          expect(stats.ascentM, lessThan(60));
+          expect(stats.descentM, closeTo(600, 80));
+          expect(stats.maxSlopeDeg, lessThan(25));
+          expect(stats.minEle, greaterThanOrEqualTo(good.reduce(math.min)));
+          expect(stats.maxEle, lessThanOrEqualTo(good.reduce(math.max)));
+          expect(segments.last.endEle, closeTo(points.last.ele!, 15));
+        },
+        recorder: Recorder.noBarometer,
       );
     }
   });

@@ -14,20 +14,28 @@ import '../strings.dart';
 import 'day_track.dart';
 import 'edit/day_menu.dart';
 import 'fast_ride.dart';
+import 'fast_stretch.dart';
 import 'notes/day_notes.dart';
 import 'numbers.dart';
 import 'recap/share_day.dart';
 import 'track_charts.dart';
 import 'track_view.dart';
 
-Future<void> openSession(BuildContext context, String id) =>
-    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => SessionPage(id: id)));
+/// Opens a day, [atTopSpeed] with the place of its top speed on the map.
+Future<void> openSession(BuildContext context, String id, {bool atTopSpeed = false}) =>
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => SessionPage(id: id, atTopSpeed: atTopSpeed),
+      ),
+    );
 
 /// Everything about one recorded or imported day.
 class SessionPage extends StatefulWidget {
-  const SessionPage({super.key, required this.id});
+  const SessionPage({super.key, required this.id, this.atTopSpeed = false});
 
   final String id;
+  final bool atTopSpeed;
 
   @override
   State<SessionPage> createState() => _SessionPageState();
@@ -40,8 +48,19 @@ class _SessionPageState extends State<SessionPage> {
   final _cursor = ValueNotifier(0.0);
   DayTrack? _track;
 
+  /// The fast stretch the map shows; null for the whole day.
+  final _stretch = ValueNotifier<FastStretch?>(null);
+
   /// Start and end of the day that is shown.
   (DateTime, DateTime)? _span;
+
+  @override
+  void initState() {
+    super.initState();
+    _stretch.addListener(() {
+      if (_stretch.value case final stretch?) _cursor.value = stretch.at;
+    });
+  }
 
   @override
   void didChangeDependencies() {
@@ -51,7 +70,12 @@ class _SessionPageState extends State<SessionPage> {
 
   Future<SessionDetail?> _load() async {
     final day = await context.services.sessions.load(widget.id);
-    if (day != null) _span = (day.summary.start, day.summary.end);
+    if (day == null || !mounted) return day;
+    _span = (day.summary.start, day.summary.end);
+    final first = _track == null;
+    final track = _track = DayTrack(day.points, day.segments);
+    _cursor.value = 0;
+    _stretch.value = first && widget.atTopSpeed ? topSpeed(track) : null;
     return day;
   }
 
@@ -65,6 +89,7 @@ class _SessionPageState extends State<SessionPage> {
   @override
   void dispose() {
     _cursor.dispose();
+    _stretch.dispose();
     super.dispose();
   }
 
@@ -110,11 +135,6 @@ class _SessionPageState extends State<SessionPage> {
   );
 
   Widget _content(BuildContext context, SessionDetail day, SessionSummary now) {
-    // Until a cut day is loaded, the page still shows it as it was.
-    if (!identical(_track?.points, day.points)) {
-      _track = DayTrack(day.points, day.segments);
-      _cursor.value = 0;
-    }
     final track = _track!;
     void open(int index) => openSegment(context, track, index);
     final hasRuns = day.segments.any((s) => s.kind == SegmentKind.run);
@@ -140,7 +160,8 @@ class _SessionPageState extends State<SessionPage> {
         if (hasRuns)
           Section(
             title: S.fastRide,
-            child: FastRide(day: day),
+            padding: const EdgeInsets.fromLTRB(0, 12, 0, 8),
+            child: FastRide(day: track, chosen: _stretch),
           ),
         if (day.segments.isNotEmpty)
           Section(
@@ -151,7 +172,7 @@ class _SessionPageState extends State<SessionPage> {
       ],
     );
     return hasTrack
-        ? TrackView(day: track, cursor: _cursor, onOpen: open, child: details)
+        ? TrackView(day: track, cursor: _cursor, stretch: _stretch, onOpen: open, child: details)
         : details;
   }
 }

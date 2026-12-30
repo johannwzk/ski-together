@@ -238,7 +238,8 @@ class Texts {
   String get chartByDistance => 'Distance';
   String get chartByTime => 'Time';
   String get fastRide => 'Fastest stretch';
-  String get fastRideText => 'Average speed over the whole stretch.';
+  String get fastRideText => 'Average speed over the whole stretch. Tap one to see it on the map.';
+  String get wholeDay => 'Whole day';
   String get numbers => 'Numbers';
   String get recordTime => 'Total time';
   String get showOnMap => 'Show on map';

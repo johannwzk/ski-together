@@ -278,7 +278,9 @@ class TextsIt extends Texts {
   String get chartByDistance => 'Distanza';
   String get chartByTime => 'Tempo';
   String get fastRide => 'Tratto più veloce';
-  String get fastRideText => 'Velocità media su tutto il tratto.';
+  String get fastRideText =>
+      'Velocità media su tutto il tratto. Tocca una riga per vederla sulla mappa.';
+  String get wholeDay => 'Tutta la giornata';
   String get numbers => 'Numeri';
   String get recordTime => 'Tempo totale';
   String get showOnMap => 'Mostra sulla mappa';

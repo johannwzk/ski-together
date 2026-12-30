@@ -263,6 +263,15 @@ void main() {
       await tester.drag(find.text(S.chartTitle).hitTestable().first, const Offset(0, -260));
       await tester.settle();
       await tester.shoot('session-runs-$suffix');
+      await tester.scrollTo(S.over('100 m'));
+      await tester.shoot('session-fast-$suffix');
+      await tester.tapText(S.over('100 m'));
+      await tester.shoot('stretch-short-$suffix');
+      await tester.scrollTo(S.over('1 km'));
+      await tester.tapText(S.over('1 km'));
+      await tester.shoot('stretch-$suffix');
+      await tester.tap(find.byTooltip(S.wholeDay));
+      await tester.settle();
       final run = S.pisteNumbers(['24', '32', '30']);
       await tester.scrollTo(run);
       await tester.tapText(run);

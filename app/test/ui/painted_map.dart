@@ -26,6 +26,8 @@ class PaintedMapState extends State<PaintedMap> implements MapMover {
   /// Where on the screen a place is drawn.
   Offset whereIs(GeoPoint at) => _camera!.project(at, _size);
 
+  double get metersPerPixel => _camera!.metersPerPixel;
+
   /// What a tap there means.
   MapHit? hitAt(Offset at) {
     final camera = _camera!;
@@ -46,8 +48,8 @@ class PaintedMapState extends State<PaintedMap> implements MapMover {
   }
 
   @override
-  void fit(List<GeoPoint> points, EdgeInsets padding) =>
-      setState(() => _camera = MapCamera.fit(points, _size, padding: padding));
+  void fit(List<GeoPoint> points, EdgeInsets padding, double maxZoom) =>
+      setState(() => _camera = MapCamera.fit(points, _size, padding: padding, maxZoom: maxZoom));
 
   @override
   void moveTo(GeoPoint point, double minZoom) => setState(
