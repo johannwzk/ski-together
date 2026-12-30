@@ -82,9 +82,9 @@ class SkiMapView extends StatelessWidget {
   final EdgeInsets padding;
   final void Function(MapHit? hit)? onTap;
 
-  /// Every tap: the place, and how many metres around it a finger covers.
+  /// Every tap: the place, and how many metres around it a finger covers, as for a long press.
   final void Function(GeoPoint at, double reachM)? onTapAt;
-  final void Function(GeoPoint at)? onLongPress;
+  final void Function(GeoPoint at, double reachM)? onLongPress;
 
   /// The map came to rest looking at this place.
   final void Function(GeoPoint center)? onMoved;
@@ -390,10 +390,20 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
     }
   }
 
-  void _tap(math.Point<double> _, LatLng at) {
+  /// Where a finger is, and how many metres it covers there.
+  (MapCamera, double) _finger(LatLng at) {
     final camera = _map?.cameraPosition ?? _position(_initial);
     final here = MapCamera(GeoPoint(at.latitude, at.longitude), camera.zoom);
-    final reachM = here.metersPerPixel * fingerPx;
+    return (here, here.metersPerPixel * fingerPx);
+  }
+
+  void _longPress(math.Point<double> _, LatLng at) {
+    final (here, reachM) = _finger(at);
+    widget.view.onLongPress!(here.center, reachM);
+  }
+
+  void _tap(math.Point<double> _, LatLng at) {
+    final (here, reachM) = _finger(at);
     widget.view.onTap?.call(hitTest(widget.view.scene, here.center, reachM, zoom: here.zoom));
     widget.view.onTapAt?.call(here.center, reachM);
   }
@@ -412,9 +422,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
       onStyleLoadedCallback: _onStyleLoaded,
       trackCameraPosition: true,
       onMapClick: view.onTap == null && view.onTapAt == null ? null : _tap,
-      onMapLongClick: view.onLongPress == null
-          ? null
-          : (_, at) => view.onLongPress!(GeoPoint(at.latitude, at.longitude)),
+      onMapLongClick: view.onLongPress == null ? null : _longPress,
       onMapIdle: _loaded,
       onCameraIdle: () {
         _last.changed();

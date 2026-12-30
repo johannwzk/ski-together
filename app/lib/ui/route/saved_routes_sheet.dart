@@ -24,9 +24,7 @@ class SavedRoutesSheet extends StatelessWidget {
     );
     if (!sure) return;
     final book = routes.book.value;
-    await routes.update(
-      RouteBook(saved: [...book.saved]..remove(route), following: book.following),
-    );
+    await routes.update(book.keep([...book.saved]..remove(route)));
   }
 
   @override

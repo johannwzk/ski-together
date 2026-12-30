@@ -220,7 +220,7 @@ void main() {
       await tester.shoot('piste-$suffix');
       expect(find.textContaining(pisteTitle(piste)), findsWidgets);
       await tester.closeSheet();
-      view.onLongPress!(piste.line.last);
+      view.onLongPress!(piste.line.last, 60);
       await tester.settle();
       await tester.shoot('meet-here-$suffix');
       await tester.closeSheet();

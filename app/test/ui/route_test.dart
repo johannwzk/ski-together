@@ -437,7 +437,7 @@ void main() {
     await tester.settle();
     await tester.tap(find.byTooltip(S.more).hitTestable().last);
     await tester.settle();
-    await tester.tapText(RouteS.stop);
+    await tester.tapText(RouteS.remove);
     expect(book.value.following, isNull);
     expect(book.value.saved, hasLength(1));
 

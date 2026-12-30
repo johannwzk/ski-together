@@ -614,6 +614,7 @@ class AppSettings {
     this.language = '',
     this.steepness = SteepnessColors.greenToRed,
     this.fadeHarder = false,
+    this.showSkiRoutes = true,
     this.lastServer = '',
     this.shareLiftTimes = true,
     this.keepScreenOn = false,
@@ -640,6 +641,9 @@ class AppSettings {
   /// Pistes harder than [maxDifficulty] are pale on the map.
   final bool fadeHarder;
 
+  /// Ski routes are on the map. The router avoids them either way.
+  final bool showSkiRoutes;
+
   /// Server typed last, to prefill the field. Empty on first use: the app
   /// names no server of its own.
   final String lastServer;
@@ -663,6 +667,7 @@ class AppSettings {
     String? language,
     SteepnessColors? steepness,
     bool? fadeHarder,
+    bool? showSkiRoutes,
     String? lastServer,
     bool? shareLiftTimes,
     bool? keepScreenOn,
@@ -679,6 +684,7 @@ class AppSettings {
     language: language ?? this.language,
     steepness: steepness ?? this.steepness,
     fadeHarder: fadeHarder ?? this.fadeHarder,
+    showSkiRoutes: showSkiRoutes ?? this.showSkiRoutes,
     lastServer: lastServer ?? this.lastServer,
     shareLiftTimes: shareLiftTimes ?? this.shareLiftTimes,
     keepScreenOn: keepScreenOn ?? this.keepScreenOn,
@@ -696,7 +702,7 @@ abstract class SettingsStore {
 
 /// The routes planned on this phone.
 class RouteBook {
-  const RouteBook({this.saved = const [], this.following});
+  const RouteBook({this.saved = const [], this.following, this.hidden});
 
   /// Newest first.
   final List<SharedRoute> saved;
@@ -704,9 +710,23 @@ class RouteBook {
   /// The one skied today without sharing it.
   final SharedRoute? following;
 
+  /// [SharedRoute.setAt] of the group's route that was taken off this phone's map.
+  final DateTime? hidden;
+
+  RouteBook keep(List<SharedRoute> saved) =>
+      RouteBook(saved: saved, following: following, hidden: hidden);
+
+  RouteBook follow(SharedRoute? route) => RouteBook(saved: saved, following: route, hidden: hidden);
+
+  /// Without the group's [route], and without an older own one that would turn up instead.
+  RouteBook hide(SharedRoute route) => RouteBook(saved: saved, hidden: route.setAt);
+
+  RouteBook showAll() => RouteBook(saved: saved, following: following);
+
   Map<String, Object?> toJson() => {
     'saved': [for (final r in saved) r.toJson()],
     'following': ?following?.toJson(),
+    'hidden': ?hidden?.millisecondsSinceEpoch,
   };
 
   static RouteBook fromJson(Map<String, Object?> j) => RouteBook(
@@ -716,6 +736,10 @@ class RouteBook {
     following: j['following'] == null
         ? null
         : SharedRoute.fromJson((j['following'] as Map).cast<String, Object?>()),
+    hidden: switch (j['hidden']) {
+      final int at => DateTime.fromMillisecondsSinceEpoch(at),
+      _ => null,
+    },
   );
 }
 

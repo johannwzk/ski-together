@@ -17,6 +17,7 @@ import '../map/map_scene.dart';
 import '../map/ski_map_view.dart';
 import '../recording/issues.dart';
 import '../recording/recording_notes.dart';
+import '../route/remove_route.dart';
 import '../route/route_watch.dart';
 import '../route/way_page.dart';
 import '../services.dart';
@@ -436,7 +437,12 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     ];
   }
 
-  Future<void> _onLongPress(GeoPoint at) async {
+  Future<void> _onLongPress(GeoPoint at, double reachM) async {
+    // A route is thin, and whoever holds it wants nothing else.
+    if (_route.isAt(at, reachM * 1.6)) {
+      await askToRemoveRoute(context, _route);
+      return;
+    }
     if (!_services.group.view.value.inGroup) return showMessage(context, S.meetNeedsGroup);
     setState(() => _highlight = const []);
     await showSkiSheet<void>(context, (_) => MeetHereSheet(at: at, me: _ownPosition));
@@ -607,7 +613,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
                 },
                 onPanned: _leaveMap,
                 scene: MapScene(
-                  skiMap: mapData.map,
+                  skiMap: context.shownMap(mapData.map),
                   coloring: _coloring,
                   steepness: me.steepness,
                   hardest: context.hardestShown,

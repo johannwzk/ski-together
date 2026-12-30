@@ -183,7 +183,7 @@ class BackupExtras {
           if (known.add(_id(r))) r,
     ];
     void keep(List<SharedRoute> saved) =>
-        routeStore.update(RouteBook(saved: saved, following: routeStore.book.value.following));
+        routeStore.update(routeStore.book.value.keep(saved));
     if (added.isNotEmpty) {
       keep([...routeStore.book.value.saved, ...added]..sort((a, b) => b.setAt.compareTo(a.setAt)));
     }

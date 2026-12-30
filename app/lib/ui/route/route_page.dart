@@ -13,6 +13,7 @@ import '../theme/colors.dart';
 import '../together/tell_errors.dart';
 import 'back_page.dart';
 import 'plan_page.dart';
+import 'remove_route.dart';
 import 'route_map.dart';
 import 'route_mark.dart';
 import 'route_strings.dart';
@@ -284,7 +285,7 @@ class _StepRow extends StatelessWidget {
   }
 }
 
-enum _Action { change, share, stop }
+enum _Action { change, share, remove }
 
 class _Menu extends StatelessWidget {
   const _Menu({required this.watch, required this.route});
@@ -296,22 +297,22 @@ class _Menu extends StatelessWidget {
   Widget build(BuildContext context) {
     final group = context.services.group.view.value;
     final admin = group.inGroup && (group.me?.admin ?? false);
-    if (!watch.isOwn && !admin) return const SizedBox.shrink();
     return PopupMenuButton<_Action>(
       tooltip: S.more,
       onSelected: (action) => switch (action) {
         _Action.change => PlanPage.open(context, watch, change: route),
         _Action.share => _share(context),
-        _Action.stop => _stop(context),
+        _Action.remove => _remove(context),
       },
       itemBuilder: (_) => [
-        PopupMenuItem(value: _Action.change, height: 60, child: Text(RouteS.change)),
+        if (watch.isOwn || admin)
+          PopupMenuItem(value: _Action.change, height: 60, child: Text(RouteS.change)),
         if (watch.isOwn && admin)
           PopupMenuItem(value: _Action.share, height: 60, child: Text(RouteS.share)),
         PopupMenuItem(
-          value: _Action.stop,
+          value: _Action.remove,
           height: 60,
-          child: Text(watch.isOwn ? RouteS.stop : RouteS.stopForAll),
+          child: Text(watch.isOwn || admin ? RouteS.remove : RouteS.removeMine),
         ),
       ],
     );
@@ -324,24 +325,12 @@ class _Menu extends StatelessWidget {
       () => services.group.setRoute(route.name, route.stops, startAt: route.startAt ?? route.setAt),
     );
     if (!done) return;
-    await services.routes.update(RouteBook(saved: services.routes.book.value.saved));
+    await services.routes.update(services.routes.book.value.follow(null));
     if (context.mounted) showMessage(context, RouteS.shared);
   }
 
-  Future<void> _stop(BuildContext context) async {
-    final services = context.services;
-    // The route stays among the saved ones, so there is nothing to confirm.
-    if (watch.isOwn) {
-      return services.routes.update(RouteBook(saved: services.routes.book.value.saved));
-    }
-    final sure = await confirm(
-      context,
-      title: RouteS.stopForAllTitle,
-      text: RouteS.stopForAllText,
-      action: RouteS.stopForAll,
-      keep: RouteS.stopForAllKeep,
-      dangerous: true,
-    );
-    if (sure && context.mounted) await tellErrors(context, services.group.clearRoute);
+  Future<void> _remove(BuildContext context) async {
+    final navigator = Navigator.of(context);
+    if (await removeRoute(context, watch)) navigator.popUntil((route) => route.isFirst);
   }
 }

@@ -274,10 +274,13 @@ class Texts {
     FindKind.lift: 'Lifts',
     FindKind.piste: 'Pistes',
   };
-  String get layers => 'Map colours';
+  String get layers => 'Map view';
   String get colorPistes => 'Colour pistes by';
   String get byDifficulty => 'Difficulty';
   String get fadeHarder => 'Fade pistes too hard for me';
+
+  /// A switch: ski routes, drawn as dashed lines, are on the map.
+  String get showSkiRoutes => 'Ski routes';
   String get bySteepness => 'Steepness';
   String get steepnessNote => 'Steepness of the piste, not avalanche danger.';
   Map<SteepnessColors, String> get steepnessColors => const {

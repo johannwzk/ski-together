@@ -132,7 +132,9 @@ class _SaveRouteSheetState extends State<SaveRouteSheet> {
     }
     final others = services.routes.book.value.saved.where((r) => r.name != route.name);
     await services.routes.update(
-      RouteBook(saved: [route, ...others.take(_maxSaved - 1)], following: share ? null : route),
+      services.routes.book.value
+          .keep([route, ...others.take(_maxSaved - 1)])
+          .follow(share ? null : route),
     );
     messenger
       ..hideCurrentSnackBar()

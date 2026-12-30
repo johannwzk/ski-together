@@ -304,11 +304,12 @@ class TextsNl extends Texts {
     FindKind.piste: 'Pistes',
   };
   String get fitAll => 'Iedereen tonen';
-  String get layers => 'Kaartkleuren';
+  String get layers => 'Kaartweergave';
   String get colorPistes => 'Pistes kleuren op';
   String get byDifficulty => 'Moeilijkheid';
   String get bySteepness => 'Helling';
   String get fadeHarder => 'Pistes vervagen die te moeilijk voor me zijn';
+  String get showSkiRoutes => 'Skiroutes';
   String get steepnessNote => 'Helling van de piste, niet het lawinegevaar.';
   String get steepnessColorsTitle => 'Kleuren voor de helling';
   Map<SteepnessColors, String> get steepnessColors => const {
@@ -941,11 +942,13 @@ class RouteTextsNl extends RouteTexts {
   String get loading => 'De weg zoeken';
   String get unknown => 'Nog niet op je skikaart';
   String get change => 'Route wijzigen';
-  String get stop => 'Deze route stoppen';
-  String get stopForAll => 'Voor iedereen verwijderen';
-  String get stopForAllTitle => 'Route verwijderen?';
-  String get stopForAllText => 'Hij verdwijnt voor de hele groep.';
-  String get stopForAllKeep => 'Behouden';
+  String get remove => 'Route verwijderen';
+  String get removed => 'Route verwijderd.';
+  String get removeMine => 'Van mijn kaart verwijderen';
+  String get removedMine => 'Alleen van jouw kaart verwijderd.';
+  String get removeForAll => 'Voor iedereen verwijderen';
+  String get everybodyHasIt => 'Iedereen in de groep heeft hem.';
+  String get showGroups => 'Route van de groep tonen';
   String get passed => 'Gedaan';
 
   // the way to a hut, lift or piste

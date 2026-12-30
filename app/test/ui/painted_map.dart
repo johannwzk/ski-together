@@ -79,7 +79,10 @@ class PaintedMapState extends State<PaintedMap> implements MapMover {
           view.onTap?.call(hitAt(d.localPosition));
           view.onTapAt?.call(at, camera.metersPerPixel * fingerPx);
         },
-        onLongPressStart: (d) => view.onLongPress?.call(camera.unproject(d.localPosition, _size)),
+        onLongPressStart: (d) => view.onLongPress?.call(
+          camera.unproject(d.localPosition, _size),
+          camera.metersPerPixel * fingerPx,
+        ),
         child: CustomPaint(
           size: _size,
           painter: _MapPainter(view.scene, camera, dark: context.isDark, faded: view.faded),

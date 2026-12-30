@@ -315,11 +315,12 @@ class TextsFr extends Texts {
     FindKind.piste: 'Pistes',
   };
   String get fitAll => 'Voir tout le monde';
-  String get layers => 'Couleurs de la carte';
+  String get layers => 'Affichage de la carte';
   String get colorPistes => 'Colorer les pistes selon';
   String get byDifficulty => 'Difficulté';
   String get bySteepness => 'Pente';
   String get fadeHarder => 'Estomper les pistes trop dures pour moi';
+  String get showSkiRoutes => 'Itinéraires à ski';
   String get steepnessNote => 'Pente de la piste, pas le risque d’avalanche.';
   String get steepnessColorsTitle => 'Couleurs de la pente';
   Map<SteepnessColors, String> get steepnessColors => const {
@@ -968,11 +969,13 @@ class RouteTextsFr extends RouteTexts {
   String get loading => 'Recherche du chemin';
   String get unknown => 'Pas encore sur ta carte des pistes';
   String get change => 'Modifier l’itinéraire';
-  String get stop => 'Arrêter cet itinéraire';
-  String get stopForAll => 'Retirer pour tout le monde';
-  String get stopForAllTitle => 'Retirer l’itinéraire ?';
-  String get stopForAllText => 'Il disparaît pour tout le groupe.';
-  String get stopForAllKeep => 'Garder';
+  String get remove => 'Retirer l’itinéraire';
+  String get removed => 'Itinéraire retiré.';
+  String get removeMine => 'Retirer de ma carte';
+  String get removedMine => 'Retiré de ta carte seulement.';
+  String get removeForAll => 'Retirer pour tout le monde';
+  String get everybodyHasIt => 'Tout le groupe l’a.';
+  String get showGroups => 'Afficher l’itinéraire du groupe';
   String get passed => 'Fait';
 
   // the way to a hut, lift or piste

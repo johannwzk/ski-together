@@ -309,11 +309,12 @@ class TextsIt extends Texts {
     FindKind.piste: 'Piste',
   };
   String get fitAll => 'Mostra tutti';
-  String get layers => 'Colori della mappa';
+  String get layers => 'Vista della mappa';
   String get colorPistes => 'Colora le piste per';
   String get byDifficulty => 'Difficoltà';
   String get bySteepness => 'Pendenza';
   String get fadeHarder => 'Sbiadisci le piste troppo difficili per me';
+  String get showSkiRoutes => 'Itinerari sciistici';
   String get steepnessNote => 'Pendenza della pista, non il rischio di valanghe.';
   String get steepnessColorsTitle => 'Colori della pendenza';
   Map<SteepnessColors, String> get steepnessColors => const {
@@ -965,11 +966,13 @@ class RouteTextsIt extends RouteTexts {
   String get loading => 'Cerco la strada';
   String get unknown => 'Non ancora sulla tua mappa delle piste';
   String get change => 'Cambia percorso';
-  String get stop => 'Termina questo percorso';
-  String get stopForAll => 'Rimuovi per tutti';
-  String get stopForAllTitle => 'Rimuovere il percorso?';
-  String get stopForAllText => 'Sparisce per tutto il gruppo.';
-  String get stopForAllKeep => 'Tieni';
+  String get remove => 'Rimuovi percorso';
+  String get removed => 'Percorso rimosso.';
+  String get removeMine => 'Rimuovi dalla mia mappa';
+  String get removedMine => 'Rimosso solo dalla tua mappa.';
+  String get removeForAll => 'Rimuovi per tutti';
+  String get everybodyHasIt => 'Ce l’ha tutto il gruppo.';
+  String get showGroups => 'Mostra il percorso del gruppo';
   String get passed => 'Fatto';
 
   // the way to a hut, lift or piste

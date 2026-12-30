@@ -64,11 +64,13 @@ class RouteTexts {
   String get loading => 'Looking for the way';
   String get unknown => 'Not on your ski map yet';
   String get change => 'Change route';
-  String get stop => 'Stop this route';
-  String get stopForAll => 'Remove for everybody';
-  String get stopForAllTitle => 'Remove the route?';
-  String get stopForAllText => 'It disappears for the whole group.';
-  String get stopForAllKeep => 'Keep it';
+  String get remove => 'Remove route';
+  String get removed => 'Route removed.';
+  String get removeMine => 'Remove from my map';
+  String get removedMine => 'Removed from your map only.';
+  String get removeForAll => 'Remove for everybody';
+  String get everybodyHasIt => 'Everybody in the group has it.';
+  String get showGroups => 'Show the group’s route';
   String get passed => 'Done';
 
   // the way to a hut, lift or piste
