@@ -94,6 +94,34 @@ void main() {
       await online.delete(summary.id);
       expect(online.sessions.value, isEmpty);
     });
+
+    test('take the steepness from the ground once its heights are there', () async {
+      final day = skiRun(600);
+      db.addFinishedSessions('Day', [day]);
+      final offline = store(MockClient((_) => throw const SocketException('offline')));
+      await offline.refresh();
+      expect(offline.sessions.value.single.stats.maxSlopeDeg, closeTo(11, 1));
+
+      // It falls by 35 m every 100 m to the south, whatever the phone said.
+      final online = store(
+        MockClient((r) async {
+          if (!r.url.path.contains('/heights/')) return http.Response('', 404);
+          final grid = HeightGrid(r.url.pathSegments.last.split('.').first);
+          for (var row = 0; row <= HeightGrid.rows; row++) {
+            final metres = 2500 - (45 - grid.latOf(row)) * 111195 * 0.35;
+            for (var col = 0; col <= grid.cols; col++) {
+              grid.set(row, col, metres);
+            }
+          }
+          return http.Response.bytes(gzip.encode(grid.encode()), 200);
+        }),
+      );
+      await online.refresh();
+      final summary = online.sessions.value.single;
+      expect(summary.stats.maxSlopeDeg, closeTo(19.3, 1));
+      final detail = await online.load(summary.id);
+      expect(detail!.heights.at(day[9].lat, day[9].lon), isNotNull);
+    });
   });
 
   group('map repository', () {
@@ -131,6 +159,65 @@ void main() {
       final r = repository(hotel, now: () => DateTime.now().add(const Duration(days: 8)));
       await expectLater(r.refresh(['1_1']), throwsA(isA<MapOffline>()));
       expect(File(r.pathsOf(['1_1']).single).readAsStringSync(), '{"v":1}');
+    });
+
+    final noPistes = jsonEncode(
+      encodeSkiMap(SkiMap(areas: const [], lifts: const [], pistes: const [])),
+    );
+
+    test('heights are fetched once, kept without reception and never stop anything', () async {
+      final asked = <String>[];
+      final grid = HeightGrid('10_20');
+      for (var i = 0; i < 9; i++) {
+        grid.set(4 + i ~/ 3, 4 + i % 3, 1234);
+      }
+      final client = MockClient((r) async {
+        asked.add(r.url.path);
+        return switch (r.url.path) {
+          '/data/cells/10_20.json' => http.Response(noPistes, 200),
+          '/data/heights/10_20.bin' => http.Response.bytes(gzip.encode(grid.encode()), 200),
+          _ => http.Response('', 404),
+        };
+      });
+      final maps = repository(client);
+      await maps.refresh(['10_20', '11_20']);
+      expect(maps.hasHeights(['10_20']), isFalse);
+      asked.clear();
+      expect(await maps.refreshHeights(['10_20', '11_20']), isTrue);
+      expect(asked, ['/data/heights/10_20.bin', '/data/heights/11_20.bin']);
+      expect(maps.hasHeights(['10_20', '11_20']), isTrue);
+      expect(await maps.refreshHeights(['10_20', '11_20']), isFalse);
+      expect(asked, hasLength(2));
+
+      final read = await maps.heights(['10_20', '11_20']);
+      expect(read.at(grid.latOf(5), grid.lonOf(5)), 1234);
+      final map = await maps.cachedCells(['10_20']);
+      expect(map.heights.at(grid.latOf(5), grid.lonOf(5)), 1234);
+
+      // A year later: without reception, behind a login page, and no longer published.
+      DateTime later() => DateTime.now().add(const Duration(days: 365));
+      for (final client in [
+        MockClient((_) => throw const SocketException('offline')),
+        MockClient((_) async => http.Response('<html>Welcome', 200)),
+        MockClient((_) async => http.Response('', 404)),
+      ]) {
+        final maps = repository(client, now: later);
+        expect(await maps.refreshHeights(['10_20']), isFalse);
+        expect((await maps.heights(['10_20'])).isEmpty, isFalse);
+      }
+    });
+
+    test('damaged heights do not hide the map', () async {
+      final maps = repository(
+        MockClient(
+          (r) async => r.url.path.endsWith('.bin')
+              ? http.Response.bytes(gzip.encode([9, 9, 9]), 200)
+              : http.Response(noPistes, 200),
+        ),
+      );
+      await maps.refresh(['10_20']);
+      await maps.refreshHeights(['10_20']);
+      expect((await maps.cachedCells(['10_20'])).heights.at(1.05, 2.05), isNull);
     });
   });
 

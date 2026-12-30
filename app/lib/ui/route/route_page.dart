@@ -3,20 +3,22 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
-import '../../app_api.dart';
+import '../clock.dart';
 import '../common/avatar.dart';
 import '../common/sheets.dart';
 import '../map/ski_map_view.dart';
 import '../services.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
-import '../together/tell_errors.dart';
 import 'back_page.dart';
-import 'plan_page.dart';
+import 'remove_route.dart';
 import 'route_map.dart';
 import 'route_mark.dart';
+import 'route_rows.dart';
 import 'route_strings.dart';
+import 'route_warnings.dart';
 import 'route_watch.dart';
+import 'save_route_sheet.dart';
 
 /// The route of the day: on the map, and as a list with times.
 class RoutePage extends StatefulWidget {
@@ -35,7 +37,7 @@ class _RoutePageState extends State<RoutePage> {
   final _map = SkiMapController();
   final _current = GlobalKey();
   RouteTrack? _shown;
-  StepGroup? _picked;
+  RouteRow? _picked;
 
   RouteWatch get _watch => widget.watch;
 
@@ -81,16 +83,11 @@ class _RoutePageState extends State<RoutePage> {
 
   void _fit(List<GeoPoint> points) => _map.fit(points, padding: _padding);
 
-  void _pick(StepGroup group) {
-    final again = _picked == group;
-    setState(() => _picked = again ? null : group);
-    _fit(again ? _shown!.lineFrom(0) : _lineOf(group));
+  void _pick(RouteRow row) {
+    final again = _picked == row;
+    setState(() => _picked = again ? null : row);
+    _fit(again ? _shown!.lineFrom(0) : row.line);
   }
-
-  List<GeoPoint> _lineOf(StepGroup group) => [
-    for (final step in _shown!.plan.steps.getRange(group.first, group.last + 1))
-      for (final part in step.parts) ...part.line,
-  ];
 
   @override
   Widget build(BuildContext context) {
@@ -100,7 +97,7 @@ class _RoutePageState extends State<RoutePage> {
     return Scaffold(
       appBar: AppBar(
         title: Text(route.name),
-        actions: [_Menu(watch: _watch, route: route)],
+        actions: [_Menu(watch: _watch)],
       ),
       body: Column(
         children: [
@@ -112,7 +109,7 @@ class _RoutePageState extends State<RoutePage> {
               initialFit: track?.lineFrom(0) ?? [for (final s in route.stops) s.geo],
               padding: _padding,
               lines: _watch.lines,
-              highlight: _picked == null ? null : _lineOf(_picked!),
+              highlight: _picked?.line,
             ),
           ),
           Expanded(
@@ -122,23 +119,24 @@ class _RoutePageState extends State<RoutePage> {
               child: track == null ? _unknown(route) : _steps(track),
             ),
           ),
-          if (_watch.isApart || _watch.isStray)
-            Material(
-              color: context.colors.surface,
-              elevation: 8,
-              child: SafeArea(
-                top: false,
-                minimum: const EdgeInsets.fromLTRB(20, 14, 20, 16),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: () => BackPage.open(context, _watch),
-                    icon: const Icon(Icons.u_turn_left_rounded),
-                    label: Text(backTitle(_watch)),
-                  ),
-                ),
+          Material(
+            color: context.colors.surface,
+            elevation: 8,
+            child: SafeArea(
+              top: false,
+              minimum: const EdgeInsets.fromLTRB(20, 14, 20, 16),
+              child: SizedBox(
+                width: double.infinity,
+                child: _watch.isApart || _watch.isStray
+                    ? FilledButton.icon(
+                        onPressed: () => BackPage.open(context, _watch),
+                        icon: const Icon(Icons.u_turn_left_rounded),
+                        label: Text(backTitle(_watch)),
+                      )
+                    : _Buttons(watch: _watch),
               ),
             ),
+          ),
         ],
       ),
     );
@@ -168,40 +166,107 @@ class _RoutePageState extends State<RoutePage> {
 
   Widget _steps(RouteTrack track) {
     final forecast = _watch.forecast!;
-    final members = _watch.membersByStep;
-    final now = forecast.isDone
-        ? track.plan.steps.length
-        : forecast.metres > 0
-        ? forecast.step
-        : 0;
-    Widget row(StepGroup group) {
-      final (:first, :last) = group;
-      final step = track.plan.steps[first];
-      final isNow = first <= now && now <= last;
-      final current = isNow && forecast.metres > 0;
+    final members = _watch.membersByRow;
+    final rows = _watch.rows, begun = forecast.metres > 0;
+    final now = forecast.isDone ? rows.length : _watch.rowAt(forecast.metres);
+    final fmt = context.fmt;
+    Widget lineOf(int i, RouteRow row) {
+      final passed = i < now, current = i == now && begun;
       return _StepRow(
-        key: isNow ? _current : null,
-        time: last < now || current ? null : context.fmt.time(forecast.startOf(first)),
-        title: step.title,
-        via: step.viaTitles,
-        mark: RouteMark(piste: step.piste, down: step.down, faded: last < now),
-        passed: last < now,
+        key: i == now ? _current : null,
+        time: passed || current && !row.isPlace ? null : fmt.time(forecast.timeAt(row.timeM)),
+        title: row.title,
+        note: row.walkM > 0 ? RouteS.onFoot('${fmt.distance(row.walkM)}') : null,
+        mark: RouteMark.row(row, faded: passed),
+        passed: passed,
         current: current,
-        picked: group == _picked,
-        members: [for (var i = first; i <= last; i++) ...?members[i]],
-        onTap: () => _pick(group),
+        picked: row == _picked,
+        members: members[i] ?? const [],
+        onTap: () => _pick(row),
       );
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final group in track.plan.groups) row(group),
-        _StepRow(
-          time: context.fmt.time(forecast.end),
-          title: forecast.isDone ? RouteS.done : RouteS.theEnd,
-          mark: const SizedBox.square(dimension: 40, child: Icon(Icons.sports_score_rounded)),
+        if (!begun)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  RouteS.about(
+                    '${fmt.duration(forecast.end.difference(forecast.timeAt(0)))}',
+                    fmt.time(forecast.end),
+                  ),
+                  style: Theme.of(context).textTheme.bodyMedium!
+                      .copyWith(color: context.colors.soft),
+                ),
+                RouteWarnings(track.plan),
+              ],
+            ),
+          ),
+        for (final (i, row) in rows.indexed) lineOf(i, row),
+        // A place says itself that the route ends there.
+        if (forecast.isDone || !rows.last.isPlace)
+          _StepRow(
+            time: fmt.time(forecast.end),
+            title: forecast.isDone ? RouteS.done : RouteS.theEnd,
+            mark: const SizedBox.square(dimension: 40, child: Icon(Icons.sports_score_rounded)),
+          ),
+      ],
+    );
+  }
+}
+
+/// Whether this phone may set the route of the whole group.
+bool _isAdmin(BuildContext context) => context.services.group.view.value.me?.admin ?? false;
+
+/// Make the route longer, and keep it or share it.
+class _Buttons extends StatelessWidget {
+  const _Buttons({required this.watch});
+
+  final RouteWatch watch;
+
+  Future<void> _finish(BuildContext context) async {
+    final route = watch.route!;
+    final startAt = route.startAt;
+    final begun = (watch.forecast?.metres ?? 0) > 0 || startAt != null && !startAt.isAfter(uiNow());
+    await showSkiSheet<bool>(
+      context,
+      (_) => SaveRouteSheet(
+        plan: watch.track!.plan,
+        name: route.name,
+        startedAt: begun ? startAt ?? route.setAt : null,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final book = context.services.routes.book.value;
+    final isKept = book.saved.any((r) => r.setAt == watch.route!.setAt);
+    final share = _isAdmin(context);
+    return Row(
+      spacing: 12,
+      children: [
+        Expanded(
+          child: OutlinedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              watch.picker.addStop();
+            },
+            child: FittedBox(child: Text(RouteS.addStop)),
+          ),
         ),
+        if (watch.isOwn && watch.track != null && (share || !isKept))
+          Expanded(
+            child: FilledButton(
+              onPressed: () => _finish(context),
+              child: FittedBox(child: Text(share ? RouteS.share : RouteS.save)),
+            ),
+          ),
       ],
     );
   }
@@ -213,7 +278,7 @@ class _StepRow extends StatelessWidget {
     required this.time,
     required this.title,
     required this.mark,
-    this.via = const [],
+    this.note,
     this.passed = false,
     this.current = false,
     this.picked = false,
@@ -225,7 +290,9 @@ class _StepRow extends StatelessWidget {
   final String? time;
   final String title;
   final Widget mark;
-  final List<String> via;
+
+  /// More about it, below its title.
+  final String? note;
   final bool passed;
   final bool current;
   final bool picked;
@@ -267,7 +334,7 @@ class _StepRow extends StatelessWidget {
                       title,
                       style: text.titleMedium!.copyWith(color: passed ? colors.soft : null),
                     ),
-                    if (via.isNotEmpty) Text(RouteS.via(via), style: text.bodySmall),
+                    if (note != null) Text(note!, style: text.bodySmall),
                   ],
                 ),
               ),
@@ -284,64 +351,37 @@ class _StepRow extends StatelessWidget {
   }
 }
 
-enum _Action { change, share, stop }
+enum _Action { changeStart, remove }
 
 class _Menu extends StatelessWidget {
-  const _Menu({required this.watch, required this.route});
+  const _Menu({required this.watch});
 
   final RouteWatch watch;
-  final SharedRoute route;
 
   @override
-  Widget build(BuildContext context) {
-    final group = context.services.group.view.value;
-    final admin = group.inGroup && (group.me?.admin ?? false);
-    if (!watch.isOwn && !admin) return const SizedBox.shrink();
-    return PopupMenuButton<_Action>(
-      tooltip: S.more,
-      onSelected: (action) => switch (action) {
-        _Action.change => PlanPage.open(context, watch, change: route),
-        _Action.share => _share(context),
-        _Action.stop => _stop(context),
-      },
-      itemBuilder: (_) => [
-        PopupMenuItem(value: _Action.change, height: 60, child: Text(RouteS.change)),
-        if (watch.isOwn && admin)
-          PopupMenuItem(value: _Action.share, height: 60, child: Text(RouteS.share)),
-        PopupMenuItem(
-          value: _Action.stop,
-          height: 60,
-          child: Text(watch.isOwn ? RouteS.stop : RouteS.stopForAll),
-        ),
-      ],
-    );
+  Widget build(BuildContext context) => PopupMenuButton<_Action>(
+    tooltip: S.more,
+    onSelected: (action) => switch (action) {
+      _Action.changeStart => _changeStart(context),
+      _Action.remove => _remove(context),
+    },
+    itemBuilder: (_) => [
+      PopupMenuItem(value: _Action.changeStart, height: 60, child: Text(RouteS.changeStart)),
+      PopupMenuItem(
+        value: _Action.remove,
+        height: 60,
+        child: Text(watch.isOwn || _isAdmin(context) ? RouteS.remove : RouteS.removeMine),
+      ),
+    ],
+  );
+
+  void _changeStart(BuildContext context) {
+    Navigator.pop(context);
+    watch.picker.changeStart();
   }
 
-  Future<void> _share(BuildContext context) async {
-    final services = context.services;
-    final done = await tellErrors(
-      context,
-      () => services.group.setRoute(route.name, route.stops, startAt: route.startAt ?? route.setAt),
-    );
-    if (!done) return;
-    await services.routes.update(RouteBook(saved: services.routes.book.value.saved));
-    if (context.mounted) showMessage(context, RouteS.shared);
-  }
-
-  Future<void> _stop(BuildContext context) async {
-    final services = context.services;
-    // The route stays among the saved ones, so there is nothing to confirm.
-    if (watch.isOwn) {
-      return services.routes.update(RouteBook(saved: services.routes.book.value.saved));
-    }
-    final sure = await confirm(
-      context,
-      title: RouteS.stopForAllTitle,
-      text: RouteS.stopForAllText,
-      action: RouteS.stopForAll,
-      keep: RouteS.stopForAllKeep,
-      dangerous: true,
-    );
-    if (sure && context.mounted) await tellErrors(context, services.group.clearRoute);
+  Future<void> _remove(BuildContext context) async {
+    final navigator = Navigator.of(context);
+    if (await removeRoute(context, watch)) navigator.popUntil((route) => route.isFirst);
   }
 }

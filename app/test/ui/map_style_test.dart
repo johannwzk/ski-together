@@ -13,7 +13,7 @@ void main() {
   test('faded sets pistes and lifts back and nothing else', () {
     final usual = _layers(faded: false), faded = _layers(faded: true);
     expect(faded.keys, usual.keys);
-    const ski = {'pistes', 'steepness', 'lifts', 'stations'};
+    const ski = {'pistes', 'steepness', 'lifts', 'stations', 'junctions'};
     for (final MapEntry(key: id, value: layer) in faded.entries) {
       ski.contains(layer['source'])
           ? expect(layer, isNot(usual[id]), reason: id)

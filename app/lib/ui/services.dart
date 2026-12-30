@@ -4,6 +4,19 @@ import 'package:ski_core/ski_core.dart';
 import '../app_api.dart';
 import 'format.dart';
 
+final _groomed = Expando<SkiMap>();
+
+/// The same one every time, as a map draws again only for a new one.
+SkiMap _withoutSkiRoutes(SkiMap map) => _groomed[map] ??= SkiMap(
+  areas: map.areas,
+  lifts: map.lifts,
+  pistes: [
+    for (final p in map.pistes)
+      if (p.skiedAs != Difficulty.freeride) p,
+  ],
+  places: map.places,
+);
+
 /// Hands the services down to every screen.
 class Services extends InheritedWidget {
   const Services({
@@ -47,6 +60,9 @@ extension ServicesContext on BuildContext {
 
   /// The hardest piste that is not pale on the map; null when none is.
   Difficulty? get hardestShown => settings.fadeHarder ? settings.maxDifficulty : null;
+
+  /// [map] as it is drawn: without the ski routes for whoever has switched them off.
+  SkiMap shownMap(SkiMap map) => settings.showSkiRoutes ? map : _withoutSkiRoutes(map);
 
   Fmt get fmt => Fmt(settings.units, use24h: MediaQuery.maybeAlwaysUse24HourFormatOf(this) ?? true);
 }

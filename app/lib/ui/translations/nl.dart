@@ -304,13 +304,15 @@ class TextsNl extends Texts {
     FindKind.toilets: 'Toiletten',
     FindKind.lift: 'Liften',
     FindKind.piste: 'Pistes',
+    FindKind.own: 'Mijn plek',
   };
   String get fitAll => 'Iedereen tonen';
-  String get layers => 'Kaartkleuren';
+  String get layers => 'Kaartweergave';
   String get colorPistes => 'Pistes kleuren op';
   String get byDifficulty => 'Moeilijkheid';
   String get bySteepness => 'Helling';
   String get fadeHarder => 'Pistes vervagen die te moeilijk voor me zijn';
+  String get showSkiRoutes => 'Skiroutes';
   String get steepnessNote => 'Helling van de piste, niet het lawinegevaar.';
   String get steepnessColorsTitle => 'Kleuren voor de helling';
   Map<SteepnessColors, String> get steepnessColors => const {
@@ -377,7 +379,6 @@ class TextsNl extends Texts {
   String get meetHere => 'Hier afspreken';
   String get meetTitle => 'Goede afspreekpunten';
   String get meetNote => 'De tijden zijn schattingen voor de pistes die iedereen skiet.';
-  String get meetNeedsGroup => 'Voor een afspreekpunt heb je eerst een groep nodig.';
   String get meetSearching => 'Plekken zoeken waar iedereen kan komen';
   String liftTop(String lift) => 'Bergstation $lift';
   String liftBottom(String lift) => 'Dalstation $lift';
@@ -606,6 +607,8 @@ class TextsNl extends Texts {
   String pisteNumbers(List<String> refs) => 'Pistes ${refs.join(', ')}';
   String pisteNumber(String ref) => 'Piste $ref';
   String get unnamedPiste => 'Piste zonder naam';
+  String junction(String pistes) => pistes.isEmpty ? 'Kruising' : 'Kruising $pistes';
+  String get spot => 'Plek op de kaart';
   String get steepnessAlong => 'Helling van boven naar beneden';
   String get noProfile => 'Hiervoor zijn geen hoogtegegevens.';
 
@@ -658,6 +661,11 @@ class TextsNl extends Texts {
       'Terrain Tiles',
       'Hoogtes van Mapzen, SRTM, EU-DEM en anderen',
       'https://github.com/tilezen/joerd/blob/master/docs/attribution.md',
+    ),
+    (
+      'Mapterhorn',
+      'Terreinhoogtes voor de steilheid, uit open data van veel landen',
+      'https://mapterhorn.com/attribution',
     ),
   ];
   String get linkFailed => 'De pagina kon niet worden geopend.';
@@ -744,6 +752,42 @@ class TextsNl extends Texts {
   String get samsungText =>
       'Stopt een dag toch te vroeg? Open de batterij-instellingen van je telefoon en voeg Ski Together toe aan de apps die nooit in de slaapstand gaan.';
 
+  // piste map
+  @override
+  String get pisteMap => 'Pistekaart';
+  @override
+  String get normalMap => 'Gewone kaart';
+  @override
+  String pisteMapOf(String name) => 'Pistekaart van $name';
+  @override
+  String pisteMapText(String host, int mb) =>
+      'Komt rechtstreeks van $host, ongeveer $mb\u00A0MB. Daarna werkt hij ook zonder verbinding.';
+  @override
+  String get pisteMapLoad => 'Downloaden';
+  @override
+  String get pisteMapLoading => 'Wordt gedownload';
+  @override
+  String get pisteMapPreparing => 'Kaart wordt voorbereid';
+  @override
+  String get pisteMapMoved => 'Op de website van het skigebied staat hij niet meer op dit adres.';
+  @override
+  String get pisteMapPage => 'Pagina van het skigebied openen';
+  @override
+  String get pisteMapUnreadable =>
+      'Deze telefoon kon het bestand niet openen. De gewone kaart werkt zoals altijd.';
+  @override
+  String get pisteMapNew => 'Deze pistekaart is nieuw, posities volgen binnenkort.';
+  @override
+  String pisteMapMissing(String names) => 'Niet op deze kaart: $names';
+  @override
+  String pisteMapCredits(String owner) => 'Pistekaart © $owner · posities © OpenStreetMap';
+  @override
+  String get pisteMapNotHere => 'Je bent niet op deze pistekaart.';
+  @override
+  String get pisteMapHold => 'Houd een lift of piste ingedrukt.';
+  @override
+  String get pisteMapRough => 'Hij is geschilderd, niet op schaal: posities kloppen maar ongeveer.';
+
   // notifications
   String get noticeChannel => 'Opname';
   String get noticeChannelText => 'Te zien terwijl een skidag wordt opgenomen';
@@ -752,6 +796,8 @@ class TextsNl extends Texts {
   String get noticeNotRecording => 'Er wordt niets opgenomen';
   String get noticeSaveFailed => 'Opslaan lukt niet: maak opslag vrij';
   String get noticeStart => 'Je skidag wordt doorlopend opgeslagen';
+  String noticeToTheTop(int minutes) => '~$minutes min tot boven';
+  String get noticeAlmostUp => 'Bijna boven';
   String get noticeInterrupted => 'De opname is onderbroken';
   String get noticeInterruptedText =>
       'Je telefoon heeft de app gestopt. Tik hier om je dag voort te zetten.';
@@ -905,22 +951,15 @@ class RouteTextsNl extends RouteTexts {
 
   // planning
   String get plan => 'Route plannen';
+  String get tapGoal => 'Tik aan waar je heen wilt';
   String get tapStart => 'Tik aan waar je begint';
-  String get tapNext => 'Tik aan wat daarna komt';
-  String get end => 'Vanaf hier gaat geen lift verder';
-  String get startHere => 'Beginnen waar ik ben';
+  String get tapNext => 'Tik aan waar je daarna heen gaat';
   String get start => 'Start';
-  String get undo => 'Ongedaan maken';
-  String get undoStep => 'Terug';
-  String get startOver => 'Opnieuw beginnen';
-  String get startedOver => 'Route gewist.';
   String get savedRoutes => 'Opgeslagen routes';
-  String get nothingHere => 'Hier is niets. Tik op een lift of een piste.';
-  String get nothingAround => 'Geen lift in de buurt. Tik aan waar je begint.';
-  String get noWay => 'Vanaf hier is er geen weg naartoe.';
+  String get nothingHere =>
+      'Hier is niets. Tik op een lift, een piste of een hut, of houd een andere plek ingedrukt.';
   String get full => 'Deze route is lang genoeg.';
   String down(String lift) => '$lift omlaag';
-  String via(List<String> names) => 'via ${names.join(', ')}';
   String about(String duration, String until) => 'ongeveer $duration, tot\u00A0$until';
   String hard(String distance, Difficulty hardest, {required bool ungroomed}) =>
       '$distance ${S.pisteKind(hardest, ungroomed: ungroomed)}';
@@ -951,18 +990,27 @@ class RouteTextsNl extends RouteTexts {
   String get theEnd => 'Einde';
   String get loading => 'De weg zoeken';
   String get unknown => 'Nog niet op je skikaart';
-  String get change => 'Route wijzigen';
-  String get stop => 'Deze route stoppen';
-  String get stopForAll => 'Voor iedereen verwijderen';
-  String get stopForAllTitle => 'Route verwijderen?';
-  String get stopForAllText => 'Hij verdwijnt voor de hele groep.';
-  String get stopForAllKeep => 'Behouden';
+  String get remove => 'Route verwijderen';
+  String get removed => 'Route verwijderd.';
+  String get removeMine => 'Van mijn kaart verwijderen';
+  String get removedMine => 'Alleen van jouw kaart verwijderd.';
+  String get removeForAll => 'Voor iedereen verwijderen';
+  String get everybodyHasIt => 'Iedereen in de groep heeft hem.';
+  String get showGroups => 'Route van de groep tonen';
   String get passed => 'Gedaan';
 
   // the way to a hut, lift or piste
   String get here => 'Route hierheen';
-  String get arrival => 'Aankomst';
-  String get onTheWay => 'Onderweg';
+  String get addStop => 'Stop toevoegen';
+  String get addHere => 'Toevoegen';
+  String get changeStart => 'Start wijzigen';
+  String get replaced => 'De route is vervangen.';
+  String get added => 'Aan de route toegevoegd.';
+  String get endsThere => 'De route eindigt daar al.';
+  String get savePlace => 'Deze plek opslaan';
+  String get savePlaceTitle => 'Plek opslaan';
+  String get deletePlace => 'Deze plek verwijderen';
+  String get placeDeleted => 'Plek verwijderd.';
 
   // back to the others
   String get backToGroup => 'Terug naar de groep';
@@ -975,4 +1023,5 @@ class RouteTextsNl extends RouteTexts {
   String pisteStart(String piste) => 'Begin van ${TextsNl._piste(piste)}';
   String pisteEnd(String piste) => 'Einde van ${TextsNl._piste(piste)}';
   String get walk => 'Te voet';
+  String onFoot(String distance) => '$distance te voet';
 }

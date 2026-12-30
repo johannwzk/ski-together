@@ -5,6 +5,8 @@
 /// `main.dart`; tests and the demo mode use fakes.
 library;
 
+import 'dart:ui' as ui;
+
 import 'package:flutter/animation.dart';
 import 'package:flutter/foundation.dart';
 import 'package:ski_core/ski_core.dart';
@@ -200,11 +202,19 @@ class SessionSummary {
 
 /// A session with everything the detail screen needs.
 class SessionDetail {
-  const SessionDetail({required this.summary, required this.points, required this.segments});
+  const SessionDetail({
+    required this.summary,
+    required this.points,
+    required this.segments,
+    this.heights = Heights.none,
+  });
 
   final SessionSummary summary;
   final List<TrackPoint> points;
   final List<Segment> segments;
+
+  /// Of the ground where the day was, as far as the phone has them.
+  final Heights heights;
 }
 
 class ImportResult {
@@ -593,6 +603,105 @@ class NoOfflineMap implements OfflineMapController {
   Future<void> remove() async {}
 }
 
+// -------------------------------------------------------------- piste maps
+
+/// Why a resort's piste map could not be loaded.
+enum PisteMapProblem {
+  offline,
+
+  /// The resort's website no longer has it at the known address.
+  moved,
+  storageFull,
+  unreadable,
+}
+
+/// A resort's piste map on this phone, cut into tiles of several sizes. Level 0 is the
+/// sharpest, each further one half as large.
+class PisteMapPicture {
+  const PisteMapPicture({
+    required this.width,
+    required this.height,
+    required this.levels,
+    required this.tile,
+    this.panorama,
+  });
+
+  static const tilePx = 512;
+
+  /// Pixels of level 0.
+  final int width;
+  final int height;
+  final int levels;
+  final Future<ui.Image> Function(int level, int x, int y) tile;
+
+  /// Where places are on exactly this picture. Null for one nobody has prepared yet: then
+  /// nothing may be shown on it.
+  final Panorama? panorama;
+
+  double get ratio => height / width;
+}
+
+class PisteMapView {
+  const PisteMapView({
+    this.here,
+    this.progress,
+    this.preparing = false,
+    this.problem,
+    this.picture,
+    this.newer = false,
+  });
+
+  /// The area looked at, if there is a piste map for it. It has a source.
+  final Panorama? here;
+
+  /// 0..1 while the map of [here] is being loaded or, when [preparing], cut into tiles.
+  final double? progress;
+  final bool preparing;
+
+  /// Why the last try failed.
+  final PisteMapProblem? problem;
+
+  /// The map of [here], once it is on the phone.
+  final PisteMapPicture? picture;
+
+  /// The resort has a newer one than [picture].
+  final bool newer;
+}
+
+/// The painted piste maps of ski areas. The pictures belong to the resorts: a phone loads one
+/// from the resort's own website, only when a person asks for it, and gives it to nobody.
+abstract class PisteMapController {
+  ValueListenable<PisteMapView> get view;
+
+  /// The map looks at this place now.
+  void lookAt(GeoPoint center);
+
+  /// Loads the piste map of [PisteMapView.here], or a newer one in place of it. Goes on
+  /// where an earlier try ended. Never throws.
+  Future<void> load();
+
+  void cancel();
+
+  /// Deletes the piste map of [PisteMapView.here] from the phone.
+  Future<void> remove();
+}
+
+/// For the demo and for platforms without piste maps.
+class NoPisteMaps implements PisteMapController {
+  const NoPisteMaps();
+
+  @override
+  ValueListenable<PisteMapView> get view => const AlwaysStoppedAnimation(PisteMapView());
+  @override
+  void lookAt(GeoPoint center) {}
+  @override
+  Future<void> load() async {}
+  @override
+  void cancel() {}
+  @override
+  Future<void> remove() async {}
+}
+
 // ----------------------------------------------------------------- settings
 
 enum ThemeChoice { system, light, dark }
@@ -614,6 +723,7 @@ class AppSettings {
     this.language = '',
     this.steepness = SteepnessColors.greenToRed,
     this.fadeHarder = false,
+    this.showSkiRoutes = true,
     this.simple = false,
     this.lastServer = '',
     this.shareLiftTimes = true,
@@ -640,6 +750,9 @@ class AppSettings {
 
   /// Pistes harder than [maxDifficulty] are pale on the map.
   final bool fadeHarder;
+
+  /// Ski routes are on the map. The router avoids them either way.
+  final bool showSkiRoutes;
 
   /// Only top speed and distance, for who wants to ski and not to read numbers. Everything is
   /// recorded all the same. In a widget ask `context.simple`.
@@ -668,6 +781,7 @@ class AppSettings {
     String? language,
     SteepnessColors? steepness,
     bool? fadeHarder,
+    bool? showSkiRoutes,
     bool? simple,
     String? lastServer,
     bool? shareLiftTimes,
@@ -685,6 +799,7 @@ class AppSettings {
     language: language ?? this.language,
     steepness: steepness ?? this.steepness,
     fadeHarder: fadeHarder ?? this.fadeHarder,
+    showSkiRoutes: showSkiRoutes ?? this.showSkiRoutes,
     simple: simple ?? this.simple,
     lastServer: lastServer ?? this.lastServer,
     shareLiftTimes: shareLiftTimes ?? this.shareLiftTimes,
@@ -701,28 +816,59 @@ abstract class SettingsStore {
 
 // ------------------------------------------------------------------- routes
 
-/// The routes planned on this phone.
+/// The routes planned on this phone, and the places marked for them.
 class RouteBook {
-  const RouteBook({this.saved = const [], this.following});
+  const RouteBook({this.saved = const [], this.places = const [], this.following, this.hidden});
 
   /// Newest first.
   final List<SharedRoute> saved;
 
+  /// Newest first.
+  final List<OwnPlace> places;
+
   /// The one skied today without sharing it.
   final SharedRoute? following;
 
+  /// [SharedRoute.setAt] of the group's route that was taken off this phone's map.
+  final DateTime? hidden;
+
+  RouteBook keep(List<SharedRoute> saved) =>
+      RouteBook(saved: saved, places: places, following: following, hidden: hidden);
+
+  RouteBook mark(List<OwnPlace> places) =>
+      RouteBook(saved: saved, places: places, following: following, hidden: hidden);
+
+  RouteBook follow(SharedRoute? route) =>
+      RouteBook(saved: saved, places: places, following: route, hidden: hidden);
+
+  /// Without the group's [route], and without an older own one that would turn up instead.
+  RouteBook hide(SharedRoute route) => RouteBook(saved: saved, places: places, hidden: route.setAt);
+
+  RouteBook showAll() => RouteBook(saved: saved, places: places, following: following);
+
   Map<String, Object?> toJson() => {
     'saved': [for (final r in saved) r.toJson()],
+    'places': [for (final p in places) p.toJson()],
     'following': ?following?.toJson(),
+    'hidden': ?hidden?.millisecondsSinceEpoch,
   };
 
   static RouteBook fromJson(Map<String, Object?> j) => RouteBook(
     saved: [
       for (final r in j['saved'] as List) SharedRoute.fromJson((r as Map).cast<String, Object?>()),
     ],
+    places: [
+      // Not there up to 0.3.1.
+      for (final p in j['places'] as List? ?? const [])
+        OwnPlace.fromJson((p as Map).cast<String, Object?>()),
+    ],
     following: j['following'] == null
         ? null
         : SharedRoute.fromJson((j['following'] as Map).cast<String, Object?>()),
+    hidden: switch (j['hidden']) {
+      final int at => DateTime.fromMillisecondsSinceEpoch(at),
+      _ => null,
+    },
   );
 }
 
@@ -772,6 +918,7 @@ class AppServices {
     required this.routes,
     this.backup = const NoBackup(),
     this.offlineMap = const NoOfflineMap(),
+    this.pisteMaps = const NoPisteMaps(),
     this.skiTimes,
   });
 
@@ -783,6 +930,7 @@ class AppServices {
   final RouteStore routes;
   final Backup backup;
   final OfflineMapController offlineMap;
+  final PisteMapController pisteMaps;
 
   /// Null where the phone does not let an app start by itself (iPhone).
   final SkiTimesController? skiTimes;

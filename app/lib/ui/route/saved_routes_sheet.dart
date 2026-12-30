@@ -1,11 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
-import '../../app_api.dart';
 import '../common/sheets.dart';
+import '../format.dart';
 import '../services.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
+import '../together/meet_title.dart';
 import 'route_strings.dart';
 
 /// The routes kept on this phone. Gives back the one that was tapped.
@@ -24,9 +25,7 @@ class SavedRoutesSheet extends StatelessWidget {
     );
     if (!sure) return;
     final book = routes.book.value;
-    await routes.update(
-      RouteBook(saved: [...book.saved]..remove(route), following: book.following),
-    );
+    await routes.update(book.keep([...book.saved]..remove(route)));
   }
 
   @override
@@ -56,7 +55,12 @@ class SavedRoutesSheet extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(route.name, style: text.titleMedium),
-                            Text(_content(route, map), style: text.bodySmall),
+                            Text(
+                              _content(route, map),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: text.bodySmall,
+                            ),
                           ],
                         ),
                       ),
@@ -76,9 +80,16 @@ class SavedRoutesSheet extends StatelessWidget {
   }
 
   static String _content(SharedRoute route, SkiMap map) {
-    final ids = route.stops.skip(1).map((s) => s.featureId);
-    final lifts = ids.where(map.liftById.containsKey).length;
-    final runs = ids.where(map.pisteById.containsKey).length;
-    return lifts + runs == 0 ? RouteS.unknown : RouteS.count(lifts, runs);
+    final titles = <String>{};
+    for (final RouteStop(:featureId, :label) in route.stops.skip(1)) {
+      if (map.liftById[featureId] case final lift?) {
+        titles.add(liftTitle(lift));
+      } else if (map.pisteById[featureId] case final piste?) {
+        titles.add(pisteTitle(piste));
+      } else if (featureId == null) {
+        titles.add(label.isEmpty ? S.spot : meetTitle(label));
+      }
+    }
+    return titles.isEmpty ? RouteS.unknown : titles.join(', ');
   }
 }

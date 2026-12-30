@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'geo.dart';
+import 'heights.dart';
 import 'matching.dart';
 import 'models.dart';
 import 'protocol.dart' show ActivityKind;
@@ -248,8 +249,8 @@ class LiveSegmenter {
   }
 
   Segment _measure(SegmentKind kind, int from, int to) {
-    final segment = measureSegment(_points, kind, from, to);
     final map = _map;
+    final segment = measureSegment(_points, kind, from, to, heights: map?.heights ?? Heights.none);
     if (map == null || map.isEmpty || kind == SegmentKind.rest) return segment;
     final part = _points.sublist(from, to + 1);
     if (kind == SegmentKind.lift) {
@@ -332,7 +333,39 @@ class LiveSegmenter {
         b.kind = _Kind.ride;
       }
     }
-    return _mergeEqual(blocks);
+    return _joinStops(_mergeEqual(blocks));
+  }
+
+  /// Under a roof the position wanders off and comes back, which looks like
+  /// movement and cuts one long stop into several short ones.
+  List<_Block> _joinStops(List<_Block> blocks) {
+    final out = <_Block>[];
+    for (final b in blocks) {
+      if (b.kind == _Kind.still &&
+          out.length >= 2 &&
+          out[out.length - 2].kind == _Kind.still &&
+          out.last.kind == _Kind.ski &&
+          _isWandering(out.last)) {
+        out.removeLast();
+        out.last.to = b.to;
+      } else {
+        out.add(b);
+      }
+    }
+    return out;
+  }
+
+  /// Whether [b] ends where it began and never got far, which nobody manages
+  /// by skiing down. Movement with good fixes all along is believed.
+  bool _isWandering(_Block b) {
+    final net = _direct(b.from, b.to);
+    if (net > _sameSpotM || _pathOf(b) < 2 * net) return false;
+    var isSure = true;
+    for (var k = b.from; k <= b.to; k++) {
+      if (_direct(b.from, k) > _wanderingM) return false;
+      isSure = isSure && _nodes[k].isSure;
+    }
+    return !isSure;
   }
 
   static List<_Block> _mergeEqual(List<_Block> blocks) {
@@ -693,6 +726,11 @@ const _stoppedLiftSeconds = 240.0;
 const _minRunDropM = 15.0;
 const _longStopSeconds = 300.0;
 
+/// How far apart both ends of an apparent movement may be to count as the same
+/// place, and how far it may have led away in between.
+const _sameSpotM = 40.0;
+const _wanderingM = 100.0;
+
 /// Kinds of movement; at most four, since origins are packed into two bits.
 enum _Kind {
   lift,
@@ -734,11 +772,15 @@ class _Node {
   var _n = 0, _eleN = 0;
   var t = 0.0, lat = 0.0, lon = 0.0, ele = double.nan;
 
+  /// Whether every fix is known to be good.
+  var isSure = true;
+
   void add(int index, double time, TrackPoint p, double? e) {
     _n++;
     t += (time - t) / _n;
     lat += (p.lat - lat) / _n;
     lon += (p.lon - lon) / _n;
+    isSure = isSure && p.accuracy != null && !isPoorFix(p);
     if (e == null) return;
     _eleN++;
     ele = _eleN == 1 ? e : ele + (e - ele) / _eleN;

@@ -1,14 +1,15 @@
 import 'dart:math' as math;
 
 import 'geo.dart';
+import 'own_place.dart';
 import 'ski_map.dart';
 
 /// What one can look for on the map.
-enum FindKind { hut, toilets, lift, piste }
+enum FindKind { hut, toilets, lift, piste, own }
 
 /// Something the search found: a lift, a piste or a place.
 class Find {
-  Find._(this.kind, {this.name, this.ref, this.lift, this.sections = const [], this.place});
+  Find._(this.kind, {this.name, this.ref, this.lift, this.sections = const [], this.place, this.own});
 
   final FindKind kind;
   final String? name;
@@ -21,10 +22,14 @@ class Find {
   /// outline when the map knows it only as an area. Empty for the rest.
   final List<Piste> sections;
   final SkiPlace? place;
+  final OwnPlace? own;
 
   Piste? get piste => sections.firstOrNull;
 
-  /// What to show on the map. Empty for a [place].
+  /// Where a [place] or an [own] one is. Null for what has [lines] instead.
+  GeoPoint? get at => place?.point ?? own?.at;
+
+  /// What to show on the map. Empty for what is only a point.
   List<List<GeoPoint>> get lines => [
         if (lift != null) lift!.line,
         for (final s in sections) s.line,
@@ -33,9 +38,10 @@ class Find {
   List<String> get areaIds => lift?.areaIds ?? piste?.areaIds ?? const [];
 
   /// Metres as the crow flies from [from] to the nearest part.
-  double distanceFrom(GeoPoint from) => place != null
-      ? distanceM(from, place!.point)
-      : lines.map((line) => projectOnLine(from, line)!.distanceM).reduce(math.min);
+  double distanceFrom(GeoPoint from) => switch (at) {
+        final at? => distanceM(from, at),
+        _ => lines.map((line) => projectOnLine(from, line)!.distanceM).reduce(math.min),
+      };
 }
 
 /// Finds lifts, pistes and places by name or number, without a network.
@@ -45,16 +51,19 @@ class Find {
 class MapSearch {
   /// [words] are the terms the reader sees for a thing beside its name, like
   /// "Hut" or "Chairlift". They can be searched too.
-  MapSearch(SkiMap map, {List<String> Function(Find)? words})
+  MapSearch(SkiMap map, {List<OwnPlace> own = const [], List<String> Function(Find)? words})
       : _entries = [
-          for (final find in _finds(map))
+          for (final find in [
+            for (final place in own) Find._(FindKind.own, name: place.label, own: place),
+            ..._finds(map),
+          ])
             _Entry(find, [..._alsoCalled[find.kind]!, ...?words?.call(find)]),
         ];
 
   final List<_Entry> _entries;
 
   /// The best results first, those close to [near] before others that fit
-  /// equally well. An empty [query] finds everything.
+  /// equally well. An empty [query] finds everything, own places first.
   List<Find> find(String query, {FindKind? kind, GeoPoint? near, int max = 40}) {
     final words = _wordsOf(query);
     final scored = <(double, Find)>[];
@@ -64,7 +73,9 @@ class MapSearch {
       if (misfit == null) continue;
       // Any distance decides between equals, but none makes up for a far better name.
       final km = near == null ? 0.0 : e.find.distanceFrom(near) / 1000;
-      scored.add((misfit + (words.isEmpty ? km : 2.5 * km / (km + 10)), e.find));
+      // Whoever saved a place means that one.
+      final ahead = e.find.own == null ? 0 : words.isEmpty ? 1e6 : 1;
+      scored.add((misfit - ahead + (words.isEmpty ? km : 2.5 * km / (km + 10)), e.find));
     }
     String title(Find f) => f.name ?? f.ref ?? '';
     scored.sort((a, b) =>
@@ -79,6 +90,7 @@ const _alsoCalled = {
   FindKind.toilets: ['wc', 'toilet', 'toilette', 'klo'],
   FindKind.lift: ['lift', 'bahn'],
   FindKind.piste: ['piste', 'abfahrt', 'run', 'slope', 'pista'],
+  FindKind.own: <String>[],
 };
 
 Iterable<Find> _finds(SkiMap map) sync* {

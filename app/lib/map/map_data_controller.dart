@@ -74,6 +74,12 @@ class CachedMapDataController implements MapDataController {
           );
           onNewData?.call();
         }
+        if (await maps.refreshHeights(mapCellsAround(center!, radiusM: 6000))) {
+          _view.value = MapDataView(
+            status: MapDataStatus.loading,
+            map: await maps.cachedCells(cells),
+          );
+        }
       } catch (_) {
         // Decided below: old data is fine, missing data is not.
       }

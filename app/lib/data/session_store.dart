@@ -96,6 +96,7 @@ class DbSessionStore implements SessionStore {
       summary: _summary(row, db.photoIds()[row.key]),
       points: points,
       segments: db.segments(row.key),
+      heights: await analyzer.maps.heights(cellsAlong(points)),
     );
   }
 

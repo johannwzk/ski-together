@@ -8,17 +8,16 @@ import '../common/profile_chart.dart';
 import '../common/sheets.dart';
 import '../common/scale_legend.dart';
 import '../format.dart';
-import '../route/route_here_button.dart';
 import '../services.dart';
 import '../strings.dart';
 import '../theme/map_colors.dart';
 import 'layers_sheet.dart';
 
 class PisteSheet extends StatelessWidget {
-  const PisteSheet({super.key, required this.piste, required this.onRoute, this.find});
+  const PisteSheet({super.key, required this.piste, required this.actions, this.find});
 
   final Piste piste;
-  final VoidCallback onRoute;
+  final Widget actions;
 
   /// The whole piste, when it is about more than this section.
   final Find? find;
@@ -38,12 +37,11 @@ class PisteSheet extends StatelessWidget {
         if (name != null && name != ref && name != title) name,
       ].join(', '),
     );
-    final route = RouteHereButton(onPressed: onRoute);
     // The outline of an area says nothing about its length.
     if (piste.isArea) {
-      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [header, route]);
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [header, actions]);
     }
-    if ((find?.sections.length ?? 1) > 1) return _whole(context, header, find!.sections, route);
+    if ((find?.sections.length ?? 1) > 1) return _whole(context, header, find!.sections);
     final slope = pisteSlope(piste);
     final profile = piste.profile;
     return Column(
@@ -59,7 +57,7 @@ class PisteSheet extends StatelessWidget {
           ),
         ]),
         const SizedBox(height: 18),
-        route,
+        actions,
         const SizedBox(height: 20),
         if (slope == null || profile.length < 2)
           Text(S.noProfile, style: text.bodyMedium)
@@ -89,7 +87,7 @@ class PisteSheet extends StatelessWidget {
   }
 
   /// Sections may run beside each other, so there is no length and no profile.
-  Widget _whole(BuildContext context, Widget header, List<Piste> sections, Widget route) {
+  Widget _whole(BuildContext context, Widget header, List<Piste> sections) {
     final heights = [for (final s in sections) ...s.profile];
     final steepest = [for (final s in sections) ?pisteSlope(s)?.maxDeg];
     return Column(
@@ -108,7 +106,7 @@ class PisteSheet extends StatelessWidget {
             _Slope(S.steepest, steepest.reduce(math.max)),
           ]),
         const SizedBox(height: 18),
-        route,
+        actions,
       ],
     );
   }

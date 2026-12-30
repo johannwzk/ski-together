@@ -75,6 +75,18 @@ void main() {
     expect(found(search, 'hutte'), ['hut Mörderhütte'], reason: 'a café without a name is no use');
   });
 
+  test('own places come first until something is typed', () {
+    final search = MapSearch(
+      mapOf(places: [
+        SkiPlace(id: 'a', kind: PlaceKind.hut, point: at(0, 0), name: 'Bankhütte'),
+      ]),
+      own: [OwnPlace(at(5000, 0), 'Bank')],
+    );
+    expect(search.find('', near: at(0, 0)).map((f) => f.kind), [FindKind.own, FindKind.hut]);
+    expect(found(search, 'bankhu'), ['hut Bankhütte']);
+    expect(search.find('bank', near: at(0, 0)).first.own!.label, 'Bank');
+  });
+
   test('an area only counts where the piste is not there as a line', () {
     Piste piste(String id, String name, {bool isArea = false}) => Piste(
         id: id,

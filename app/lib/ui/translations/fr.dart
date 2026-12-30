@@ -315,13 +315,15 @@ class TextsFr extends Texts {
     FindKind.toilets: 'Toilettes',
     FindKind.lift: 'Remontées',
     FindKind.piste: 'Pistes',
+    FindKind.own: 'Mon endroit',
   };
   String get fitAll => 'Voir tout le monde';
-  String get layers => 'Couleurs de la carte';
+  String get layers => 'Affichage de la carte';
   String get colorPistes => 'Colorer les pistes selon';
   String get byDifficulty => 'Difficulté';
   String get bySteepness => 'Pente';
   String get fadeHarder => 'Estomper les pistes trop dures pour moi';
+  String get showSkiRoutes => 'Itinéraires à ski';
   String get steepnessNote => 'Pente de la piste, pas le risque d’avalanche.';
   String get steepnessColorsTitle => 'Couleurs de la pente';
   Map<SteepnessColors, String> get steepnessColors => const {
@@ -401,8 +403,6 @@ class TextsFr extends Texts {
   String get meetTitle => 'Bons points de rendez-vous';
   String get meetNote =>
       'Les durées sont des estimations, selon les pistes que chaque personne skie.';
-  String get meetNeedsGroup =>
-      'Crée ou rejoins d’abord un groupe pour fixer un point de rendez-vous.';
   String get meetSearching => 'Recherche d’endroits accessibles à tout le monde';
   String liftTop(String lift) => 'Arrivée $lift';
   String liftBottom(String lift) => 'Départ $lift';
@@ -629,6 +629,8 @@ class TextsFr extends Texts {
   String pisteNumbers(List<String> refs) => 'Pistes ${refs.join(', ')}';
   String pisteNumber(String ref) => 'Piste $ref';
   String get unnamedPiste => 'Piste sans nom';
+  String junction(String pistes) => pistes.isEmpty ? 'Jonction' : 'Jonction $pistes';
+  String get spot => 'Endroit sur la carte';
   String get steepnessAlong => 'Pente de haut en bas';
   String get noProfile => 'Pas de données d’altitude ici.';
 
@@ -683,6 +685,11 @@ class TextsFr extends Texts {
       'Terrain Tiles',
       'Altitudes de Mapzen, SRTM, EU-DEM et d’autres',
       'https://github.com/tilezen/joerd/blob/master/docs/attribution.md',
+    ),
+    (
+      'Mapterhorn',
+      'Altitudes du terrain pour la pente, données ouvertes de nombreux pays',
+      'https://mapterhorn.com/attribution',
     ),
   ];
   String get linkFailed => 'Impossible d’ouvrir la page.';
@@ -771,6 +778,43 @@ class TextsFr extends Texts {
   String get samsungText =>
       'Si une journée s’arrête quand même trop tôt : ouvre les réglages de batterie du téléphone et ajoute Ski Together aux applis jamais mises en veille.';
 
+  // piste map
+  @override
+  String get pisteMap => 'Plan des pistes';
+  @override
+  String get normalMap => 'Carte normale';
+  @override
+  String pisteMapOf(String name) => 'Plan des pistes de $name';
+  @override
+  String pisteMapText(String host, int mb) =>
+      'Vient directement de $host, environ $mb\u00A0Mo. Il marche ensuite sans connexion.';
+  @override
+  String get pisteMapLoad => 'Télécharger';
+  @override
+  String get pisteMapLoading => 'Téléchargement';
+  @override
+  String get pisteMapPreparing => 'Préparation du plan';
+  @override
+  String get pisteMapMoved => 'Le site de la station ne l’a plus à cette adresse.';
+  @override
+  String get pisteMapPage => 'Ouvrir la page de la station';
+  @override
+  String get pisteMapUnreadable =>
+      'Ce téléphone n’a pas pu ouvrir le fichier. La carte normale fonctionne comme avant.';
+  @override
+  String get pisteMapNew => 'Ce plan des pistes est nouveau, les positions arrivent bientôt.';
+  @override
+  String pisteMapMissing(String names) => 'Pas sur ce plan : $names';
+  @override
+  String pisteMapCredits(String owner) => 'Plan des pistes © $owner · positions © OpenStreetMap';
+  @override
+  String get pisteMapNotHere => 'Tu n’es pas sur ce plan des pistes.';
+  @override
+  String get pisteMapHold => 'Appuie longuement sur une remontée ou une piste.';
+  @override
+  String get pisteMapRough =>
+      'Il est peint, pas à l’échelle : les positions n’y sont qu’approximatives.';
+
   // notifications
   String get noticeChannel => 'Enregistrement';
   String get noticeChannelText => 'S’affiche pendant l’enregistrement d’une journée de ski';
@@ -779,6 +823,8 @@ class TextsFr extends Texts {
   String get noticeNotRecording => 'Rien n’est enregistré';
   String get noticeSaveFailed => 'Impossible d’enregistrer : libère de la mémoire';
   String get noticeStart => 'Ta journée de ski est enregistrée au fur et à mesure';
+  String noticeToTheTop(int minutes) => 'En haut dans ~$minutes min';
+  String get noticeAlmostUp => 'Bientôt en haut';
   String get noticeInterrupted => 'L’enregistrement a été interrompu';
   String get noticeInterruptedText =>
       'Ton téléphone a arrêté l’appli. Touche ici pour continuer ta journée.';
@@ -932,22 +978,15 @@ class RouteTextsFr extends RouteTexts {
 
   // planning
   String get plan => 'Prévoir un itinéraire';
-  String get tapStart => 'Touche le point de départ';
-  String get tapNext => 'Touche ce qui vient ensuite';
-  String get end => 'Aucune remontée ne continue d’ici';
-  String get startHere => 'Partir d’où je suis';
+  String get tapGoal => 'Touche ta destination';
+  String get tapStart => 'Touche ton point de départ';
+  String get tapNext => 'Touche l’étape suivante';
   String get start => 'Départ';
-  String get undo => 'Annuler';
-  String get undoStep => 'Annuler';
-  String get startOver => 'Recommencer';
-  String get startedOver => 'Itinéraire effacé.';
   String get savedRoutes => 'Itinéraires enregistrés';
-  String get nothingHere => 'Rien ici. Touche une remontée ou une piste.';
-  String get nothingAround => 'Aucune remontée près de toi. Touche le point de départ.';
-  String get noWay => 'Aucun chemin d’ici jusque-là.';
+  String get nothingHere =>
+      'Rien ici. Touche une remontée, une piste ou un refuge, ou appuie longuement sur un autre endroit.';
   String get full => 'Cet itinéraire est assez long.';
   String down(String lift) => '$lift en descente';
-  String via(List<String> names) => 'par ${names.join(', ')}';
   String about(String duration, String until) => 'environ $duration, jusqu’à\u00A0$until';
   String hard(String distance, Difficulty hardest, {required bool ungroomed}) =>
       '$distance sur ${S.pisteKind(hardest, ungroomed: ungroomed)}';
@@ -978,18 +1017,27 @@ class RouteTextsFr extends RouteTexts {
   String get theEnd => 'Fin';
   String get loading => 'Recherche du chemin';
   String get unknown => 'Pas encore sur ta carte des pistes';
-  String get change => 'Modifier l’itinéraire';
-  String get stop => 'Arrêter cet itinéraire';
-  String get stopForAll => 'Retirer pour tout le monde';
-  String get stopForAllTitle => 'Retirer l’itinéraire ?';
-  String get stopForAllText => 'Il disparaît pour tout le groupe.';
-  String get stopForAllKeep => 'Garder';
+  String get remove => 'Retirer l’itinéraire';
+  String get removed => 'Itinéraire retiré.';
+  String get removeMine => 'Retirer de ma carte';
+  String get removedMine => 'Retiré de ta carte seulement.';
+  String get removeForAll => 'Retirer pour tout le monde';
+  String get everybodyHasIt => 'Tout le groupe l’a.';
+  String get showGroups => 'Afficher l’itinéraire du groupe';
   String get passed => 'Fait';
 
   // the way to a hut, lift or piste
   String get here => 'Itinéraire jusqu’ici';
-  String get arrival => 'Arrivée';
-  String get onTheWay => 'Trajet';
+  String get addStop => 'Ajouter une étape';
+  String get addHere => 'Ajouter';
+  String get changeStart => 'Changer le départ';
+  String get replaced => 'Itinéraire remplacé.';
+  String get added => 'Ajouté à l’itinéraire.';
+  String get endsThere => 'L’itinéraire s’arrête déjà là.';
+  String get savePlace => 'Enregistrer cet endroit';
+  String get savePlaceTitle => 'Enregistrer l’endroit';
+  String get deletePlace => 'Supprimer cet endroit';
+  String get placeDeleted => 'Endroit supprimé.';
 
   // back to the others
   String get backToGroup => 'Retour au groupe';
@@ -1002,4 +1050,5 @@ class RouteTextsFr extends RouteTexts {
   String pisteStart(String piste) => 'Début ${TextsFr._of(piste)}';
   String pisteEnd(String piste) => 'Fin ${TextsFr._of(piste)}';
   String get walk => 'À pied';
+  String onFoot(String distance) => '$distance à pied';
 }

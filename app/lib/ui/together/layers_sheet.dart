@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
+import '../../app_api.dart';
 import '../common/sheets.dart';
 import '../common/scale_legend.dart';
 import '../map/map_scene.dart';
@@ -10,7 +11,7 @@ import '../strings.dart';
 import '../theme/colors.dart';
 import '../theme/map_colors.dart';
 
-/// Chooses what the piste colours mean, and explains them.
+/// Chooses which pistes the map shows and what their colours mean.
 class LayersSheet extends StatelessWidget {
   const LayersSheet({super.key, required this.value});
 
@@ -48,17 +49,37 @@ class LayersSheet extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 8),
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
+      _Switch(
+        title: S.showSkiRoutes,
+        value: context.settings.showSkiRoutes,
+        change: (settings, on) => settings.copyWith(showSkiRoutes: on),
+      ),
+      _Switch(
+        title: S.fadeHarder,
         value: context.settings.fadeHarder,
-        onChanged: (fade) {
-          final store = context.services.settings;
-          store.update(store.settings.value.copyWith(fadeHarder: fade));
-        },
-        title: Text(S.fadeHarder),
+        change: (settings, on) => settings.copyWith(fadeHarder: on),
       ),
       if (context.settings.fadeHarder) const HardestPiste(),
     ],
+  );
+}
+
+class _Switch extends StatelessWidget {
+  const _Switch({required this.title, required this.value, required this.change});
+
+  final String title;
+  final bool value;
+  final AppSettings Function(AppSettings settings, bool on) change;
+
+  @override
+  Widget build(BuildContext context) => SwitchListTile(
+    contentPadding: EdgeInsets.zero,
+    value: value,
+    onChanged: (on) {
+      final store = context.services.settings;
+      store.update(change(store.settings.value, on));
+    },
+    title: Text(title),
   );
 }
 

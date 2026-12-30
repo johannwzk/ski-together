@@ -274,11 +274,15 @@ class Texts {
     FindKind.toilets: 'Toilets',
     FindKind.lift: 'Lifts',
     FindKind.piste: 'Pistes',
+    FindKind.own: 'My place',
   };
-  String get layers => 'Map colours';
+  String get layers => 'Map view';
   String get colorPistes => 'Colour pistes by';
   String get byDifficulty => 'Difficulty';
   String get fadeHarder => 'Fade pistes too hard for me';
+
+  /// A switch: ski routes, drawn as dashed lines, are on the map.
+  String get showSkiRoutes => 'Ski routes';
   String get bySteepness => 'Steepness';
   String get steepnessNote => 'Steepness of the piste, not avalanche danger.';
   Map<SteepnessColors, String> get steepnessColors => const {
@@ -345,7 +349,6 @@ class Texts {
   String get meetHere => 'Meet here';
   String get meetTitle => 'Good places to meet';
   String get meetNote => 'Times are estimates for the pistes each person skis.';
-  String get meetNeedsGroup => 'Create or join a group first to set a meeting point.';
   String get meetSearching => 'Looking for places everybody can reach';
   String liftTop(String lift) => 'Top of $lift';
   String liftBottom(String lift) => 'Bottom of $lift';
@@ -554,6 +557,12 @@ class Texts {
   String pisteNumbers(List<String> refs) => 'Pistes ${refs.join(', ')}';
   String pisteNumber(String ref) => 'Piste $ref';
   String get unnamedPiste => 'Piste without a name';
+
+  /// [pistes] as "5 / 7", empty when they have no names.
+  String junction(String pistes) => pistes.isEmpty ? 'Junction' : 'Junction $pistes';
+
+  /// For a place without a name.
+  String get spot => 'Place on the map';
   String get steepnessAlong => 'Steepness from top to bottom';
   String get noProfile => 'No height data for this one.';
 
@@ -614,6 +623,11 @@ class Texts {
       'Terrain tiles',
       'Heights from Mapzen, SRTM, EU-DEM and others',
       'https://github.com/tilezen/joerd/blob/master/docs/attribution.md',
+    ),
+    (
+      'Mapterhorn',
+      'Heights of the ground for steepness, from open data of many countries',
+      'https://mapterhorn.com/attribution',
     ),
   ];
   String get linkFailed => 'The page could not be opened.';
@@ -699,6 +713,27 @@ class Texts {
   String get samsungText =>
       'If a day still ends early: open the battery settings of your phone and add Ski Together to the apps that never sleep.';
 
+  // piste map
+  String get pisteMap => 'Piste map';
+  String get normalMap => 'Normal map';
+  String pisteMapOf(String name) => 'Piste map of $name';
+  String pisteMapText(String host, int mb) =>
+      'Comes straight from $host, about $mb\u00A0MB. After that it works offline.';
+  String get pisteMapLoad => 'Download';
+  String get pisteMapLoading => 'Downloading';
+  String get pisteMapPreparing => 'Preparing the map';
+  String get pisteMapMoved => 'The resort’s website no longer has it at this address.';
+  String get pisteMapPage => 'Open the resort’s page';
+  String get pisteMapUnreadable =>
+      'This phone could not open the file. The normal map works as before.';
+  String get pisteMapNew => 'This piste map is new, positions follow soon.';
+  String pisteMapMissing(String names) => 'Not on this map: $names';
+  String pisteMapCredits(String owner) => 'Piste map © $owner · positions © OpenStreetMap';
+  String get pisteMapNotHere => 'You are not on this piste map.';
+  String get pisteMapHold => 'Hold a lift or a piste.';
+  String get pisteMapRough =>
+      'It is painted, not to scale: positions on it are only roughly right.';
+
   // notifications
   String get noticeChannel => 'Recording';
   String get noticeChannelText => 'Shown while a ski day is being recorded';
@@ -707,8 +742,10 @@ class Texts {
   String get noticeNotRecording => 'Nothing is being recorded';
   String get noticeSaveFailed => 'Cannot save: free up storage';
   String get noticeStart => 'Your ski day is saved as you go';
-  String noticeNumbers(int runs, String distance, String height, String? maxSpeed) =>
-      [runCount(runs), distance, downBy(height), if (maxSpeed != null) 'max $maxSpeed'].join(' · ');
+  String noticeNumbers(String distance, String? maxSpeed) =>
+      [distance, if (maxSpeed != null) 'max $maxSpeed'].join(' · ');
+  String noticeToTheTop(int minutes) => '~$minutes min to the top';
+  String get noticeAlmostUp => 'Almost there';
   String get noticeInterrupted => 'Recording was interrupted';
   String get noticeInterruptedText => 'Your phone stopped the app. Tap to continue your day.';
   String get noticeInterruptedChannel => 'Recording interrupted';

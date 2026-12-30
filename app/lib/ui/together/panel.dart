@@ -29,6 +29,7 @@ class TogetherPanel extends StatefulWidget {
     required this.onStart,
     required this.me,
     required this.followed,
+    required this.aside,
     required this.onFollow,
     required this.onMeet,
   });
@@ -46,6 +47,9 @@ class TogetherPanel extends StatefulWidget {
 
   /// The friend being watched, who then has the panel to themself.
   final Member? followed;
+
+  /// The map is being tapped on. At rest the panel then leaves it all but the buttons.
+  final bool aside;
   final void Function(String? id) onFollow;
   final VoidCallback onMeet;
 
@@ -81,14 +85,16 @@ class _TogetherPanelState extends State<TogetherPanel> {
       ..addAll(stops);
   }
 
-  /// Somebody else in the panel is read from the top.
+  /// Somebody else in the panel is read from the top, and so it makes way for the map.
   @override
   void didUpdateWidget(TogetherPanel old) {
     super.didUpdateWidget(old);
-    if (old.followed?.id == widget.followed?.id) return;
+    if (old.followed?.id == widget.followed?.id && old.aside == widget.aside) return;
     SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (old.aside != widget.aside) _measured();
       final scroll = _scroll;
-      if (!mounted || scroll == null || !scroll.hasClients) return;
+      if (scroll == null || !scroll.hasClients) return;
       // A jump also ends a swipe, so only if there is something to jump over.
       if (scroll.offset != 0) scroll.jumpTo(0);
     });
@@ -98,7 +104,7 @@ class _TogetherPanelState extends State<TogetherPanel> {
     _buttons = buttons ?? _buttons;
     _first = first ?? _first;
     if (_buttons == 0 || _first == 0) return;
-    final height = _buttons + _first;
+    final height = widget.aside ? _buttons : _buttons + _first;
     // A friend's text that wraps now and then must not move the buttons on the map each time.
     final line = MediaQuery.textScalerOf(context).scale(24);
     if (height < _told && _told - height < line) return;

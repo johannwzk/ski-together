@@ -181,7 +181,7 @@ try:
     open_app()
     tap("^My day")
     start_recording()
-    says("the notice is the one of the recording", time.time(), 30, "^(Recording|No GPS)")
+    says("the notice is the one of the recording", time.time(), 30, "^(Recording|No GPS|On a lift|~)")
     time.sleep(30)
     points = recorded()[1]
     check("points are stored", points >= 20, points)

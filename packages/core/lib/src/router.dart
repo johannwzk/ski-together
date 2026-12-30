@@ -1,7 +1,9 @@
 import 'dart:typed_data';
 
 import 'geo.dart';
+import 'junctions.dart';
 import 'lift_times.dart';
+import 'map_point.dart';
 import 'network.dart';
 import 'pace.dart';
 import 'queue.dart';
@@ -33,7 +35,8 @@ class RouteLeg {
 }
 
 class SkiRoute {
-  const SkiRoute(this.legs, {this.aboveLimitM = const {}, this.skiRoutesUngroomed = false});
+  const SkiRoute(this.legs,
+      {this.aboveLimitM = const {}, this.skiRoutesUngroomed = false, this.leavesPistesAt});
 
   final List<RouteLeg> legs;
 
@@ -45,6 +48,14 @@ class SkiRoute {
   /// Whether the map says of all ski routes in [aboveLimitM] that they are not
   /// groomed, see [Piste.isUngroomed].
   final bool skiRoutesUngroomed;
+
+  /// Where the last lift or piste is left to walk to a place beside it. Null when
+  /// the way ends on a piste or at a station.
+  final GeoPoint? leavesPistesAt;
+
+  /// Metres on foot from [leavesPistesAt], through ground the map does not know.
+  double get remainingM =>
+      leavesPistesAt == null ? 0 : distanceM(leavesPistesAt!, legs.last.line.last);
 
   double get seconds => legs.fold(0, (sum, leg) => sum + leg.seconds);
 
@@ -124,7 +135,20 @@ class SkiRouter {
     return [for (final person in people) person._arrival(destination)];
   }
 
-  /// Places where two pistes with different names meet.
+  /// What someone who tapped the map at [tap] means. Stations, huts and junctions
+  /// win against the line of a lift or piste. When nothing is within [reachM] it
+  /// is a free place, never null.
+  ///
+  /// [junctionM] is the reach of junctions, 0 while the map does not show them.
+  MapPoint pointAt(GeoPoint tap, {required double reachM, double? junctionM}) =>
+      findPointAt(_net, junctionM == 0 ? const [] : mapJunctions, tap,
+          reachM: reachM, junctionM: junctionM ?? reachM);
+
+  /// Where one can change between pistes, to be shown on the map.
+  late final List<Junction> mapJunctions = findJunctions(_net);
+
+  /// Places where two pistes with different names meet in only one place, so that
+  /// their names tell people where to meet.
   Iterable<({GeoPoint place, Piste a, Piste b})> get junctions => _net.junctions();
 }
 
@@ -206,11 +230,19 @@ class RouteReach {
           );
   }
 
-  /// Null when [to] is out of reach.
-  RouteArrival? arrivalAt(GeoPoint to) => _arrival(_net.accessTo(to));
+  /// Arriving on one of [pistes] if possible.
+  NetDestination _destination(GeoPoint to, Iterable<Piste> pistes) {
+    final on = _net.accessOn([for (final p in pistes) ?_net.pisteIndex(p.id)], to);
+    return on != null && _best(on) != null ? on : _net.accessTo(to);
+  }
 
-  /// Seconds until [to], null when out of reach.
-  double? secondsTo(GeoPoint to) => arrivalAt(to)?.seconds;
+  /// Null when [to] is out of reach. See [routeTo] for [on].
+  RouteArrival? arrivalAt(GeoPoint to, {Iterable<Piste> on = const []}) =>
+      _arrival(_destination(to, on));
+
+  /// Seconds until [to], null when out of reach. See [routeTo] for [on].
+  double? secondsTo(GeoPoint to, {Iterable<Piste> on = const []}) =>
+      arrivalAt(to, on: on)?.seconds;
 
   /// Why there is no way to [to], null when there is one.
   OutOfReach? outOfReach(GeoPoint to) {
@@ -222,8 +254,11 @@ class RouteReach {
   }
 
   /// The way to [to], null when out of reach.
-  SkiRoute? routeTo(GeoPoint to) {
-    final best = _best(_net.accessTo(to));
+  ///
+  /// A place on a piste should name it in [on], see [MapPoint.pistes]. Otherwise
+  /// the way may end with a walk over from another one close by.
+  SkiRoute? routeTo(GeoPoint to, {Iterable<Piste> on = const []}) {
+    final best = _best(_destination(to, on));
     return best?.search.route(best, to);
   }
 }
@@ -352,7 +387,7 @@ class _Search {
 
     final from = _reach._from;
     final walk = _net.directWalkSeconds(from, to.place);
-    if (walk != null) offer(walk);
+    if (walk != null && (!to.onPiste || distanceM(from, to.place) < 40)) offer(walk);
     if (!keepLimit) {
       final far = _net.valleyWalkSeconds(from, to.place);
       if (far != null) offer(far, hardship: _roughHardness * distanceM(from, to.place));
@@ -402,7 +437,7 @@ class _Search {
     final goal = best.goal, direct = best.direct;
     if (goal == null) {
       legs.add(best.seconds, [from, to]);
-      return SkiRoute(legs.finish());
+      return SkiRoute(legs.finish(), leavesPistesAt: from);
     }
     if (direct != null) {
       legs.add(direct.walkSeconds, [from, direct.place]);
@@ -434,6 +469,7 @@ class _Search {
       legs.finish(),
       aboveLimitM: Map.fromEntries(hardest),
       skiRoutesUngroomed: above.containsKey(Difficulty.freeride) && maybeGroomedM <= crossingM,
+      leavesPistesAt: distanceM(goal.place, to) > 25 ? goal.place : null,
     );
   }
 }

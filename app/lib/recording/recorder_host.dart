@@ -29,9 +29,12 @@ class ForegroundServiceHost implements RecorderHost {
   }
 
   AndroidNotificationOptions get _androidNotice => AndroidNotificationOptions(
-    channelId: 'recording',
+    channelId: 'recordingShown',
     channelName: S.noticeChannel,
     channelDescription: S.noticeChannelText,
+    // Android keeps notices of less importance off the lock screen. This one makes
+    // no sound and does not vibrate either, which the plugin takes care of.
+    channelImportance: NotificationChannelImportance.DEFAULT,
     onlyAlertOnce: true,
   );
 

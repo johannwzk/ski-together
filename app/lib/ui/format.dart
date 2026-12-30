@@ -184,7 +184,8 @@ final _onlyDate = RegExp(r'^\d{4}-\d\d-\d\d$');
 String dayTitle(SessionSummary day) =>
     _onlyDate.hasMatch(day.name.trim()) ? day.areaName ?? S.skiDay : day.name;
 
-String liftTitle(Lift lift) => lift.name ?? lift.ref ?? S.liftTypes[lift.type]!;
+String liftTitle(Lift lift, {Texts? texts}) =>
+    lift.name ?? lift.ref ?? (texts ?? S).liftTypes[lift.type]!;
 
 String placeTitle(SkiPlace place, {Texts? texts}) =>
     place.name ?? (texts ?? S).placeKinds[place.kind]!;

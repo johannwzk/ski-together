@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'geo.dart';
+import 'lift_times.dart';
 import 'models.dart';
 import 'ski_map.dart';
 import 'spatial.dart';
@@ -27,11 +28,12 @@ Lift? matchLift(List<TrackPoint> ride, SkiMap map) {
     ])
       ...index.near(track[i], 80),
   };
+  final seconds = ride.last.time.difference(ride.first.time).inSeconds;
   Lift? best;
   var bestScore = double.infinity;
   for (final i in candidates) {
     final lift = map.lifts[i];
-    final score = _liftScore(track, travelled, lift);
+    final score = _liftScore(track, travelled, seconds, lift);
     if (score != null && score < bestScore) {
       best = lift;
       bestScore = score;
@@ -42,7 +44,7 @@ Lift? matchLift(List<TrackPoint> ride, SkiMap map) {
 
 /// Lower is better, null means "not this lift". Mostly the mean distance to the
 /// cable in metres.
-double? _liftScore(List<GeoPoint> track, double travelled, Lift lift) {
+double? _liftScore(List<GeoPoint> track, double travelled, int seconds, Lift lift) {
   var sum = 0.0;
   var close = 0;
   final along = <double>[];
@@ -61,9 +63,12 @@ double? _liftScore(List<GeoPoint> track, double travelled, Lift lift) {
   // Crossing below a lift or skiing down next to it makes no progress along it.
   if (progress < travelled * 0.6) return null;
 
+  // A chairlift that starts next to a magic carpet is not the carpet.
+  final length = lineLengthM(lift.line);
+  if (progress > seconds * typicalLiftSpeed(lift, length) * 2.5) return null;
+
   // Separates lifts of different length on the same slope. Small, because a
   // ride may still be going on and its ends are detected with a delay.
-  final length = lineLengthM(lift.line);
   final unused = math.max(0.0, length - progress);
   return mean + math.min(15.0, unused * 0.02);
 }
@@ -176,6 +181,7 @@ List<Segment> runParts(List<TrackPoint> points, Segment run, SkiMap map) {
         SegmentKind.run,
         i == 0 ? run.startIndex : run.startIndex + thin[part.from],
         i == parts.length - 1 ? run.endIndex : run.startIndex + thin[part.to],
+        heights: map.heights,
       ).copyWith(
         featureId: part.piste?.id,
         featureName: part.piste?.name,

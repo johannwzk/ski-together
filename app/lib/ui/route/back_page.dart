@@ -84,6 +84,14 @@ class _BackPageState extends State<BackPage> with ScreenClock {
   String _placeOf(CatchUp to) {
     final steps = widget.watch.track!.plan.steps;
     final step = steps[to.step];
+    if (step.isPlace) {
+      final last = step.way.map((part) => part.piste).nonNulls.lastOrNull;
+      return step.label.isNotEmpty
+          ? step.title
+          : last == null
+          ? RouteS.theEnd
+          : RouteS.onPiste(pisteTitle(last));
+    }
     final piste = step.piste;
     if (piste == null) {
       final lift = liftTitle(step.lift!);
