@@ -36,7 +36,6 @@ PLACES = [
 LIFT = ("E4", "Gampenbahn", (0.6659, 0.2426))
 FRIENDS = {"Jonas": ("72", "w32345210", (46.972048, 10.336585, 2400), (0.4657, 0.3157)),
            "Lena": ("7", "w681572991", (46.997443, 10.329265, 1900), (0.4422, 0.5188))}
-ME = (0x1E, 0x88, 0xE5)
 
 
 def note(what, value):
@@ -199,7 +198,9 @@ def grey(a):
     return np.asarray(a, np.float32) @ np.array([0.299, 0.587, 0.114], np.float32)
 
 
-def alike(a, b):
+def alike(a, b, free=None):
+    if free is not None:
+        a, b = a[free], b[free]
     a, b = a - a.mean(), b - b.mean()
     return float((a * b).mean() / max(1e-6, a.std() * b.std()))
 
@@ -207,6 +208,25 @@ def alike(a, b):
 def coarse(a, by=4):
     h, w = a.shape[0] // by * by, a.shape[1] // by * by
     return a[:h, :w].reshape(h // by, by, w // by, by).mean(axis=(1, 3))
+
+
+def painted_over(shape, x1, y1, left, top, width):
+    """Where the app itself paints on the picture: dots, people, signs, names."""
+    dp = int(re.findall(r"\d+", sh("wm density"))[-1]) / 160
+    over = np.zeros(shape, bool)
+    ys, xs = np.ogrid[:shape[0], :shape[1]]
+    count = {}
+    for i in range(12):
+        for px, py, what in log.now.get(f"on{i}") or []:
+            x, y = left + px * width - x1, top + py * width - y1
+            if what == "dot" and width < 1300 * dp:
+                continue
+            count[what] = count.get(what, 0) + 1
+            around = {"dot": 7.5, "me": 19, "person": 24, "ring": 30, "spot": 15}[what] * dp
+            over |= (xs - x) ** 2 + (ys - y) ** 2 < around ** 2
+            if what == "person":
+                over |= (abs(xs - x) < 90 * dp) & (ys > y) & (ys < y + 50 * dp)
+    return over, count
 
 
 def edges(a):
@@ -229,6 +249,8 @@ def compare_screen(what, reference, sharp=0.6):
         return check(f"{what}: enough of the picture to compare", False, (left, top, width))
     zoom = reference.width / width
     part = grey(seen[y1:y2, x1:x2])
+    over, count = painted_over(part.shape, x1, y1, left, top, width)
+    free = ~over
 
     def page(dx, dy):
         """The page as it would be on the screen, moved by so many of its pixels."""
@@ -237,19 +259,28 @@ def compare_screen(what, reference, sharp=0.6):
             return None
         return grey(reference.resize((x2 - x1, y2 - y1), Image.Resampling.BILINEAR, box=at))
 
-    tried = [(alike(part, p), dx, dy) for dx in (-4, -2, -1, -0.5, 0, 0.5, 1, 2, 4) for dy in (-4, -2, -1, -0.5, 0, 0.5, 1, 2, 4)
+    tried = [(alike(part, p, free), dx, dy) for dx in (-4, -2, -1, -0.5, 0, 0.5, 1, 2, 4) for dy in (-4, -2, -1, -0.5, 0, 0.5, 1, 2, 4)
              if (p := page(dx, dy)) is not None]
     best = max(tried)
     there = page(best[1], best[2])
-    # What names, people and signs of the app cover is different there, and only there.
-    parts = [alike(coarse(part[y:y + 96, x:x + 96]), coarse(there[y:y + 96, x:x + 96]))
-             for y in range(0, part.shape[0] - 95, 96) for x in range(0, part.shape[1] - 95, 96)]
+    small, small_there, small_free = coarse(part), coarse(there), coarse(over.astype(np.float32)) == 0
+    parts = []
+    for y in range(0, small.shape[0] - 23, 24):
+        for x in range(0, small.shape[1] - 23, 24):
+            box = np.s_[y:y + 24, x:x + 24]
+            if small_free[box].mean() > 0.4 and small_there[box][small_free[box]].std() > 4:
+                parts.append((alike(small[box], small_there[box], small_free[box]), x // 24, y // 24))
     parts.sort()
+    rows = {(x, y): round(v * 100) for v, x, y in parts}
+    print("parts, % alike:", *[" ".join(f"{rows.get((x, y), '-'):>3}" for x in range(small.shape[1] // 24)) for y in range(small.shape[0] // 24)], sep="\n  ", flush=True)
+    middle = float(np.median([v for v, _, _ in parts])) if parts else 0
+    whole = alike(small, small_there, small_free)
     check(f"{what}: it is the resort's picture, at the right place",
-          np.median(parts) > 0.9 and max(abs(best[1]), abs(best[2])) <= 2,
-          f"alike {best[0]:.3f} to the pixel, without the finest things {alike(coarse(part), coarse(there)):.3f}; "
-          f"in {len(parts)} parts median {np.median(parts):.3f}, a tenth under {parts[len(parts) // 10]:.3f}, least {parts[0]:.3f}; "
-          f"off by {best[1:]} px, picture {width:.0f} px wide on a screen of {w}, brightness off by {part.mean() - there.mean():.1f}")
+          middle > 0.9 and max(abs(best[1]), abs(best[2])) <= 2,
+          f"alike {best[0]:.3f} to the pixel, without the finest things {whole:.3f}; "
+          f"in {len(parts)} parts median {middle:.3f}, a tenth under {parts[len(parts) // 10][0] if parts else 0:.3f}, least {parts[0][0] if parts else 0:.3f}; "
+          f"off by {best[1:]} px, picture {width:.0f} px wide on a screen of {w}, brightness off by {(part - there)[free].mean():.1f}; "
+          f"the app paints on {over.mean() * 100:.0f} % of it: {count}, {log.now.get('lines')} lines")
     ratio = edges(part) / max(1e-6, edges(there))
     check(f"{what}: sharp", ratio > sharp, f"edges {ratio:.2f} of the page's")
 
@@ -335,10 +366,11 @@ def me_at(place, first=False):
     x, y = left + me[0] * width, top + me[1] * width
     seen = screen().astype(np.int32)
     part = seen[max(0, int(y) - 60):int(y) + 60, max(0, int(x) - 60):int(x) + 60]
-    ys, xs = np.nonzero(np.abs(part - np.array(ME)).max(axis=2) < 8)
+    mine = log.now.get("color") or 0
+    ys, xs = np.nonzero(np.abs(part - np.array([mine >> 16, mine >> 8 & 255, mine & 255])).max(axis=2) < 8)
     dot = (float(np.median(xs)) + max(0, int(x) - 60), float(np.median(ys)) + max(0, int(y) - 60)) if len(xs) > 40 else None
     check(f"me on {ref}: the dot is there on the screen", dot is not None and off_by(dot, (x, y)) < 12,
-          f"{len(xs)} px of its colour, {'' if dot is None else round(off_by(dot, (x, y)), 1)} px off")
+          f"{len(xs)} px of its colour {mine:06x}, there it is {seen[int(y), int(x)].tolist()}, {'' if dot is None else round(off_by(dot, (x, y)), 1)} px off")
     check(f"me on {ref}: not under the panel", 0.1 * seen.shape[0] < y < 0.66 * seen.shape[0], f"at {y / seen.shape[0]:.2f} of the height")
 
 
@@ -348,6 +380,21 @@ def touch(at):
     time.sleep(2.5)
 
 
+def two_taps(x, y):
+    """Quickly after each other. The emulator may be too slow for it: then it was two single taps."""
+    before = still()[2]
+    for wait in (0.1, 0.05, 0.15, 0.1):
+        sh(f"input tap {round(x)} {round(y)} & sleep {wait}; input tap {round(x)} {round(y)}")
+        time.sleep(2)
+        if still()[2] > before * 1.05:
+            return True
+        if any(words(n) == "Scrim" for n in nodes()):
+            print("too slow for two taps, closed what one tap opened", flush=True)
+            adb("shell", "input", "keyevent", "KEYCODE_BACK")
+            time.sleep(1.5)
+    return False
+
+
 def closer(at):
     """As close as a person goes to tap one line among many."""
     for _ in range(4):
@@ -355,8 +402,7 @@ def closer(at):
         x, y = left + at[0] * width, top + at[1] * width
         if width > 3000 or not (40 < x < 900 and 350 < y < 1500):
             break
-        sh(f"input tap {round(x)} {round(y)} & sleep 0.1; input tap {round(x)} {round(y)}")
-        time.sleep(2)
+        two_taps(x, y)
 
 
 def tap_line(what, at, words_there):
@@ -380,8 +426,7 @@ def look_around(name):
         before = still()
         compare_screen(f"{name}, zoom {i}", reference, 0.45 if before[2] > 8192 else 0.6)
         if i < 2:
-            sh(f"input tap {x} {y} & sleep 0.1; input tap {x} {y}")
-            time.sleep(2)
+            two_taps(x, y)
             check(f"{name}: two taps bring it closer", still()[2] > before[2] * 1.05, f"{before[2]} to {still()[2]} px wide")
     memory.phase = f"{name} moving"
     before = still()

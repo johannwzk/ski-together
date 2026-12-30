@@ -97,6 +97,22 @@ Future<void> main() async {
     tell('me', place(now.widget.scene.me));
     final real = now.widget.scene.scene.me;
     tell('real', real == null ? null : [_short(real.lat), _short(real.lon)]);
+    final scene = now.widget.scene;
+    tell('color', scene.scene.meColor);
+    tell('lines', scene.courses.length);
+    // Where something is painted on top of the picture, in parts short enough for the log.
+    final on = [
+      if (scene.marked case final marked?) (marked.at, 'ring'),
+      for (final spot in scene.spots) (spot.at, 'spot'),
+      if (scene.me case final me?) (me.at, 'me'),
+      for (final (_, at) in scene.people) (at.at, 'person'),
+      for (final (_, at) in scene.junctions) (at, 'dot'),
+    ];
+    for (var i = 0; i * 40 < 480; i++) {
+      tell('on$i', [
+        for (final (at, what) in on.skip(i * 40).take(40)) [_short(at.x), _short(at.y), what],
+      ]);
+    }
     tell('people', {for (final (who, where) in now.widget.scene.people) who.name: place(where)});
   });
 }
