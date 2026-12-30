@@ -210,15 +210,24 @@ class Texts {
   String get lowestPoint => 'Lowest point';
   String get steepestPart => 'Steepest part';
   String get avgSlope => 'Average steepness skiing';
-  String get deleteKeep => 'Keep it';
   String over(String length) => 'Over $length';
   String get rename => 'Rename';
   String get renameTitle => 'Name of this day';
   String get share => 'Share as GPX';
+  String get notesTitle => 'Note and photos';
+  String get noteTitle => 'Your note';
+  String get noteAdd => 'Write a note';
+  String get noteEdit => 'Change the note';
+  String get noteHint => 'What was special that day?';
+  String get photosAdd => 'Add photos';
+  String get photosFailed => 'The photos could not be added. Try again.';
+  String photo(int n, int all) => 'Photo $n of $all';
+  String get photoDelete => 'Delete photo';
+  String get photoDeleted => 'Photo deleted';
+  String get shareDay => 'Share this day';
+  String get sharePicture => 'Share picture';
   String get shareFailed => 'Sharing did not work. Try again.';
   String get delete => 'Delete';
-  String get deleteTitle => 'Delete this day?';
-  String get deleteText => 'The track and all its numbers are removed for good.';
   String get sessionMissing => 'This day could not be opened.';
   String get more => 'More';
   String get colorBySpeed => 'Speed';
@@ -681,6 +690,42 @@ class Texts {
   String get noticeSaved => 'Your day was saved';
   String get noticeSavedText => 'Recording ended by itself.';
   String get noticeSavedChannel => 'Day saved';
+
+  // changing a day
+  String get cutTitle => 'Cut start or end';
+  String get cutText =>
+      'What you cut off stays on this phone. You can bring it back here at any time.';
+  String get cutStart => 'Start';
+  String get cutEnd => 'End';
+  String get cutWhole => 'Whole recording';
+  String get minuteEarlier => 'one minute earlier';
+  String get minuteLater => 'one minute later';
+  String get splitTitle => 'Split in two';
+  String get splitText => 'Two days with their own numbers come out of it.';
+  String get splitAt => 'Second part starts at';
+  String get splitSave => 'Split here';
+  String get joinTitle => 'Join with another';
+  String get joinText => 'Which recording of this day belongs to it?';
+  String get undo => 'Undo';
+  String get dayCut => 'Saved';
+  String get daySplit => 'These are two days now';
+  String get dayJoined => 'This is one day now';
+  String get dayDeleted => 'Day deleted';
+  String get editFailed => 'That did not work. Nothing was changed.';
+
+  // backup
+  String get backupTitle => 'Backup';
+  String get backupNever => 'No backup yet';
+  String backupSaved(String date) => 'Last backup: $date';
+  String get backupText =>
+      'All days, your settings and routes in one file. Keep it wherever you like. Restoring never removes a day.';
+  String get backupSave => 'Save backup';
+  String get backupRestore => 'Restore backup';
+  String get gpxSaveAll => 'Save all days as GPX';
+  String get backupDone => 'Backup saved.';
+  String get gpxSaved => 'Days saved as GPX.';
+  String get backupFailed => 'That did not work. Is there enough free space?';
+  String get backupTooNew => 'This backup is from a newer version. Update the app first.';
 
   /// [by] and [place] are null when they are not known.
   String noticeMeet(String? by, String? place, {required bool moved}) => switch ((by, place)) {

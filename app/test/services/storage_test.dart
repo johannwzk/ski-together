@@ -11,9 +11,9 @@ import 'package:skitogether/data/database.dart';
 import 'package:skitogether/data/session_store.dart';
 import 'package:skitogether/data/settings_store.dart';
 import 'package:skitogether/map/map_repository.dart';
-import 'package:sqlite3/sqlite3.dart' show sqlite3;
 
 import 'helpers.dart';
+import 'old_schema.dart';
 
 void main() {
   late Directory dir;
@@ -128,20 +128,39 @@ void main() {
     });
   });
 
-  test('a database of the first version is brought up to date, with its sessions', () {
-    final path = '${dir.path}/old.db';
-    AppDb.open(path)
-      ..createSession(name: 'Old day', start: t0)
-      ..close();
-    sqlite3.open(path)
-      ..execute('ALTER TABLE sessions DROP COLUMN paces; PRAGMA user_version = 1;')
-      ..close();
-    for (var i = 0; i < 2; i++) {
-      final old = openDb(path);
-      expect(old.openSession()!.name, 'Old day');
-      expect(old.recentRunPaces(), isEmpty);
-    }
-  });
+  // Version 1 is 0.1.0 and 0.2.0, version 2 is 0.2.1.
+  for (final version in [1, 2]) {
+    test('a database of version $version is brought up to date and loses nothing', () {
+      final path = '${dir.path}/old.db';
+      writeOldDb(path, version: version, running: true);
+      for (var i = 0; i < 2; i++) {
+        final now = openDb(path);
+        expect(
+          [for (final s in now.finishedSessions()) (s.name, s.imported, s.edited, s.note)],
+          [('From a file', true, false, ''), ('Old day', false, false, '')],
+        );
+        for (final row in [...now.finishedSessions(), now.openSession()!]) {
+          expect(now.points(row.key).length, 60, reason: row.name);
+          expect(now.points(row.key).last.speed, 8.5);
+        }
+        expect(now.openSession()!.name, 'Today');
+        expect(now.getJson('settings'), {'name': 'Mia'});
+        expect(now.recentRunPaces(), isEmpty);
+        expect(now.photoIds(), isEmpty);
+      }
+      // The recording goes on after the update.
+      final now = openDb(path);
+      final today = now.openSession()!;
+      now
+        ..addPoints(today.key, 60, [
+          for (final p in skiRun(10))
+            TrackPoint(time: today.start.add(Duration(minutes: 2)), lat: p.lat, lon: p.lon),
+        ])
+        ..finishSession(today.key);
+      expect(now.points(today.key).length, 70);
+      expect(now.finishedSessions(), hasLength(3));
+    });
+  }
 
   test('the pace is learned from the runs on known pistes', () async {
     final day = skiRun(600);

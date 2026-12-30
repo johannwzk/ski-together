@@ -12,14 +12,14 @@ import '../theme/colors.dart';
 import '../theme/map_colors.dart';
 import 'bests.dart';
 import 'day_track.dart';
+import 'seasons.dart';
 import 'session_page.dart';
 
 /// The way to the bests of a season.
 class BestsTile extends StatelessWidget {
-  const BestsTile({super.key, required this.season, required this.days});
+  const BestsTile({super.key, required this.season});
 
-  final String season;
-  final List<SessionSummary> days;
+  final int season;
 
   @override
   Widget build(BuildContext context) => Section(
@@ -30,34 +30,59 @@ class BestsTile extends StatelessWidget {
       trailing: const Icon(Icons.chevron_right_rounded),
       onTap: () => Navigator.push(
         context,
-        MaterialPageRoute<void>(
-          builder: (_) => BestsPage(season: season, days: days),
-        ),
+        MaterialPageRoute<void>(builder: (_) => BestsPage(season: season)),
       ),
     ),
   );
 }
 
 /// The best day and the best runs of a season, and every piste with how often
-/// and how fast it was skied. Each leads to where it was.
+/// and how fast it was skied. Each leads to where it was; what is cut or deleted
+/// there no longer counts here.
 class BestsPage extends StatefulWidget {
-  const BestsPage({super.key, required this.season, required this.days});
+  const BestsPage({super.key, required this.season});
 
-  final String season;
-  final List<SessionSummary> days;
+  final int season;
 
   @override
   State<BestsPage> createState() => _BestsPageState();
 }
 
 class _BestsPageState extends State<BestsPage> {
-  late final Future<Bests> _bests = context.services.sessions
-      .segmentsOf([for (final d in widget.days) d.id])
-      .then((segments) => Bests(widget.days, segments));
+  SessionStore? _sessions;
+  late Future<Bests> _bests;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_sessions != null) return;
+    _sessions = context.services.sessions..sessions.addListener(_findAgain);
+    _bests = _find();
+  }
+
+  @override
+  void dispose() {
+    _sessions?.sessions.removeListener(_findAgain);
+    super.dispose();
+  }
+
+  void _findAgain() {
+    setState(() {
+      _bests = _find();
+    });
+  }
+
+  Future<Bests> _find() async {
+    final days = [
+      for (final d in _sessions!.sessions.value)
+        if (seasonOf(d.start) == widget.season) d,
+    ];
+    return Bests(days, await _sessions!.segmentsOf([for (final d in days) d.id]));
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: HeaderTitle(S.bests, below: widget.season)),
+    appBar: AppBar(title: HeaderTitle(S.bests, below: S.season(widget.season))),
     body: FutureBuilder(
       future: _bests,
       builder: (context, loaded) => switch (loaded.data) {

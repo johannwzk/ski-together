@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:isolate';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -8,8 +9,12 @@ import 'package:ski_core/ski_core.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import 'json_codec.dart';
+import 'same_recording.dart';
 
-/// [replaced] sessions gave way to a longer import and only wait for its undo.
+part 'database_edits.dart';
+part 'database_notes.dart';
+
+/// [replaced] sessions were deleted or gave way to others, and only wait for the undo of that.
 enum SessionState { recording, paused, finished, replaced }
 
 /// A session row without its points.
@@ -23,8 +28,10 @@ class SessionRow {
     required this.state,
     required this.imported,
     required this.detection,
+    this.edited = false,
     this.areaName,
     this.stats,
+    this.note = '',
   });
 
   /// Row number that the points refer to.
@@ -40,8 +47,12 @@ class SessionRow {
 
   /// Detection version [stats] and segments were computed with, 0 = provisional.
   final int detection;
+
+  /// Cut, split or joined by hand. No import may take its place any more.
+  final bool edited;
   final String? areaName;
   final TrackStats? stats;
+  final String note;
 }
 
 /// The phone's database.
@@ -74,6 +85,9 @@ class AppDb {
   void close() => _db.close();
 
   int get _version => _db.select('PRAGMA user_version').first.values.first! as int;
+
+  /// Written by a newer version of the app, which may know things this one does not.
+  bool get isNewer => _version > _steps.length;
 
   /// Step n brings a database from version n to n + 1.
   static const _steps = [
@@ -109,6 +123,14 @@ CREATE TABLE group_lift_times(
   lift TEXT PRIMARY KEY, median INTEGER NOT NULL, count INTEGER NOT NULL) WITHOUT ROWID;
 CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
     'ALTER TABLE sessions ADD COLUMN paces TEXT;',
+    // hidden: 0 is shown; 1 was cut off and can come back; 2 is known better from the other
+    // recording this one was joined with.
+    'ALTER TABLE points ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0;'
+        'ALTER TABLE sessions ADD COLUMN edited INTEGER NOT NULL DEFAULT 0;',
+    "ALTER TABLE sessions ADD COLUMN note TEXT NOT NULL DEFAULT '';"
+        'CREATE TABLE photos(id INTEGER PRIMARY KEY AUTOINCREMENT, session INTEGER NOT NULL, '
+        'added INTEGER NOT NULL, data BLOB NOT NULL);'
+        'CREATE INDEX photos_of ON photos(session);',
   ];
 
   void _migrate() {
@@ -148,7 +170,7 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
   // --------------------------------------------------------------- sessions
 
   static const _columns =
-      'key, id, name, start, end, state, imported, detection, area, stats';
+      'key, id, name, start, end, state, imported, detection, edited, area, stats, note';
 
   SessionRow _row(Row r) => SessionRow(
     key: r['key'] as int,
@@ -159,8 +181,10 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
     state: SessionState.values.byName(r['state'] as String),
     imported: r['imported'] == 1,
     detection: r['detection'] as int,
+    edited: r['edited'] == 1,
     areaName: r['area'] as String?,
     stats: r['stats'] == null ? null : statsFromJson(jsonDecode(r['stats'] as String) as Json),
+    note: r['note'] as String,
   );
 
   /// The recording or paused session, if any.
@@ -206,42 +230,48 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
     return session(id)!;
   }
 
-  /// Stores complete imported sessions, all or nothing, and returns their ids. The ones they
-  /// come [insteadOf] are only hidden, see [undoImport].
+  /// Stores complete sessions from elsewhere, all or nothing, and returns their ids. The ones
+  /// they come [insteadOf] are only hidden, see [undoChange].
   List<String> addFinishedSessions(
     String name,
     List<List<TrackPoint>> sessions, {
     List<String> insteadOf = const [],
+    bool imported = true,
   }) => transaction(() {
     for (final id in insteadOf) {
       _setStateOf(id, SessionState.replaced);
     }
+    final given = [for (final id in insteadOf) session(id)!.key];
     return [
-      for (final points in sessions)
+      for (final (i, points) in sessions.indexed)
         () {
           final row = createSession(
             name: name,
             start: points.first.time,
             end: points.last.time,
             state: SessionState.finished,
-            imported: true,
+            imported: imported,
           );
           _insertPoints(row.key, 0, points);
+          if (i == 0) _carryNotes(given, row.key);
           return row.id;
         }(),
     ];
   });
 
-  /// Removes what an import [added] and brings back what it [replaced].
-  void undoImport({required List<String> added, required List<String> replaced}) =>
+  /// Removes what a change [added] and brings back what it [replaced]. Returns false, having
+  /// done nothing, when that is no longer there.
+  bool undoChange({List<String> added = const [], List<String> replaced = const []}) =>
       transaction(() {
+        if (replaced.any((id) => session(id) == null)) return false;
         added.forEach(_delete);
         for (final id in replaced) {
           _setStateOf(id, SessionState.finished);
         }
+        return true;
       });
 
-  /// Deletes what gave way to imports that nobody wants to undo any more.
+  /// Deletes for good what nobody wants back any more.
   void dropReplaced() => transaction(() {
     final rows = _db.select("SELECT id FROM sessions WHERE state = 'replaced'");
     for (final r in rows) {
@@ -268,10 +298,7 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
   /// Closes a session, from its first to its last point. One without any point is removed:
   /// there is nothing in it.
   void finishSession(int key) => transaction(() {
-    final span = _db.select(
-      'SELECT min(t) a, max(t) b FROM points WHERE session = ?',
-      [key],
-    ).first;
+    final span = _db.select('SELECT min(t) a, max(t) b FROM points WHERE session = ?', [key]).first;
     if (span['a'] == null) {
       _db.execute('DELETE FROM sessions WHERE key = ?', [key]);
     } else {
@@ -283,26 +310,44 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
     }
   });
 
-  void setAnalysis(
+  /// Stores what was computed. With the [points] it was computed from, only if the session still
+  /// has just those: it may have been cut meanwhile. Returns whether it was stored.
+  bool setAnalysis(
     int key, {
+    List<TrackPoint>? points,
     required int detection,
     required TrackStats stats,
     required List<Segment> segments,
     String? areaName,
     List<RunPace> paces = const [],
-  }) => _db.execute(
-    'UPDATE sessions SET detection = ?, stats = ?, segments = ?, area = ?, paces = ? WHERE key = ?',
-    [
-      detection,
-      jsonEncode(statsToJson(stats)),
-      jsonEncode([for (final s in segments) segmentToJson(s)]),
-      areaName,
-      jsonEncode([
-        for (final p in paces) [p.seconds, p.relaxedSeconds],
-      ]),
-      key,
-    ],
-  );
+  }) => transaction(() {
+    if (points != null) {
+      final now = _db.select(
+        'SELECT count(*) n, min(t) a, max(t) b FROM points WHERE session = ? AND hidden = 0',
+        [key],
+      ).first;
+      if (now['n'] != points.length ||
+          now['a'] != points.firstOrNull?.time.millisecondsSinceEpoch ||
+          now['b'] != points.lastOrNull?.time.millisecondsSinceEpoch) {
+        return false;
+      }
+    }
+    _db.execute(
+      'UPDATE sessions SET detection = ?, stats = ?, segments = ?, area = ?, paces = ? '
+      'WHERE key = ?',
+      [
+        detection,
+        jsonEncode(statsToJson(stats)),
+        jsonEncode([for (final s in segments) segmentToJson(s)]),
+        areaName,
+        jsonEncode([
+          for (final p in paces) [p.seconds, p.relaxedSeconds],
+        ]),
+        key,
+      ],
+    );
+    return true;
+  });
 
   List<Segment> segments(int key) {
     final json = _db.select('SELECT segments FROM sessions WHERE key = ?', [key]).firstOrNull;
@@ -319,10 +364,7 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
       'ORDER BY start DESC LIMIT 10',
     ))
       for (final p in jsonDecode(r['paces'] as String) as List)
-        (
-          seconds: ((p as List)[0] as num).toDouble(),
-          relaxedSeconds: (p[1] as num).toDouble(),
-        ),
+        (seconds: ((p as List)[0] as num).toDouble(), relaxedSeconds: (p[1] as num).toDouble()),
   ];
 
   void renameSession(String id, String name) =>
@@ -330,12 +372,14 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
 
   void deleteSession(String id) => transaction(() => _delete(id));
 
+  /// Deletes a session in a way that [undoChange] can take back.
+  void hideSession(String id) => _setStateOf(id, SessionState.replaced);
+
   void _delete(String id) {
-    for (final table in ['points', 'lift_rides']) {
-      _db.execute(
-        'DELETE FROM $table WHERE session = (SELECT key FROM sessions WHERE id = ?)',
-        [id],
-      );
+    for (final (table, _) in _sessionParts) {
+      _db.execute('DELETE FROM $table WHERE session = (SELECT key FROM sessions WHERE id = ?)', [
+        id,
+      ]);
     }
     _db.execute('DELETE FROM sessions WHERE id = ?', [id]);
   }
@@ -358,14 +402,17 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
     return expected;
   });
 
-  void _insertPoints(int session, int firstIndex, List<TrackPoint> points) {
-    final insert = _db.prepare('INSERT INTO points VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)');
+  static const _pointColumns = 'session, i, t, lat, lon, ele, speed, acc, hpa, hidden';
+
+  void _insertPoints(int session, int firstIndex, List<TrackPoint> points, {List<int>? hidden}) {
+    final insert = _db.prepare(
+      'INSERT INTO points($_pointColumns) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    );
     try {
-      var i = firstIndex;
-      for (final p in points) {
+      for (final (i, p) in points.indexed) {
         insert.execute([
           session,
-          i++,
+          firstIndex + i,
           p.time.millisecondsSinceEpoch,
           p.lat,
           p.lon,
@@ -373,6 +420,7 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
           p.speed,
           p.accuracy,
           p.pressure,
+          hidden?[i] ?? 0,
         ]);
       }
     } finally {
@@ -380,40 +428,51 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
     }
   }
 
-  List<TrackPoint> points(int session) => [
+  /// The track without what was cut off.
+  List<TrackPoint> points(int session) => _points(session, 'hidden = 0');
+
+  /// All of the recording, also what was cut off.
+  List<TrackPoint> wholeTrack(int session) => _points(session, 'hidden != 2');
+
+  List<TrackPoint> _points(int session, String where) => [
     for (final r in _db.select(
-      'SELECT t, lat, lon, ele, speed, acc, hpa FROM points WHERE session = ? ORDER BY i',
+      'SELECT t, lat, lon, ele, speed, acc, hpa FROM points '
+      'WHERE session = ? AND $where ORDER BY i',
       [session],
     ))
-      TrackPoint(
-        time: utc(r['t']),
-        lat: r['lat'] as double,
-        lon: r['lon'] as double,
-        ele: r['ele'] as double?,
-        speed: r['speed'] as double?,
-        accuracy: r['acc'] as double?,
-        pressure: r['hpa'] as double?,
-      ),
+      _point(r),
   ];
 
-  /// Like [points], for whole days: keeps the calling isolate free.
-  Future<List<TrackPoint>> pointsOffThread(int session) => _readPoints(path, session);
+  static TrackPoint _point(Row r) => TrackPoint(
+    time: utc(r['t']),
+    lat: r['lat'] as double,
+    lon: r['lon'] as double,
+    ele: r['ele'] as double?,
+    speed: r['speed'] as double?,
+    accuracy: r['acc'] as double?,
+    pressure: r['hpa'] as double?,
+  );
 
-  static Future<List<TrackPoint>> _readPoints(String path, int session) => Isolate.run(() {
+  /// Does something that takes a moment without holding up the calling isolate.
+  Future<T> offThread<T>(T Function(AppDb db) body) => _offThread(path, body);
+
+  static Future<T> _offThread<T>(String path, T Function(AppDb db) body) => Isolate.run(() {
     final db = AppDb.open(path);
     try {
-      return db.points(session);
+      return body(db);
     } finally {
       db.close();
     }
   });
 
+  /// Like [points], for whole days.
+  Future<List<TrackPoint>> pointsOffThread(int session) => offThread((db) => db.points(session));
+
   /// Time of the newest stored point, null when there is none.
   DateTime? lastPointTime(int session) {
-    final t = _db.select(
-      'SELECT t FROM points WHERE session = ? ORDER BY i DESC LIMIT 1',
-      [session],
-    ).firstOrNull?['t'];
+    final t = _db.select('SELECT t FROM points WHERE session = ? ORDER BY i DESC LIMIT 1', [
+      session,
+    ]).firstOrNull?['t'];
     return t == null ? null : utc(t);
   }
 
@@ -424,14 +483,12 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
     // It may have been deleted while its rides were being computed.
     if (_db.select('SELECT 1 FROM sessions WHERE key = ?', [session]).isEmpty) return;
     final sent = {
-      for (final r in _db.select(
-        'SELECT start FROM lift_rides WHERE session = ? AND sent = 1',
-        [session],
-      ))
+      for (final r in _db.select('SELECT start FROM lift_rides WHERE session = ? AND sent = 1', [
+        session,
+      ]))
         r['start'] as int,
     };
-    bool wasSent(LiftRide r) =>
-        sent.any((t) => (t - r.start.millisecondsSinceEpoch).abs() < 60000);
+    bool wasSent(LiftRide r) => sent.any((t) => (t - r.start.millisecondsSinceEpoch).abs() < 60000);
     _db.execute('DELETE FROM lift_rides WHERE session = ?', [session]);
     for (final r in rides) {
       _db.execute('INSERT OR REPLACE INTO lift_rides VALUES(?, ?, ?, ?, ?)', [
@@ -447,7 +504,10 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
   /// Own ride seconds per lift.
   Map<String, List<int>> ownLiftSeconds() {
     final result = <String, List<int>>{};
-    for (final r in _db.select('SELECT lift, seconds FROM lift_rides ORDER BY start')) {
+    for (final r in _db.select(
+      'SELECT l.lift, l.seconds FROM lift_rides l JOIN sessions s ON s.key = l.session '
+      "WHERE s.state != 'replaced' ORDER BY l.start",
+    )) {
       (result[r['lift'] as String] ??= []).add(r['seconds'] as int);
     }
     return result;
@@ -457,14 +517,11 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
   List<LiftRide> unsentLiftRides(DateTime since) => [
     for (final r in _db.select(
       'SELECT l.* FROM lift_rides l JOIN sessions s ON s.key = l.session '
-      'WHERE l.sent = 0 AND s.imported = 0 AND l.start >= ? ORDER BY l.start LIMIT 50',
+      "WHERE l.sent = 0 AND s.imported = 0 AND s.state != 'replaced' AND l.start >= ? "
+      'ORDER BY l.start LIMIT 50',
       [since.millisecondsSinceEpoch],
     ))
-      LiftRide(
-        liftId: r['lift'] as String,
-        start: utc(r['start']),
-        seconds: r['seconds'] as int,
-      ),
+      LiftRide(liftId: r['lift'] as String, start: utc(r['start']), seconds: r['seconds'] as int),
   ];
 
   void markLiftRidesSent(Iterable<LiftRide> rides) => transaction(() {
@@ -494,6 +551,90 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
         count: r['count'] as int,
       ),
   };
+
+  // ----------------------------------------------------------------- backup
+
+  /// Everything about a session but its row number and id.
+  static const _sessionData =
+      'name, start, end, state, imported, detection, edited, area, stats, segments, paces, note';
+
+  /// Copies all finished sessions, and the settings called [values], to a new database at [path].
+  /// Nothing else gets there, above all no key to a group. Returns the number of sessions.
+  int copyDaysTo(String path, {required List<String> values}) {
+    AppDb.open(path).close();
+    return _attached(path, () {
+      // One file, that needs no others beside it.
+      _db.execute('PRAGMA other.journal_mode = DELETE');
+      // Only reads here, so that a running recording can go on writing.
+      _db.execute('BEGIN');
+      try {
+        _db.execute(
+          'INSERT INTO other.sessions(key, id, $_sessionData) '
+          "SELECT key, id, $_sessionData FROM main.sessions WHERE state = 'finished'",
+        );
+        final count = _db.updatedRows;
+        for (final (table, columns) in _sessionParts) {
+          _db.execute(
+            'INSERT INTO other.$table(session, $columns) SELECT session, $columns '
+            'FROM main.$table WHERE session IN (SELECT key FROM other.sessions)',
+          );
+        }
+        for (final k in values) {
+          _db.execute('INSERT INTO other.kv SELECT k, v FROM main.kv WHERE k = ?', [k]);
+        }
+        _db.execute('COMMIT');
+        return count;
+      } catch (_) {
+        if (!_db.autocommit) _db.execute('ROLLBACK');
+        rethrow;
+      }
+    });
+  }
+
+  /// Copies session [key] with all that belongs to it from the database at [path], and returns
+  /// its id here. It comes [insteadOf] others, see [undoChange].
+  String copySessionFrom(String path, int key, {List<String> insteadOf = const []}) => _attached(
+    path,
+    () => transaction(() {
+      for (final id in insteadOf) {
+        _setStateOf(id, SessionState.replaced);
+      }
+      var id =
+          _db.select('SELECT id FROM other.sessions WHERE key = ?', [key]).first['id'] as String;
+      if (session(id) != null) id = _newId();
+      _db.execute(
+        'INSERT INTO main.sessions(id, $_sessionData) '
+        'SELECT ?, $_sessionData FROM other.sessions WHERE key = ?',
+        [id, key],
+      );
+      final own = _db.lastInsertRowId;
+      for (final (table, columns) in _sessionParts) {
+        _db.execute(
+          'INSERT INTO main.$table(session, $columns) '
+          'SELECT ?, $columns FROM other.$table WHERE session = ?',
+          [own, key],
+        );
+      }
+      _carryNotes([for (final old in insteadOf) session(old)!.key], own);
+      return id;
+    }),
+  );
+
+  /// The tables with the contents of a session, and their columns.
+  static const _sessionParts = [
+    ('points', 'i, t, lat, lon, ele, speed, acc, hpa, hidden'),
+    ('lift_rides', 'start, lift, seconds, sent'),
+    ('photos', 'added, data'),
+  ];
+
+  T _attached<T>(String path, T Function() body) {
+    _db.execute('ATTACH ? AS other', [path]);
+    try {
+      return body();
+    } finally {
+      _db.execute('DETACH other');
+    }
+  }
 
   static final _random = Random.secure();
   static String _newId() =>
