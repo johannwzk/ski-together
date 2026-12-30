@@ -12,6 +12,7 @@ jobs:
           - { part: drag, api: 34, renderer: vulkan }
           - { part: replay, api: 34, renderer: vulkan }
           - { part: drag, api: 36, renderer: opengl }
+          - { part: replay, api: 36, renderer: opengl }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4

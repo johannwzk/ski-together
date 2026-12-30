@@ -37,25 +37,47 @@ def weigh(name):
 
 
 def bring(day):
+    """Android may start the app's page again soon after the first boot (its colours are ready then);
+    a file chosen at that moment is lost, so it is tried again."""
     adb("push", f"{DAYS}/{day}.gpx", f"/sdcard/Download/{day}.gpx", check=True)
-    phone.tap("Import")
-    time.sleep(2)
-    if phone.find(f"^{day}", 4) is None:
-        phone.tap("Show roots")
-        phone.tap("^Downloads?$")
-    mark(f"import {day}")
-    phone.tap(f"^{day}")
-    phone.tap("(?i)^(select|open)$", 1, needed=False)
-    phone.expect("1 day", f"{day} was not imported", 90)
-    mark(f"imported {day}")
-    phone.tap("^Done$")
+    for _ in range(3):
+        if phone.find("^Import", 5) is None:
+            phone.tap("^History", 10, needed=False)
+        if not phone.tap("^Import", 20, needed=False):
+            continue
+        time.sleep(2)
+        if phone.find(f"^{day}", 4) is None:
+            phone.tap("Show roots", needed=False)
+            phone.tap("^Downloads?$", needed=False)
+        mark(f"import {day}")
+        phone.tap(f"^{day}", needed=False)
+        phone.tap("(?i)^(select|open)$", 1, needed=False)
+        if phone.find("1 day", 40) is not None:
+            mark(f"imported {day}")
+            phone.tap("^Done$")
+            return
+        print(f"{day}: once more", flush=True)
+        phone.shoot(f"{day}-lost")
+    phone.failed.append(f"{day} was not imported")
+
+
+def day_row(day):
+    """Scrolls until the whole row is above the navigation bar."""
+    for turn in range(5):
+        node = phone.find(day, 6)
+        if node is not None and box(node)[3] < 2050:
+            return node
+        down = node is not None or turn < 2
+        shell("input swipe 540 1700 540 1200 500" if down else "input swipe 540 1100 540 1700 500")
+        time.sleep(1.5)
+    return node
 
 
 def open_day(day, film=None):
-    node = phone.find(day)
+    node = day_row(day)
     if node is None:
-        phone.failed.append(f"no day {day}")
-        return
+        phone.shoot("missing")
+        raise RuntimeError(f"no day {day}")
     x1, y1, x2, y2 = box(node)
     shot = Film(film, 14) if film else None
     mark(f"open {day}")
@@ -279,6 +301,7 @@ try:
     adb("logcat", "-c")
     shell(f"am start -W -n {APP}/.MainActivity")
     phone.find("^History", 60)
+    time.sleep(40)
     phone.shoot("started")
     phone.tap("^History")
     for day in [SHORT] + LONG:
