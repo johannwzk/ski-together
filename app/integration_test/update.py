@@ -216,7 +216,8 @@ try:
     check("nothing recorded is lost", points() > n, f"{n}, then {points()}")
     time.sleep(10)
     note = notice(7350)
-    check("the notice of the recording is back", bool(note) and bool(note[1]), note)
+    # Without a second line while it does not know yet which lift it is.
+    check("the notice of the recording is back", bool(note) and bool(note[0]), note)
     print(f"longest gap in the recording: {longest_gap():.0f} s", flush=True)
 
     print("\n== opened for the first time", flush=True)
@@ -237,7 +238,7 @@ try:
     check("the days are still there", days() == before, days())
     check("with every point", contents() == points_before)
     after = totals()
-    for day in ("Day 0", before[0][1] if before[0][1] in after else "Day 1"):
+    for day in ("Day 0", before[-1][1]):
         print(day, "was", totals_before[day], "\n      is", after[day], flush=True)
     near = lambda a, b: abs(a - b) <= 0.03 * max(a, b, 1)
     check("with nearly the same totals", all(
