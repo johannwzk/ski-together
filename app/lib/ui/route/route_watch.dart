@@ -61,6 +61,11 @@ class RouteWatch extends ChangeNotifier {
   /// The group's route while it is taken off this phone's map.
   SharedRoute? get hidden => _hidden;
 
+  SharedRoute? _covered;
+
+  /// The group's route while an own one takes its place on this phone.
+  SharedRoute? get covered => _covered;
+
   /// For the map. The same list as long as nothing changes.
   List<TrackLine> get lines => _lines;
 
@@ -163,7 +168,9 @@ class RouteWatch extends ChangeNotifier {
         final byDay = later(a) - later(b);
         return byDay != 0 ? byDay : b.setAt.compareTo(a.setAt);
       });
-    return routes.firstOrNull;
+    final first = routes.firstOrNull;
+    _covered = identical(first, following) && routes.contains(groups) ? groups : null;
+    return first;
   }
 
   static bool _isSame(DateTime a, DateTime? b) =>

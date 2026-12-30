@@ -62,7 +62,13 @@ void main() {
     });
 
     testWidgets('is asked before the first route; swiped away is an answer too', (tester) async {
-      final world = await tester.openApp(recording: false, prepare: neverAsked);
+      final world = await tester.openApp(
+        recording: false,
+        prepare: (w) {
+          neverAsked(w);
+          w.recorder.place = const Stream.empty();
+        },
+      );
       await tester.pullUpPanel();
       await tester.scrollTo(RouteS.plan);
       await tester.tapText(RouteS.plan);

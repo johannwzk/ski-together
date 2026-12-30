@@ -327,6 +327,12 @@ void main() {
     await tester.settle();
     expect(find.text(S.pisteMapNew), findsNWidgets(2));
     await tester.shoot('piste_map_new');
+    await tester.pump(const Duration(seconds: 5));
+    await tester.settle();
+    await tester.tap(find.textContaining('Bergbahnen Testberg'));
+    await tester.settle();
+    expect(find.text(S.pisteMapNew), findsNWidgets(2));
+    expect(find.text(S.pisteMapRough), findsNothing);
   });
 
   testWidgets('elsewhere the normal map comes back, and it can be removed', (tester) async {

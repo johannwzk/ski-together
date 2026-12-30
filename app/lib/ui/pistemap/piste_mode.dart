@@ -13,30 +13,30 @@ import 'picture_scene.dart';
 class PisteMode extends ChangeNotifier {
   PisteMode({required this._maps, required this._recorder, required this._map}) {
     _maps.view.addListener(_onMaps);
+    _map.phone.addListener(_onPhone);
   }
 
   final PisteMapController _maps;
   final RecorderController _recorder;
 
-  /// The normal map below still knows where the phone is.
+  /// The normal map below still finds out where the phone is.
   final SkiMapController _map;
 
-  static const _askEvery = Duration(seconds: 3);
+  static const _lookEvery = Duration(seconds: 3);
   static const _oldAfter = Duration(minutes: 2);
 
   /// A worse one could put me on the wrong piste.
   static const _accurateM = 50.0;
 
   bool _on = false;
-  Timer? _asking;
-  bool _disposed = false;
+  Timer? _looking;
 
-  /// Where the phone was without a recording, and since when it has said so.
-  GeoPoint? _phoneAt;
-  DateTime? _phoneSince;
+  /// The last good places of the recording, and of the phone without one.
+  TrackPoint? _recorded;
+  TrackPoint? _phone;
 
-  /// The last good fix of the recording.
-  TrackPoint? _fix;
+  /// What is on the picture now.
+  (TrackPoint?, bool)? _shown;
 
   (SkiMap, Panorama, PictureSceneMaker)? _maker;
 
@@ -46,12 +46,9 @@ class PisteMode extends ChangeNotifier {
   set on(bool on) {
     if (on == _on) return;
     _on = on;
-    _asking?.cancel();
-    _phoneAt = null;
-    if (on) {
-      _asking = Timer.periodic(_askEvery, (_) => _ask());
-      _ask();
-    }
+    _looking?.cancel();
+    if (on) _looking = Timer.periodic(_lookEvery, (_) => _look());
+    _shown = (_fix, meIsOld);
     notifyListeners();
   }
 
@@ -63,33 +60,33 @@ class PisteMode extends ChangeNotifier {
     }
   }
 
-  Future<void> _ask() async {
-    if (_recorded != null) return;
-    final at = await _map.myLocation();
-    if (_disposed || !_on || at == null) return;
-    final wasOld = meIsOld;
-    if (at != _phoneAt) {
-      _phoneAt = at;
-      _phoneSince = uiNow();
-    } else if (wasOld == meIsOld) {
-      return;
-    }
+  void _onPhone() => _phone = _good(_map.phone.value) ?? _phone;
+
+  void _look() {
+    final now = (_fix, meIsOld);
+    if (now == _shown) return;
+    _shown = now;
     notifyListeners();
   }
 
-  TrackPoint? get _recorded {
+  static TrackPoint? _good(TrackPoint? fix) =>
+      fix != null && (fix.accuracy ?? 0) <= _accurateM ? fix : null;
+
+  /// The newer one of both.
+  TrackPoint? get _fix {
     final last = _recorder.live.value.last;
-    if (last != null && (last.accuracy ?? 0) <= _accurateM) _fix = last;
-    final fix = _fix;
-    if (last == null || fix == null) return null;
-    return uiNow().difference(fix.time) < _oldAfter || _phoneAt == null ? fix : null;
+    // Nothing is left of a day that was thrown away.
+    final recorded = _recorded = last == null ? null : _good(last) ?? _recorded;
+    final phone = _phone;
+    if (recorded == null || phone == null) return recorded ?? phone;
+    return phone.time.isAfter(recorded.time) ? phone : recorded;
   }
 
-  GeoPoint? get me => _recorded?.geo ?? _phoneAt;
+  GeoPoint? get me => _fix?.geo;
 
   bool get meIsOld {
-    final since = _recorded?.time ?? _phoneSince;
-    return since != null && uiNow().difference(since) > _oldAfter;
+    final fix = _fix;
+    return fix != null && uiNow().difference(fix.time) > _oldAfter;
   }
 
   PictureSceneMaker? _makerFor(SkiMap map) {
@@ -111,9 +108,9 @@ class PisteMode extends ChangeNotifier {
 
   @override
   void dispose() {
-    _disposed = true;
-    _asking?.cancel();
+    _looking?.cancel();
     _maps.view.removeListener(_onMaps);
+    _map.phone.removeListener(_onPhone);
     super.dispose();
   }
 }

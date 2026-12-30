@@ -70,6 +70,8 @@ Also on the pages in the browser (`server/`).
 | position | Standort | position | posizione | locatie |
 | route | Route | itinéraire | percorso | route |
 | recording | Aufzeichnung | enregistrement | registrazione | opname |
+| ski map (the app’s own) | Skikarte | carte | mappa | skikaart |
+| piste map (the resort’s) | Pistenplan | plan des pistes | cartina delle piste | pistekaart |
 | phone | Handy | téléphone | telefono | telefoon |
 | Skiing piste 11 | Fährt Piste 11 | Skie sur la piste 11 | Scia sulla pista 11 | Skiet op piste 11 |
 | Last seen 25 min ago | Zuletzt gesehen vor 25 min | Dernière position il y a 25 min | Ultima posizione 25 min fa | Laatst gezien 25 min geleden |
