@@ -8,7 +8,7 @@ import 'friend_tile.dart';
 
 /// Who has the panel to themself, with the way back to the group.
 class FriendHeader extends StatelessWidget {
-  const FriendHeader({required this.now, required this.onBack, this.onMore});
+  const FriendHeader({super.key, required this.now, required this.onBack, this.onMore});
 
   final FriendNow now;
   final VoidCallback onBack;
