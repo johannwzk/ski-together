@@ -34,7 +34,7 @@ void main() {
       );
     await tester.tapText(S.tabHistory);
     await tester.shoot('backup-empty-history');
-    await tester.tapText(S.backupRestore);
+    await tester.tapText(S.importDays);
     expect(find.text(S.backupTooNew), findsOneWidget);
   });
 }

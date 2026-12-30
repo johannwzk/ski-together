@@ -231,7 +231,7 @@ class TextsFr extends Texts {
   // history
   String get historyEmptyTitle => 'Aucune journée';
   String get historyEmptyText =>
-      'Tes journées enregistrées sont gardées ici, seulement sur ce téléphone. Tu viens d’une autre appli ou d’un autre téléphone ? Enregistres-y tes journées en GPX ou en sauvegarde et apporte-les.';
+      'Tes journées enregistrées sont gardées ici, seulement sur ce téléphone. Tu viens d’une autre appli ou d’un autre téléphone ? Enregistres-y tes journées en GPX ou en sauvegarde et importe-les ici.';
   String get importDays => 'Importer des journées';
   String season(int startYear) => 'Saison $startYear/${(startYear + 1) % 100}';
   String get allSeasons => 'Toutes';
