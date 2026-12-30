@@ -70,6 +70,7 @@ class PaintedMapState extends State<PaintedMap> implements MapMover {
       _size = box.biggest;
       final view = widget.view;
       final camera = _camera ??= MapCamera.fit(view.initialFit, _size, padding: view.padding);
+      WidgetsBinding.instance.addPostFrameCallback((_) => view.controller?.camera.value = camera);
       return GestureDetector(
         // Like the native map, which then takes every drag for itself.
         onHorizontalDragUpdate: view.keepsDrags ? (_) {} : null,

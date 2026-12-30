@@ -6,12 +6,14 @@ import 'package:skitogether/ui/day/segment_page.dart';
 import 'package:skitogether/ui/day/timeline_bar.dart';
 import 'package:skitogether/ui/demo/demo_map.dart';
 import 'package:skitogether/ui/history/scrub_area.dart';
+import 'package:skitogether/ui/history/slider_dot.dart';
 import 'package:skitogether/ui/history/track_charts.dart';
 import 'package:skitogether/ui/history/track_slider.dart';
 import 'package:skitogether/ui/map/ski_map_view.dart';
 import 'package:skitogether/ui/strings.dart';
 
 import 'harness.dart';
+import 'painted_map.dart';
 
 final _start = DateTime(2026, 12, 29, 9);
 
@@ -31,7 +33,7 @@ void main() {
 
   SkiMapView mapOf(WidgetTester tester) =>
       tester.widget<SkiMapView>(find.byType(SkiMapView).hitTestable());
-  GeoPoint marker(WidgetTester tester) => mapOf(tester).scene.me!;
+  GeoPoint marker(WidgetTester tester) => tester.widget<SliderDot>(find.byType(SliderDot)).at;
   final slider = find.byType(TrackSlider).hitTestable();
   Offset onSlider(WidgetTester tester, double part) {
     final box = tester.getRect(find.descendant(of: slider, matching: find.byType(ScrubArea)));
@@ -64,6 +66,28 @@ void main() {
     await tester.dragFrom(Offset(box.center.dx, box.top + 40), Offset(box.width / 4, 0));
     await tester.settle();
     expect(cursor.value, greaterThan(half));
+  });
+
+  testWidgets('the dot is drawn above the map where the map shows its place', (tester) async {
+    await openDay(tester);
+    expect(mapOf(tester).scene.me, isNull);
+    final dot = find.byType(SliderDot);
+    final drawn = find.descendant(of: dot, matching: find.byType(DecoratedBox));
+    void isInPlace() {
+      final at = tester.state<PaintedMapState>(find.byType(PaintedMap)).whereIs(marker(tester));
+      final seen = tester.getCenter(drawn) - tester.getTopLeft(dot);
+      expect((seen - at).distance, lessThan(0.01));
+    }
+
+    isInPlace();
+    final finger = await tester.startGesture(onSlider(tester, 0.3));
+    await finger.moveTo(onSlider(tester, 0.5));
+    await tester.pump();
+    isInPlace();
+    await finger.up();
+    mapOf(tester).controller!.moveTo(marker(tester), minZoom: 15);
+    await tester.settle();
+    isInPlace();
   });
 
   testWidgets('the thumb does not jump, neither when touched nor when let go', (tester) async {

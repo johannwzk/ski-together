@@ -12,6 +12,7 @@ import '../strings.dart';
 import '../theme/colors.dart';
 import '../theme/map_colors.dart';
 import 'day_track.dart';
+import 'slider_dot.dart';
 import 'track_lines.dart';
 
 /// The track of a day or of one run, coloured by speed or steepness, with a dot
@@ -82,7 +83,9 @@ class _SessionMapState extends State<SessionMap> {
     super.dispose();
   }
 
-  void _follow() => _map.keepInView(widget.day.profile.at(widget.cursor.value).geo);
+  GeoPoint get _here => widget.day.profile.at(widget.cursor.value).geo;
+
+  void _follow() => _map.keepInView(_here);
 
   /// Once the map has its new size.
   void _refit() => WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -117,18 +120,23 @@ class _SessionMapState extends State<SessionMap> {
       children: [
         Positioned.fill(
           child: ListenableBuilder(
-            listenable: Listenable.merge([widget.cursor, context.services.mapData.view]),
+            listenable: context.services.mapData.view,
             builder: (context, _) => SkiMapView(
               controller: _map,
               initialFit: _places,
               padding: _padding,
               faded: true,
-              scene: MapScene(
-                skiMap: context.services.mapData.view.value.map,
-                track: _track,
-                me: widget.day.profile.at(widget.cursor.value).geo,
-                meColor: context.settings.color,
-              ),
+              scene: MapScene(skiMap: context.services.mapData.view.value.map, track: _track),
+            ),
+          ),
+        ),
+        Positioned.fill(
+          child: ListenableBuilder(
+            listenable: Listenable.merge([widget.cursor, _map.camera]),
+            builder: (context, _) => SliderDot(
+              at: _here,
+              color: memberColor(context.settings.color),
+              camera: _map.camera.value,
             ),
           ),
         ),
