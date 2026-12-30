@@ -48,16 +48,21 @@ class NetAccess {
 
 /// A place to go to and the ways to arrive there.
 class NetDestination {
-  NetDestination(this._net, this.place, this.accesses);
+  NetDestination(this._net, this.place, this.accesses, {this.onPiste = false});
 
   final SkiNetwork _net;
   final GeoPoint place;
   final List<NetAccess> accesses;
 
+  /// Whether one has to arrive on certain pistes rather than on foot.
+  final bool onPiste;
+
   /// Longer walks, for when [accesses] do not lead there.
-  late final far = accesses.isEmpty
-      ? _net.farAccesses(place, leaving: false)
-      : _net.valleyAccesses(place, leaving: false);
+  late final far = onPiste
+      ? const <NetAccess>[]
+      : accesses.isEmpty
+          ? _net.farAccesses(place, leaving: false)
+          : _net.valleyAccesses(place, leaving: false);
 }
 
 /// Seconds a relaxed skier takes for [metres] that fall by [downSlope] metres
@@ -133,6 +138,9 @@ class SkiNetwork {
   late final List<List<int>> _junctions;
   final _areaNodes = <int, Set<int>>{};
   final _meetings = <({int sample, int a, int b})>[];
+
+  /// Where two pistes come together or part, for finding junctions.
+  final crossings = <int>[];
 
   /// What the piste takes, see [Piste.skiedAs], guessed from its steepness when
   /// the map does not say.
@@ -311,7 +319,35 @@ class SkiNetwork {
       for (final touch in {closest, stretch.first, stretch.last}) {
         _meetings.add((sample: touch.here, a: a, b: b));
       }
+      if (!aArea && !bArea) _addCrossings(a, b, stretch, closest);
       from = i;
+    }
+  }
+
+  void _addCrossings(int a, int b, List<({int here, int there, double metres})> stretch,
+      ({int here, int there, double metres}) closest) {
+    ({int here, int there, double metres})? nearest(
+        Iterable<({int here, int there, double metres})> touches) =>
+        touches.fold(null, (best, t) => best == null || t.metres < best.metres ? t : best);
+
+    // One of them begins or ends on the other.
+    final ends = [
+      ?nearest(stretch.where((t) => t.there <= _first[b] + 1)),
+      ?nearest(stretch.where((t) => t.there >= _last(b) - 1)),
+      ?nearest(stretch.where((t) => t.here <= _first[a] + 1)),
+      ?nearest(stretch.where((t) => t.here >= _last(a) - 1)),
+    ];
+    // They share the snow for a while: touching is where they are still apart.
+    const sharedM = 200.0, onM = 12.0;
+    final middle = stretch.length ~/ 2;
+    final sides = (stretch.last.here - stretch.first.here) * _sampleM < sharedM
+        ? [if (ends.isEmpty) closest]
+        : [
+            for (final side in [stretch.take(middle), stretch.reversed.take(middle)])
+              side.where((t) => t.metres < onM).firstOrNull ?? side.first,
+          ];
+    for (final touch in ends.followedBy(sides)) {
+      crossings.add(touch.here);
     }
   }
 
@@ -324,6 +360,7 @@ class SkiNetwork {
         final next = _closestPerPiste(_place[end], radius, leaving: true, except: p);
         for (final sample in next) {
           _link(_nodeAt(end), _nodeAt(sample));
+          if (radius < 100) crossings.add(sample);
         }
         if (next.isNotEmpty) break;
       }
@@ -331,6 +368,7 @@ class SkiNetwork {
         final previous = _closestPerPiste(_place[start], radius, leaving: false, except: p);
         for (final sample in previous) {
           _link(_nodeAt(sample), _nodeAt(start));
+          if (radius < 100) crossings.add(sample);
         }
         if (previous.isNotEmpty) break;
       }
@@ -476,7 +514,7 @@ class SkiNetwork {
   // Getting on and off.
 
   /// [p] with the height of the ground there; phones are often 50 m wrong.
-  GeoPoint _grounded(GeoPoint p) {
+  GeoPoint grounded(GeoPoint p) {
     var nearest = _snapM;
     double? ele;
     void look(GeoPoint place, double metres) {
@@ -494,7 +532,7 @@ class SkiNetwork {
   /// How someone standing at [from] can start. Looks a little further when
   /// nothing close by is [usable].
   List<NetAccess> accessFrom(GeoPoint from, {bool Function(NetAccess)? usable}) {
-    final found = _accesses(_grounded(from), leaving: true, usable: usable);
+    final found = _accesses(grounded(from), leaving: true, usable: usable);
     if (found.isNotEmpty || from.ele == null) return found;
     // Off the pistes nothing corrects the phone's height, so try without it.
     return _accesses(GeoPoint(from.lat, from.lon), leaving: true, farthestM: 150);
@@ -502,8 +540,30 @@ class SkiNetwork {
 
   /// How to arrive at [to].
   NetDestination accessTo(GeoPoint to) {
-    final place = _grounded(to);
+    final place = grounded(to);
     return NetDestination(this, place, _accesses(place, leaving: false, farthestM: 400));
+  }
+
+  /// How to arrive at [to] on one of [pistes], null when it is on none of them.
+  NetDestination? accessOn(Iterable<int> pistes, GeoPoint to) {
+    final place = grounded(to);
+    final accesses = [
+      for (final piste in pistes)
+        if (map.pistes[piste].isArea)
+          ..._inArea(piste, place, leaving: false)
+        else if (closestOn(piste, place) case (:final sample, :final metres)
+            when metres <= _touchM)
+          ..._onPiste(place, sample, leaving: false, roughSeconds: metres / 1.2),
+    ];
+    return accesses.isEmpty ? null : NetDestination(this, place, accesses, onPiste: true);
+  }
+
+  /// Getting to or from [place] inside [area].
+  Iterable<NetAccess> _inArea(int area, GeoPoint place, {required bool leaving}) sync* {
+    yield NetAccess(place: place, piste: area);
+    for (final (node, seconds) in _nearestInArea(area, place, leaving: leaving)) {
+      yield NetAccess(place: place, node: node, piste: area, skiSeconds: seconds);
+    }
   }
 
   List<NetAccess> _accesses(GeoPoint place,
@@ -520,10 +580,7 @@ class SkiNetwork {
         if (walk != null) found.add(NetAccess(place: _nodePlace[s], node: s, walkSeconds: walk));
       });
       for (final area in _areasAround(place)) {
-        found.add(NetAccess(place: place, piste: area));
-        for (final (node, seconds) in _nearestInArea(area, place, leaving: leaving)) {
-          found.add(NetAccess(place: place, node: node, piste: area, skiSeconds: seconds));
-        }
+        found.addAll(_inArea(area, place, leaving: leaving));
       }
       if (found.any(usable ?? (_) => true)) break;
     }
@@ -582,13 +639,13 @@ class SkiNetwork {
 
   /// Seconds to walk to [to] when both places lie on the same level.
   double? valleyWalkSeconds(GeoPoint from, GeoPoint to) =>
-      distanceM(from, to) > 1000 || _climb(_grounded(from), to).abs() > 40
+      distanceM(from, to) > 1000 || _climb(grounded(from), to).abs() > 40
           ? null
-          : _roughWalk(_grounded(from), to, leaving: true);
+          : _roughWalk(grounded(from), to, leaving: true);
 
   /// Whether [place] is as low as the lowest lifts around, as a village is.
   bool isAtBottom(GeoPoint place) {
-    final ele = _grounded(place).ele;
+    final ele = grounded(place).ele;
     if (ele == null) return false;
     var lowest = double.infinity;
     _stationGrid.visit(place, 4000, (s, _) {
@@ -638,7 +695,7 @@ class SkiNetwork {
 
   /// Seconds to simply walk over when [to] is close.
   double? directWalkSeconds(GeoPoint from, GeoPoint to) =>
-      distanceM(from, to) > _stationM ? null : _walk(_grounded(from), to);
+      distanceM(from, to) > _stationM ? null : _walk(grounded(from), to);
 
   // Planning along pistes. A sample is a place on a piste, numbered downhill.
 
@@ -647,6 +704,29 @@ class SkiNetwork {
 
   int? pisteIndex(String id) => _pisteById[id];
   int? liftIndex(String id) => _liftById[id];
+
+  // The samples of a piste, one after the other downhill.
+  int firstSampleOf(int piste) => _first[piste];
+  int lastSampleOf(int piste) => _last(piste);
+  GeoPoint placeOfSample(int sample) => _place[sample];
+
+  /// The pistes within [radiusM] of [p] that are no areas, with their closest sample.
+  Map<int, int> pistesNear(GeoPoint p, double radiusM) {
+    final nearest = <int, ({int sample, double metres})>{};
+    _sampleGrid.visit(p, radiusM, (j, metres) {
+      final piste = _piste[j];
+      if (!map.pistes[piste].isArea && metres < (nearest[piste]?.metres ?? double.infinity)) {
+        nearest[piste] = (sample: j, metres: metres);
+      }
+    });
+    return nearest.map((piste, near) => MapEntry(piste, near.sample));
+  }
+
+  bool isNearStation(GeoPoint p, double radiusM) {
+    var isNear = false;
+    _stationGrid.visit(p, radiusM, (_, _) => isNear = true);
+    return isNear;
+  }
 
   /// Whether a piste is level, so that people go both ways.
   bool isFlat(int piste) => _flat[piste];
