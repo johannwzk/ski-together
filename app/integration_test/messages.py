@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Checks on an emulator that messages and calls for help from the group reach a
-phone with a dark screen: how soon, how often, and what tapping them shows.
+phone with a dark screen and one in use: how soon, how often, and what tapping them shows.
 
 Usage: messages.py <apk> <server binary> <folder for pictures>
 """
@@ -86,6 +86,30 @@ try:
     time.sleep(60)
     flight_mode(False)
     told(HELP, "tells of the call once there is reception again", wait_for_network(), "^Jonas needs help$", 50, his)
+
+    print("\n== with the app open", flush=True)
+    api("DELETE", "/api/me/help/b1", token=jonas)
+    wake_up()
+    open_app()
+    tap("My day")
+    time.sleep(5)
+    told(MESSAGE, "tells a message while another page is open", say("comeToMe", jonas, **AT), "^Jonas: come to me$", 10, his)
+    told(HELP, "tells a call while another page is open", call_for_help("c1", lena), "^Lena needs help$", 10, hers)
+    shoot("40-told-on-my-day")
+    tap("^Together")
+    time.sleep(3)
+    before = shown(MESSAGE, hers)
+    say("waiting", lena)
+    check("the message is on the screen", bool(find("Waiting for you", 15)))
+    time.sleep(5)
+    check("and not told as well", shown(MESSAGE, hers) == before, shown(MESSAGE, hers) - before)
+    told(HELP, "tells a call also there", call_for_help("c2", jonas), "^Jonas needs help$", 10, his)
+    now = notice(HELP, his)
+    check("on the channel for help", bool(now) and now[2] == "help", now)
+    before = shown(HELP, his)
+    screen_off()
+    time.sleep(40)
+    check("and not again once the app is closed", shown(HELP, his) == before, shown(HELP, his) - before)
 
     seconds = time.time() - begin
     check("recorded all the while", points() - recorded > seconds * 0.5, f"{points() - recorded} points in {seconds:.0f} s")

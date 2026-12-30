@@ -5,7 +5,7 @@ name: Bad reception
 # and sends its own.
 on:
   workflow_dispatch:
-  push: { branches: [release-checks] }
+  push: { branches: [help-fixes] }
 permissions: { contents: read }
 jobs:
   reception:

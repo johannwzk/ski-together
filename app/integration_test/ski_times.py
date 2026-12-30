@@ -193,10 +193,14 @@ def day():
     mover.moving = False
     rest = phone_time()[0]
     print("standing still from now on", flush=True)
+    time.sleep(60)
+    move_clock(52)
     # The last run or lift may have ended a little before.
-    ended(rest + 8 * 60, rest + 14 * 60)
+    ended(rest + 57 * 60, rest + 64 * 60)
     print("sessions", sessions(), points(), "points")
     check("the day is kept", [state for _, state in sessions()] == ['finished'])
+    end = stored("SELECT end FROM sessions") / 1000
+    check("without the hour of rest", abs(end - rest) < 240, f"{end - rest:.0f} s after the last move")
     print("next alarm", alarm(), flush=True)
 
     print("\n== the next day", flush=True)
@@ -222,7 +226,8 @@ def nothing():
     swipe_away()  # the process may live on
     deep_sleep()
     started(begin)
-    ended(begin + 9.5 * 60, begin + 14 * 60)
+    move_clock(53)
+    ended(begin + 59.5 * 60, begin + 64 * 60)
     check("a day without skiing leaves nothing", sessions() == [], f"{sessions()} {points()} points")
     check("and no notice", not notice(STARTED) and not notice(TAP))
     time.sleep(45)
