@@ -104,9 +104,16 @@ class HelpCard {
     if (_busy) return;
     _busy = true;
     _go.toggleAttribute('disabled', true);
-    final trouble = await onMyWay();
-    _busy = false;
-    _go.toggleAttribute('disabled', false);
+    String? trouble;
+    try {
+      trouble = await onMyWay();
+    } catch (e) {
+      logError(e);
+      trouble = t.didNotWork;
+    } finally {
+      _busy = false;
+      _go.toggleAttribute('disabled', false);
+    }
     setText(_error, trouble ?? '');
     show(_error, trouble != null);
   }

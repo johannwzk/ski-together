@@ -8,19 +8,30 @@ import 'texts.dart';
 import 'web_files.dart';
 
 /// Hides the form at once for those who joined before, and answers a tap that `web/main.dart`
-/// cannot, because it is not there yet or does not run in this browser.
+/// cannot, because it is not there yet or does not run in this browser. Those who joined
+/// before then get the form back with the reason, not an empty page.
 const _script = '''
 try {
   var page = document.documentElement;
   if (localStorage.getItem('ski.' + page.dataset.code)) page.classList.add('joined');
 } catch (e) {}
+function failed() {
+  var error = document.getElementById('error');
+  if (!error) return;
+  error.textContent = error.dataset.failed;
+  error.hidden = false;
+}
 document.addEventListener('submit', function (e) {
   if (document.documentElement.dataset.ready) return;
   e.preventDefault();
-  var error = document.getElementById('error');
-  error.textContent = error.dataset.failed;
-  error.hidden = false;
+  failed();
 });
+addEventListener('error', function () {
+  var page = document.documentElement;
+  if (!page.classList.contains('joined') || document.querySelector('.follow')) return;
+  page.classList.remove('joined');
+  failed();
+}, true);
 ''';
 
 final _scriptHash = base64.encode(sha256.convert(utf8.encode(_script)).bytes);

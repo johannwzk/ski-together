@@ -26,6 +26,13 @@ web.HTMLElement el(
   return e;
 }
 
+/// For whoever looks into it later; each only once, the page draws every second.
+void logError(Object error) {
+  if (_logged.add('$error')) web.console.error('$error'.toJS);
+}
+
+final _logged = <String>{};
+
 web.HTMLElement sourceLink(String text, String href) => el('a', text: text)
   ..setAttribute('href', href)
   ..setAttribute('target', '_blank')

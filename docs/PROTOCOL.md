@@ -61,6 +61,8 @@ connections; a fourth replaces the oldest.
   Followers may send positions too; the page does so while it is visible and its reader wants it,
   and sets `paused` when they stop. A closed page or a locked phone cannot do that, so the place
   of a follower goes by itself after ten minutes.
+- Every JSON answer has a `server-time` header, in milliseconds since 1970. The page goes by it,
+  because positions with a time too long ago are dropped, and a phone's clock may be wrong.
 
 ## Messages and help
 

@@ -1,4 +1,5 @@
 import 'package:ski_core/ski_core.dart';
+import 'package:ski_together_server/src/groups.dart';
 import 'package:ski_together_server/src/texts.dart';
 import 'package:test/test.dart';
 
@@ -172,6 +173,51 @@ void main() {
     expect(unknown.note, en.helpWhereUnknown);
   });
 
+  test('nothing wrong with the map or with others hides a call for help', () {
+    final josh = member(
+      'Josh',
+      at: bottom,
+      help: help(5, place: top),
+    );
+    final anna = member('Anna', activity: run);
+    final group = GroupState(
+      id: 'g',
+      name: 'Powder crew',
+      inviteCode: 'ABC',
+      expiresAt: now.add(const Duration(hours: 5)),
+      members: [
+        anna,
+        josh,
+        member('Own', help: help(1)),
+      ],
+    );
+    expect(() => viewOf(en, anna, _BrokenMap(), now), throwsStateError);
+    final called = callersIn(en, group, 'Own', now);
+    expect([for (final f in called) f.member.name], ['Josh']);
+    expect(called.single.at, bottom);
+
+    final all = viewsOf(en, [anna, josh], _BrokenMap(), now);
+    expect([for (final f in all) f.member.name], ['Josh', 'Anna']);
+    expect(all.first.status, 'Needs help, called 5\u00a0min ago');
+    expect(all.last.at, anna.position!.geo);
+  });
+
+  test('goes by the clock of the server', () {
+    Duration gap(int serverAhead, [int known = 0]) =>
+        clockGap(now.add(Duration(milliseconds: serverAhead)), now, Duration(milliseconds: known));
+    expect(gap(15 * 60000), const Duration(minutes: 15), reason: 'the phone is slow');
+    expect(gap(-3600000), const Duration(hours: -1), reason: 'the phone is fast');
+    expect(gap(900300, 900000).inMilliseconds, 900000, reason: 'only a slower answer');
+  });
+
+  test('says that friends see somebody only while the server has their place', () {
+    expect(placeLasts, GroupRegistry.followerPositionLifetime);
+    expect(isSeen(member('Mia'), now), isTrue);
+    expect(isSeen(member('Mia', ago: 601), now), isFalse);
+    expect(isSeen(member('Mia', follower: true), now), isFalse, reason: 'no place');
+    expect(isSeen(null, now), isFalse);
+  });
+
   test('the mountain rescue is offered only to those who are where it answers', () {
     const austria = GeoPoint(47.2, 11.4), elsewhere = GeoPoint(46, 7.7);
     LivePosition at(GeoPoint place, {int ago = 0, double accuracy = 10}) => LivePosition(
@@ -261,4 +307,9 @@ void main() {
       ['Jo', 'BK', '?', 'É'],
     );
   });
+}
+
+class _BrokenMap implements SkiMap {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw StateError('broken');
 }

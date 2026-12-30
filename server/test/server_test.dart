@@ -85,6 +85,17 @@ void main() {
   });
   tearDownAll(() => http.close(force: true));
 
+  test('every answer tells the time, for browsers on a phone whose clock is wrong', () async {
+    await boot();
+    for (final path in ['/api/group', '/api/nothing']) {
+      final r = await http.openUrl('GET', Uri.parse('http://127.0.0.1:${server.port}$path'));
+      final response = await r.close();
+      await response.drain<void>();
+      final time = int.parse(response.headers.value('server-time')!);
+      expect(DateTime.now().millisecondsSinceEpoch - time, inInclusiveRange(0, 5000));
+    }
+  });
+
   test('create, join, share a position, meet, leave', () async {
     final anna = await create();
     final ben = await join(anna.group.inviteCode.toLowerCase(), 'Ben');

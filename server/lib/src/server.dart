@@ -604,6 +604,7 @@ class SkiServer {
       response.statusCode = status;
       response.headers.contentType = type;
       response.headers.set('cache-control', 'no-store');
+      response.headers.set('server-time', '${DateTime.now().millisecondsSinceEpoch}');
       headers.forEach(response.headers.set);
       response.write(text);
       await response.close();

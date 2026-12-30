@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:ski_core/ski_core.dart';
 import 'package:web/web.dart' as web;
 
+import 'api.dart';
 import 'dom.dart';
 import 'icons.dart';
 import 'map.dart';
@@ -82,9 +83,25 @@ class Panel {
     onClick: onClick,
   );
 
-  void sharing(bool on, String? trouble) {
-    setText(_shareTitle, on ? t.sharing : t.share);
-    setText(_shareNote, trouble ?? (on ? t.sharingNote : t.shareNote));
+  /// [seen]: the others really see the place, which being [on] alone does not make sure.
+  void sharing({required bool on, required bool seen, String? trouble}) {
+    setText(
+      _shareTitle,
+      !on
+          ? t.share
+          : seen
+          ? t.sharing
+          : t.notSeen,
+    );
+    setText(
+      _shareNote,
+      trouble ??
+          (!on
+              ? t.shareNote
+              : seen
+              ? t.sharingNote
+              : t.stillLooking),
+    );
     _share.setAttribute('aria-pressed', '$on');
   }
 
@@ -304,7 +321,7 @@ class _Row {
           ..append(_saidWhen);
       }
       setText(_said, t.message(message.kind));
-      setText(_saidWhen, t.ago(span(DateTime.now().difference(message.at))));
+      setText(_saidWhen, t.ago(span(serverNow().difference(message.at))));
     }
     root.classList
       ..toggle('in-need', f.member.help != null)

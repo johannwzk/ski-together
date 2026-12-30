@@ -596,6 +596,15 @@ class Texts {
     nl: 'Je locatie wordt gedeeld',
   );
 
+  /// Sharing is on, but the server has no place of this phone.
+  String get notSeen => _(
+    en: 'Your friends can’t see you right now',
+    de: 'Deine Freunde sehen dich gerade nicht',
+    fr: 'Tes amis ne te voient pas en ce moment',
+    it: 'In questo momento i tuoi amici non ti vedono',
+    nl: 'Je vrienden zien je nu niet',
+  );
+
   String get sharingNote => _(
     en: 'When your phone locks, your friends see your last position for 10 more minutes. Tap here to stop now.',
     de: 'Wenn dein Handy sich sperrt, sehen deine Freunde noch 10 Minuten deinen letzten Standort. Tippe hier, um das Teilen sofort zu beenden.',

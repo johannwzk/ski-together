@@ -4,6 +4,23 @@ import 'package:ski_together_server/src/texts.dart';
 /// Positions older than this are shown grey, with their age, as in the app.
 const oldAfter = Duration(minutes: 3);
 
+/// The server forgets the place of somebody in the browser after this.
+const placeLasts = Duration(minutes: 10);
+
+/// How far the server's clock is ahead of this phone's, as every answer tells. The time an
+/// answer takes changes a little each time, which must not make the shown times jump.
+Duration clockGap(DateTime server, DateTime phone, Duration known) {
+  final gap = server.difference(phone);
+  return (gap - known).abs() < const Duration(seconds: 2) ? known : gap;
+}
+
+/// Whether the others see where [own] is. Only the server knows: it may have refused a place,
+/// or not have got one.
+bool isSeen(Member? own, DateTime now) {
+  final place = own == null || own.paused ? null : own.position;
+  return place != null && now.difference(place.time) < placeLasts;
+}
+
 /// What to show of one friend at one moment.
 class FriendView {
   const FriendView({
@@ -33,6 +50,43 @@ class FriendView {
 
   /// Under the circle on the map.
   final String label;
+}
+
+/// Those who call for help. It needs neither the ski map nor anybody else's data, so that
+/// nothing wrong with those can hide a call.
+List<FriendView> callersIn(Texts t, GroupState group, String ownId, DateTime now) => viewsOf(
+  t,
+  [
+    for (final m in group.members)
+      if (m.id != ownId && m.help != null) m,
+  ],
+  SkiMap.empty(),
+  now,
+);
+
+/// Everybody in their order, also those of whom something cannot be worked out.
+List<FriendView> viewsOf(Texts t, Iterable<Member> members, SkiMap map, DateTime now) => [
+  for (final m in inOrder(members, now)) _viewOrLess(t, m, map, now),
+];
+
+FriendView _viewOrLess(Texts t, Member m, SkiMap map, DateTime now) {
+  try {
+    return viewOf(t, m, map, now);
+  } catch (_) {
+    final place = m.help == null ? m.position : null;
+    final age = place == null ? Duration.zero : now.difference(place.time);
+    return FriendView(
+      member: m,
+      status: m.help != null
+          ? t.needsHelp(m.name)
+          : place == null
+          ? t.noPosition
+          : t.lastSeen(span(age)),
+      at: helpPlace(m)?.geo ?? place?.geo,
+      old: m.help == null && age > oldAfter,
+      label: m.name,
+    );
+  }
 }
 
 FriendView viewOf(Texts t, Member member, SkiMap map, DateTime now) {
