@@ -847,7 +847,7 @@ class Texts {
   String south(String degrees) => 'South $degrees°';
   String east(String degrees) => 'East $degrees°';
   String west(String degrees) => 'West $degrees°';
-  String helpHeight(String height) => 'Height $height';
+  String helpHeight(String height) => 'Altitude $height';
   String helpAccuracy(String metres) => 'Accurate to $metres';
   String helpPositionOld(String ago) => 'You were here $ago';
   String get helpFriends => 'Your friends';

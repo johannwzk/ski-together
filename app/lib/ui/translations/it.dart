@@ -35,7 +35,7 @@ class TextsIt extends Texts {
   String get splitText => 'Ne escono due giornate, ognuna con i suoi numeri.';
   String get splitAt => 'Inizio della seconda parte';
   String get splitSave => 'Dividi qui';
-  String get joinTitle => 'Unisci a un’altra';
+  String get joinTitle => 'Unisci';
   String get joinText => 'Quale registrazione di questa giornata ne fa parte?';
   String get undo => 'Annulla';
   String get dayCut => 'Salvato';

@@ -756,7 +756,7 @@ class TextsNl extends Texts {
   String get noticeHelpNoPlace => 'Locatie nog onbekend. Tik hier voor meer.';
   String noticeHelpOver(String by) => 'De hulproep van $by is voorbij';
   String get noticeHelpOverChannel => 'Hulproep is voorbij';
-  String get noticeHelpLost => 'Niemand ziet je hulproep nog';
+  String get noticeHelpLost => 'Niemand ziet je hulproep meer';
   String get noticeHelpLostText => 'Bel 112 als je nog hulp nodig hebt.';
   String get noticeMemberTap => 'Tik hier om te zien waar';
   String get noticeSkiTimeStarted => 'Opname gestart';
@@ -833,7 +833,7 @@ class TextsNl extends Texts {
   String helpSent(String time) => 'Verzonden om $time';
   String get helpNoAnswer => 'Nog geen antwoord. Is het dringend, bel dan 112.';
   String get helpNoPlaceSent => 'Je telefoon weet nog niet waar je bent.';
-  String get helpLost => 'Niemand ziet je hulproep nog';
+  String get helpLost => 'Niemand ziet je hulproep meer';
   String get helpLostText =>
       'Je zit niet meer in de groep, of de groep is afgelopen. Heb je nog hulp nodig, bel dan 112.';
   String get helpOver => 'Het gaat weer goed';

@@ -36,7 +36,7 @@ class TextsFr extends Texts {
   String get splitText => 'Tu obtiens deux journées, chacune avec ses chiffres.';
   String get splitAt => 'Début de la deuxième partie';
   String get splitSave => 'Diviser ici';
-  String get joinTitle => 'Réunir avec une autre';
+  String get joinTitle => 'Fusionner';
   String get joinText => 'Quel enregistrement de cette journée en fait partie ?';
   String get undo => 'Annuler';
   String get dayCut => 'Enregistré';
