@@ -243,15 +243,16 @@ class FriendMap {
     );
   }
 
+  bool get isClose => _map.getZoom() >= 14;
+
   /// Brings [at] to the middle of the free part of the map.
   void moveTo(GeoPoint at, Covered covered, {bool closer = false, int ms = 700}) {
-    final zoom = _map.getZoom();
     _map.easeTo(
       _js({
         'center': [at.lon, at.lat],
         'offset': [(covered.left - covered.right) / 2, (covered.top - covered.bottom) / 2],
         'duration': ms,
-        if (closer && zoom < 14) 'zoom': 14.4,
+        if (closer && !isClose) 'zoom': 14.4,
       }),
     );
   }

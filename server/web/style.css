@@ -50,7 +50,7 @@ button.main { display: block; width: 100%; min-height: 56px; border-radius: 14px
   font-weight: 600; font-size: 15px; }
 .help { width: 100%; max-width: 480px; padding: 6px 16px 14px; border-radius: 18px; background: var(--danger);
   color: var(--surface); box-shadow: var(--shadow); pointer-events: auto; }
-.callers { max-height: 34vh; overflow-y: auto; }
+.callers { max-height: max(34vh, min(40vh, 100vh - 375px)); overflow-y: auto; }
 .callers button { display: flex; gap: 12px; width: 100%; padding: 8px 0; text-align: left; }
 .callers svg { width: 32px; height: 32px; margin-top: 2px; }
 .help .text b { font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
@@ -124,6 +124,10 @@ dialog p { margin: 0; padding: 0 20px 14px; }
 dialog p.small { display: flex; flex-wrap: wrap; gap: 4px 14px; padding-top: 14px; border-top: 1px solid var(--line);
   font-size: 13px; }
 
+@media (max-width: 359px) {
+  .calls, .numbers { gap: 8px; }
+  .numbers .main { padding: 6px 4px; font-size: 16px; }
+}
 @media (min-width: 800px) {
   .panel { top: 12px; left: 12px; right: auto; bottom: auto; width: 360px; height: auto; max-height: calc(100% - 24px);
     border-radius: 20px; touch-action: auto; }

@@ -47,7 +47,7 @@ FriendView viewOf(Texts t, Member member, SkiMap map, DateTime now) {
           ? t.helpWhereUnknown
           : [
               t.coordinates(place.geo.lat, place.geo.lon),
-              if (place.accuracy case final metres?) t.accuracy('${metres.round()} m'),
+              if (place.accuracy case final metres?) t.accuracy('${metres.round()}\u00a0m'),
               if (_isOld(place.time, now)) t.lastSeen(span(now.difference(place.time))),
             ].join(', '),
       message: message,
@@ -191,10 +191,11 @@ String clock(DateTime t) {
 }
 
 /// "2 min", "1:05 h", never "0 min".
+/// The number and its unit stay on one line.
 String span(Duration d) {
   final minutes = (d.inSeconds / 60).round();
-  if (minutes < 60) return '${minutes < 1 ? 1 : minutes} min';
-  return '${minutes ~/ 60}:${'${minutes % 60}'.padLeft(2, '0')} h';
+  if (minutes < 60) return '${minutes < 1 ? 1 : minutes}\u00a0min';
+  return '${minutes ~/ 60}:${'${minutes % 60}'.padLeft(2, '0')}\u00a0h';
 }
 
 /// First letters of up to two words, as in the app.

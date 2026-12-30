@@ -53,30 +53,30 @@ void main() {
 
   test('says what somebody does and when they arrive', () {
     final josh = viewOf(en, member('Josh', activity: run), map, now);
-    expect(josh.status, matches(r'^Skiing piste 11, bottom in ~\d+ min$'));
+    expect(josh.status, matches(r'^Skiing piste 11, bottom in ~\d+\u00a0min$'));
     expect(josh.note, isNull);
     expect(josh.label, 'Josh');
 
     const lift = Activity(kind: ActivityKind.lift, featureId: 'l');
     final mia = viewOf(en, member('Mia', activity: lift, at: bottom), map, now);
-    expect(mia.status, matches(r'^On Sunny, top in ~\d+ min$'));
+    expect(mia.status, matches(r'^On Sunny, top in ~\d+\u00a0min$'));
   });
 
   test('says when a place is only estimated or old', () {
     final later = viewOf(en, member('Josh', activity: run, ago: 80), map, now);
-    expect(later.note, 'Estimated, last seen 1 min ago');
+    expect(later.note, 'Estimated, last seen 1\u00a0min ago');
 
     final old = viewOf(en, member('Ben', ago: 1500), map, now);
-    expect(old.status, 'Last seen 25 min ago');
-    expect(old.label, 'Ben, 25 min ago');
+    expect(old.status, 'Last seen 25\u00a0min ago');
+    expect(old.label, 'Ben, 25\u00a0min ago');
     expect(old.old, isTrue);
   });
 
   test('says it in the language of the page', () {
     final josh = member('Josh', activity: run);
-    expect(viewOf(de, josh, map, now).status, matches(r'^Fährt Piste 11, unten in ~\d+ min$'));
+    expect(viewOf(de, josh, map, now).status, matches(r'^Fährt Piste 11, unten in ~\d+\u00a0min$'));
     expect(viewOf(it, josh, map, now).status, matches(r'^Scia sulla pista 11, in fondo tra ~'));
-    expect(viewOf(de, member('Ben', ago: 1500), map, now).label, 'Ben, vor 25 min');
+    expect(viewOf(de, member('Ben', ago: 1500), map, now).label, 'Ben, vor 25\u00a0min');
   });
 
   test('works before the lifts and pistes are loaded', () {
@@ -127,16 +127,19 @@ void main() {
       help: help(5, place: top),
     );
     final view = viewOf(en, josh, map, now);
-    expect(view.status, 'Needs help, called 5 min ago');
+    expect(view.status, 'Needs help, called 5\u00a0min ago');
     expect(
       view.note,
-      'North 47.01000°, East 10.50000°, Accurate to 12 m, Last seen 5 min ago',
+      'North 47.01000°, East 10.50000°, Accurate to 12\u00a0m, Last seen 5\u00a0min ago',
       reason: 'the place is as old as the call',
     );
     expect(view.at, top);
     expect(view.old, isFalse);
     expect(view.label, 'Josh needs help');
-    expect(viewOf(de, josh, map, now).note, startsWith('Nord 47,01000°, Ost 10,50000°, Auf 12 m'));
+    expect(
+      viewOf(de, josh, map, now).note,
+      startsWith('Nord 47,01000°, Ost 10,50000°, Auf 12\u00a0m'),
+    );
     expect(inOrder([member('Anna'), josh], now).first.name, 'Josh');
 
     final people = peopleSource([view, viewOf(en, member('Anna'), map, now)])['features']! as List;

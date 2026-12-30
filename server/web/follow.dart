@@ -122,6 +122,9 @@ class Follower {
 
   /// Until then the map is on its way to the one to follow.
   DateTime _arriving = DateTime(0);
+
+  /// Whether it has come close enough since. After that its reader may zoom as they like.
+  bool _arrived = true;
   (DateTime?, bool)? _drawnRoute;
   var _route = (lines: const <List<GeoPoint>>[], places: const <GeoPoint>[]);
 
@@ -243,7 +246,12 @@ class Follower {
     }
     if (_following != null) {
       final arrived = now.isAfter(_arriving);
-      if (_followedAt case final at? when arrived) map.moveTo(at, _covered, ms: 1000);
+      if (_followedAt case final at? when arrived) {
+        // A slow phone may not have drawn a single step of the way yet.
+        final there = _arrived || map.isClose;
+        map.moveTo(at, _covered, closer: !there, ms: there ? 1000 : 0);
+        _arrived = true;
+      }
     } else if (!_placed) {
       _showEverybody(first: true);
     }
@@ -345,6 +353,7 @@ class Follower {
       _panel.pull(Pull.low);
       _placed = true;
       _arriving = DateTime.now().add(const Duration(milliseconds: 900));
+      _arrived = false;
       _map?.moveTo(at, _covered, closer: true, ms: 800);
     } else {
       _following = null;
