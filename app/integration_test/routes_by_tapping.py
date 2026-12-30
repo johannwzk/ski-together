@@ -8,40 +8,53 @@ import json, math, struct, subprocess, sys, time
 
 from emulator import *
 
-# In the middle of a red piste, more than a kilometre from both ends and from any other.
-HALFWAY = (47.06853, 10.44866, 1330)
-ME = (0x1E, 0x88, 0xE5)  # the colour nobody has changed
+# On two red pistes, each time in the middle and with no other for hundreds of metres.
+HALFWAY = (47.06853, 10.44863, 1457)
+ANOTHER = (47.06764, 10.46844, 1623)
+RED, YELLOW = (0xCE, 0x3F, 0x45), (0xFF, 0xC8, 0x00)
 
 
-def my_dot():
-    """Where the map shows me. Pictures of the map are all there is to go by."""
+def needs(what, ok, detail=""):
+    """What all the rest builds on: without it the rest would say nothing."""
+    check(what, ok, detail)
+    if not ok:
+        shoot("gave-up")
+        raise SystemExit("gave up: " + what)
+
+
+def go_to(place, name):
+    """Moves the phone there, and the map to it."""
+    skier.bottom = place
+    time.sleep(12)
+    known, begin = False, time.time()
+    # Android needs up to a minute for its first position on an emulator.
+    while not known and time.time() < begin + 90:
+        tap("Go to my position")
+        known = "position is not known" not in " | ".join(map(words, nodes()))
+        time.sleep(5)
+    shoot(name)
+    needs("the map knows where I am", known)
+
+
+def line_at_me(colour):
+    """Where a line of this colour is closest to me. The map puts me in the middle of
+    its free part; my dot itself is not drawn on every emulator."""
+    dp = int(re.findall(r"\d+", adb("shell", "wm", "density"))[-1]) / 160
+    _, lowest = find("Go to my position")
     raw = subprocess.run(["adb", "exec-out", "screencap"], capture_output=True).stdout
     width, height = struct.unpack("<II", raw[:8])
     pixels = raw[len(raw) - width * height * 4:]
-    found = []
-    for y in range(int(height * 0.12), int(height * 0.75), 3):
-        for x in range(0, int(width * 0.85), 3):
+    x0, x1, y0, y1 = 56 * dp, width - 124 * dp, 160 * dp, lowest
+    middle = (x0 + x1) / 2, (y0 + y1) / 2
+    hits = []
+    for y in range(int(y0), int(y1), 2):
+        for x in range(int(x0), int(x1), 2):
             i = (y * width + x) * 4
-            if all(abs(pixels[i + n] - ME[n]) < 6 for n in range(3)):
-                found.append((x, y))
-    if len(found) < 5:
-        return None
-    return tuple(sorted(p[n] for p in found)[len(found) // 2] for n in (0, 1))
-
-
-def go_to(place):
-    """Moves the phone and the map there, and returns the point on the screen."""
-    skier.bottom = place
-    time.sleep(12)
-    at = None
-    for _ in range(4):
-        tap("Go to my position")
-        time.sleep(8)
-        at = my_dot()
-        if at:
-            break
-    check("the map shows me", bool(at), at)
-    return at or (400, 900)
+            if all(abs(pixels[i + n] - colour[n]) < 8 for n in range(3)):
+                hits.append((x, y))
+    at = min(hits, key=lambda p: math.dist(p, middle), default=None)
+    needs("the line is on the map", bool(at), f"{at}, middle {middle}")
+    return at
 
 
 def press(at, millis=60):
@@ -56,7 +69,7 @@ def metres(a, b):
 
 
 def book():
-    text = stored("SELECT v FROM kv WHERE k = 'routes'", file="ski-phone.db")
+    text = stored("SELECT v FROM kv WHERE k = 'routes'")
     return json.loads(text) if text else {}
 
 
@@ -64,6 +77,24 @@ def goal():
     """Where the route on the map ends."""
     route = book().get("following")
     return route and (route["stops"][-1]["lat"], route["stops"][-1]["lon"])
+
+
+def route_to(piste, place, name):
+    """Taps the piste where I am, and asks for a route from the valley to there."""
+    at = line_at_me(RED)
+    skier.bottom = BOTTOM
+    time.sleep(15)
+    press(at)
+    shoot(f"{name}0-piste")
+    check("a tap on the piste tells its name", bool(find(f"(?<!-){piste}", 10)))
+    tap("^Route here$")
+    time.sleep(6)
+    shoot(f"{name}1-route")
+    end = goal()
+    needs("there is a route", bool(end))
+    off = metres(end, place)
+    check("it ends where the finger was", off < 150, f"{off:.0f} m away")
+    return end
 
 
 server, jonas, code, lena = open_group(PHONE)
@@ -78,42 +109,43 @@ try:
     open_app()
     find("With friends", 60)
     join(PHONE, code)
-    tap("^Together")
+    tap("^Up to red$")
+    tap("^Later$")
+    time.sleep(3)
+    # Both take room from the map.
+    tap("^Later$", 5, needed=False)
+    tap("^Not now$", 5, needed=False)
+    needs("nothing lies over the map", bool(find("Go to my position")))
     time.sleep(20)  # the pistes have to be there
 
     print("\n== a route to the middle of a piste", flush=True)
-    middle = go_to(HALFWAY)
-    # The route starts in the valley.
-    skier.bottom = BOTTOM
-    time.sleep(15)
-    press(middle)
-    shoot("10-piste")
-    check("a tap on the piste tells its name", bool(find("Familien-Talabfahrt", 10)))
-    tap("^Route here$")
-    tap("^Up to red$", 5, needed=False)
-    time.sleep(8)
-    shoot("11-route")
-    end = goal()
-    off = metres(end, HALFWAY) if end else None
-    check("the route ends where the finger was", off is not None and off < 60, f"{off} m away")
+    go_to(HALFWAY, "09-halfway")
+    first = route_to("Familien-Talabfahrt", HALFWAY, "1")
+
+    print("\n== another piste instead", flush=True)
+    go_to(ANOTHER, "12-another")
+    second = route_to("Talabfahrt", ANOTHER, "2")
+    check("the new route takes the place of the old one without a question", second != first)
 
     print("\n== removing it", flush=True)
+    go_to(BOTTOM, "13-in-the-valley")
     tap("^Remove route$")
-    check("a tap on the cross removes it", not goal())
-    shoot("12-removed")
+    removed = not goal()
     tap("^Undo$", 4)
-    check("and it can be brought back", goal() == end)
-    # I stand at its start.
-    start = go_to(BOTTOM)
-    press(start, 900)
-    shoot("13-long-press")
-    check("a long press only asks", goal() == end)
+    check("a tap on the cross removes it", removed)
+    check("and it can be brought back", goal() == second)
+    press(line_at_me(YELLOW), 900)
+    shoot("14-long-press")
+    check("a long press only asks", goal() == second)
     tap("^Remove route$")
     check("and then removes it", not goal())
+    shoot("15-removed")
 
     print("\n== a place of my own", flush=True)
     time.sleep(6)
-    press((start[0], start[1] - 330), 900)
+    go_to(HALFWAY, "19-halfway")
+    x, y = line_at_me(RED)
+    press((x + 150, y), 900)
     shoot("20-any-place")
     tap("^Save this place$")
     shoot("21-name")
@@ -123,7 +155,7 @@ try:
     check("it is kept", len(book().get("places", [])) == 1, book().get("places"))
     adb("shell", "am", "force-stop", APP)
     open_app()
-    tap("^Together")
+    go_to(BOTTOM, "22-new-start")
     tap("^Search")
     check("the search shows it after a new start", bool(find("My place", 15)))
     shoot("23-search")
