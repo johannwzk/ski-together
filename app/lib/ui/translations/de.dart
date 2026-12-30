@@ -528,7 +528,7 @@ class TextsDe extends Texts {
     Difficulty.advanced => 'schwarzer Piste',
     Difficulty.expert => 'sehr schwerer Piste',
     Difficulty.extreme => 'extrem schwerer Piste',
-    Difficulty.freeride => 'unpräparierter Skiroute',
+    Difficulty.freeride => 'nicht präparierter Skiroute',
     Difficulty.unknown => 'nicht eingestufter Piste',
   };
 
