@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'geo.dart';
+import 'heights.dart';
 import 'models.dart';
 import 'ski_map.dart';
 import 'spatial.dart';
@@ -176,6 +177,7 @@ List<Segment> runParts(List<TrackPoint> points, Segment run, SkiMap map) {
         SegmentKind.run,
         i == 0 ? run.startIndex : run.startIndex + thin[part.from],
         i == parts.length - 1 ? run.endIndex : run.startIndex + thin[part.to],
+        heights: map.heights,
       ).copyWith(
         featureId: part.piste?.id,
         featureName: part.piste?.name,

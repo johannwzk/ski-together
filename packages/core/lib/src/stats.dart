@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'heights.dart';
 import 'models.dart';
 import 'steepness.dart';
 import 'track_math.dart';
@@ -104,12 +105,18 @@ double? maxSpeedOf(CleanTrack track) {
 }
 
 /// Everything a [Segment] knows about its stretch of [points].
-Segment measureSegment(List<TrackPoint> points, SegmentKind kind, int from, int to) {
+Segment measureSegment(
+  List<TrackPoint> points,
+  SegmentKind kind,
+  int from,
+  int to, {
+  Heights heights = Heights.none,
+}) {
   final track = CleanTrack(points, from, to);
   final climb = track.climb();
   final max = maxSpeedOf(track);
   final isRun = kind == SegmentKind.run;
-  final slope = isRun ? slopeOf(track) : null;
+  final slope = isRun ? slopeOf(track, heights) : null;
   return Segment(
     kind: kind,
     startIndex: from,
