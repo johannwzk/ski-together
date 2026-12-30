@@ -227,13 +227,15 @@ try:
     print(f"seen after {float(adb('shell', 'date', '+%s.%N')) - opened:.0f} s", flush=True)
     shoot("41-after")
     end = time.time() + 300
-    while time.time() < end and len({k for _, k, d in computed() if d > 0}) < len(before):
+    while time.time() < end and len({k for _, k, _ in computed()}) < len(before):
         time.sleep(2)
     done = computed()
     for at, key, detection in done:
         print(f"computed after {at - opened:.1f} s: day {key}, detection {detection}", flush=True)
+    # Below zero: once more when the heights of the ground are online.
     check("every day is computed again, once", sorted(k for _, k, _ in done) == [p[0] for p in points_before]
-          and all(d > old_detection for _, _, d in done), len(done))
+          and all(abs(d) > old_detection for _, _, d in done), len(done))
+    check("the days with heights are final", not new_server or all(d > 0 for _, _, d in done))
     print(f"longest gap in the recording: {longest_gap():.0f} s", flush=True)
     check("the days are still there", days() == before, days())
     check("with every point", contents() == points_before)
@@ -265,6 +267,26 @@ try:
     open_app()
     time.sleep(20)
     check("nothing is computed a second time", len(computed()) == n, computed()[n:])
+
+    waiting = [r[0] for r in rows("ski.db", "SELECT key FROM sessions WHERE detection < 0 ORDER BY key")]
+    if waiting:
+        print("\n== the heights are online later", flush=True)
+        adb("shell", "am", "force-stop", APP)
+        add_heights()
+        open_app()
+        end = time.time() + 120
+        while time.time() < end and len(computed()) < n + len(waiting):
+            time.sleep(2)
+        time.sleep(5)
+        late = computed()[n:]
+        check("every day that waited is computed once more", sorted(k for _, k, _ in late) == waiting
+              and all(d > 0 for _, _, d in late), late)
+        check("and still has every point", contents()[:len(points_before)] == points_before)
+        n = len(computed())
+        adb("shell", "am", "force-stop", APP)
+        open_app()
+        time.sleep(20)
+        check("then nothing is computed again", len(computed()) == n, computed()[n:])
 
     print("\n== by hand with the new version", flush=True)
     tap("Together")
