@@ -205,6 +205,8 @@ def refused():
     left_alone("not allowed all the time", "left the page")
     print(shell(f"dumpsys package {APP} | grep BACKGROUND_LOCATION"), flush=True)
     # Android 12 takes that for a last no. Who asks again gets at least to the app's page.
+    # Closed first, because notifications() leaves its own page open there.
+    shell("am force-stop com.android.settings")
     phone.tap("^Fix$")
     time.sleep(3)
     phone.shoot("asked-again")
