@@ -5,12 +5,13 @@ import '../common/section.dart';
 import '../common/sheets.dart';
 import '../strings.dart';
 
-Future<void> openLink(BuildContext context, String url) async {
+/// Opens [url] in the app it belongs to; [failed] says what to do when there is none.
+Future<void> openLink(BuildContext context, String url, {String? failed}) async {
   final opened = await launchUrl(
     Uri.parse(url),
     mode: LaunchMode.externalApplication,
   ).onError((_, _) => false);
-  if (!opened && context.mounted) showMessage(context, S.linkFailed);
+  if (!opened && context.mounted) showMessage(context, failed ?? S.linkFailed);
 }
 
 /// Who made the maps, and the licences.
