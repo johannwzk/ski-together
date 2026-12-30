@@ -615,6 +615,7 @@ class AppSettings {
     this.steepness = SteepnessColors.greenToRed,
     this.fadeHarder = false,
     this.showSkiRoutes = true,
+    this.simple = false,
     this.lastServer = '',
     this.shareLiftTimes = true,
     this.keepScreenOn = false,
@@ -644,6 +645,10 @@ class AppSettings {
   /// Ski routes are on the map. The router avoids them either way.
   final bool showSkiRoutes;
 
+  /// Only top speed and distance, for who wants to ski and not to read numbers. Everything is
+  /// recorded all the same. In a widget ask `context.simple`.
+  final bool simple;
+
   /// Server typed last, to prefill the field. Empty on first use: the app
   /// names no server of its own.
   final String lastServer;
@@ -668,6 +673,7 @@ class AppSettings {
     SteepnessColors? steepness,
     bool? fadeHarder,
     bool? showSkiRoutes,
+    bool? simple,
     String? lastServer,
     bool? shareLiftTimes,
     bool? keepScreenOn,
@@ -685,6 +691,7 @@ class AppSettings {
     steepness: steepness ?? this.steepness,
     fadeHarder: fadeHarder ?? this.fadeHarder,
     showSkiRoutes: showSkiRoutes ?? this.showSkiRoutes,
+    simple: simple ?? this.simple,
     lastServer: lastServer ?? this.lastServer,
     shareLiftTimes: shareLiftTimes ?? this.shareLiftTimes,
     keepScreenOn: keepScreenOn ?? this.keepScreenOn,

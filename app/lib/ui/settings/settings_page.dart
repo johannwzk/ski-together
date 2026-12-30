@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../app_api.dart';
+import '../common/bottom_bar.dart';
 import '../common/labeled.dart';
 import '../common/name_field.dart';
 import '../common/scale_legend.dart';
@@ -82,6 +83,7 @@ class _SettingsPageState extends State<SettingsPage> {
     final s = context.settings;
     return Scaffold(
       appBar: AppBar(title: Text(S.settings)),
+      bottomNavigationBar: const DoneBar(),
       body: ListView(
         children: [
           Section(
@@ -102,6 +104,18 @@ class _SettingsPageState extends State<SettingsPage> {
                   onChanged: (v) => _update((s) => s.copyWith(color: v)),
                 ),
               ],
+            ),
+          ),
+          Section(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Material(
+              type: MaterialType.transparency,
+              child: SwitchListTile(
+                value: s.simple,
+                onChanged: (v) => _update((s) => s.copyWith(simple: v)),
+                title: Text(S.simpleMode),
+                subtitle: Text(S.simpleModeText),
+              ),
             ),
           ),
           Section(

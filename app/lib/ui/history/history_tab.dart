@@ -62,7 +62,7 @@ class _HistoryTabState extends State<HistoryTab> {
             onSeason: (s) => setState(() => _picked = s),
           ),
         ),
-        if (totals.runCount > 0) BestsTile(season: season),
+        if (totals.runCount > 0 && !context.simple) BestsTile(season: season),
         for (final (i, m) in months.entries.indexed)
           MonthSection(
             key: ValueKey(m.key),
@@ -120,18 +120,26 @@ class _SeasonTotals extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(flex: 2, child: Stat(S.days, fmt.count(totals.dayCount), size: 56)),
-              Expanded(flex: 5, child: Stat(S.descentLabel, fmt.ele(totals.descentM), size: 56)),
-            ],
-          ),
-          const SizedBox(height: 16),
-          StatRow([
-            Stat(S.skiDistance, fmt.far(totals.skiDistanceM)),
-            Stat(S.runs, fmt.count(totals.runCount)),
-            Stat(S.maxSpeed, fmt.speed(totals.maxSpeed)),
-          ]),
+          if (context.simple)
+            StatRow([
+              Stat(S.days, fmt.count(totals.dayCount), size: 42),
+              Stat(S.maxSpeed, fmt.speed(totals.maxSpeed), size: 42),
+              Stat(S.skiDistance, fmt.far(totals.skiDistanceM), size: 42),
+            ])
+          else ...[
+            Row(
+              children: [
+                Expanded(flex: 2, child: Stat(S.days, fmt.count(totals.dayCount), size: 56)),
+                Expanded(flex: 5, child: Stat(S.descentLabel, fmt.ele(totals.descentM), size: 56)),
+              ],
+            ),
+            const SizedBox(height: 16),
+            StatRow([
+              Stat(S.skiDistance, fmt.far(totals.skiDistanceM)),
+              Stat(S.runs, fmt.count(totals.runCount)),
+              Stat(S.maxSpeed, fmt.speed(totals.maxSpeed)),
+            ]),
+          ],
         ],
       ),
     );

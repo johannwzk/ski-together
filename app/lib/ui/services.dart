@@ -55,6 +55,9 @@ extension ServicesContext on BuildContext {
   AppSettings get settings =>
       dependOnInheritedWidgetOfExactType<SettingsScope>()?.settings ?? const AppSettings();
 
+  /// Whether to show only what matters while skiing. Every screen asks here.
+  bool get simple => settings.simple;
+
   /// The hardest piste that is not pale on the map; null when none is.
   Difficulty? get hardestShown => settings.fadeHarder ? settings.maxDifficulty : null;
 

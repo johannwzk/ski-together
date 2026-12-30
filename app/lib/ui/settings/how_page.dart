@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../common/bottom_bar.dart';
 import '../common/section.dart';
 import '../config.dart';
 import '../strings.dart';
@@ -14,6 +15,7 @@ class HowPage extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(title: Text(S.howTitle)),
+      bottomNavigationBar: const DoneBar(),
       body: ListView(
         children: [
           for (final (title, body) in S.how)

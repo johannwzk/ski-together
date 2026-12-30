@@ -563,6 +563,11 @@ class Texts {
   // settings
   String get yourName => 'Your name';
   String get nameMissing => 'Type your name, so friends know who you are.';
+  String get simpleMode => 'Simple mode';
+  String get simpleModeText =>
+      'Only your top speed and distance. Everything else is still recorded.';
+  String get simpleOffer => 'Too many numbers? Simple mode';
+  String get simpleOn => 'Simple mode is on. You can switch it off in the settings.';
   String get yourColor => 'Your colour';
   String colorNumber(int n) => 'Colour $n';
   String get hardestPiste => 'Hardest piste you ski';

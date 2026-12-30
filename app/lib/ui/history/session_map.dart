@@ -141,7 +141,8 @@ class _SessionMapState extends State<SessionMap> {
     if (_stretch case final stretch?) {
       _track = stretchTrack(widget.day, from: stretch.from, to: stretch.to, dark: context.isDark);
     } else if (shown == null || widget.day.segments[shown].kind == SegmentKind.run) {
-      _track = dayTrack(widget.day, _scale, dark: context.isDark, only: shown);
+      final scale = context.simple ? null : _scale;
+      _track = dayTrack(widget.day, scale, dark: context.isDark, only: shown);
     } else {
       final color = segmentColor(context, widget.day.segments[shown].kind);
       _track = [TrackLine(_places, color, casing: context.colors.ink)];
@@ -152,7 +153,8 @@ class _SessionMapState extends State<SessionMap> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final shown = widget.shown;
-    final hasRuns = shown == null || widget.day.segments[shown].kind == SegmentKind.run;
+    final hasRuns =
+        !context.simple && (shown == null || widget.day.segments[shown].kind == SegmentKind.run);
     final small = Theme.of(context).textTheme.labelMedium!;
     return Stack(
       children: [

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../common/bottom_bar.dart';
 import '../common/section.dart';
 import '../common/sheets.dart';
 import '../strings.dart';
@@ -21,6 +22,7 @@ class AboutPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(S.aboutTitle)),
+    bottomNavigationBar: const DoneBar(),
     body: ListView(
       children: [
         Section(child: Text(S.aboutText, style: Theme.of(context).textTheme.bodyLarge)),
