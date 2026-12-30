@@ -238,7 +238,8 @@ class Texts {
   String get chartByDistance => 'Distance';
   String get chartByTime => 'Time';
   String get fastRide => 'Fastest stretch';
-  String get fastRideText => 'Average speed over the whole stretch. Tap one to see it on the map.';
+  String get fastRideText =>
+      'Over 100 m or more it is the average speed. Tap a line to see it on the map.';
   String get wholeDay => 'Whole day';
   String get numbers => 'Numbers';
   String get recordTime => 'Total time';
@@ -571,7 +572,7 @@ class Texts {
   String get nameMissing => 'Type your name, so friends know who you are.';
   String get simpleMode => 'Simple mode';
   String get simpleModeText =>
-      'Only your top speed and distance. Everything else is still recorded.';
+      'Only your max speed and distance. Everything else is still recorded.';
   String get simpleOffer => 'Too many numbers? Simple mode';
   String get simpleOn => 'Simple mode is on. You can switch it off in the settings.';
   String get yourColor => 'Your colour';
@@ -726,7 +727,7 @@ class Texts {
   String get pisteMapPage => 'Open the resort’s page';
   String get pisteMapUnreadable =>
       'This phone could not open the file. The normal map works as before.';
-  String get pisteMapNew => 'This piste map is new, positions follow soon.';
+  String get pisteMapNew => 'This piste map is new. It cannot show positions yet.';
   String pisteMapMissing(String names) => 'Not on this map: $names';
   String pisteMapCredits(String owner) => 'Piste map © $owner · positions © OpenStreetMap';
   String get pisteMapNotHere => 'You are not on this piste map.';
@@ -743,7 +744,7 @@ class Texts {
   String get noticeSaveFailed => 'Cannot save: free up storage';
   String get noticeStart => 'Your ski day is saved as you go';
   String noticeNumbers(String distance, String? maxSpeed) =>
-      [distance, if (maxSpeed != null) 'max $maxSpeed'].join(' · ');
+      [distance, if (maxSpeed != null) upTo(maxSpeed)].join(' · ');
   String noticeToTheTop(int minutes) => '~$minutes min to the top';
   String get noticeAlmostUp => 'Almost there';
   String get noticeInterrupted => 'Recording was interrupted';

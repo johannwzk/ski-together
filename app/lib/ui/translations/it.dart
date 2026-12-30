@@ -279,7 +279,7 @@ class TextsIt extends Texts {
   String get chartByTime => 'Tempo';
   String get fastRide => 'Tratto più veloce';
   String get fastRideText =>
-      'Velocità media su tutto il tratto. Tocca una riga per vederla sulla mappa.';
+      'Da 100 m in su è la velocità media. Tocca una riga per vederla sulla mappa.';
   String get wholeDay => 'Tutta la giornata';
   String get numbers => 'Numeri';
   String get recordTime => 'Tempo totale';
@@ -686,7 +686,7 @@ class TextsIt extends Texts {
     ),
     (
       'Mapterhorn',
-      'Quote del terreno per la pendenza, da dati aperti di molti paesi',
+      'Quote del terreno per la pendenza, da dati aperti di molti Paesi',
       'https://mapterhorn.com/attribution',
     ),
   ];
@@ -734,7 +734,7 @@ class TextsIt extends Texts {
   List<(String, String)> get how => const [
     (
       'Che cosa viene registrato',
-      'Da Avvia a Stop il telefono salva dove sei, circa una volta al secondo. Da qui l’app ricava discese, impianti e pause e li abbina alla mappa delle piste. Tutto resta su questo telefono finché non lo condividi o lo elimini. Se il backup di Android è attivo, porta le tue giornate sul prossimo telefono, ma non le foto né il gruppo.',
+      'Da Avvia a Stop il telefono salva dove sei, circa una volta al secondo. Da qui l’app ricava discese, impianti e pause e li abbina alla mappa. Tutto resta su questo telefono finché non lo condividi o lo elimini. Se il backup di Android è attivo, porta le tue giornate sul prossimo telefono, ma non le foto né il gruppo.',
     ),
     (
       'Chi ti vede',
@@ -777,20 +777,20 @@ class TextsIt extends Texts {
 
   // piste map
   @override
-  String get pisteMap => 'Mappa delle piste';
+  String get pisteMap => 'Cartina delle piste';
   @override
   String get normalMap => 'Mappa normale';
   @override
-  String pisteMapOf(String name) => 'Mappa delle piste di $name';
+  String pisteMapOf(String name) => 'Cartina delle piste di $name';
   @override
   String pisteMapText(String host, int mb) =>
-      'Arriva direttamente da $host, circa $mb\u00A0MB. Poi funziona anche senza connessione.';
+      'Arriva direttamente da $host, circa $mb\u00A0MB. Poi funziona anche offline.';
   @override
   String get pisteMapLoad => 'Scarica';
   @override
   String get pisteMapLoading => 'Download in corso';
   @override
-  String get pisteMapPreparing => 'Preparazione della mappa';
+  String get pisteMapPreparing => 'Preparazione della cartina';
   @override
   String get pisteMapMoved => 'Il sito del comprensorio non la offre più a questo indirizzo.';
   @override
@@ -799,17 +799,18 @@ class TextsIt extends Texts {
   String get pisteMapUnreadable =>
       'Questo telefono non è riuscito ad aprire il file. La mappa normale funziona come prima.';
   @override
-  String get pisteMapNew => 'Questa mappa delle piste è nuova, le posizioni arrivano presto.';
+  String get pisteMapNew => 'Questa cartina è nuova. Non mostra ancora le posizioni.';
   @override
-  String pisteMapMissing(String names) => 'Non su questa mappa: $names';
+  String pisteMapMissing(String names) => 'Non su questa cartina: $names';
   @override
-  String pisteMapCredits(String owner) => 'Mappa delle piste © $owner · posizioni © OpenStreetMap';
+  String pisteMapCredits(String owner) =>
+      'Cartina delle piste © $owner · posizioni © OpenStreetMap';
   @override
-  String get pisteMapNotHere => 'Non sei su questa mappa delle piste.';
+  String get pisteMapNotHere => 'Non sei su questa cartina.';
   @override
   String get pisteMapHold => 'Tieni premuto su un impianto o una pista.';
   @override
-  String get pisteMapRough => 'È dipinta, non in scala: le posizioni sono solo approssimative.';
+  String get pisteMapRough => 'È disegnata, non in scala: le posizioni sono solo approssimative.';
 
   // notifications
   String get noticeChannel => 'Registrazione';
@@ -1012,7 +1013,7 @@ class RouteTextsIt extends RouteTexts {
   String get done => 'Percorso completato';
   String get theEnd => 'Fine';
   String get loading => 'Cerco la strada';
-  String get unknown => 'Non ancora sulla tua mappa delle piste';
+  String get unknown => 'Non ancora sulla tua mappa';
   String get remove => 'Rimuovi percorso';
   String get removed => 'Percorso rimosso.';
   String get removeMine => 'Rimuovi dalla mia mappa';

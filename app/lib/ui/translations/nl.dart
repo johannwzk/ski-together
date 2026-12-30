@@ -274,7 +274,7 @@ class TextsNl extends Texts {
   String get chartByTime => 'Tijd';
   String get fastRide => 'Snelste stuk';
   String get fastRideText =>
-      'Gemiddelde snelheid over het hele stuk. Tik op een regel om die op de kaart te zien.';
+      'Vanaf 100 m is het de gemiddelde snelheid. Tik op een regel om die op de kaart te zien.';
   String get wholeDay => 'Hele dag';
   String get numbers => 'Cijfers';
   String get recordTime => 'Totale tijd';
@@ -664,7 +664,7 @@ class TextsNl extends Texts {
     ),
     (
       'Mapterhorn',
-      'Terreinhoogtes voor de steilheid, uit open data van veel landen',
+      'Terreinhoogtes voor de helling, uit open data van veel landen',
       'https://mapterhorn.com/attribution',
     ),
   ];
@@ -761,7 +761,7 @@ class TextsNl extends Texts {
   String pisteMapOf(String name) => 'Pistekaart van $name';
   @override
   String pisteMapText(String host, int mb) =>
-      'Komt rechtstreeks van $host, ongeveer $mb\u00A0MB. Daarna werkt hij ook zonder verbinding.';
+      'Komt rechtstreeks van $host, ongeveer $mb\u00A0MB. Daarna werkt hij ook offline.';
   @override
   String get pisteMapLoad => 'Downloaden';
   @override
@@ -776,7 +776,7 @@ class TextsNl extends Texts {
   String get pisteMapUnreadable =>
       'Deze telefoon kon het bestand niet openen. De gewone kaart werkt zoals altijd.';
   @override
-  String get pisteMapNew => 'Deze pistekaart is nieuw, posities volgen binnenkort.';
+  String get pisteMapNew => 'Deze pistekaart is nieuw. Locaties staan er nog niet op.';
   @override
   String pisteMapMissing(String names) => 'Niet op deze kaart: $names';
   @override
@@ -786,7 +786,7 @@ class TextsNl extends Texts {
   @override
   String get pisteMapHold => 'Houd een lift of piste ingedrukt.';
   @override
-  String get pisteMapRough => 'Hij is geschilderd, niet op schaal: posities kloppen maar ongeveer.';
+  String get pisteMapRough => 'Hij is getekend, niet op schaal: locaties kloppen maar ongeveer.';
 
   // notifications
   String get noticeChannel => 'Opname';

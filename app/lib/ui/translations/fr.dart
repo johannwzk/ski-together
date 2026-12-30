@@ -285,7 +285,7 @@ class TextsFr extends Texts {
   String get chartByTime => 'Durée';
   String get fastRide => 'Passage le plus rapide';
   String get fastRideText =>
-      'Vitesse moyenne sur tout le passage. Touche une ligne pour la voir sur la carte.';
+      'À partir de 100 m, c’est la vitesse moyenne. Touche une ligne pour la voir sur la carte.';
   String get wholeDay => 'Toute la journée';
   String get numbers => 'Chiffres';
   String get recordTime => 'Durée totale';
@@ -309,7 +309,7 @@ class TextsFr extends Texts {
   String get search => 'Chercher sur la carte';
   String get searchHint => 'Remontée, piste, refuge';
   String get searchClear => 'Effacer';
-  String get searchNothing => 'Rien de ce nom sur ta carte des pistes.';
+  String get searchNothing => 'Rien de ce nom sur ta carte.';
   Map<FindKind, String> get findKinds => const {
     FindKind.hut: 'Refuges',
     FindKind.toilets: 'Toilettes',
@@ -737,7 +737,7 @@ class TextsFr extends Texts {
   List<(String, String)> get how => const [
     (
       'Ce qui est enregistré',
-      'De Démarrer à Arrêter, ton téléphone note où tu es, environ une fois par seconde. L’appli en déduit les descentes, les remontées et les pauses, et les place sur la carte des pistes. Tout reste sur ce téléphone tant que tu ne le partages ou ne le supprimes pas. Si la sauvegarde d’Android est activée, elle apporte tes journées sur ton prochain téléphone, mais ni les photos ni le groupe.',
+      'De Démarrer à Arrêter, ton téléphone note où tu es, environ une fois par seconde. L’appli en déduit les descentes, les remontées et les pauses, et les place sur la carte. Tout reste sur ce téléphone tant que tu ne le partages ou ne le supprimes pas. Si la sauvegarde d’Android est activée, elle apporte tes journées sur ton prochain téléphone, mais ni les photos ni le groupe.',
     ),
     (
       'Qui te voit',
@@ -787,7 +787,7 @@ class TextsFr extends Texts {
   String pisteMapOf(String name) => 'Plan des pistes de $name';
   @override
   String pisteMapText(String host, int mb) =>
-      'Vient directement de $host, environ $mb\u00A0Mo. Il marche ensuite sans connexion.';
+      'Vient directement de $host, environ $mb\u00A0Mo. Il marche ensuite hors connexion.';
   @override
   String get pisteMapLoad => 'Télécharger';
   @override
@@ -802,7 +802,8 @@ class TextsFr extends Texts {
   String get pisteMapUnreadable =>
       'Ce téléphone n’a pas pu ouvrir le fichier. La carte normale fonctionne comme avant.';
   @override
-  String get pisteMapNew => 'Ce plan des pistes est nouveau, les positions arrivent bientôt.';
+  String get pisteMapNew =>
+      'Ce plan des pistes est nouveau. Il ne montre pas encore les positions.';
   @override
   String pisteMapMissing(String names) => 'Pas sur ce plan : $names';
   @override
@@ -813,7 +814,7 @@ class TextsFr extends Texts {
   String get pisteMapHold => 'Appuie longuement sur une remontée ou une piste.';
   @override
   String get pisteMapRough =>
-      'Il est peint, pas à l’échelle : les positions n’y sont qu’approximatives.';
+      'Il est dessiné, pas à l’échelle : les positions n’y sont qu’approximatives.';
 
   // notifications
   String get noticeChannel => 'Enregistrement';
@@ -1016,7 +1017,7 @@ class RouteTextsFr extends RouteTexts {
   String get done => 'Itinéraire terminé';
   String get theEnd => 'Fin';
   String get loading => 'Recherche du chemin';
-  String get unknown => 'Pas encore sur ta carte des pistes';
+  String get unknown => 'Pas encore sur ta carte';
   String get remove => 'Retirer l’itinéraire';
   String get removed => 'Itinéraire retiré.';
   String get removeMine => 'Retirer de ma carte';

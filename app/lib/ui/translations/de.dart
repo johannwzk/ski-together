@@ -225,7 +225,7 @@ class TextsDe extends Texts {
   String get chartByTime => 'Zeit';
   String get fastRide => 'Schnellste Strecke';
   String get fastRideText =>
-      'Tempo im Schnitt über die ganze Strecke. Tippe auf eine Zeile, um sie auf der Karte zu sehen.';
+      'Ab 100 m ist es das Tempo im Schnitt. Tippe auf eine Zeile, um sie auf der Karte zu sehen.';
   String get wholeDay => 'Ganzer Tag';
   String get numbers => 'Zahlen';
   String get recordTime => 'Gesamtzeit';
@@ -736,7 +736,7 @@ class TextsDe extends Texts {
   String get pisteMapUnreadable =>
       'Dieses Handy konnte die Datei nicht öffnen. Die normale Karte funktioniert wie bisher.';
   @override
-  String get pisteMapNew => 'Dieser Pistenplan ist neu, Positionen folgen bald.';
+  String get pisteMapNew => 'Dieser Pistenplan ist neu. Standorte zeigt er noch nicht.';
   @override
   String pisteMapMissing(String names) => 'Nicht auf diesem Plan: $names';
   @override
@@ -747,7 +747,7 @@ class TextsDe extends Texts {
   String get pisteMapHold => 'Halte einen Lift oder eine Piste gedrückt.';
   @override
   String get pisteMapRough =>
-      'Er ist gemalt und nicht maßstäblich: Positionen darauf stimmen nur ungefähr.';
+      'Er ist gemalt, nicht maßstäblich: Standorte darauf stimmen nur ungefähr.';
 
   // notifications
   String get noticeChannel => 'Aufzeichnung';
