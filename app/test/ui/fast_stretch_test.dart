@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ski_core/ski_core.dart';
+import 'package:skitogether/ui/history/day_track.dart';
 import 'package:skitogether/ui/history/fast_ride.dart';
+import 'package:skitogether/ui/history/fast_stretch.dart';
 import 'package:skitogether/ui/history/session_page.dart';
 import 'package:skitogether/ui/history/slider_dot.dart';
 import 'package:skitogether/ui/history/stretch_card.dart';
@@ -89,5 +91,35 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.settle();
     expect(find.byType(SessionPage), findsNothing);
+  });
+
+  test('a top speed just before the first moment of the run is shown at its start', () {
+    final start = DateTime.utc(2027, 1, 2, 10);
+    final points = [
+      for (var i = 0; i < 60; i++)
+        TrackPoint(
+          time: start.add(Duration(seconds: i * 2)),
+          lat: 47 - i * 0.0002,
+          lon: 10.5,
+          ele: 2000.0 - i * 5,
+          speed: i == 10 ? 30 : 10,
+          accuracy: 4,
+        ),
+    ];
+    final run = Segment(
+      kind: SegmentKind.run,
+      startIndex: 11,
+      endIndex: 50,
+      start: start.add(const Duration(seconds: 21)),
+      end: points[50].time,
+      distanceM: 850,
+      ascentM: 0,
+      descentM: 195,
+      maxSpeed: 30,
+    );
+    final top = topSpeed(DayTrack(points, [run]))!;
+    expect(top.at, greaterThanOrEqualTo(21));
+    expect(top.from, lessThanOrEqualTo(top.at));
+    expect(top.to, greaterThanOrEqualTo(top.at));
   });
 }
