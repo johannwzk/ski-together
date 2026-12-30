@@ -35,7 +35,7 @@ class _HistoryTabState extends State<HistoryTab> {
         actions: [
           if (days.isNotEmpty)
             IconButton(
-              tooltip: S.importGpx,
+              tooltip: S.importDays,
               onPressed: _import,
               icon: const Icon(Icons.file_download_outlined, size: 28),
             ),
@@ -156,9 +156,7 @@ class _Empty extends StatelessWidget {
             const SizedBox(height: 10),
             Text(S.historyEmptyText, style: text.bodyLarge),
             const SizedBox(height: 26),
-            BusyButton(label: S.importGpx, onPressed: onImport),
-            const SizedBox(height: 12),
-            BusyButton(label: S.backupRestore, quiet: true, onPressed: onImport),
+            BusyButton(label: S.importDays, onPressed: onImport),
           ],
         ),
       ),

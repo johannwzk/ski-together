@@ -40,6 +40,9 @@ class ShellState extends State<Shell> {
   bool _travelling = false;
   Drag? _drag;
 
+  /// Whether no page or sheet lies on top.
+  bool _open = true;
+
   @override
   void initState() {
     super.initState();
@@ -55,7 +58,15 @@ class ShellState extends State<Shell> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _open = ModalRoute.isCurrentOf(context) ?? true;
+    _tellWatched();
+  }
+
+  @override
   void dispose() {
+    _services.group.watched.value = false;
     _services.recorder.live.removeListener(_onRecorder);
     _onMap.removeListener(_onMapWanted);
     _services.skiTimes?.showDay.removeListener(_onShowDay);
@@ -64,6 +75,14 @@ class ShellState extends State<Shell> {
   }
 
   void showGroup() => _show(_together);
+
+  /// Who sees the friends on the map needs no notifications about them.
+  void _tellWatched() => _services.group.watched.value = _open && _tab == _together;
+
+  void _setTab(int tab) {
+    setState(() => _tab = tab);
+    _tellWatched();
+  }
 
   /// The notification about the meeting point or a friend was tapped; the map does the rest.
   void _onMapWanted() {
@@ -95,7 +114,7 @@ class ShellState extends State<Shell> {
 
   Future<void> _show(int tab) async {
     if (tab == _tab) return;
-    setState(() => _tab = tab);
+    _setTab(tab);
     _travelling = true;
     await _pages.animateToPage(
       tab,
@@ -105,11 +124,11 @@ class ShellState extends State<Shell> {
     // Another tap may have changed the way, or a finger stopped the pages.
     if (!mounted || _tab != tab) return;
     _travelling = false;
-    setState(() => _tab = _pages.page!.round());
+    _setTab(_pages.page!.round());
   }
 
   void _onPage(int page) {
-    if (!_travelling) setState(() => _tab = page);
+    if (!_travelling) _setTab(page);
   }
 
   @override

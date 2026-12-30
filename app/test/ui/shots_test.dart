@@ -291,7 +291,7 @@ void main() {
         undo: () async => undone = true,
       );
       await tester.tapText(S.tabHistory);
-      await tester.tap(find.byTooltip(S.importGpx));
+      await tester.tap(find.byTooltip(S.importDays));
       await tester.settle();
       expect(find.text(S.importProgress(12, 26)), findsOneWidget);
       await tester.shoot('import-reading-$suffix');

@@ -9,6 +9,7 @@ import 'package:ski_core/ski_core.dart';
 import '../app_api.dart';
 import '../data/database.dart';
 import 'group_api.dart';
+import 'group_notices.dart';
 import 'help_outbox.dart';
 import 'membership.dart';
 
@@ -21,6 +22,7 @@ class GroupClient implements GroupController {
     required this.settings,
     required this.client,
     this.onChanged,
+    this.notices,
     this.now = _utcNow,
   }) {
     _membership = StoredMembership.read(db);
@@ -35,6 +37,9 @@ class GroupClient implements GroupController {
 
   /// Called when the recorder has to look at the membership again.
   final void Function()? onChanged;
+
+  /// Where the news of the group are told while the app is open.
+  final GroupNotices? notices;
   final DateTime Function() now;
 
   static DateTime _utcNow() => DateTime.now().toUtc();
@@ -54,6 +59,7 @@ class GroupClient implements GroupController {
   int _attempt = 0;
   bool _profileChecked = false;
   bool _ending = false;
+  bool _clearingMeet = false;
   String? _lostGroup;
   bool _lostGroupOver = false;
 
@@ -74,6 +80,9 @@ class GroupClient implements GroupController {
 
   @override
   final ValueNotifier<String?> showMember = ValueNotifier(null);
+
+  @override
+  final ValueNotifier<bool> watched = ValueNotifier(false);
 
   /// Handles a link that opened the app.
   void openLink(Uri link) {
@@ -130,7 +139,7 @@ class GroupClient implements GroupController {
       // refused WebSocket does not.
       final state = await api.group();
       if (attempt != _attempt) return;
-      _onState(state, _view.value.link);
+      _onNews(state, _view.value.link);
       checkAddress(m.server);
       final http = api.url('/api/ws');
       final socket = await WebSocket.connect(
@@ -181,18 +190,50 @@ class GroupClient implements GroupController {
     switch (message['type']) {
       case 'group':
         _failures = 0;
-        _onState(GroupState.fromJson((message['group']! as Map).cast()), GroupLink.online);
+        _onNews(GroupState.fromJson((message['group']! as Map).cast()), GroupLink.online);
       case 'ended':
         _forget(lost: !_ending);
     }
   }
 
+  /// The server's answer to something I did. It is only shown: what is stored
+  /// counts as told, and answers may come later than news that are younger.
   void _onState(GroupState state, GroupLink link) {
     final m = _membership;
     if (m == null) return;
-    _membership = m.copyWith(group: state, updatedAt: now())..write(db);
+    _membership = m.copyWith(group: state, updatedAt: now());
     _show(link);
     _reconcile(state);
+  }
+
+  void _onNews(GroupState state, GroupLink link) {
+    _onState(state, link);
+    final m = _membership;
+    if (m == null) return;
+    final watching = watched.value;
+    final away = state.members.any((x) => x.id == m.memberId && x.away);
+    final cancelledByMe = _clearingMeet && state.meet == null;
+    var heard = state;
+    final before = StoredMembership.update(db, m.token, (stored) {
+      // Who sits out hears of the meeting point once they are back.
+      if (away && !watching && !cancelledByMe) heard = state.withMeet(stored.group.meet);
+      return stored.copyWith(group: heard, updatedAt: now());
+    })?.group;
+    final notices = this.notices;
+    if (before != null && notices != null) {
+      final others = state.meet?.byMemberId != m.memberId;
+      if (others && !sameMeet(before.meet, state.meet)) _clearingMeet = false;
+      if (cancelledByMe) notices.clear(GroupNoticeKind.meet);
+      changesIn(
+        cancelledByMe ? before.withMeet(null) : before,
+        heard,
+        myId: m.memberId,
+        now: now(),
+        watching: watching,
+      ).forEach((change) => change.show(notices));
+    }
+    _help.compare(state);
+    if (_help.pending) unawaited(_deliverHelp());
   }
 
   /// Repeats what the server missed because there was no reception.
@@ -228,10 +269,19 @@ class GroupClient implements GroupController {
   ///
   /// [lost] when it was not me who left or ended it. Recording goes on either way.
   void _forget({bool lost = false}) {
-    if (_membership?.group case final group? when lost) {
-      _lostGroup = group.name;
+    final m = _membership;
+    if (m != null && lost) {
+      _lostGroup = m.group.name;
       // The clock of the phone may be a little behind the server's.
-      _lostGroupOver = now().isAfter(group.expiresAt.subtract(const Duration(minutes: 1)));
+      _lostGroupOver = now().isAfter(m.group.expiresAt.subtract(const Duration(minutes: 1)));
+    }
+    if (notices case final notices? when m != null) {
+      clearNotices(notices, StoredMembership.read(db)?.group ?? m.group);
+    }
+    if (m == null || !lost) {
+      _help.clear();
+    } else if (_help.lose(m.token)) {
+      notices?.show(helpLostNotice());
     }
     StoredMembership.clear(db);
     _membership = null;
@@ -286,6 +336,8 @@ class GroupClient implements GroupController {
     // One group at a time; the old one is left only once the new one is safe.
     if (_membership != null) await leave();
     _lostGroup = null;
+    _help.clear();
+    notices?.clear(GroupNoticeKind.helpLost);
     _membership = StoredMembership(
       server: server,
       memberId: joined.memberId,
@@ -294,6 +346,7 @@ class GroupClient implements GroupController {
       updatedAt: now(),
     )..write(db);
     onChanged?.call();
+    _showHelp();
     _show(GroupLink.connecting);
     _failures = 0;
     unawaited(_connect());
@@ -338,7 +391,8 @@ class GroupClient implements GroupController {
     final m = _membership;
     if (m == null) return;
     // Stops the recorder first; hiding must not depend on reception.
-    _membership = m.copyWith(sharingPaused: paused)..write(db);
+    _membership = m.copyWith(sharingPaused: paused);
+    StoredMembership.update(db, m.token, (stored) => stored.copyWith(sharingPaused: paused));
     onChanged?.call();
     try {
       await _updateMe();
@@ -375,7 +429,15 @@ class GroupClient implements GroupController {
   );
 
   @override
-  Future<void> clearMeet() => _change('DELETE', '/api/meet');
+  Future<void> clearMeet() async {
+    _clearingMeet = true;
+    try {
+      await _change('DELETE', '/api/meet');
+    } catch (_) {
+      _clearingMeet = false;
+      rethrow;
+    }
+  }
 
   @override
   Future<void> sendMessage(MessageKind kind, {GeoPoint? where}) => _change(
@@ -399,6 +461,7 @@ class GroupClient implements GroupController {
   @override
   Future<void> endHelp() {
     _help.end();
+    notices?.clear(GroupNoticeKind.helpLost);
     return _deliverHelp();
   }
 

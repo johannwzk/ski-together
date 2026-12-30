@@ -3,16 +3,18 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 
 import '../app_api.dart';
+import '../group/group_notices.dart';
 import '../ui/format.dart';
 import '../ui/strings.dart';
-import 'group_news.dart';
 import 'recorder.dart';
 import 'recorder_texts.dart';
 
 /// Notifications besides the one that shows that the recorder runs
 /// (`RecorderNotices.kt`).
-class RecorderNotices {
-  RecorderNotices({required void Function() onContinue}) {
+class RecorderNotices implements GroupNotices {
+  /// The screens have no [onContinue]: only the recorder shows that button.
+  RecorderNotices({void Function()? onContinue}) {
+    if (onContinue == null) return;
     _channel.setMethodCallHandler((call) async {
       if (call.method == 'continue') onContinue();
     });
@@ -20,7 +22,7 @@ class RecorderNotices {
 
   static const _channel = MethodChannel('skitogether/notices');
 
-  void show(RecorderNotice notice) => _call(switch (notice) {
+  void showRecorder(RecorderNotice notice) => _call(switch (notice) {
     RecorderNotice.stillPaused => 'stillPaused',
     RecorderNotice.savedByItself => 'saved',
   });
@@ -36,27 +38,23 @@ class RecorderNotices {
       _call('skiTime', {'text': S.noticeSkiTimeStartedText(_clock(times.from), _clock(times.to))});
 
   /// Takes the place of [showSkiTime] while no positions come.
-  void showNotRecording(RecordingIssue issue) => _call('notRecording', {
-    'title': S.noticeNotRecording,
-    'text': S.issueTitles[issue]!,
-  });
+  void showNotRecording(RecordingIssue issue) =>
+      _call('notRecording', {'title': S.noticeNotRecording, 'text': S.issueTitles[issue]!});
 
   void clearSkiTime() => _call('clearSkiTime');
 
-  void showMeet(MeetNotice? notice) => notice == null
-      ? _call('clearMeet')
-      : _call(notice.loud ? 'meet' : 'meetCancelled', {'title': notice.title, 'text': notice.text});
+  @override
+  void show(GroupNotice notice) => _call('group', {
+    'kind': notice.kind.name,
+    'title': notice.title,
+    'text': notice.text,
+    'member': ?notice.memberId,
+    'at': ?notice.at?.millisecondsSinceEpoch,
+  });
 
-  void showMember(String memberId, MemberNoticeKind kind, MemberNotice? notice) =>
-      _call(notice == null ? 'clearMember' : 'member', {
-        'kind': kind.name,
-        'member': memberId,
-        if (notice != null) ...{
-          'title': notice.title,
-          'text': notice.text,
-          'at': notice.at.millisecondsSinceEpoch,
-        },
-      });
+  @override
+  void clear(GroupNoticeKind kind, {String? memberId}) =>
+      _call('clearGroup', {'kind': kind.name, 'member': ?memberId});
 
   static String _clock(int minutes) =>
       const Fmt(Units.metric).time(DateTime(2026, 1, 1, 0, minutes));

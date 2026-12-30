@@ -31,11 +31,11 @@ void main() {
   Uri address() => Uri.parse('http://127.0.0.1:${server.port}');
   DateTime tonight() => DateTime.now().toUtc().add(const Duration(hours: 8));
 
-  Future<(GroupClient, AppDb, DbSettingsStore)> phone(String name) async {
+  Future<(GroupClient, AppDb, DbSettingsStore)> phone(String name, {ToldNotices? notices}) async {
     final db = openDb('${dir.path}/$name.db');
     final settings = DbSettingsStore(db);
     await settings.update(AppSettings(name: name));
-    final group = GroupClient(db: db, settings: settings.settings, client: client)
+    final group = GroupClient(db: db, settings: settings.settings, client: client, notices: notices)
       ..setForeground(true);
     addTearDown(group.dispose);
     return (group, db, settings);
@@ -65,6 +65,90 @@ void main() {
 
     anna.openLink(Uri.parse('skitogether://member/${ben.view.value.myId}'));
     expect(anna.showMember.value, ben.view.value.myId);
+  });
+
+  test('with the app open a call for help is told always, the rest unless it is in view', () async {
+    final notices = ToldNotices();
+    final (anna, _, _) = await phone('Anna', notices: notices);
+    await create(anna);
+    final (ben, _, _) = await phone('Ben');
+    await ben.join(anna.invite!);
+    await until(anna.view, (v) => v.link == GroupLink.online && v.group!.members.length == 2);
+    final b = ben.view.value.myId!;
+    Member seen(GroupView v) => v.group!.members.last;
+    notices.told.clear();
+
+    await ben.setMeet(const GeoPoint(47, 10), 'Gratli');
+    await until(anna.view, (v) => v.group!.meet != null);
+    await ben.sendMessage(MessageKind.waiting);
+    await until(anna.view, (v) => seen(v).message != null);
+    // What I do myself is no news, also when the server tells me of it.
+    await anna.setMeet(const GeoPoint(47, 10.1), 'Medrig');
+    await anna.clearMeet();
+    await until(ben.view, (v) => v.group!.meet == null);
+    await ben.clearMessage();
+    await until(anna.view, (v) => seen(v).message == null);
+    // The server may tell of both at once.
+    expect(notices.told.toSet(), {
+      'Ben: meet at Gratli',
+      '$b message: Ben is waiting for you',
+      '-',
+      '$b message: -',
+    });
+
+    notices.told.clear();
+    anna.watched.value = true;
+    await ben.setMeet(const GeoPoint(47, 10), 'Gratli');
+    await ben.sendMessage(MessageKind.onBreak);
+    await ben.callForHelp(const GeoPoint(47, 10));
+    await until(anna.view, (v) => seen(v).help != null);
+    expect(notices.told, ['$b help: Ben needs help']);
+  });
+
+  test('a call for help has its place again after a restart of the server', () async {
+    final (anna, _, _) = await phone('Anna');
+    await create(anna);
+    final (ben, benDb, _) = await phone('Ben');
+    await ben.join(anna.invite!);
+    await ben.callForHelp(const GeoPoint(47, 10), accuracy: 8);
+    // As if it had been sent a while ago.
+    final stored = (benDb.getJson('help')! as Map).cast<String, Object?>();
+    benDb.putJson('help', {...stored, 'sentAt': (stored['sentAt']! as int) - 120000});
+    await until(anna.view, (v) => v.group!.members.last.help != null);
+    final port = server.port;
+    await server.stop();
+    await until(anna.view, (v) => v.link == GroupLink.offline);
+    server = SkiServer(
+      ServerConfig(port: port, dataDir: '${dir.path}/server', createCode: 'secret'),
+    );
+    await server.start();
+    await until(
+      anna.view,
+      (v) =>
+          v.link == GroupLink.online && v.group!.members.last.help?.place == const GeoPoint(47, 10),
+    );
+  });
+
+  test('who is removed with a call for help out hears of it', () async {
+    final (anna, _, _) = await phone('Anna');
+    await create(anna);
+    final notices = ToldNotices();
+    final (ben, _, _) = await phone('Ben', notices: notices);
+    await ben.join(anna.invite!);
+    await until(ben.view, (v) => v.link == GroupLink.online);
+    await ben.callForHelp(const GeoPoint(47, 10));
+    await anna.removeMember(ben.view.value.myId!);
+    await until(ben.view, (v) => v.link == GroupLink.none);
+    expect(notices.told.last, 'me helpLost: Your friends no longer see your call for help');
+    expect(ben.myHelp.value!.lost, isTrue);
+
+    await ben.join(anna.invite!);
+    expect(ben.myHelp.value, isNull);
+    expect(notices.told.last, 'me helpLost: -');
+    await ben.callForHelp(const GeoPoint(47, 10));
+    await ben.leave();
+    expect(ben.myHelp.value, isNull);
+    expect(notices.told.last, 'me helpLost: -');
   });
 
   test('create, invite, join, meet, settings, leave', () async {

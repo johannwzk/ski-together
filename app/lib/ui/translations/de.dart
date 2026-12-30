@@ -73,6 +73,10 @@ class TextsDe extends Texts {
   String get stop => 'Stopp';
   String get stopTitle => 'Skitag beenden?';
   String get stopText => 'Er wird im Verlauf gespeichert. Du kannst jederzeit neu starten.';
+  String get stopHelpText =>
+      'Deine Freunde sehen weiter deinen Hilferuf und wo du jetzt bist, aber nicht, wohin du danach gehst.';
+  String get stopHelpNotSentText =>
+      'Dein Hilferuf ist noch nicht gesendet. Wenn du beendest, kommt er vielleicht nie an.';
   String get stopConfirm => 'Beenden und speichern';
   String get stopKeep => 'Weiter aufzeichnen';
   String get recording => 'Aufzeichnung läuft';
@@ -157,8 +161,8 @@ class TextsDe extends Texts {
   // history
   String get historyEmptyTitle => 'Noch keine Skitage';
   String get historyEmptyText =>
-      'Hier bleiben deine aufgezeichneten Tage, nur auf diesem Handy. Du kommst von einer anderen App? Exportiere deine Tage dort als GPX und nimm sie mit.';
-  String get importGpx => 'GPX-Dateien importieren';
+      'Hier bleiben deine aufgezeichneten Tage, nur auf diesem Handy. Du kommst von einer anderen App oder einem anderen Handy? Speichere deine Tage dort als GPX oder als Backup und nimm sie mit.';
+  String get importDays => 'Tage importieren';
   String season(int startYear) => 'Saison $startYear/${(startYear + 1) % 100}';
   String get allSeasons => 'Alle';
   String get bests => 'Bestwerte';
@@ -686,6 +690,7 @@ class TextsDe extends Texts {
   String get noticeSavedChannel => 'Tag gespeichert';
 
   // changing a day
+  String get edit => 'Bearbeiten';
   String get cutTitle => 'Anfang oder Ende abschneiden';
   String get cutText =>
       'Was du abschneidest, bleibt auf dem Handy. Hier kannst du es jederzeit zurückholen.';
@@ -746,6 +751,9 @@ class TextsDe extends Texts {
   String get noticeHelpNoPlace => 'Der Ort ist nicht bekannt. Tippe hier, um mehr zu sehen.';
   String noticeHelpOver(String by) => 'Der Hilferuf von $by ist vorbei';
   String get noticeHelpOverChannel => 'Hilferuf ist vorbei';
+  String get noticeHelpLost => 'Deine Freunde sehen deinen Hilferuf nicht mehr';
+  String get noticeHelpLostText =>
+      'Die Gruppe ist für dich zu Ende. Ruf 112 an, wenn du noch Hilfe brauchst.';
   String get noticeMemberTap => 'Tippe hier, um zu sehen, wo';
 
   String get noticeSkiTimeStarted => 'Aufzeichnung gestartet';
@@ -774,7 +782,7 @@ class TextsDe extends Texts {
   String get skiTimesMissingNoNotice => 'Bis das erlaubt ist, drück selbst auf Start.';
   String get goodToKnow => 'Gut zu wissen';
   List<String> skiTimesNotes(String to) => [
-    'Nach $to endet die Aufzeichnung, sobald du 10 Minuten weder Ski noch Lift gefahren bist.',
+    'Nach $to endet die Aufzeichnung, sobald du eine Stunde weder Ski noch Lift gefahren bist.',
     'Pause und Stopp gehen wie immer. Nach Stopp startet sie an diesem Tag nicht noch einmal.',
     'Tage ohne Lift oder Abfahrt werden nicht gespeichert.',
     'Während der Aufzeichnung sieht deine Gruppe, wo du bist.',
@@ -800,9 +808,8 @@ class TextsDe extends Texts {
     MessageKind.comeToMe: 'Komm zu mir',
     MessageKind.onMyWay: 'Bin unterwegs',
   };
-  String get messageSent => 'Deine Freunde sehen es jetzt';
-  String get iNeedHelp => 'Ich brauche Hilfe';
-  String get helpTitle => 'Notfall';
+  String get messageSent => 'An deine Freunde gesendet';
+  String get helpTitle => 'Hilfe rufen';
   String call(String number) => '$number anrufen';
   String get helpPosition => 'Dein Standort zum Vorlesen';
   String get helpNoPosition => 'Standort wird gesucht …';
@@ -813,26 +820,30 @@ class TextsDe extends Texts {
   String helpHeight(String height) => 'Höhe $height';
   String helpAccuracy(String metres) => 'Auf $metres genau';
   String helpPositionOld(String ago) => 'Hier warst du $ago';
-  String get helpFriends => 'Freunde rufen';
+  String get helpFriends => 'Deine Freunde';
   String get helpHold => 'Halten, um Hilfe zu rufen';
   String get helpFriendsText =>
       'Freunde, die gerade aufzeichnen oder die App offen haben, sehen, wo du bist, wenn ihr beide Empfang habt. Die Rettung wird damit nicht gerufen.';
-  String get helpSending => 'Noch nicht gesendet. Dein Handy versucht es weiter, bis es Empfang hat.';
-  String helpSent(String time) => 'Um $time gesendet. Deine Freunde sehen, wo du bist.';
-  String helpSentNoPlace(String time) =>
-      'Um $time gesendet. Dein Handy weiß noch nicht, wo du bist.';
+  String get helpNotSent => 'Noch nicht gesendet';
+  String get helpNotSentText =>
+      'Deine Freunde wissen noch nichts. Dein Handy versucht es weiter, bis es Empfang hat. Wenn es dringend ist, ruf 112 an.';
+  String helpSent(String time) => 'Um $time gesendet';
+  String get helpNoAnswer => 'Noch hat niemand geantwortet. Wenn es dringend ist, ruf 112 an.';
+  String get helpNoPlaceSent => 'Dein Handy weiß noch nicht, wo du bist.';
+  String get helpLost => 'Deine Freunde sehen deinen Hilferuf nicht mehr';
+  String get helpLostText =>
+      'Du bist nicht mehr in der Gruppe, oder sie ist zu Ende. Wenn du noch Hilfe brauchst, ruf 112 an.';
   String get helpOver => 'Mir geht es wieder gut';
   String friendNeedsHelp(String ago) => 'Braucht Hilfe, $ago gerufen';
   String emergencyNumber(EmergencyNumber number) => switch (number) {
     EmergencyNumber.mountainRescue => 'Bergrettung in Österreich',
     EmergencyNumber.europe => 'Notruf in ganz Europa',
   };
-  String callFailed(String number) =>
-      'Die Telefon-App ging nicht auf. Wähle die $number selbst.';
+  String callFailed(String number) => 'Die Telefon-App ging nicht auf. Wähle die $number selbst.';
   String get youCalledForHelp => 'Du hast Hilfe gerufen';
   String get helpWhere => 'Standort';
   String get helpWhereUnknown => 'Das Handy kennt seinen Standort nicht. Ruf an.';
-  String get youAreOnYourWay => 'Deine Freunde wissen, dass du unterwegs bist';
+  String get youAreOnYourWay => 'Du hast gesagt, dass du unterwegs bist';
   String youSaid(String message) => 'Du: $message';
   String get takeBack => 'Zurücknehmen';
 }

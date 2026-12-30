@@ -107,10 +107,13 @@ class Skier(threading.Thread):
 
     daemon = True
     bottom, top = BOTTOM, TOP
+    moving = True
 
     def run(self):
         up, wait, down = 170, 15, 90
-        for i in range(10**6):
+        i = 0
+        while True:
+            i += self.moving
             t = i % (up + wait + down)
             # The app trusts the speed the GPS reports, here in knots.
             if t < up:
@@ -119,6 +122,7 @@ class Skier(threading.Thread):
                 p, knots = self.top, 0
             else:
                 p, knots = between(self.top, self.bottom, (t - up - wait) / down), 30
+            knots *= self.moving
             subprocess.run(["adb", "emu", "geo", "fix", f"{p[1]:.6f}", f"{p[0]:.6f}", f"{p[2]:.0f}", "10", str(knots)],
                            capture_output=True)
             # Phones with a pressure sensor take height changes from it.
@@ -150,13 +154,19 @@ class Friend(threading.Thread):
             time.sleep(5)
 
 
-def open_group(address):
-    """Starts the server and a group with friends. The phone reaches it at [address]."""
+def start_server(address, data):
     server = subprocess.Popen([SERVER], env={
         **os.environ, "SKI_PUBLIC_URL": address, "SKI_NAME": "Test", "SKI_BIND": "0.0.0.0",
-        "SKI_PORT": "8770", "SKI_DATA_DIR": tempfile.mkdtemp(),
+        "SKI_PORT": "8770", "SKI_DATA_DIR": data,
     })
+    server.data = data
     time.sleep(2)
+    return server
+
+
+def open_group(address):
+    """Starts the server and a group with friends. The phone reaches it at [address]."""
+    server = start_server(address, tempfile.mkdtemp())
     group = api("POST", "/api/groups", {
         "groupName": "Ski day in See", "memberName": "Jonas", "color": 0xF57C00,
         "expiresAt": int(time.time() + 86400) * 1000})
@@ -299,6 +309,13 @@ def rows(file, query):
             except sqlite3.Error:
                 time.sleep(1)
     return []
+
+
+def move_clock(minutes):
+    """Sets the clock of the phone forward."""
+    adb("shell", "settings", "put", "global", "auto_time", "0")
+    now = int(adb("shell", "date", "+%s"))
+    adb("shell", "cmd", "alarm", "set-time", str((now + minutes * 60) * 1000))
 
 
 def wait_for_network():

@@ -71,7 +71,7 @@ class _HelpPageState extends State<HelpPage> {
     _current = uiNow().difference(fix.time) < oldAfter;
     setState(() => _fix = fix);
     final help = _services.group.myHelp.value;
-    if (help == null || help.ended || !_current) return;
+    if (help == null || help.ended || help.lost || !_current) return;
     final told = help.place;
     if (told == null || distanceM(told, fix.geo) > _movedM) _call();
   }
@@ -95,7 +95,7 @@ class _HelpPageState extends State<HelpPage> {
     body: ListView(
       padding: EdgeInsets.only(bottom: 24 + MediaQuery.paddingOf(context).bottom),
       children: [
-        Section(child: EmergencyCalls(at: _fix?.geo)),
+        Section(child: EmergencyCalls(at: _current ? _fix?.geo : null)),
         Section(title: S.helpPosition, child: _position(context)),
         _Friends(onCall: _call),
       ],
@@ -140,25 +140,29 @@ class _Friends extends StatelessWidget {
       listenable: Listenable.merge([group.view, group.myHelp]),
       builder: (context, _) {
         final help = group.myHelp.value;
-        final canTell = group.view.value.group?.canMessage ?? false;
-        if (!canTell && help == null) return const SizedBox();
+        final out = help != null && !help.ended;
+        final view = group.view.value;
+        final canTell = (view.group?.canMessage ?? false) && view.others.isNotEmpty;
+        if (!canTell && !out) return const SizedBox();
         return Section(
           title: S.helpFriends,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 14,
-            children: help == null || help.ended
+            children: help != null && help.lost
+                ? [
+                    _Headline(S.helpLost, icon: Icons.cloud_off_rounded, bad: true),
+                    Text(S.helpLostText, style: Theme.of(context).textTheme.bodyLarge),
+                    OutlinedButton(onPressed: group.endHelp, child: Text(S.close)),
+                  ]
+                : !out
                 ? [
                     HoldButton(label: S.helpHold, color: context.colors.danger, onHeld: onCall),
                     Text(S.helpFriendsText),
                   ]
                 : [
-                    _Told(help),
                     // The time the server gave it, like those of the messages.
-                    OnTheWay(
-                      group.view.value.others,
-                      since: group.view.value.me?.help?.at ?? help.at,
-                    ),
+                    _Told(help, coming: onMyWay(view.others, view.me?.help?.at ?? help.at)),
                     OutlinedButton(onPressed: group.endHelp, child: Text(S.helpOver)),
                   ],
           ),
@@ -168,39 +172,63 @@ class _Friends extends StatelessWidget {
   }
 }
 
-/// Whether the friends have heard it.
+/// What is known of the call, and no more: sent is not yet heard.
 class _Told extends StatelessWidget {
-  const _Told(this.help);
+  const _Told(this.help, {required this.coming});
 
   final MyHelp help;
+
+  /// Who has answered.
+  final List<Member> coming;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final sent = help.sentAt;
+    return Semantics(
+      liveRegion: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 10,
+        children: [
+          if (sent == null)
+            _Headline(S.helpNotSent, icon: Icons.cloud_off_rounded, bad: true)
+          else
+            _Headline(S.helpSent(context.fmt.time(sent)), icon: Icons.done_rounded),
+          if (sent == null)
+            Text(S.helpNotSentText, style: text.bodyLarge)
+          else if (coming.isEmpty)
+            Text(S.helpNoAnswer, style: text.bodyLarge)
+          else
+            OnTheWay(coming),
+          if (sent != null && help.place == null) Text(S.helpNoPlaceSent, style: text.bodyLarge),
+        ],
+      ),
+    );
+  }
+}
+
+class _Headline extends StatelessWidget {
+  const _Headline(this.text, {required this.icon, this.bad = false});
+
+  final String text;
+  final IconData icon;
+  final bool bad;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final sent = help.sentAt;
-    final time = sent == null ? '' : context.fmt.time(sent);
-    return Semantics(
-      liveRegion: true,
-      child: Row(
-        children: [
-          Icon(
-            sent == null ? Icons.cloud_off_rounded : Icons.check_circle_rounded,
-            color: sent == null ? c.danger : c.ink,
-            size: 30,
+    return Row(
+      children: [
+        Icon(icon, color: bad ? c.danger : c.ink, size: 30),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Text(
+            text,
+            style: Theme.of(context).textTheme.titleLarge!.copyWith(color: bad ? c.danger : null),
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Text(
-              sent == null
-                  ? S.helpSending
-                  : help.place == null
-                  ? S.helpSentNoPlace(time)
-                  : S.helpSent(time),
-              style: Theme.of(context).textTheme.bodyLarge,
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

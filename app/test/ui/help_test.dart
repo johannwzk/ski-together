@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 import 'package:skitogether/app_api.dart';
+import 'package:skitogether/ui/clock.dart';
 import 'package:skitogether/ui/help/help_page.dart';
 import 'package:skitogether/ui/help/hold_button.dart';
 import 'package:skitogether/ui/strings.dart';
@@ -31,11 +32,33 @@ void main() {
   testWidgets('alone there are the numbers and the position, and nobody to call', (tester) async {
     await tester.openApp(inGroup: false, recording: false, onMap: false);
     await _openHelp(tester);
-    expect(find.text(S.call('140')), findsOneWidget);
-    expect(find.text(S.call('112')), findsOneWidget);
+    final first = tester.getRect(find.text(S.call('112')));
+    final second = tester.getRect(find.text(S.call('140')));
+    expect(first.bottom, lessThan(second.top));
+    expect(first.height, greaterThan(second.height));
     expect(find.text(S.helpPosition), findsOneWidget);
     expect(find.textContaining(RegExp(r'^North 47\.\d{5}°$')), findsOneWidget);
     expect(find.byType(HoldButton), findsNothing);
+  });
+
+  testWidgets('an old position does not decide whom to call', (tester) async {
+    uiNow = () => demoNow.add(const Duration(hours: 2));
+    await tester.openApp(inGroup: false, recording: false, onMap: false);
+    await _openHelp(tester);
+    expect(find.text(S.call('112')), findsOneWidget);
+    expect(find.text(S.call('140')), findsNothing);
+  });
+
+  testWidgets('without anybody else in the group there are only the numbers', (tester) async {
+    final world = await tester.openApp(onMap: false);
+    await _openHelp(tester);
+    expect(find.byType(HoldButton), findsOneWidget);
+    for (final m in world.group.view.value.others) {
+      await world.group.removeMember(m.id);
+    }
+    await tester.settle();
+    expect(find.byType(HoldButton), findsNothing);
+    expect(find.text(S.call('112')), findsOneWidget);
   });
 
   testWidgets('a server that cannot pass it on is not offered', (tester) async {
@@ -58,8 +81,11 @@ void main() {
     await _hold(tester, const Duration(seconds: 2));
     expect(help.value!.place, isNotNull);
 
+    // Sent is not yet heard.
+    expect(find.text(S.helpNoAnswer), findsOneWidget);
     world.group.say('nora', MessageKind.onMyWay);
     await tester.settle();
+    expect(find.text(S.helpNoAnswer), findsNothing);
     expect(find.text(S.noticeMessage('Nora', MessageKind.onMyWay)), findsOneWidget);
 
     // Both tabs lead back to it.
@@ -94,10 +120,49 @@ void main() {
     final world = await tester.openApp(onMap: false);
     world.group.myHelp.value = MyHelp(at: demoNow, place: world.recorder.live.value.last!.geo);
     await tester.settle();
+    expect(find.text(S.helpNotSent).hitTestable(), findsOneWidget);
+    await tester.shoot('help-not-sent-band');
     await tester.tapText(S.youCalledForHelp);
-    await tester.scrollTo(S.helpSending);
-    expect(find.text(S.helpSending), findsOneWidget);
+    await tester.scrollTo(S.helpNotSentText);
+    expect(find.text(S.helpNotSentText), findsOneWidget);
     expect(find.text(S.helpSent('13:24')), findsNothing);
+    await tester.shoot('help-not-sent');
+  });
+
+  testWidgets('a call that friends no longer see says so until it is closed', (tester) async {
+    final world = await tester.openApp(onMap: false);
+    await world.group.leave();
+    world.group.myHelp.value = MyHelp(at: demoNow, sentAt: demoNow, lost: true);
+    await tester.settle();
+    await tester.shoot('help-lost-band');
+    await tester.tapText(S.helpLost);
+    expect(find.text(S.helpLostText), findsOneWidget);
+    expect(find.text(S.helpOver), findsNothing);
+    // A new position is not sent to nobody.
+    expect(world.group.myHelp.value!.lost, isTrue);
+    await tester.shoot('help-lost');
+    await tester.tapText(S.close);
+    expect(world.group.myHelp.value, isNull);
+    expect(find.text(S.helpLost), findsNothing);
+  });
+
+  testWidgets('Stop warns while a call for help is out', (tester) async {
+    final world = await tester.openApp(onMap: false);
+    final help = world.group.myHelp;
+    for (final (call, warning) in [
+      (MyHelp(at: demoNow), S.stopHelpNotSentText),
+      (MyHelp(at: demoNow, sentAt: demoNow), S.stopHelpText),
+      (MyHelp(at: demoNow, sentAt: demoNow, ended: true), S.stopText),
+      (MyHelp(at: demoNow, sentAt: demoNow, lost: true), S.stopText),
+    ]) {
+      help.value = call;
+      await tester.settle();
+      await tester.tapText(S.stop);
+      expect(find.text(warning), findsOneWidget);
+      if (warning == S.stopHelpText) await tester.shoot('stop-help');
+      await tester.tapText(S.stopKeep);
+      expect(world.recorder.live.value.status, RecorderStatus.recording);
+    }
   });
 
   testWidgets('a friend who needs help comes first, and hears that I am coming', (tester) async {

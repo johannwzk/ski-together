@@ -228,8 +228,8 @@ def look_into(file, days, group):
         check(f"the file does not hold the {what}", secret.encode() not in content)
 
 
-def restore(file, expected, name):
-    phone.tap("^Restore backup$")
+def restore(file, expected, name, button="Restore backup"):
+    phone.tap(f"^{button}$")
     choose(os.path.basename(file))
     phone.expect(expected, f"{name}: not said {expected!r}", 60)
     phone.shoot(name)
@@ -299,7 +299,7 @@ try:
     check("the app is empty", on_phone()[0] == [])
     phone.tap("^History")
     phone.shoot("empty")
-    restore(file, "3 days added", "restored")
+    restore(file, "3 days added", "restored", button="Import days")
     phone.shoot("days-are-back")
     same("on the new phone", full, on_phone()[0])
     phone.expect("Day 5", "the days are not shown after the restore")

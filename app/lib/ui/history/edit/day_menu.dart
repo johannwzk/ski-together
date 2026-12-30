@@ -23,6 +23,20 @@ class DayMenu extends StatelessWidget {
     ),
   );
 
+  /// The rarer things, each named in full.
+  Future<void> _edit(BuildContext context, List<SessionSummary> others) async {
+    final action = await showSkiSheet<VoidCallback>(
+      context,
+      (_) => _EditSheet({
+        S.cutTitle: (Icons.content_cut_rounded, () => _cut(context)),
+        S.splitTitle: (Icons.call_split_rounded, () => _cut(context, split: true)),
+        if (others.isNotEmpty)
+          S.joinTitle: (Icons.call_merge_rounded, () => _join(context, others)),
+      }),
+    );
+    if (context.mounted) action?.call();
+  }
+
   Future<void> _delete(BuildContext context) =>
       _leaveAfter(context, S.dayDeleted, context.services.sessions.delete(day.id));
 
@@ -80,10 +94,7 @@ class DayMenu extends StatelessWidget {
       onSelected: (action) => action(),
       itemBuilder: (_) => [
         PopupMenuItem(value: () => _rename(context), child: Text(S.rename)),
-        PopupMenuItem(value: () => _cut(context), child: Text(S.cutTitle)),
-        PopupMenuItem(value: () => _cut(context, split: true), child: Text(S.splitTitle)),
-        if (others.isNotEmpty)
-          PopupMenuItem(value: () => _join(context, others), child: Text(S.joinTitle)),
+        PopupMenuItem(value: () => _edit(context, others), child: Text(S.edit)),
         PopupMenuItem(value: () => _delete(context), child: Text(S.delete)),
       ],
     );
@@ -100,6 +111,28 @@ void _offerUndo(ScaffoldMessengerState messenger, String done, Undo undo) => mes
       action: SnackBarAction(label: S.undo, onPressed: undo),
     ),
   );
+
+class _EditSheet extends StatelessWidget {
+  const _EditSheet(this.actions);
+
+  final Map<String, (IconData, VoidCallback)> actions;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      SheetHeader(S.edit),
+      for (final MapEntry(key: title, value: (icon, action)) in actions.entries)
+        ListTile(
+          minTileHeight: 64,
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(icon, size: 28),
+          title: Text(title),
+          onTap: () => Navigator.pop(context, action),
+        ),
+    ],
+  );
+}
 
 /// The other recordings of the same date.
 class _JoinSheet extends StatelessWidget {

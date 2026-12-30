@@ -22,6 +22,7 @@ class TextsNl extends Texts {
   String get photoDeleted => 'Foto verwijderd';
   String get shareDay => 'Deze dag delen';
   String get sharePicture => 'Afbeelding delen';
+  String get edit => 'Bewerken';
   String get cutTitle => 'Begin of einde afknippen';
   String get cutText =>
       'Wat je afknipt, blijft op deze telefoon. Je kunt het hier altijd terughalen.';
@@ -134,6 +135,10 @@ class TextsNl extends Texts {
   String get stop => 'Stop';
   String get stopTitle => 'Deze dag beëindigen?';
   String get stopText => 'Hij wordt opgeslagen in Geschiedenis. Je kunt altijd opnieuw starten.';
+  String get stopHelpText =>
+      'Je vrienden zien je hulpvraag nog en waar je nu bent, maar niet waar je daarna heen gaat.';
+  String get stopHelpNotSentText =>
+      'Je hulpvraag is nog niet verzonden. Als je stopt, krijgt misschien niemand hem.';
   String get stopConfirm => 'Beëindigen en opslaan';
   String get stopKeep => 'Doorgaan met opnemen';
   String get recording => 'Opname loopt';
@@ -217,8 +222,8 @@ class TextsNl extends Texts {
   // history
   String get historyEmptyTitle => 'Nog geen skidagen';
   String get historyEmptyText =>
-      'Dagen die je opneemt blijven hier, alleen op deze telefoon. Kom je van een andere app? Exporteer je dagen daar als GPX en neem ze mee.';
-  String get importGpx => 'GPX-bestanden importeren';
+      'Dagen die je opneemt blijven hier, alleen op deze telefoon. Kom je van een andere app of telefoon? Sla je dagen daar op als GPX of als back-up en neem ze mee.';
+  String get importDays => 'Dagen importeren';
   String season(int startYear) => 'Seizoen $startYear/${(startYear + 1) % 100}';
   String get allSeasons => 'Alle';
   String get bests => 'Records';
@@ -751,6 +756,9 @@ class TextsNl extends Texts {
   String get noticeHelpNoPlace => 'De plek is niet bekend. Tik hier voor meer.';
   String noticeHelpOver(String by) => 'De hulpvraag van $by is voorbij';
   String get noticeHelpOverChannel => 'Hulpvraag is voorbij';
+  String get noticeHelpLost => 'Je vrienden zien je hulpvraag niet meer';
+  String get noticeHelpLostText =>
+      'De groep is voor jou voorbij. Bel 112 als je nog hulp nodig hebt.';
   String get noticeMemberTap => 'Tik hier om te zien waar';
   String get noticeSkiTimeStarted => 'Opname gestart';
   String noticeSkiTimeStartedText(String from, String to) =>
@@ -778,7 +786,7 @@ class TextsNl extends Texts {
   String get skiTimesMissingNoNotice => 'Tot je dit toestaat, druk je zelf op Start.';
   String get goodToKnow => 'Goed om te weten';
   List<String> skiTimesNotes(String to) => [
-    'Na $to stopt de opname zodra je 10 minuten niet hebt geskied en geen lift hebt genomen.',
+    'Na $to stopt de opname zodra je een uur niet hebt geskied en geen lift hebt genomen.',
     'Pauze en Stop werken zoals altijd. Na Stop start de opname die dag niet nog eens.',
     'Dagen zonder lift of afdaling worden niet bewaard.',
     'Tijdens de opname ziet je groep waar je bent.',
@@ -804,9 +812,8 @@ class TextsNl extends Texts {
     MessageKind.comeToMe: 'Kom naar mij',
     MessageKind.onMyWay: 'Ik kom eraan',
   };
-  String get messageSent => 'Je vrienden zien het nu';
-  String get iNeedHelp => 'Ik heb hulp nodig';
-  String get helpTitle => 'Noodgeval';
+  String get messageSent => 'Verzonden naar je vrienden';
+  String get helpTitle => 'Hulp vragen';
   String call(String number) => '$number bellen';
   String get helpPosition => 'Je locatie om voor te lezen';
   String get helpNoPosition => 'Je locatie wordt gezocht…';
@@ -817,26 +824,30 @@ class TextsNl extends Texts {
   String helpHeight(String height) => 'Hoogte $height';
   String helpAccuracy(String metres) => 'Op $metres nauwkeurig';
   String helpPositionOld(String ago) => 'Je was hier $ago';
-  String get helpFriends => 'Roep je vrienden';
+  String get helpFriends => 'Je vrienden';
   String get helpHold => 'Houd vast om hulp te vragen';
   String get helpFriendsText =>
       'Vrienden die opnemen of de app open hebben, zien waar je bent, als jullie allebei bereik hebben. De hulpdiensten worden niet gebeld.';
-  String get helpSending => 'Nog niet verzonden. Je telefoon blijft het proberen tot er bereik is.';
-  String helpSent(String time) => 'Verzonden om $time. Je vrienden zien waar je bent.';
-  String helpSentNoPlace(String time) =>
-      'Verzonden om $time. Je telefoon weet nog niet waar je bent.';
+  String get helpNotSent => 'Nog niet verzonden';
+  String get helpNotSentText =>
+      'Je vrienden weten het nog niet. Je telefoon blijft het proberen tot er bereik is. Is het dringend, bel dan 112.';
+  String helpSent(String time) => 'Verzonden om $time';
+  String get helpNoAnswer => 'Nog niemand heeft geantwoord. Is het dringend, bel dan 112.';
+  String get helpNoPlaceSent => 'Je telefoon weet nog niet waar je bent.';
+  String get helpLost => 'Je vrienden zien je hulpvraag niet meer';
+  String get helpLostText =>
+      'Je zit niet meer in de groep, of de groep is afgelopen. Heb je nog hulp nodig, bel dan 112.';
   String get helpOver => 'Het gaat weer goed';
   String friendNeedsHelp(String ago) => 'Heeft hulp nodig, geroepen $ago';
   String emergencyNumber(EmergencyNumber number) => switch (number) {
     EmergencyNumber.mountainRescue => 'Bergredding in Oostenrijk',
     EmergencyNumber.europe => 'Noodnummer in heel Europa',
   };
-  String callFailed(String number) =>
-      'De telefoon-app ging niet open. Bel zelf $number.';
+  String callFailed(String number) => 'De telefoon-app ging niet open. Bel zelf $number.';
   String get youCalledForHelp => 'Je hebt om hulp gevraagd';
   String get helpWhere => 'Locatie';
   String get helpWhereUnknown => 'De telefoon weet niet waar die is. Bel.';
-  String get youAreOnYourWay => 'Je vrienden weten dat je onderweg bent';
+  String get youAreOnYourWay => 'Je hebt gezegd dat je onderweg bent';
   String youSaid(String message) => 'Jij: $message';
   String get takeBack => 'Intrekken';
 }

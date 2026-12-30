@@ -46,9 +46,21 @@ def comes_back(after, begin):
     check(f"the screen says so {after}", "Lena" in seen and "No connection" not in seen)
 
 
+def pull_up_panel():
+    name = find("^Ski day in See$", 5)
+    if name:
+        x, y = name
+        adb("shell", "input", "swipe", *map(str, (x, y, x, y // 3, 400)))
+        time.sleep(1.5)
+
+
 def keep_map(name):
     """Takes the offer to keep the background map, and waits for the download."""
-    check(f"offers to keep the map of {name}", bool(find(f"Save map of {name}", 90)))
+    offered, end = None, time.time() + 90
+    while not offered and time.time() < end:
+        pull_up_panel()  # the offer is below the friends
+        offered = find(f"Save map of {name}", 10)
+    check(f"offers to keep the map of {name}", bool(offered))
     shoot(f"10-offer-{name}")
     print([words(n) for n in nodes() if "Works offline" in words(n)])
     tap("^Save$")

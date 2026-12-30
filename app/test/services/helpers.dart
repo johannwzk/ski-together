@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ski_core/ski_core.dart';
 import 'package:skitogether/app_api.dart';
 import 'package:skitogether/data/database.dart';
+import 'package:skitogether/group/group_notices.dart';
 import 'package:skitogether/recording/position_source.dart';
 
 /// A folder that is gone after the test.
@@ -97,4 +98,21 @@ class FakeGps implements PositionSource {
 
   void emit(TrackPoint p) => _out?.add(p);
   void fail() => _out?.addError('gps');
+}
+
+/// Writes down the titles of the notices, quiet ones about the meeting point in
+/// brackets, "-" for taken away.
+class ToldNotices implements GroupNotices {
+  final List<String> told = [];
+
+  @override
+  void show(GroupNotice n) => told.add(switch (n.kind) {
+    GroupNoticeKind.meet => n.title,
+    GroupNoticeKind.meetCancelled => '(${n.title})',
+    _ => '${n.memberId ?? 'me'} ${n.kind.name}: ${n.title}',
+  });
+
+  @override
+  void clear(GroupNoticeKind kind, {String? memberId}) =>
+      told.add(kind == GroupNoticeKind.meet ? '-' : '${memberId ?? 'me'} ${kind.name}: -');
 }
