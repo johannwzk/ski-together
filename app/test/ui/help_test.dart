@@ -129,6 +129,23 @@ void main() {
     await tester.shoot('help-not-sent');
   });
 
+  testWidgets('a call that friends no longer see says so until it is closed', (tester) async {
+    final world = await tester.openApp(onMap: false);
+    await world.group.leave();
+    world.group.myHelp.value = MyHelp(at: demoNow, sentAt: demoNow, lost: true);
+    await tester.settle();
+    await tester.shoot('help-lost-band');
+    await tester.tapText(S.helpLost);
+    expect(find.text(S.helpLostText), findsOneWidget);
+    expect(find.text(S.helpOver), findsNothing);
+    // A new position is not sent to nobody.
+    expect(world.group.myHelp.value!.lost, isTrue);
+    await tester.shoot('help-lost');
+    await tester.tapText(S.close);
+    expect(world.group.myHelp.value, isNull);
+    expect(find.text(S.helpLost), findsNothing);
+  });
+
   testWidgets('Stop warns while a call for help is out', (tester) async {
     final world = await tester.openApp(onMap: false);
     final help = world.group.myHelp;
@@ -136,6 +153,7 @@ void main() {
       (MyHelp(at: demoNow), S.stopHelpNotSentText),
       (MyHelp(at: demoNow, sentAt: demoNow), S.stopHelpText),
       (MyHelp(at: demoNow, sentAt: demoNow, ended: true), S.stopText),
+      (MyHelp(at: demoNow, sentAt: demoNow, lost: true), S.stopText),
     ]) {
       help.value = call;
       await tester.settle();

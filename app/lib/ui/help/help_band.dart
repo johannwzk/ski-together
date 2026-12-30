@@ -32,8 +32,8 @@ class HelpBand extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(S.youCalledForHelp, style: style),
-                      if (help.sentAt == null)
+                      Text(help.lost ? S.helpLost : S.youCalledForHelp, style: style),
+                      if (help.sentAt == null && !help.lost)
                         Text(S.helpNotSent, style: text.bodyMedium!.copyWith(color: c.surface)),
                     ],
                   ),

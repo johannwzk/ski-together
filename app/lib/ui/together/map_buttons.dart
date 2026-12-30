@@ -54,8 +54,15 @@ class MapButtons extends StatelessWidget {
   /// Large enough for gloves.
   static const _smallest = 52.0;
 
+  /// A swipe that starts here belongs to the map below, and turns no page.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => GestureDetector(
+    excludeFromSemantics: true,
+    onHorizontalDragStart: (_) {},
+    child: _content(context),
+  );
+
+  Widget _content(BuildContext context) {
     final noteHeight = MediaQuery.textScalerOf(context).scale(24);
     final oneColumn = _rowsIn(height) >= buttons.length;
     final room = oneColumn ? height : height - noteHeight;

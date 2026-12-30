@@ -20,7 +20,7 @@ class RecordControls extends StatelessWidget {
   Future<void> _stop(BuildContext context) async {
     final recorder = context.services.recorder;
     final help = context.services.group.myHelp.value;
-    final calling = help != null && !help.ended;
+    final calling = help != null && !help.ended && !help.lost;
     final end = await confirm(
       context,
       title: S.stopTitle,

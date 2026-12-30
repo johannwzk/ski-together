@@ -71,7 +71,7 @@ class _HelpPageState extends State<HelpPage> {
     _current = uiNow().difference(fix.time) < oldAfter;
     setState(() => _fix = fix);
     final help = _services.group.myHelp.value;
-    if (help == null || help.ended || !_current) return;
+    if (help == null || help.ended || help.lost || !_current) return;
     final told = help.place;
     if (told == null || distanceM(told, fix.geo) > _movedM) _call();
   }
@@ -149,7 +149,13 @@ class _Friends extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 14,
-            children: !out
+            children: help != null && help.lost
+                ? [
+                    _Headline(S.helpLost, icon: Icons.cloud_off_rounded, bad: true),
+                    Text(S.helpLostText, style: Theme.of(context).textTheme.bodyLarge),
+                    OutlinedButton(onPressed: group.endHelp, child: Text(S.close)),
+                  ]
+                : !out
                 ? [
                     HoldButton(label: S.helpHold, color: context.colors.danger, onHeld: onCall),
                     Text(S.helpFriendsText),
@@ -177,7 +183,6 @@ class _Told extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
     final text = Theme.of(context).textTheme;
     final sent = help.sentAt;
     return Semantics(
@@ -186,22 +191,10 @@ class _Told extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 10,
         children: [
-          Row(
-            children: [
-              Icon(
-                sent == null ? Icons.cloud_off_rounded : Icons.done_rounded,
-                color: sent == null ? c.danger : c.ink,
-                size: 30,
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Text(
-                  sent == null ? S.helpNotSent : S.helpSent(context.fmt.time(sent)),
-                  style: text.titleLarge!.copyWith(color: sent == null ? c.danger : null),
-                ),
-              ),
-            ],
-          ),
+          if (sent == null)
+            _Headline(S.helpNotSent, icon: Icons.cloud_off_rounded, bad: true)
+          else
+            _Headline(S.helpSent(context.fmt.time(sent)), icon: Icons.done_rounded),
           if (sent == null)
             Text(S.helpNotSentText, style: text.bodyLarge)
           else if (coming.isEmpty)
@@ -211,6 +204,31 @@ class _Told extends StatelessWidget {
           if (sent != null && help.place == null) Text(S.helpNoPlaceSent, style: text.bodyLarge),
         ],
       ),
+    );
+  }
+}
+
+class _Headline extends StatelessWidget {
+  const _Headline(this.text, {required this.icon, this.bad = false});
+
+  final String text;
+  final IconData icon;
+  final bool bad;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Row(
+      children: [
+        Icon(icon, color: bad ? c.danger : c.ink, size: 30),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Text(
+            text,
+            style: Theme.of(context).textTheme.titleLarge!.copyWith(color: bad ? c.danger : null),
+          ),
+        ),
+      ],
     );
   }
 }
