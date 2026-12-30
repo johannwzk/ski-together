@@ -126,6 +126,42 @@ void main() {
         expect(groomed.aboveLimitM, isEmpty);
       }
     });
+
+    test('and so is one that is called a ski route', () {
+      Difficulty of(String? name, {String? ref, Difficulty difficulty = Difficulty.easy}) => Piste(
+            id: 'p',
+            name: name,
+            ref: ref,
+            difficulty: difficulty,
+            grooming: 'classic',
+            line: const [],
+          ).skiedAs;
+      for (final name in [
+        'Skiroute - Madloch - Zug',
+        'Bergerhöh-Skiroute',
+        'Schiroute Mausefalle',
+        'Ski Route 3',
+        'Itinéraire de Pralan / Les Reines',
+        'Itineraire',
+        'Itinerario Luna',
+        'Skiroute - Nesslegg - Schröcken, Schröcken',
+      ]) {
+        expect(of(name, ref: '310'), Difficulty.freeride, reason: name);
+      }
+      for (final name in [
+        null,
+        '',
+        'Skiweg',
+        'Route des Crêtes',
+        "L'Itinéraire",
+        'L’Itinéraire',
+      ]) {
+        expect(of(name), Difficulty.easy, reason: name);
+      }
+      expect(of('Skiroute - Mattunjoch, Valfagehrjoch', ref: '90, 85'), Difficulty.easy,
+          reason: 'shared with a piste');
+      expect(of('Skiroute 7', difficulty: Difficulty.novice), Difficulty.novice);
+    });
   });
 
   test('unmarked difficulty is judged by steepness', () {

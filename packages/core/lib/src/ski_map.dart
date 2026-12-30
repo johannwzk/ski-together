@@ -76,6 +76,12 @@ class Lift {
       bottom.ele == null || top.ele == null ? null : top.ele! - bottom.ele!;
 }
 
+/// "L'Itinéraire" alone is the name of a blue piste in Châtel.
+final _skiRouteName = RegExp(
+  r"s(k|ch)i[ -]?route|(?<!l['’])itin[ée]raire|itinerario",
+  caseSensitive: false,
+);
+
 /// A piste (or marked ski route). [line] runs downhill.
 class Piste {
   const Piste({
@@ -108,11 +114,19 @@ class Piste {
   final double profileStepM;
 
   /// What it takes to ski it: a colour promises a groomed piste, and without
-  /// grooming this is a ski route, whatever its colour.
+  /// grooming, or when its name says so, this is a ski route, whatever its colour.
   Difficulty get skiedAs => switch (grooming) {
     'backcountry' || 'mogul' => Difficulty.freeride,
-    _ => difficulty,
+    _ => _namedSkiRoute ? Difficulty.freeride : difficulty,
   };
+
+  /// A stretch with several numbers is shared with a groomed piste. Green ones are
+  /// easy links: Trysil calls its signposted ways "Skiroute 7".
+  bool get _namedSkiRoute =>
+      name != null &&
+      difficulty != Difficulty.novice &&
+      _skiRouteName.hasMatch(name!) &&
+      refs.length < 2;
 
   /// The numbers of a stretch that several pistes share, like "30, 32".
   List<String> get refs => [
