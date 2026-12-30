@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'geo.dart';
+import 'heights.dart';
 import 'ski_map.dart';
 
 /// Version of the format written by [encodeSkiMap].
@@ -131,6 +132,7 @@ SkiMap mergeSkiMaps(Iterable<SkiMap> maps) => SkiMap(
       lifts: {for (final m in maps) for (final l in m.lifts) l.id: l}.values.toList(),
       pistes: {for (final m in maps) for (final p in m.pistes) p.id: p}.values.toList(),
       places: {for (final m in maps) for (final p in m.places) p.id: p}.values.toList(),
+      heights: Heights.merge([for (final m in maps) m.heights]),
     );
 
 Lift _decodeLift(Map<String, Object?> j) => Lift(

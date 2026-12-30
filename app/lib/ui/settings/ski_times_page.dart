@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app_api.dart';
 import '../clock.dart';
+import '../common/bottom_bar.dart';
 import '../common/one_line.dart';
 import '../common/section.dart';
 import '../day/ski_plan.dart';
@@ -154,6 +155,7 @@ class _SkiTimesPageState extends State<SkiTimesPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: OneLine(S.skiTimes)),
+    bottomNavigationBar: const DoneBar(),
     body: ValueListenableBuilder(
       valueListenable: _controller.times,
       builder: (context, times, _) {

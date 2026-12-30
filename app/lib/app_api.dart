@@ -200,11 +200,19 @@ class SessionSummary {
 
 /// A session with everything the detail screen needs.
 class SessionDetail {
-  const SessionDetail({required this.summary, required this.points, required this.segments});
+  const SessionDetail({
+    required this.summary,
+    required this.points,
+    required this.segments,
+    this.heights = Heights.none,
+  });
 
   final SessionSummary summary;
   final List<TrackPoint> points;
   final List<Segment> segments;
+
+  /// Of the ground where the day was, as far as the phone has them.
+  final Heights heights;
 }
 
 class ImportResult {
@@ -614,6 +622,7 @@ class AppSettings {
     this.language = '',
     this.steepness = SteepnessColors.greenToRed,
     this.fadeHarder = false,
+    this.simple = false,
     this.lastServer = '',
     this.shareLiftTimes = true,
     this.keepScreenOn = false,
@@ -640,6 +649,10 @@ class AppSettings {
   /// Pistes harder than [maxDifficulty] are pale on the map.
   final bool fadeHarder;
 
+  /// Only top speed and distance, for who wants to ski and not to read numbers. Everything is
+  /// recorded all the same. In a widget ask `context.simple`.
+  final bool simple;
+
   /// Server typed last, to prefill the field. Empty on first use: the app
   /// names no server of its own.
   final String lastServer;
@@ -663,6 +676,7 @@ class AppSettings {
     String? language,
     SteepnessColors? steepness,
     bool? fadeHarder,
+    bool? simple,
     String? lastServer,
     bool? shareLiftTimes,
     bool? keepScreenOn,
@@ -679,6 +693,7 @@ class AppSettings {
     language: language ?? this.language,
     steepness: steepness ?? this.steepness,
     fadeHarder: fadeHarder ?? this.fadeHarder,
+    simple: simple ?? this.simple,
     lastServer: lastServer ?? this.lastServer,
     shareLiftTimes: shareLiftTimes ?? this.shareLiftTimes,
     keepScreenOn: keepScreenOn ?? this.keepScreenOn,

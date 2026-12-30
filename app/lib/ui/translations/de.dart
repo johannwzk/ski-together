@@ -224,7 +224,9 @@ class TextsDe extends Texts {
   String get chartByDistance => 'Strecke';
   String get chartByTime => 'Zeit';
   String get fastRide => 'Schnellste Strecke';
-  String get fastRideText => 'Tempo im Schnitt über die ganze Strecke.';
+  String get fastRideText =>
+      'Tempo im Schnitt über die ganze Strecke. Tippe auf eine Zeile, um sie auf der Karte zu sehen.';
+  String get wholeDay => 'Ganzer Tag';
   String get numbers => 'Zahlen';
   String get recordTime => 'Gesamtzeit';
   String get showOnMap => 'Auf der Karte zeigen';
@@ -527,6 +529,16 @@ class TextsDe extends Texts {
 
   /// After "auf".
   @override
+  String get simpleMode => 'Einfacher Modus';
+  @override
+  String get simpleModeText =>
+      'Nur Topspeed und gefahrene Strecke. Alles andere wird trotzdem aufgezeichnet.';
+  @override
+  String get simpleOffer => 'Zu viele Zahlen? Einfacher Modus';
+  @override
+  String get simpleOn =>
+      'Der einfache Modus ist an. Ausschalten kannst du ihn in den Einstellungen.';
+  @override
   String pisteKind(Difficulty d, {required bool ungroomed}) => switch (d) {
     Difficulty.novice => 'grüner Piste',
     Difficulty.easy => 'blauer Piste',
@@ -601,6 +613,11 @@ class TextsDe extends Texts {
       'Terrain Tiles',
       'Höhen von Mapzen, SRTM, EU-DEM und anderen',
       'https://github.com/tilezen/joerd/blob/master/docs/attribution.md',
+    ),
+    (
+      'Mapterhorn',
+      'Geländehöhen für die Steilheit, aus offenen Daten vieler Länder',
+      'https://mapterhorn.com/attribution',
     ),
   ];
   String get linkFailed => 'Die Seite konnte nicht geöffnet werden.';

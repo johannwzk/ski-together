@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'geo.dart';
+import 'heights.dart';
 import 'matching.dart';
 import 'models.dart';
 import 'protocol.dart' show ActivityKind;
@@ -248,8 +249,8 @@ class LiveSegmenter {
   }
 
   Segment _measure(SegmentKind kind, int from, int to) {
-    final segment = measureSegment(_points, kind, from, to);
     final map = _map;
+    final segment = measureSegment(_points, kind, from, to, heights: map?.heights ?? Heights.none);
     if (map == null || map.isEmpty || kind == SegmentKind.rest) return segment;
     final part = _points.sublist(from, to + 1);
     if (kind == SegmentKind.lift) {

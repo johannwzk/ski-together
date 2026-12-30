@@ -278,7 +278,9 @@ class TextsIt extends Texts {
   String get chartByDistance => 'Distanza';
   String get chartByTime => 'Tempo';
   String get fastRide => 'Tratto più veloce';
-  String get fastRideText => 'Velocità media su tutto il tratto.';
+  String get fastRideText =>
+      'Velocità media su tutto il tratto. Tocca una riga per vederla sulla mappa.';
+  String get wholeDay => 'Tutta la giornata';
   String get numbers => 'Numeri';
   String get recordTime => 'Tempo totale';
   String get showOnMap => 'Mostra sulla mappa';
@@ -603,6 +605,15 @@ class TextsIt extends Texts {
 
   /// After "su".
   @override
+  String get simpleMode => 'Modalità semplice';
+  @override
+  String get simpleModeText =>
+      'Solo velocità max e distanza. Tutto il resto viene comunque registrato.';
+  @override
+  String get simpleOffer => 'Troppi numeri? Modalità semplice';
+  @override
+  String get simpleOn => 'La modalità semplice è attiva. Puoi disattivarla nelle impostazioni.';
+  @override
   String pisteKind(Difficulty d, {required bool ungroomed}) => switch (d) {
     Difficulty.novice => 'pista verde',
     Difficulty.easy => 'pista blu',
@@ -670,6 +681,11 @@ class TextsIt extends Texts {
       'Terrain Tiles',
       'Quote da Mapzen, SRTM, EU-DEM e altri',
       'https://github.com/tilezen/joerd/blob/master/docs/attribution.md',
+    ),
+    (
+      'Mapterhorn',
+      'Quote del terreno per la pendenza, da dati aperti di molti paesi',
+      'https://mapterhorn.com/attribution',
     ),
   ];
   String get linkFailed => 'Impossibile aprire la pagina.';

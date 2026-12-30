@@ -273,7 +273,9 @@ class TextsNl extends Texts {
   String get chartByDistance => 'Afstand';
   String get chartByTime => 'Tijd';
   String get fastRide => 'Snelste stuk';
-  String get fastRideText => 'Gemiddelde snelheid over het hele stuk.';
+  String get fastRideText =>
+      'Gemiddelde snelheid over het hele stuk. Tik op een regel om die op de kaart te zien.';
+  String get wholeDay => 'Hele dag';
   String get numbers => 'Cijfers';
   String get recordTime => 'Totale tijd';
   String get showOnMap => 'Op de kaart tonen';
@@ -573,6 +575,15 @@ class TextsNl extends Texts {
 
   /// Follows "1,3 km".
   @override
+  String get simpleMode => 'Eenvoudige modus';
+  @override
+  String get simpleModeText =>
+      'Alleen je topsnelheid en afstand. Al het andere wordt gewoon opgenomen.';
+  @override
+  String get simpleOffer => 'Te veel getallen? Eenvoudige modus';
+  @override
+  String get simpleOn => 'De eenvoudige modus staat aan. Je zet hem uit in de instellingen.';
+  @override
   String pisteKind(Difficulty d, {required bool ungroomed}) => switch (d) {
     Difficulty.novice => 'groene piste',
     Difficulty.easy => 'blauwe piste',
@@ -647,6 +658,11 @@ class TextsNl extends Texts {
       'Terrain Tiles',
       'Hoogtes van Mapzen, SRTM, EU-DEM en anderen',
       'https://github.com/tilezen/joerd/blob/master/docs/attribution.md',
+    ),
+    (
+      'Mapterhorn',
+      'Terreinhoogtes voor de steilheid, uit open data van veel landen',
+      'https://mapterhorn.com/attribution',
     ),
   ];
   String get linkFailed => 'De pagina kon niet worden geopend.';

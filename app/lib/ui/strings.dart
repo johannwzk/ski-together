@@ -238,7 +238,8 @@ class Texts {
   String get chartByDistance => 'Distance';
   String get chartByTime => 'Time';
   String get fastRide => 'Fastest stretch';
-  String get fastRideText => 'Average speed over the whole stretch.';
+  String get fastRideText => 'Average speed over the whole stretch. Tap one to see it on the map.';
+  String get wholeDay => 'Whole day';
   String get numbers => 'Numbers';
   String get recordTime => 'Total time';
   String get showOnMap => 'Show on map';
@@ -559,6 +560,11 @@ class Texts {
   // settings
   String get yourName => 'Your name';
   String get nameMissing => 'Type your name, so friends know who you are.';
+  String get simpleMode => 'Simple mode';
+  String get simpleModeText =>
+      'Only your top speed and distance. Everything else is still recorded.';
+  String get simpleOffer => 'Too many numbers? Simple mode';
+  String get simpleOn => 'Simple mode is on. You can switch it off in the settings.';
   String get yourColor => 'Your colour';
   String colorNumber(int n) => 'Colour $n';
   String get hardestPiste => 'Hardest piste you ski';
@@ -608,6 +614,11 @@ class Texts {
       'Terrain tiles',
       'Heights from Mapzen, SRTM, EU-DEM and others',
       'https://github.com/tilezen/joerd/blob/master/docs/attribution.md',
+    ),
+    (
+      'Mapterhorn',
+      'Heights of the ground for steepness, from open data of many countries',
+      'https://mapterhorn.com/attribution',
     ),
   ];
   String get linkFailed => 'The page could not be opened.';
