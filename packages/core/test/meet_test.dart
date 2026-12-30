@@ -115,6 +115,26 @@ void main() {
     expect(found.first.aboveLimitM['careful']!.keys, [Difficulty.expert]);
   });
 
+  test('a few minutes are worth sparing someone a ski route, half an hour is not', () {
+    final map = mapOf(lifts: [
+      lift('Talbahn', [at(0, 0), at(0, 1200)]),
+    ], pistes: [
+      piste('Querfahrt', [at(1000, 1250), at(500, 1220), at(20, 1200)]),
+      piste('Skiroute', [at(1000, 1250), at(700, 500), at(20, 10)],
+          difficulty: Difficulty.freeride),
+    ]);
+    List<MeetSuggestion> riding(int minutes) =>
+        suggestMeetings(SkiRouter(map, rideSeconds: (_) => minutes * 60), map, [
+          MeetMember(id: 'red', position: at(1000, 1250)),
+          MeetMember(id: 'below', position: at(0, 0)),
+        ]);
+    final soon = riding(4).first, late = riding(30).first;
+    expect(soon.label, 'Top of Talbahn');
+    expect(soon.aboveLimitM, isEmpty);
+    expect(late.label, 'Bottom of Talbahn');
+    expect(late.aboveLimitM.keys, ['red']);
+  });
+
   test('is empty when there is no common place', () {
     expect(suggestMeetings(router, map, const []), isEmpty);
     expect(

@@ -104,6 +104,11 @@ List<MeetSuggestion> _suggest(
       router.reachFrom(m.position, m.profile, onLiftId: m.onLiftId, down: m.down),
   ];
 
+  // Sparing people a piste above their limit is worth about five minutes more
+  // until all are there. Without an end to it, a short ski route would count
+  // like an hour, and a place much later stand first for no reason one can see.
+  const mostForHardship = 10 * 60.0;
+
   var most = math.min(2, members.length);
   final scored = <({double score, _Place place, List<RouteArrival?> arrivals})>[];
   for (final place in places) {
@@ -115,13 +120,11 @@ List<MeetSuggestion> _suggest(
     final seconds = there.map((a) => a.seconds);
     final last = seconds.reduce(math.max), wait = last - seconds.reduce(math.min);
     final mean = seconds.reduce((a, b) => a + b) / most;
-    // A second for each metre above someone's limit: 300 m of it are worth
-    // a place that takes five minutes longer.
     final hardship = there.fold(0.0, (sum, a) => sum + a.hardship);
     scored.add((
       // Some waiting is fine. Counted in full, it would send the first ones on
       // a detour that nobody gains from.
-      score: last + 0.5 * wait + 0.5 * mean + place.handicap + hardship,
+      score: last + 0.5 * wait + 0.5 * mean + place.handicap + math.min(mostForHardship, hardship),
       place: place,
       arrivals: arrivals,
     ));
