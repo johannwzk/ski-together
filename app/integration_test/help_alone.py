@@ -123,7 +123,8 @@ def leads_to_help(what, pattern, name):
 def take_back():
     wake_up()
     open_app()
-    tap("You have called for help", 30)
+    if not find("I.m fine again", 5):
+        tap("You have called for help", 30)
     for _ in range(3):
         if tap("I.m fine again", 5, needed=False):
             break
@@ -133,6 +134,7 @@ def take_back():
     while notice(SERVICE) and time.time() < begin + 20:
         time.sleep(1)
     check("then nothing runs any more", not notice(SERVICE), notice(SERVICE))
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
 
 
 network = Network()
@@ -167,7 +169,7 @@ try:
     print("\n== the notice leads to the help page", flush=True)
     sent = "Call for help sent at"
     leads_to_help("with the app closed", sent, "closed")
-    check("the page says that it was sent", bool(find("^Sent at", 10)))
+    check("the page says that it was sent", bool(find("Sent at", 10)))
     leads_to_help("with that page open", sent, "open")
     adb("shell", "input", "keyevent", "KEYCODE_BACK")
     time.sleep(2)

@@ -196,9 +196,13 @@ def swipe_away():
         time.sleep(3)
 
 
-def join(address, code):
+def open_link(address, code):
     adb("shell", f"am start -W -a android.intent.action.VIEW -d 'skitogether://join?server={address}&code={code}' {APP}"
         .replace("&", "\\&"))
+
+
+def join(address, code):
+    open_link(address, code)
     find("Join .Ski day", 30)
     shoot("02-join")
     for _ in range(4):  # a slow emulator loses what is typed before the keyboard is up
@@ -311,6 +315,13 @@ def rows(file, query):
     return []
 
 
+def change(sql, file="ski.db"):
+    """Changes the app's database and returns what the last query finds."""
+    done = subprocess.run(["adb", "shell", "sqlite3", f"/data/data/{APP}/files/{file}"], input=sql.encode(),
+                          capture_output=True, timeout=30)
+    return (done.stdout + done.stderr).decode()
+
+
 def move_clock(minutes):
     """Sets the clock of the phone forward."""
     adb("shell", "settings", "put", "global", "auto_time", "0")
@@ -376,7 +387,7 @@ def screen_off():
     time.sleep(20)
 
 
-def tap_notice(pattern, name):
+def tap_notice(pattern, name, grouped=False):
     wake_up()
     adb("shell", "input", "keyevent", "KEYCODE_HOME")
     for _ in range(3):  # going home may close it again
@@ -384,6 +395,9 @@ def tap_notice(pattern, name):
         adb("shell", "cmd", "statusbar", "expand-notifications")
         if find(pattern, 5):
             break
+    # From Android 16 on several notices of an app are one, which only opens the app.
+    if grouped and tap("^Expand$", 5, needed=False):
+        time.sleep(2)
     shoot(f"30-notice-{name}")
     tap(pattern)
     time.sleep(4)

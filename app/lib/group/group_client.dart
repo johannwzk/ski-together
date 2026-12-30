@@ -89,6 +89,12 @@ class GroupClient implements GroupController {
 
   /// Handles a link that opened the app.
   void openLink(Uri link) {
+    // Android hands over a tapped notice before the app is in front again. What
+    // the notice is about only the recorder has heard so far.
+    if (!_foreground) {
+      _membership = StoredMembership.read(db);
+      _show(GroupLink.offline);
+    }
     if (link.scheme == 'skitogether' && link.host == 'meet') {
       showMeet.value = true;
       return;
