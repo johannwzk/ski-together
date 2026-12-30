@@ -2,7 +2,7 @@ name: Bad reception
 # Uses the finished app on a real Android without a network, with a server that
 # does not answer, and on a slow network that loses a lot; and checks that a
 # phone with a dark screen tells about a meeting point, messages and calls for help,
-# and sends its own.
+# and sends its own, also without a recording.
 on:
   workflow_dispatch:
 permissions: { contents: read }
@@ -23,6 +23,8 @@ jobs:
           - { api: 34, renderer: opengl, check: messages }
           - { api: 36, renderer: opengl, check: sending }
           - { api: 34, renderer: opengl, check: sending }
+          - { api: 36, renderer: opengl, check: help_alone }
+          - { api: 34, renderer: opengl, check: help_alone }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
