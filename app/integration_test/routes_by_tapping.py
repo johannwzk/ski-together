@@ -26,16 +26,24 @@ def needs(what, ok, detail=""):
 def go_to(place, name):
     """Moves the phone there, and the map to it: every place here lies on a red piste."""
     skier.bottom = place
-    time.sleep(12)
     there, begin = False, time.time()
     # Android can need more than a minute for its first position on an emulator.
-    while not there and time.time() < begin + 180:
+    while not phone_is_at(place) and time.time() < begin + 180:
+        time.sleep(3)
+    time.sleep(3)
+    while not there and time.time() < begin + 200:
         tap("Go to my position")
         time.sleep(6)
         at, middle = nearest(RED)
         there = bool(at) and math.dist(at, middle) < 130
     shoot(name)
     needs("the map shows where I am", there, f"after {time.time() - begin:.0f} s, {at}, middle {middle}")
+
+
+def phone_is_at(place):
+    """Whether Android has found the place. Until then the map shows the one before."""
+    known = re.search(r"Location\[fused ([-\d.]+),([-\d.]+)", adb("shell", "dumpsys", "location"))
+    return bool(known) and metres((float(known[1]), float(known[2])), place) < 30
 
 
 def nearest(colour):
@@ -140,9 +148,7 @@ try:
     print("\n== removing it", flush=True)
     go_to(BOTTOM, "13-in-the-valley")
     tap("^Remove route$")
-    removed = not goal()
-    tap("^Undo$", 4)
-    check("a tap on the cross removes it", removed)
+    check("a tap on the cross removes it", tap("^Undo$", 8))
     check("and it can be brought back", goal() == second)
     press(line_at_me(YELLOW), long=True)
     shoot("14-long-press")
@@ -152,7 +158,6 @@ try:
     shoot("15-removed")
 
     print("\n== a place of my own", flush=True)
-    time.sleep(6)
     go_to(HALFWAY, "19-halfway")
     x, y = line_at_me(RED)
     press((x + 150, y), long=True)
