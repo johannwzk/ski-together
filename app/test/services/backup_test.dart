@@ -10,6 +10,7 @@ import 'package:skitogether/data/database.dart';
 import 'package:skitogether/data/gpx_import.dart';
 import 'package:skitogether/data/route_store.dart';
 import 'package:skitogether/data/settings_store.dart';
+import 'package:skitogether/group/membership.dart';
 import 'package:sqlite3/sqlite3.dart' show sqlite3;
 
 import 'helpers.dart';
@@ -122,8 +123,23 @@ void main() {
   });
 
   test('holds no group and no running recording', () {
-    const token = 'super-secret-token';
-    old.putJson('group', {'token': token});
+    const keys = ['super-secret-token', 'INVITE22', 'LEFTLATELY', 'COPIED22'];
+    StoredMembership(
+      server: Uri.parse('https://ski.example'),
+      memberId: 'me',
+      token: keys[0],
+      group: GroupState(
+        id: 'g',
+        name: 'Crew',
+        inviteCode: keys[1],
+        expiresAt: t0,
+        members: const [],
+      ),
+    ).write(old);
+    old.putJson('pendingLeaves', [
+      {'server': 'https://ski.example', 'token': keys[2]},
+    ]);
+    old.putJson('copiedInvite', 'https://ski.example/j/${keys[3]}');
     old.putJson('settings', {'name': 'Mia'});
     record(old, way(0, 60));
     final running = old.createSession(name: 'Now', start: t0.add(const Duration(days: 3)));
@@ -132,10 +148,12 @@ void main() {
     expect(old.openSession()!.id, running.id);
 
     final content = ZipDecoder().decodeBytes(File(file).readAsBytesSync()).single.content;
-    expect(latin1.decode(content), isNot(contains(token)));
+    for (final key in keys) {
+      expect(latin1.decode(content), isNot(contains(key)));
+    }
     expect(latin1.decode(content), contains('Mia'));
     expect(counts(restore(fresh)), (1, 0, 0));
-    expect(fresh.getJson('group'), isNull);
+    expect(StoredMembership.read(fresh), isNull);
     expect(fresh.openSession(), isNull);
     expect(dir.listSync().map((f) => f.path), isNot(contains('$file.db')));
   });
