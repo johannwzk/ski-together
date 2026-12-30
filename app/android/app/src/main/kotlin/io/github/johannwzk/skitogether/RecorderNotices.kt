@@ -127,13 +127,34 @@ enum class Notice(
             builder.addAction(Notification.Action.Builder(
                 0, NoticeTexts.get(context, "continue", "Continue"), resume).build())
         }
+        if (member != null) clearBundle(manager, member)
         manager.notify(member, id, builder.build())
+        // Android bundles the notices of several friends, and a tap on its own bundle
+        // only opens the app. This one leads to the friend heard last.
+        if (member != null && loud && Build.VERSION.SDK_INT >= 26) {
+            manager.notify(BUNDLE, id, builder.setGroupSummary(true)
+                .setGroupAlertBehavior(Notification.GROUP_ALERT_CHILDREN).build())
+        }
     }
 
-    fun clear(context: Context, member: String? = null) =
-        context.getSystemService(NotificationManager::class.java).cancel(member, id)
+    fun clear(context: Context, member: String? = null) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        if (member != null) clearBundle(manager, member)
+        manager.cancel(member, id)
+    }
+
+    /** A bundle without [member] that holds nobody else would stay as a notice of its own. */
+    private fun clearBundle(manager: NotificationManager, member: String) {
+        val shown = manager.activeNotifications.filter { it.id == id }
+        val bundle = shown.find { it.tag == BUNDLE } ?: return
+        val others = shown.any {
+            it.tag != BUNDLE && it.tag != member && it.notification.group == bundle.notification.group
+        }
+        if (!others) manager.cancel(BUNDLE, id)
+    }
 
     private companion object {
+        const val BUNDLE = "bundle"
         val LONG_VIBRATION = longArrayOf(0, 1000, 500, 1000, 500, 1000)
     }
 }

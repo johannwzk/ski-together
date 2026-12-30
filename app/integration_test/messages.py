@@ -56,6 +56,7 @@ try:
 
     print("\n== help", flush=True)
     screen_off()
+    told(MESSAGE, "tells that Jonas is waiting", say("waiting", jonas), "^Jonas is waiting for you$", 50, his)
     told(HELP, "tells that Lena needs help", call_for_help("a1", lena), "^Lena needs help$", 50, hers)
     now = notice(HELP, hers)
     check("on the channel for help", bool(now) and now[2] == "help", now)
@@ -77,6 +78,7 @@ try:
     told(HELP, "tells quietly that it is over", time.time(), "^The call for help from Lena is over$", 60, hers)
     now = notice(HELP, hers)
     check("on the quiet channel", bool(now) and now[2] == "helpOver", now)
+    check("and nothing is left of the call", not notice(HELP, "bundle"))
 
     print("\n== no reception for a minute", flush=True)
     flight_mode(True)
