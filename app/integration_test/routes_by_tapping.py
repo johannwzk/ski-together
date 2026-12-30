@@ -23,22 +23,26 @@ def needs(what, ok, detail=""):
 
 
 def go_to(place, name):
-    """Moves the phone there, and the map to it."""
+    """Moves the phone there, and the map to it: every place here lies on a red piste."""
     skier.bottom = place
     time.sleep(12)
-    known, begin = False, time.time()
-    # Android needs up to a minute for its first position on an emulator.
-    while not known and time.time() < begin + 90:
+    there, begin = False, time.time()
+    # Android can need more than a minute for its first position on an emulator.
+    while not there and time.time() < begin + 180:
         tap("Go to my position")
-        known = "position is not known" not in " | ".join(map(words, nodes()))
-        time.sleep(5)
+        time.sleep(6)
+        at, middle = nearest(RED)
+        there = bool(at) and math.dist(at, middle) < 90
     shoot(name)
-    needs("the map knows where I am", known)
+    if not there:
+        with open(f"{OUT}/location.txt", "w") as f:
+            f.write(adb("shell", "dumpsys", "location"))
+    needs("the map shows where I am", there, f"after {time.time() - begin:.0f} s, {at}, middle {middle}")
 
 
-def line_at_me(colour):
-    """Where a line of this colour is closest to me. The map puts me in the middle of
-    its free part; my dot itself is not drawn on every emulator."""
+def nearest(colour):
+    """The spot of this colour closest to the middle of the map's free part, and that middle.
+    The map puts me there; my dot itself is not drawn on every emulator."""
     dp = int(re.findall(r"\d+", adb("shell", "wm", "density"))[-1]) / 160
     _, lowest = find("Go to my position")
     raw = subprocess.run(["adb", "exec-out", "screencap"], capture_output=True).stdout
@@ -52,7 +56,11 @@ def line_at_me(colour):
             i = (y * width + x) * 4
             if all(abs(pixels[i + n] - colour[n]) < 8 for n in range(3)):
                 hits.append((x, y))
-    at = min(hits, key=lambda p: math.dist(p, middle), default=None)
+    return min(hits, key=lambda p: math.dist(p, middle), default=None), middle
+
+
+def line_at_me(colour):
+    at, middle = nearest(colour)
     needs("the line is on the map", bool(at), f"{at}, middle {middle}")
     return at
 
