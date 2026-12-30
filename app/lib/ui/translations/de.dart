@@ -699,6 +699,8 @@ class TextsDe extends Texts {
   String get noticeNotRecording => 'Es wird nichts aufgezeichnet';
   String get noticeSaveFailed => 'Speichern geht nicht: Speicher freigeben';
   String get noticeStart => 'Dein Skitag wird laufend gespeichert';
+  String noticeToTheTop(int minutes) => '~$minutes min bis oben';
+  String get noticeAlmostUp => 'Gleich oben';
   String get noticeInterrupted => 'Aufzeichnung unterbrochen';
   String get noticeInterruptedText =>
       'Dein Handy hat die App gestoppt. Tippe hier, um deinen Tag fortzusetzen.';

@@ -765,6 +765,8 @@ class TextsIt extends Texts {
   String get noticeNotRecording => 'Non viene registrato nulla';
   String get noticeSaveFailed => 'Impossibile salvare: libera memoria';
   String get noticeStart => 'La tua giornata di sci viene salvata man mano';
+  String noticeToTheTop(int minutes) => 'In cima tra ~$minutes min';
+  String get noticeAlmostUp => 'Quasi in cima';
   String get noticeInterrupted => 'La registrazione è stata interrotta';
   String get noticeInterruptedText =>
       'Il telefono ha fermato l’app. Tocca qui per continuare la tua giornata.';

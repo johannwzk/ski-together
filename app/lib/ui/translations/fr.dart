@@ -768,6 +768,8 @@ class TextsFr extends Texts {
   String get noticeNotRecording => 'Rien n’est enregistré';
   String get noticeSaveFailed => 'Impossible d’enregistrer : libère de la mémoire';
   String get noticeStart => 'Ta journée de ski est enregistrée au fur et à mesure';
+  String noticeToTheTop(int minutes) => 'En haut dans ~$minutes min';
+  String get noticeAlmostUp => 'Bientôt en haut';
   String get noticeInterrupted => 'L’enregistrement a été interrompu';
   String get noticeInterruptedText =>
       'Ton téléphone a arrêté l’appli. Touche ici pour continuer ta journée.';

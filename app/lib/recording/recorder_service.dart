@@ -25,6 +25,7 @@ import 'position_source.dart';
 import 'recorder.dart';
 import 'recorder_notices.dart';
 import 'recorder_texts.dart';
+import 'recording_notice.dart';
 import 'ski_times.dart';
 
 /// Messages from the screens to the recorder.
@@ -60,7 +61,10 @@ class RecorderTask extends TaskHandler {
       : NotificationButton(id: _pauseButton, text: S.pause);
 
   static const _watchSeconds = 15;
-  static const _notifyEverySeconds = 20;
+  static const _notifyEverySeconds = 15;
+
+  /// Every update makes the system do some work, so the numbers of the day wait.
+  static const _sameTitleSeconds = 30;
 
   /// How often my call for help is tried again without reception.
   static const _helpEverySeconds = 10;
@@ -85,7 +89,10 @@ class RecorderTask extends TaskHandler {
   int _tick = 0;
   int _watchedUntil = 0;
   int _nextNotification = 0;
+  final _notice = RecordingNotice();
+  String? _shownTitle;
   String? _shownText;
+  int _shownTick = 0;
   KeptHelp? _keptHelp;
   GeoPoint? _mapCenter;
   bool _loadingMap = false;
@@ -232,22 +239,28 @@ class RecorderTask extends TaskHandler {
   // ------------------------------------------------------------ notification
 
   void _notify() {
-    // Every update makes the system do some work, so not each second.
     _nextNotification = _tick + _notifyEverySeconds;
     if (_recorder.status == RecorderStatus.idle) return _notifyHelp();
     final live = _recorder.snapshot();
     final paused = live.status == RecorderStatus.paused;
     final blocked = live.gpsOk || paused ? null : _blocked.issue;
-    final title = _recorder.storageError != null
-        ? S.noticeSaveFailed
+    // Always asked, because it follows the ride.
+    final fine = _notice.look(
+      live,
+      map: _recorder.map,
+      rideSeconds: _recorder.rideSeconds,
+      units: _units,
+    );
+    final numbers = dayNumbers(live.stats, _units);
+    final (title, text) = _recorder.storageError != null
+        ? (S.noticeSaveFailed, numbers)
         : paused
-        ? S.noticePaused
-        : live.gpsOk
-        ? S.recording
+        ? (S.noticePaused, numbers)
         : blocked != null
-        ? S.noticeNotRecording
-        : S.noticeNoGps;
-    final text = blocked != null ? S.issueTitles[blocked]! : notificationText(live.stats, _units);
+        ? (S.noticeNotRecording, S.issueTitles[blocked]!)
+        : live.gpsOk
+        ? fine
+        : (S.noticeNoGps, numbers);
     if (!paused) unawaited(_blocked.look(gpsOk: live.gpsOk));
     _show(title, text, [button(paused: paused)]);
   }
@@ -264,7 +277,10 @@ class RecorderTask extends TaskHandler {
   void _show(String title, String text, List<NotificationButton> buttons) {
     final shown = '$language$title$text';
     if (shown == _shownText) return;
+    if (title == _shownTitle && _tick < _shownTick + _sameTitleSeconds) return;
+    _shownTitle = title;
     _shownText = shown;
+    _shownTick = _tick;
     unawaited(
       FlutterForegroundTask.updateService(
         notificationTitle: title,
@@ -310,7 +326,7 @@ class RecorderTask extends TaskHandler {
   @override
   void onNotificationDismissed() {
     // Android 14 lets it be swiped away. It is how one sees that it records.
-    _shownText = null;
+    _shownTitle = _shownText = null;
     _notify();
   }
 
@@ -397,14 +413,4 @@ class RecorderTask extends TaskHandler {
       : sent == null
       ? (S.noticeMyHelpNotSent, S.noticeMyHelpNotSentText)
       : (S.noticeMyHelpSent(Fmt(units).time(sent)), S.noticeMyHelpSentText);
-}
-
-String notificationText(TrackStats s, Units units) {
-  final fmt = Fmt(units);
-  return S.noticeNumbers(
-    s.runCount,
-    '${fmt.far(s.skiDistanceM)}',
-    '${fmt.ele(s.descentM)}',
-    s.maxSpeed == null ? null : '${fmt.speed(s.maxSpeed)}',
-  );
 }
