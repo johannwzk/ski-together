@@ -139,7 +139,7 @@ dialog p.small { display: flex; flex-wrap: wrap; gap: 4px 14px; padding-top: 14p
   .credits { left: auto; right: 72px; }
   .help { display: flex; flex-direction: column; width: 50%; min-height: 0; padding: 4px 14px 8px; line-height: 1.2; }
   .help .callers { max-height: none; min-height: 0; }
-  .callers button { padding: 2px 0; }
+  .callers button { padding: 0; }
   .callers svg { width: 26px; height: 26px; }
   .help .text b { font-size: 17px; }
   .help .text span { font-size: 15px; }
@@ -160,5 +160,9 @@ dialog p.small { display: flex; flex-wrap: wrap; gap: 4px 14px; padding-top: 14p
   .everybody { bottom: 24px; right: 24px; }
   .credits { left: auto; right: 90px; bottom: 6px; }
   dialog { margin: auto; }
+}
+/* Large phones sideways: down to the button at the bottom right. */
+@media (min-width: 800px) and (max-height: 480px) {
+  .callers, .several .callers { max-height: calc(100vh - 200px); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
