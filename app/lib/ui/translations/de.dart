@@ -224,7 +224,9 @@ class TextsDe extends Texts {
   String get chartByDistance => 'Strecke';
   String get chartByTime => 'Zeit';
   String get fastRide => 'Schnellste Strecke';
-  String get fastRideText => 'Tempo im Schnitt über die ganze Strecke.';
+  String get fastRideText =>
+      'Tempo im Schnitt über die ganze Strecke. Tippe auf eine Zeile, um sie auf der Karte zu sehen.';
+  String get wholeDay => 'Ganzer Tag';
   String get numbers => 'Zahlen';
   String get recordTime => 'Gesamtzeit';
   String get showOnMap => 'Auf der Karte zeigen';

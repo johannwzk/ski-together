@@ -100,13 +100,18 @@ class _BestsPageState extends State<BestsPage> {
     for (final p in bests.pistes) {
       areas.putIfAbsent(p.areaName, () => []).add(p);
     }
-    Widget run(String label, BestRun? best, Measure Function(BestRun) measure) => best == null
+    Widget run(
+      String label,
+      BestRun? best,
+      Measure Function(BestRun) measure, {
+      VoidCallback? onTap,
+    }) => best == null
         ? const SizedBox.shrink()
         : _Best(
             label: label,
             measure: measure(best),
             day: best.day,
-            onTap: () => _openRun(context, best),
+            onTap: onTap ?? () => _openRun(context, best),
           );
     return ListView(
       padding: const EdgeInsets.only(bottom: 16),
@@ -125,7 +130,12 @@ class _BestsPageState extends State<BestsPage> {
                     day: day,
                     onTap: () => openSession(context, day.id),
                   ),
-                run(S.fastestRun, bests.fastest, (b) => fmt.speed(b.run.maxSpeed)),
+                run(
+                  S.fastestRun,
+                  bests.fastest,
+                  (b) => fmt.speed(b.run.maxSpeed),
+                  onTap: () => openSession(context, bests.fastest!.day.id, atTopSpeed: true),
+                ),
               ]),
               StatRow([
                 run(S.longestRun, bests.longest, (b) => fmt.distance(b.run.distanceM)),

@@ -273,7 +273,9 @@ class TextsNl extends Texts {
   String get chartByDistance => 'Afstand';
   String get chartByTime => 'Tijd';
   String get fastRide => 'Snelste stuk';
-  String get fastRideText => 'Gemiddelde snelheid over het hele stuk.';
+  String get fastRideText =>
+      'Gemiddelde snelheid over het hele stuk. Tik op een regel om die op de kaart te zien.';
+  String get wholeDay => 'Hele dag';
   String get numbers => 'Cijfers';
   String get recordTime => 'Totale tijd';
   String get showOnMap => 'Op de kaart tonen';

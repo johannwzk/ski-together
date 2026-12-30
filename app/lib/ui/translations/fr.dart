@@ -284,7 +284,9 @@ class TextsFr extends Texts {
   String get chartByDistance => 'Distance';
   String get chartByTime => 'Durée';
   String get fastRide => 'Passage le plus rapide';
-  String get fastRideText => 'Vitesse moyenne sur tout le passage.';
+  String get fastRideText =>
+      'Vitesse moyenne sur tout le passage. Touche une ligne pour la voir sur la carte.';
+  String get wholeDay => 'Toute la journée';
   String get numbers => 'Chiffres';
   String get recordTime => 'Durée totale';
   String get showOnMap => 'Voir sur la carte';
