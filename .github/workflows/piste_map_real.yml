@@ -1,0 +1,58 @@
+name: Piste map with the resort's file
+# Only on its own branch: the real app loads the real piste map of Ischgl – Samnaun from the
+# resort, once per emulator. No picture of it may leave the runner: there are no artifacts
+# besides the app, and the log has words and numbers only. See piste_map_real.py.
+on:
+  push:
+    branches: [piste-map-real]
+permissions: { contents: read }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, flutter-version: 3.50.4, cache: true }
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: ./.github/actions/ndk
+      - run: cd server && dart pub get && dart compile exe bin/server.dart -o ../ski-server
+      - run: |
+          echo "maplibre_gl.renderer=opengl" >> android/gradle.properties
+          flutter build apk --release --target-platform android-x64 -t integration_test/piste_map_real.dart
+          mv build/app/outputs/flutter-apk/app-release.apk ..
+        working-directory: app
+      - uses: actions/upload-artifact@v4
+        with: { name: app, path: "app-release.apk\nski-server", retention-days: 3 }
+  look:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 34, ram: 8192M }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: app }
+      - run: |
+          chmod +x ski-server
+          sudo apt-get update -q && sudo apt-get install -qy poppler-utils python3-numpy python3-pil
+      - name: Allow hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          ram-size: ${{ matrix.ram }}
+          heap-size: 256M
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          script: /usr/bin/python3 app/integration_test/piste_map_real.py app-release.apk ./ski-server "$RUNNER_TEMP/none"
