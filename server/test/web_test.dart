@@ -64,7 +64,7 @@ void main() {
 
   test('says when a place is only estimated or old', () {
     final later = viewOf(en, member('Josh', activity: run, ago: 80), map, now);
-    expect(later.note, 'Estimated, last seen 1\u00a0min ago');
+    expect(later.note, 'Last seen 1\u00a0min ago, estimated');
 
     final old = viewOf(en, member('Ben', ago: 1500), map, now);
     expect(old.status, 'Last seen 25\u00a0min ago');

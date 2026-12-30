@@ -581,10 +581,10 @@ class Texts {
   );
 
   String get shareNote => _(
-    en: 'Only while this page is open. After that your friends see your last place for 10 minutes.',
+    en: 'Only while this page is open. After that your friends see your last position for 10 more minutes.',
     de: 'Nur solange diese Seite offen ist. Danach sehen deine Freunde noch 10 Minuten deinen letzten Standort.',
-    fr: 'Seulement tant que cette page est ouverte. Ensuite, tes amis voient ta dernière position pendant 10 minutes.',
-    it: 'Solo finché questa pagina è aperta. Poi i tuoi amici vedono la tua ultima posizione per 10 minuti.',
+    fr: 'Seulement tant que cette page est ouverte. Ensuite, tes amis voient encore ta dernière position pendant 10 minutes.',
+    it: 'Solo finché questa pagina è aperta. Poi i tuoi amici vedono la tua ultima posizione per altri 10 minuti.',
     nl: 'Alleen zolang deze pagina open is. Daarna zien je vrienden nog 10 minuten je laatste locatie.',
   );
 
@@ -597,15 +597,15 @@ class Texts {
   );
 
   String get sharingNote => _(
-    en: 'When your phone locks, your friends see your last place for 10 more minutes. Tap to stop now.',
-    de: 'Wenn dein Handy sich sperrt, sehen deine Freunde noch 10 Minuten deinen letzten Standort. Tippe, um es jetzt zu beenden.',
-    fr: 'Quand ton téléphone se verrouille, tes amis voient ta dernière position pendant 10 minutes. Touche pour arrêter.',
-    it: 'Quando il telefono si blocca, i tuoi amici vedono la tua ultima posizione per altri 10 minuti. Tocca per fermarla ora.',
-    nl: 'Als je telefoon vergrendelt, zien je vrienden nog 10 minuten je laatste locatie. Tik om nu te stoppen.',
+    en: 'When your phone locks, your friends see your last position for 10 more minutes. Tap here to stop now.',
+    de: 'Wenn dein Handy sich sperrt, sehen deine Freunde noch 10 Minuten deinen letzten Standort. Tippe hier, um das Teilen sofort zu beenden.',
+    fr: 'Quand ton téléphone se verrouille, tes amis voient encore ta dernière position pendant 10 minutes. Touche ici pour arrêter tout de suite.',
+    it: 'Quando il telefono si blocca, i tuoi amici vedono la tua ultima posizione per altri 10 minuti. Tocca qui per smettere subito.',
+    nl: 'Als je telefoon vergrendelt, zien je vrienden nog 10 minuten je laatste locatie. Tik hier om nu te stoppen.',
   );
 
   String get stillShared => _(
-    en: 'No connection. Your friends still see your last place for now.',
+    en: 'No connection. Your friends still see your last position for now.',
     de: 'Keine Verbindung. Deine Freunde sehen vorerst noch deinen letzten Standort.',
     fr: 'Pas de connexion. Tes amis voient encore ta dernière position pour l’instant.',
     it: 'Nessuna connessione. Per ora i tuoi amici vedono ancora la tua ultima posizione.',
@@ -756,11 +756,11 @@ class Texts {
 
   /// 112 is answered where the phone is, which may be far from whoever needs help.
   String get nameTheCountry => _(
-    en: 'On the phone, name the country and give the coordinates.',
-    de: 'Nenne am Telefon das Land und die Koordinaten.',
-    fr: 'Au téléphone, indique le pays et les coordonnées.',
-    it: 'Al telefono, indica il paese e le coordinate.',
-    nl: 'Noem aan de telefoon het land en de coördinaten.',
+    en: 'On the phone, say in which country help is needed and give the coordinates.',
+    de: 'Sag am Telefon, in welchem Land Hilfe gebraucht wird, und nenne die Koordinaten.',
+    fr: 'Au téléphone, dis dans quel pays il faut de l’aide et donne les coordonnées.',
+    it: 'Al telefono, di’ in quale Paese serve aiuto e dai le coordinate.',
+    nl: 'Zeg aan de telefoon in welk land hulp nodig is en geef de coördinaten.',
   );
 
   String friendNeedsHelp(String span) => _(
@@ -887,11 +887,11 @@ class Texts {
   );
 
   String estimated(String span) => _(
-    en: 'Estimated, last seen ${ago(span)}',
-    de: 'Geschätzt, zuletzt gesehen ${ago(span)}',
-    fr: 'Estimation, dernière position ${ago(span)}',
-    it: 'Stima, ultima posizione ${ago(span)}',
-    nl: 'Geschat, laatst gezien ${ago(span)}',
+    en: 'Last seen ${ago(span)}, estimated',
+    de: 'Zuletzt gesehen ${ago(span)}, geschätzt',
+    fr: 'Dernière position ${ago(span)}, estimation',
+    it: 'Ultima posizione ${ago(span)}, stima',
+    nl: 'Laatst gezien ${ago(span)}, geschat',
   );
 
   String get seenJustNow => _(
@@ -913,7 +913,7 @@ class Texts {
       : _(
           en: 'On $name',
           de: 'Im Lift $name',
-          fr: 'Dans la remontée $name',
+          fr: 'Remontée $name',
           it: 'Sull’impianto $name',
           nl: 'In lift $name',
         );
@@ -945,7 +945,7 @@ class Texts {
 
   String standing({String? ref, String? name}) => ref != null
       ? _(
-          en: 'Standing on piste $ref',
+          en: 'Stopped on piste $ref',
           de: 'Steht auf Piste $ref',
           fr: 'À l’arrêt sur la piste $ref',
           it: 'In sosta sulla pista $ref',
@@ -953,14 +953,14 @@ class Texts {
         )
       : name != null
       ? _(
-          en: 'Standing on $name',
+          en: 'Stopped on $name',
           de: 'Steht auf $name',
           fr: 'À l’arrêt sur $name',
           it: 'In sosta su $name',
           nl: 'Staat stil op $name',
         )
       : _(
-          en: 'Standing on the slope',
+          en: 'Stopped on the slope',
           de: 'Steht auf der Piste',
           fr: 'À l’arrêt sur les pistes',
           it: 'In sosta sulle piste',
@@ -999,13 +999,13 @@ class Texts {
           de: 'Macht Pause',
           fr: 'En pause',
           it: 'In pausa',
-          nl: 'Heeft pauze',
+          nl: 'Houdt pauze',
         )
       : _(
-          en: 'Taking a break for $span',
+          en: 'Break for $span',
           de: 'Macht seit $span Pause',
           fr: 'En pause depuis $span',
           it: 'In pausa da $span',
-          nl: 'Heeft al $span pauze',
+          nl: 'Al $span pauze',
         );
 }
