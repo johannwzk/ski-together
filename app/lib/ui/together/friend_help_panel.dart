@@ -15,6 +15,7 @@ import '../strings.dart';
 import '../theme/colors.dart';
 import 'friend_header.dart';
 import 'friend_status.dart';
+import 'meeting.dart';
 import 'member_sheet.dart';
 import 'my_times.dart';
 import 'tell_errors.dart';
