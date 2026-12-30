@@ -132,7 +132,7 @@ extension RouteStepTitle on RouteStep {
       title == before.title &&
       viaTitles.isEmpty;
 
-  String get title => stepTitle(lift: lift, piste: piste, down: down);
+  String get title => isPlace ? label : stepTitle(lift: lift, piste: piste, down: down);
 
   /// Lifts and pistes on the way there that nobody has picked.
   List<String> get viaTitles =>
