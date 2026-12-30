@@ -134,8 +134,9 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
   String _buildStyle() => buildMapStyle(dark: widget.dark, tiles: _tiles, faded: widget.view.faded);
   MapLibreMapController? _map;
 
-  /// Where to go as soon as there is a map.
+  /// Where to go as soon as there is a map, or it is seen again.
   CameraPosition? _next;
+  CameraPosition? get _now => _next ?? _map?.cameraPosition;
   bool _styleReady = false;
   Map<String, Object?> _sent = {};
   Set<String> _images = {};
@@ -171,6 +172,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
       _map?.pauseMap().ignore();
     } else {
       _map?.resumeMap().ignore();
+      _goToNext();
       _queueUpdate();
     }
   }
@@ -317,7 +319,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
   void _go(MapCamera camera) {
     final to = _position(camera);
     final map = _map;
-    if (map == null) {
+    if (map == null || _covered) {
       _next = to;
     } else {
       unawaited(map.animateCamera(CameraUpdate.newCameraPosition(to)));
@@ -330,7 +332,15 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
   void _created(MapLibreMapController map) {
     _map = map;
     if (_covered) map.pauseMap().ignore();
-    if (_next case final to?) unawaited(map.moveCamera(CameraUpdate.newCameraPosition(to)));
+    _goToNext();
+  }
+
+  void _goToNext() {
+    final map = _map;
+    final to = _next;
+    if (map == null || to == null) return;
+    _next = null;
+    unawaited(map.moveCamera(CameraUpdate.newCameraPosition(to)));
   }
 
   @override
@@ -342,7 +352,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
 
   @override
   void moveTo(GeoPoint point, double minZoom) {
-    final zoom = math.max(_map?.cameraPosition?.zoom ?? 0, minZoom);
+    final zoom = math.max(_now?.zoom ?? 0, minZoom);
     // Centre in the part of the map that no panel covers.
     final camera = MapCamera.fit([point], widget.size, padding: widget.view.padding, maxZoom: zoom);
     _go(camera);
@@ -350,7 +360,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
 
   @override
   void keepInView(GeoPoint point, EdgeInsets padding) {
-    final now = _map?.cameraPosition;
+    final now = _now;
     if (now == null || _moving) return;
     final camera = MapCamera(GeoPoint(now.target.latitude, now.target.longitude), now.zoom);
     if (camera.shows(point, widget.size, padding: padding)) return;
