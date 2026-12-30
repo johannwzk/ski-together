@@ -40,13 +40,22 @@ class MapButton extends StatelessWidget {
 }
 
 /// Round buttons above each other in the lower right corner, the last one lowest,
-/// with [notes] to their left. Buttons that do not fit into [height] stand in
-/// more columns, and the notes below them.
+/// with [note] and [credits] to their left. Buttons that do not fit into [height]
+/// stand in more columns, and the credits below them.
 class MapButtons extends StatelessWidget {
-  const MapButtons({super.key, required this.height, required this.notes, required this.buttons});
+  const MapButtons({
+    super.key,
+    required this.height,
+    required this.note,
+    required this.credits,
+    required this.buttons,
+  });
 
   final double height;
-  final Widget notes;
+
+  /// What the map cannot show at the moment.
+  final String? note;
+  final MapCredits? credits;
   final List<({IconData icon, String label, VoidCallback onPressed})> buttons;
 
   /// What [count] buttons cover above the panel, so that nothing important is put there.
@@ -74,50 +83,126 @@ class MapButtons extends StatelessWidget {
   );
 
   Widget _content(BuildContext context) {
-    final noteHeight = MediaQuery.textScalerOf(context).scale(24);
+    final creditsHeight = MediaQuery.textScalerOf(context).scale(24);
     final oneColumn = _rowsIn(height, buttons.length) >= buttons.length;
-    final room = oneColumn ? height : height - noteHeight;
+    final room = oneColumn ? height : height - creditsHeight;
     final rows = _rowsIn(room, buttons.length);
     final size = ((room - _gap) / rows - _gap).clamp(_smallest, MapButton.largest);
-    final columns = Padding(
-      padding: const EdgeInsets.only(right: 14, bottom: _gap),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        spacing: _gap,
-        textDirection: TextDirection.rtl,
-        children: [
-          for (var i = 0; i < buttons.length; i += rows)
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              spacing: _gap,
-              verticalDirection: VerticalDirection.up,
-              children: [
-                for (final b in buttons.reversed.skip(i).take(rows))
-                  MapButton(icon: b.icon, label: b.label, onPressed: b.onPressed, size: size),
-              ],
-            ),
-        ],
-      ),
-    );
+    // The first one stands on the right.
+    final columns = [
+      for (var i = 0; i < buttons.length; i += rows)
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: _gap,
+          verticalDirection: VerticalDirection.up,
+          children: [
+            for (final b in buttons.reversed.skip(i).take(rows))
+              MapButton(icon: b.icon, label: b.label, onPressed: b.onPressed, size: size),
+          ],
+        ),
+    ];
+    final bubble = note == null ? null : _Note(note!);
     if (oneColumn) {
       return Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Expanded(child: notes),
-          columns,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [?bubble, ?credits],
+            ),
+          ),
+          _row(columns),
         ],
       );
     }
+
+    // The note is never below the buttons: there it would push the highest one under
+    // the header. Three columns leave it no width, so it stands on the last one,
+    // or on all of them if that one is as high as the others.
+    final onLast = columns.length > 2 && buttons.length % rows != 0;
+    final onAll = columns.length > 2 && !onLast;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Align(alignment: Alignment.centerRight, child: columns),
-        notes,
+        if (onAll) ?bubble,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (!onAll) ?bubble,
+                  if (onLast)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: _row([columns.last], right: _gap),
+                    ),
+                ],
+              ),
+            ),
+            _row(onLast ? columns.sublist(0, columns.length - 1) : columns),
+          ],
+        ),
+        // Always one line, since there is room for no more.
+        if (credits != null) FittedBox(fit: BoxFit.scaleDown, child: credits),
       ],
     );
   }
 
+  Widget _row(List<Widget> columns, {double right = 14}) => Padding(
+    padding: EdgeInsets.only(right: right, bottom: _gap),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      spacing: _gap,
+      textDirection: TextDirection.rtl,
+      children: columns,
+    ),
+  );
+
   static int _rowsIn(double room, int count) =>
       ((room - _gap) / (_smallest + _gap)).floor().clamp(1, count);
+}
+
+class _Note extends StatelessWidget {
+  const _Note(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+    decoration: BoxDecoration(
+      color: context.colors.surface,
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Text(
+      text,
+      maxLines: 4,
+      overflow: TextOverflow.ellipsis,
+      style: Theme.of(context).textTheme.labelSmall!.copyWith(color: context.colors.ink),
+    ),
+  );
+}
+
+/// Whose map it is, required by the licences.
+class MapCredits extends StatelessWidget {
+  const MapCredits(this.text, {super.key, required this.onTap});
+
+  final String text;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onTap: onTap,
+    child: Container(
+      color: context.colors.surface,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      child: Text(text, style: Theme.of(context).textTheme.labelSmall!.copyWith(fontSize: 11)),
+    ),
+  );
 }
