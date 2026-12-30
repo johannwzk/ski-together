@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:ski_core/ski_core.dart';
@@ -55,6 +56,10 @@ Stream<TrackPoint> phonePosition() async* {
   yield* Geolocator.getPositionStream(
     locationSettings: Platform.isAndroid
         ? AndroidSettings(
+            // Asked through Google's services, geolocator opens a dialog over the emergency
+            // numbers when "Location Accuracy" is off. Android itself has the fused provider
+            // only since version 12; before, only the GPS would be left, silent indoors.
+            forceLocationManager: (await DeviceInfoPlugin().androidInfo).version.sdkInt >= 31,
             accuracy: LocationAccuracy.best,
             intervalDuration: const Duration(seconds: 2),
             useMSLAltitude: true,
