@@ -1,18 +1,23 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/colors.dart';
 
 /// Round floating button on the map.
 class MapButton extends StatelessWidget {
-  const MapButton({super.key, required this.icon, required this.label, required this.onPressed});
+  const MapButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    this.size = largest,
+  });
 
-  static const size = 58.0;
+  static const largest = 58.0;
 
   final IconData icon;
   final String label;
   final VoidCallback onPressed;
+  final double size;
 
   @override
   Widget build(BuildContext context) => Tooltip(
@@ -34,23 +39,66 @@ class MapButton extends StatelessWidget {
   );
 }
 
-/// One above the other; on a low screen the top one moves beside the lowest.
+/// Round buttons above each other in the lower right corner, the last one lowest,
+/// with [notes] to their left. Buttons that do not fit into [height] stand in
+/// more columns, and the notes below them.
 class MapButtons extends StatelessWidget {
-  const MapButtons({super.key, required this.height, required this.children});
+  const MapButtons({super.key, required this.height, required this.notes, required this.buttons});
 
   final double height;
-  final List<Widget> children;
+  final Widget notes;
+  final List<({IconData icon, String label, VoidCallback onPressed})> buttons;
+
+  static const _gap = 10.0;
+
+  /// Large enough for gloves.
+  static const _smallest = 52.0;
 
   @override
-  Widget build(BuildContext context) => ConstrainedBox(
-    constraints: BoxConstraints(maxHeight: math.max(height, MapButton.size)),
-    child: Wrap(
-      direction: Axis.vertical,
-      verticalDirection: VerticalDirection.up,
-      textDirection: TextDirection.rtl,
-      spacing: 12,
-      runSpacing: 12,
-      children: children.reversed.toList(),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final noteHeight = MediaQuery.textScalerOf(context).scale(24);
+    final oneColumn = _rowsIn(height) >= buttons.length;
+    final room = oneColumn ? height : height - noteHeight;
+    final rows = _rowsIn(room);
+    final size = ((room - _gap) / rows - _gap).clamp(_smallest, MapButton.largest);
+    final columns = Padding(
+      padding: const EdgeInsets.only(right: 14, bottom: _gap),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        spacing: _gap,
+        textDirection: TextDirection.rtl,
+        children: [
+          for (var i = 0; i < buttons.length; i += rows)
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              spacing: _gap,
+              verticalDirection: VerticalDirection.up,
+              children: [
+                for (final b in buttons.reversed.skip(i).take(rows))
+                  MapButton(icon: b.icon, label: b.label, onPressed: b.onPressed, size: size),
+              ],
+            ),
+        ],
+      ),
+    );
+    if (oneColumn) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(child: notes),
+          columns,
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Align(alignment: Alignment.centerRight, child: columns),
+        notes,
+      ],
+    );
+  }
+
+  int _rowsIn(double room) => ((room - _gap) / (_smallest + _gap)).floor().clamp(1, buttons.length);
 }

@@ -179,6 +179,16 @@ void main() {
       await tester.tap(find.byTooltip(S.layers));
       await tester.settle();
       await tester.shoot('layers-$suffix');
+      await tester.scrollTo(S.fadeHarder);
+      await tester.tapText(S.fadeHarder);
+      await tester.scrollTo(S.difficultyColors[Difficulty.easy]!);
+      await tester.tap(find.text(S.difficultyColors[Difficulty.easy]!).hitTestable().last);
+      await tester.settle();
+      await tester.shoot('fade-harder-$suffix');
+      await tester.closeSheet();
+      final shown = tester.widget<SkiMapView>(find.byType(SkiMapView)).scene;
+      expect(shown.hardest, Difficulty.easy);
+      await tester.shoot('faded-map-$suffix');
     });
 
     testWidgets('history, $suffix', (tester) async {

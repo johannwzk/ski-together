@@ -110,14 +110,23 @@ class _MapPainter extends CustomPainter {
     canvas
       ..clipRect(Offset.zero & size)
       ..drawColor(dark ? const Color(0xFF18232B) : const Color(0xFFF1F5F8), BlendMode.src);
-    if (scene.highlight case final h?) line(h, SkiColors.go, 16);
+    for (final h in scene.highlight) {
+      line(h, SkiColors.go, 16);
+    }
     for (final p in scene.skiMap.pistes) {
-      if (!faded) line(p.line, difficultyCasing(p.difficulty, dark: dark), 7);
+      if (!faded && !isHarder(p, scene.hardest)) {
+        line(p.line, difficultyCasing(p.difficulty, dark: dark), 7);
+      }
     }
     Color set(Color color) => faded ? color.withValues(alpha: 0.45) : color;
     final thin = faded ? 0.6 : 1.0;
     for (final p in scene.skiMap.pistes) {
-      line(p.line, set(difficultyColor(p.difficulty, dark: dark)), 4.5 * thin);
+      final color = difficultyColor(p.difficulty, dark: dark);
+      line(
+        p.line,
+        isHarder(p, scene.hardest) ? color.withValues(alpha: 0.25) : set(color),
+        4.5 * thin,
+      );
     }
     for (final l in scene.skiMap.lifts) {
       line(l.line, set(dark ? const Color(0xFFE8EFF3) : const Color(0xFF0E1A24)), 2.4 * thin);

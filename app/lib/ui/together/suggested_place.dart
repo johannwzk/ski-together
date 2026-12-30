@@ -4,6 +4,7 @@ import 'package:ski_core/ski_core.dart';
 import '../../app_api.dart';
 import '../clock.dart';
 import '../common/busy_button.dart';
+import '../map/place_sign.dart';
 import '../services.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
@@ -35,7 +36,17 @@ class SuggestedPlace extends StatelessWidget {
     // Names like "Ascherhütteabfahrt" need the whole width of a small phone.
     final narrow =
         MediaQuery.textScalerOf(context).scale(10) > 11.5 || MediaQuery.sizeOf(context).width < 380;
-    final name = Text(meetTitle(suggestion.label), style: text.titleMedium);
+    final title = Text(meetTitle(suggestion.label), style: text.titleMedium);
+    final name = switch (suggestion.hut) {
+      null => title,
+      final hut => Row(
+        children: [
+          Icon(placeIcon(hut.kind), size: 20, semanticLabel: S.placeKinds[hut.kind]),
+          const SizedBox(width: 10),
+          Expanded(child: title),
+        ],
+      ),
+    };
     final button = BusyButton(label: S.meetHere, onPressed: onPressed, quiet: !best);
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 14),

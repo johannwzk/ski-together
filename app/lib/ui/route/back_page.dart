@@ -10,13 +10,12 @@ import '../map/ski_map_view.dart';
 import '../services.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
-import '../theme/theme.dart';
 import 'route_lines.dart';
-import 'route_map.dart';
 import 'route_mark.dart';
 import 'route_strings.dart';
 import 'route_tools.dart';
 import 'route_watch.dart';
+import 'way_view.dart';
 
 String backTitle(RouteWatch watch) => watch.group == null ? RouteS.backToRoute : RouteS.backToGroup;
 
@@ -88,10 +87,8 @@ class _BackPageState extends State<BackPage> {
   void _fit() {
     final me = context.services.recorder.live.value.last?.geo;
     final points = [?me, ?_found?.place, for (final line in _lines) ...line.points];
-    if (points.isNotEmpty) _map.fit(points, padding: _padding);
+    if (points.isNotEmpty) _map.fit(points, padding: WayView.padding);
   }
-
-  static const _padding = EdgeInsets.fromLTRB(44, 52, 44, 44);
 
   String _placeOf(CatchUp to) {
     final steps = widget.watch.track!.plan.steps;
@@ -114,41 +111,19 @@ class _BackPageState extends State<BackPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(backTitle(widget.watch))),
-    body: Column(
-      children: [
-        Expanded(
-          child: RouteMap(
-            watch: widget.watch,
-            controller: _map,
-            initialFit: [
-              context.services.recorder.live.value.last?.geo ?? widget.watch.route!.stops.first.geo,
-              widget.watch.route!.stops.first.geo,
-            ],
-            padding: _padding,
-            lines: _lines,
-            pin: _found?.place,
-            pinLabel: _found == null ? '' : _placeOf(_found!),
-            onPanned: () => _touched = true,
-          ),
-        ),
-        Material(
-          color: context.colors.surface,
-          elevation: 8,
-          child: SafeArea(
-            top: false,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.5),
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-                child: SizedBox(width: double.infinity, child: _content(context)),
-              ),
-            ),
-          ),
-        ),
-      ],
-    ),
+  Widget build(BuildContext context) => WayView(
+    title: backTitle(widget.watch),
+    watch: widget.watch,
+    controller: _map,
+    initialFit: [
+      context.services.recorder.live.value.last?.geo ?? widget.watch.route!.stops.first.geo,
+      widget.watch.route!.stops.first.geo,
+    ],
+    lines: _lines,
+    pin: _found?.place,
+    pinLabel: _found == null ? '' : _placeOf(_found!),
+    onPanned: () => _touched = true,
+    child: _content(context),
   );
 
   Widget _content(BuildContext context) {
@@ -164,7 +139,6 @@ class _BackPageState extends State<BackPage> {
         style: text.titleMedium,
       );
     }
-    final hard = found.way.aboveLimitM.entries.firstOrNull;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -177,57 +151,12 @@ class _BackPageState extends State<BackPage> {
         Row(
           spacing: 32,
           children: [
-            _Arrival(S.you, fmt.time(found.arrival)),
-            if (found.groupArrival case final at?) _Arrival(RouteS.theGroup, fmt.time(at)),
+            WayNumber(S.you, fmt.time(found.arrival)),
+            if (found.groupArrival case final at?) WayNumber(RouteS.theGroup, fmt.time(at)),
           ],
         ),
-        if (hard != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: HardNote(difficulty: hard.key, metres: hard.value),
-          ),
-        const SizedBox(height: 8),
-        for (final leg in found.way.legs)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 7),
-            child: Row(
-              spacing: 14,
-              children: [
-                leg.lift == null && leg.piste == null
-                    ? const SizedBox.square(
-                        dimension: 40,
-                        child: Icon(Icons.directions_walk_rounded),
-                      )
-                    : RouteMark(piste: leg.piste),
-                Expanded(
-                  child: Text(
-                    leg.lift == null && leg.piste == null
-                        ? RouteS.walk
-                        : stepTitle(lift: leg.lift, piste: leg.piste),
-                    style: text.titleMedium,
-                  ),
-                ),
-                Text(fmt.minutes(Duration(seconds: leg.seconds.round())), style: text.titleSmall),
-              ],
-            ),
-          ),
+        WayLegs(way: found.way),
       ],
     );
   }
-}
-
-class _Arrival extends StatelessWidget {
-  const _Arrival(this.who, this.time);
-
-  final String who;
-  final String time;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(who, style: Theme.of(context).textTheme.bodySmall),
-      Text(time, style: SkiText.digits(28, color: context.colors.ink)),
-    ],
-  );
 }

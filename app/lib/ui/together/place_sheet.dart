@@ -3,6 +3,8 @@ import 'package:ski_core/ski_core.dart';
 
 import '../common/sheets.dart';
 import '../format.dart';
+import '../map/place_sign.dart';
+import '../route/route_here_button.dart';
 import '../services.dart';
 import '../strings.dart';
 import 'arrivals.dart';
@@ -12,10 +14,11 @@ import 'meeting.dart';
 
 /// A hut that was tapped: how long it takes to get there, and "Meet here".
 class PlaceSheet extends StatefulWidget {
-  const PlaceSheet({super.key, required this.place, required this.me});
+  const PlaceSheet({super.key, required this.place, required this.me, required this.onRoute});
 
   final SkiPlace place;
   final GeoPoint? me;
+  final VoidCallback onRoute;
 
   @override
   State<PlaceSheet> createState() => _PlaceSheetState();
@@ -41,6 +44,7 @@ class _PlaceSheetState extends State<PlaceSheet> {
       children: [
         SheetHeader(
           placeTitle(place),
+          leading: Icon(placeIcon(place.kind), size: 28),
           text: [
             if (place.name != null) kind,
             if (ele != null) context.fmt.ele(ele).toString(),
@@ -65,6 +69,11 @@ class _PlaceSheetState extends State<PlaceSheet> {
             at: place.point,
             label: () => placeTitle(place, texts: sentTexts),
           ),
+          const SizedBox(height: 12),
+          RouteHereButton(onPressed: widget.onRoute),
+        ] else ...[
+          const SizedBox(height: 20),
+          RouteHereButton(onPressed: widget.onRoute, main: true),
         ],
       ],
     );

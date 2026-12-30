@@ -6,6 +6,7 @@ import 'package:skitogether/ui/map/map_hit.dart';
 import 'package:skitogether/ui/map/ski_map_view.dart';
 import 'package:skitogether/ui/strings.dart';
 import 'package:skitogether/ui/together/panel.dart';
+import 'package:skitogether/ui/together/suggested_place.dart';
 
 import 'harness.dart';
 
@@ -31,6 +32,18 @@ void main() {
       expect(find.text(S.youSki(Difficulty.easy)), findsOneWidget);
       await tester.closeSheet();
       expect(find.byType(BottomSheet), findsNothing);
+    });
+
+    testWidgets('meeting for lunch, $suffix', (tester) async {
+      final world = await tester.openApp(dark: dark, textScale: scale);
+      await tester.tapText(S.whereToMeet);
+      await tester.tapText(S.meetRestaurants);
+      final places = tester.widgetList<SuggestedPlace>(find.byType(SuggestedPlace)).toList();
+      expect(places, isNotEmpty);
+      expect(places.map((p) => p.suggestion.hut), everyElement(isNotNull));
+      await tester.shoot('ask-restaurant-$suffix');
+      await tester.tapText(S.meetHere);
+      expect(world.group.view.value.group!.meet?.label, places.first.suggestion.hut!.name);
     });
 
     testWidgets('another place asks first, $suffix', (tester) async {

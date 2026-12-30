@@ -32,6 +32,20 @@ void main() {
     expect(ring.first, ring.last);
   });
 
+  test('only what is harder than one likes is pale', () {
+    bool pale(Difficulty hardest) =>
+        properties(pisteFeatures(map, colorsOf, hardest: hardest).first)['pale'] == true;
+    expect(pale(Difficulty.novice), isTrue);
+    expect(pale(Difficulty.easy), isFalse);
+    expect(properties(pisteFeatures(map, colorsOf).first), isNot(contains('pale')));
+    expect(
+      properties(pisteNameFeatures(map, colorsOf, hardest: Difficulty.novice).first)['pale'],
+      isTrue,
+    );
+    const unknown = Piste(id: 'u', difficulty: Difficulty.unknown, line: [a, b]);
+    expect(isHarder(unknown, Difficulty.novice), isFalse);
+  });
+
   test('beside steepness colours, arrows and areas have none of their own', () {
     final [piste, area] = pisteFeatures(map, colorsOf, plain: true).map(properties).toList();
     expect(piste['head'], pisteHeadImage(Difficulty.advanced.name));

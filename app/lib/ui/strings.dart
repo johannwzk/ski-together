@@ -244,9 +244,24 @@ class Texts {
   // map
   String get locateMe => 'Go to my position';
   String get fitAll => 'Show everybody';
+  String get search => 'Search the map';
+
+  /// In the empty search field: what can be typed.
+  String get searchHint => 'Lift, piste, hut';
+  String get searchClear => 'Clear';
+  String get searchNothing => 'Nothing like that on your ski map.';
+
+  /// Buttons above the search results, one word each.
+  Map<FindKind, String> get findKinds => const {
+    FindKind.hut: 'Huts',
+    FindKind.toilets: 'Toilets',
+    FindKind.lift: 'Lifts',
+    FindKind.piste: 'Pistes',
+  };
   String get layers => 'Map colours';
   String get colorPistes => 'Colour pistes by';
   String get byDifficulty => 'Difficulty';
+  String get fadeHarder => 'Fade pistes harder than I ski';
   String get bySteepness => 'Steepness';
   String get steepnessNote => 'Steepness of the piste, not avalanche danger.';
   Map<SteepnessColors, String> get steepnessColors => const {
@@ -339,6 +354,9 @@ class Texts {
   String get change => 'Change';
   String get meetNone =>
       'No place found that everybody can reach. Long-press the map to choose one yourself.';
+  String get meetAnywhere => 'Anywhere';
+  String get meetRestaurants => 'Restaurants';
+  String get meetNoRestaurant => 'No restaurant on the map that you can reach.';
   String get meetPoint => 'Meeting point';
   String meetBy(String name) => 'Set by $name';
   String get meetByYou => 'Set by you';

@@ -2,31 +2,36 @@ import 'package:material_ui/material_ui.dart';
 
 /// Opens a bottom sheet that grows with its content and stays above the keyboard.
 /// With [dimmed] false the map behind it stays visible.
-Future<T?> showSkiSheet<T>(BuildContext context, WidgetBuilder builder, {bool dimmed = true}) =>
-    showModalBottomSheet<T>(
-      context: context,
-      barrierColor: dimmed ? null : Colors.transparent,
-      elevation: dimmed ? null : 12,
-      // Without the dimming, a dark sheet on the dark panel needs an edge.
-      shape: dimmed
-          ? null
-          : RoundedRectangleBorder(
-              side: BorderSide(color: Theme.of(context).colorScheme.outline, width: 1.5),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-            ),
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (context) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-        child: SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-            child: builder(context),
-          ),
+Future<T?> showSkiSheet<T>(
+  BuildContext context,
+  WidgetBuilder builder, {
+  bool dimmed = true,
+  double maxHeight = double.infinity,
+}) => showModalBottomSheet<T>(
+  context: context,
+  constraints: BoxConstraints(maxHeight: maxHeight),
+  barrierColor: dimmed ? null : Colors.transparent,
+  elevation: dimmed ? null : 12,
+  // Without the dimming, a dark sheet on the dark panel needs an edge.
+  shape: dimmed
+      ? null
+      : RoundedRectangleBorder(
+          side: BorderSide(color: Theme.of(context).colorScheme.outline, width: 1.5),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         ),
+  isScrollControlled: true,
+  useSafeArea: true,
+  builder: (context) => Padding(
+    padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+    child: SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        child: builder(context),
       ),
-    );
+    ),
+  ),
+);
 
 /// Title and optional explanation at the top of a sheet.
 class SheetHeader extends StatelessWidget {

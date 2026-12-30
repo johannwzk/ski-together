@@ -542,6 +542,7 @@ class AppSettings {
     this.units = Units.metric,
     this.language = '',
     this.steepness = SteepnessColors.greenToRed,
+    this.fadeHarder = false,
     this.lastServer = '',
     this.shareLiftTimes = true,
     this.keepScreenOn = false,
@@ -565,6 +566,9 @@ class AppSettings {
   final String language;
   final SteepnessColors steepness;
 
+  /// Pistes harder than [maxDifficulty] are pale on the map.
+  final bool fadeHarder;
+
   /// Server typed last, to prefill the field. Empty on first use: the app
   /// names no server of its own.
   final String lastServer;
@@ -587,6 +591,7 @@ class AppSettings {
     Units? units,
     String? language,
     SteepnessColors? steepness,
+    bool? fadeHarder,
     String? lastServer,
     bool? shareLiftTimes,
     bool? keepScreenOn,
@@ -602,6 +607,7 @@ class AppSettings {
     units: units ?? this.units,
     language: language ?? this.language,
     steepness: steepness ?? this.steepness,
+    fadeHarder: fadeHarder ?? this.fadeHarder,
     lastServer: lastServer ?? this.lastServer,
     shareLiftTimes: shareLiftTimes ?? this.shareLiftTimes,
     keepScreenOn: keepScreenOn ?? this.keepScreenOn,

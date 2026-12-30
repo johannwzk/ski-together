@@ -2,10 +2,13 @@ import 'dart:io';
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:skitogether/app_api.dart';
 import 'package:skitogether/ui/language.dart';
+import 'package:skitogether/ui/route/route_strings.dart';
 import 'package:skitogether/ui/strings.dart';
 import 'package:skitogether/ui/together/meet_title.dart';
+import 'package:skitogether/ui/together/search_page.dart';
 
 import 'harness.dart';
 
@@ -157,6 +160,41 @@ void main() {
       await tester.scrollTo(run);
       await tester.tapText(run);
       await tester.scrollTo(S.runParts);
+      expect(tester.cutTexts, isEmpty);
+    });
+
+    testWidgets('restaurants and faded pistes fit on a small phone with large text: ${l.ownName}', (
+      tester,
+    ) async {
+      await tester.openApp(speaks: l, textScale: 1.3, size: smallPhone);
+      await tester.tapText(S.whereToMeet);
+      await tester.scrollTo(S.meetRestaurants);
+      await tester.tapText(S.meetRestaurants);
+      expect(tester.cutTexts, isEmpty);
+      await tester.closeSheet();
+      await tester.tap(find.byTooltip(S.layers));
+      await tester.settle();
+      await tester.scrollTo(S.fadeHarder);
+      await tester.tapText(S.fadeHarder);
+      expect(tester.cutTexts, isEmpty);
+    });
+
+    testWidgets('search and the way there fit on a small phone with large text: ${l.ownName}', (
+      tester,
+    ) async {
+      await tester.openApp(speaks: l, textScale: 1.3, size: smallPhone);
+      await tester.tap(find.byTooltip(S.search));
+      await tester.settle();
+      expect(tester.cutTexts, isEmpty);
+      for (final text in ['xylophon', 'versingbahn']) {
+        await tester.enterText(find.byType(TextField), text);
+        await tester.settle();
+        expect(tester.cutTexts, isEmpty);
+      }
+      await tester.tap(find.byType(FindMark).first);
+      await tester.settle();
+      expect(tester.cutTexts, isEmpty);
+      await tester.tapText(RouteS.here);
       expect(tester.cutTexts, isEmpty);
     });
   }
