@@ -100,8 +100,8 @@ try:
     check("says that there is no connection", bool(find("No connection", 20)))
     shoot("21-offline-cold-start")
     records("without reception", 30)
-    # A part of the map not looked at before.
-    adb("shell", "input", "swipe", "900", "700", "200", "700", "300")
+    # A part of the map not looked at before. Not from a button, which would turn the page.
+    adb("shell", "input", "swipe", "650", "600", "50", "600", "300")
     time.sleep(4)
     shoot("22-offline-moved")
     tap("Lena", needed=False)
