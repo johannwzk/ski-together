@@ -118,7 +118,15 @@ class TextsFr extends Texts {
   String get tonight => 'cette nuit';
   String get tomorrowNight => 'demain soir';
   String weekdayNight(int weekday) => '${weekdayNames[weekday - 1]} soir';
-  List<String> get weekdayNames => const ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+  List<String> get weekdayNames => const [
+    'lundi',
+    'mardi',
+    'mercredi',
+    'jeudi',
+    'vendredi',
+    'samedi',
+    'dimanche',
+  ];
   List<String> get weekdays => const ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'];
 
   /// "jusqu’à samedi soir", but "jusqu’au sam. 16 janvier".
@@ -415,8 +423,8 @@ class TextsFr extends Texts {
   String placeAway(String time) => 'à $time d’ici';
   String get placeHere => 'Tu y es';
   String get placeNoWay => 'Aucun chemin par les pistes que tu skies';
-  String get alreadyThere => 'sur place';
-  String get noRoute => 'aucun chemin';
+  String get alreadyThere => 'Sur place';
+  String get noRoute => 'Aucun chemin';
 
   // groups
   String get noGroupTitle => 'Skier entre amis';
@@ -752,11 +760,10 @@ class TextsFr extends Texts {
   String get skiTimesFrom => 'De';
   String get skiTimesTo => 'À';
   String get skiTimesLastDay => 'Dernier jour';
-  String get skiTimesMissing => 'Le téléphone ne peut pas démarrer tout seul';
+  String get skiTimesMissing => 'L’appli ne peut pas démarrer toute seule';
   String skiTimesMissingText(String from) =>
       'Tant que ce n’est pas autorisé, tu reçois à $from une notification à toucher.';
-  String get skiTimesMissingNoNotice =>
-      'Tant que ce n’est pas autorisé, touche toi-même Démarrer.';
+  String get skiTimesMissingNoNotice => 'Tant que ce n’est pas autorisé, touche toi-même Démarrer.';
   String get goodToKnow => 'Bon à savoir';
   List<String> skiTimesNotes(String to) => [
     'Après $to, l’enregistrement s’arrête dès que tu n’as ni skié ni pris de remontée pendant 10 minutes.',
@@ -765,12 +772,13 @@ class TextsFr extends Texts {
     'Pendant l’enregistrement, ton groupe voit où tu es.',
   ];
   String get skiTimesOffer => 'Démarrer tout seul demain ?';
+  String get skiTimesChoose => 'Choisir l’horaire';
   String skiTimesToday(String from) => 'Démarre tout seul à $from';
   String get skiTimesTodayText => 'Touche Démarrer si tu veux commencer plus tôt.';
   String get skipToday => 'Pas aujourd’hui';
   String get skiTimesSkipped => 'Ne démarre pas tout seul aujourd’hui';
   String get skiTimesSkippedText => 'Tu peux quand même toucher Démarrer.';
-  String startAfterAll(String from) => 'Démarrer à $from';
+  String startAfterAll(String from) => 'Si, démarrer à $from';
   String skiTimesTomorrow(String from) => 'Démarre tout seul demain à $from';
   String skiTimesNext(int weekday, String from) =>
       'Démarre tout seul ${weekdayNames[weekday - 1]} à $from';

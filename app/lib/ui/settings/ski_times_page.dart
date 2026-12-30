@@ -17,6 +17,12 @@ import 'issue_row.dart';
 Future<void> openSkiTimes(BuildContext context) =>
     Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const SkiTimesPage()));
 
+/// Whoever has set the times or closed the offer is not asked again.
+void noMoreSkiTimesOffer(SettingsStore store) {
+  final settings = store.settings.value;
+  if (!settings.skiTimesAsked) store.update(settings.copyWith(skiTimesAsked: true));
+}
+
 /// "9:00", from minutes after midnight.
 String minuteOfDay(Fmt fmt, int minutes) => fmt.time(DateTime(2000, 1, 1, 0, minutes));
 
@@ -24,7 +30,7 @@ String minuteOfDay(Fmt fmt, int minutes) => fmt.time(DateTime(2000, 1, 1, 0, min
 String skiTimesLine(Fmt fmt, SkiTimes times) =>
     S.skiTimesFromTo(times.days, minuteOfDay(fmt, times.from), minuteOfDay(fmt, times.to));
 
-/// What happens instead while the phone cannot start by itself.
+/// What happens instead while the app cannot start by itself.
 String missingText(Fmt fmt, SkiPlan plan) => plan.canAsk
     ? S.skiTimesMissingText(minuteOfDay(fmt, plan.times.from))
     : S.skiTimesMissingNoNotice;
@@ -92,6 +98,7 @@ class _SkiTimesPageState extends State<SkiTimesPage> {
   }
 
   Future<void> _save(SkiTimes? times) async {
+    noMoreSkiTimesOffer(context.services.settings);
     await _controller.save(times);
     await _check();
   }
@@ -189,7 +196,11 @@ class _SkiTimesPageState extends State<SkiTimesPage> {
                       ),
                       _Pick(S.skiTimesFrom, from, () => _pickFrom(times)),
                       _Pick(S.skiTimesTo, to, () => _pickTo(times)),
-                      _Pick(S.skiTimesLastDay, S.date(times.lastDay, withYear: false), () => _pickLastDay(times)),
+                      _Pick(
+                        S.skiTimesLastDay,
+                        S.date(times.lastDay, withYear: false),
+                        () => _pickLastDay(times),
+                      ),
                     ],
                   ],
                 ),

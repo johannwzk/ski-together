@@ -24,6 +24,7 @@ AppSettings settingsFromJson(Json j) {
     maxDifficulty: maxDifficulty,
     // Up to 0.2.1 nobody was asked, but some have chosen in the settings.
     pisteAsked: j['pisteAsked'] as bool? ?? maxDifficulty != d.maxDifficulty,
+    skiTimesAsked: j['skiTimesAsked'] as bool? ?? d.skiTimesAsked,
     theme: choice(ThemeChoice.values, j['theme'], d.theme),
     units: choice(Units.values, j['units'], d.units),
     language: j['language'] as String? ?? d.language,
@@ -55,6 +56,7 @@ class DbSettingsStore implements SettingsStore {
       'color': s.color,
       'maxDifficulty': s.maxDifficulty.name,
       'pisteAsked': s.pisteAsked,
+      'skiTimesAsked': s.skiTimesAsked,
       'theme': s.theme.name,
       'units': s.units.name,
       'language': s.language,
