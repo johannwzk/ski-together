@@ -109,8 +109,7 @@ class _DayTile extends StatelessWidget {
     final s = day.stats;
     final title = dayTitle(day);
     return InkWell(
-      onTap: () =>
-          Navigator.push(context, MaterialPageRoute<void>(builder: (_) => SessionPage(id: day.id))),
+      onTap: () => openSession(context, day.id),
       child: Container(
         margin: const EdgeInsets.only(left: 16),
         padding: const EdgeInsets.fromLTRB(0, 14, 16, 14),

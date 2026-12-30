@@ -8,7 +8,7 @@ import 'lift_rides.dart';
 
 /// Raise this when detection in ski_core gives different results; all saved
 /// sessions are then computed again from their points.
-const detectionVersion = 2;
+const detectionVersion = 3;
 
 /// Computes segments, totals and area of saved sessions from their raw points.
 class SessionAnalyzer {
@@ -59,7 +59,10 @@ class SessionAnalyzer {
       try {
         final map = MapRepository.read(paths);
         final points = db.points(key);
-        final segments = segmentTrack(points, map: map);
+        final segments = [
+          for (final s in segmentTrack(points, map: map))
+            s.kind == SegmentKind.run ? s.copyWith(pistes: pisteRides(points, s, map)) : s,
+        ];
         db.setAnalysis(
           key,
           detection: detection,

@@ -188,6 +188,13 @@ void main() {
     await sessions.refresh();
     expect(db.recentRunPaces().length, 3);
     expect(sessions.pace, greaterThan(1.05));
+
+    // Each run knows the pistes it went over, without reading its points.
+    final ids = [for (final s in sessions.sessions.value) s.id];
+    final segments = await sessions.segmentsOf([...ids, '999']);
+    expect(segments.keys, ids);
+    final runs = segments[ids.first]!.where((s) => s.kind == SegmentKind.run);
+    expect(runs.expand((r) => r.pistes).first.maxSpeed, greaterThan(0));
   });
 
   test('lift rides stay marked as sent when a session is computed again', () {
