@@ -63,6 +63,34 @@ void main() {
     expect(find.text(S.meetNeedLift), findsOneWidget);
   });
 
+  testWidgets('says nothing about somebody who has left the group', (tester) async {
+    final world = await tester.openApp(now: DateTime(2026, 12, 29, 15, 10));
+    const place = MeetSuggestion(
+      label: 'Medrigalm',
+      place: GeoPoint(47.07375, 10.47709),
+      arrivalSeconds: {'gone': 420},
+      waitSeconds: 0,
+      needsLift: {'gone'},
+      aboveLimitM: {
+        'gone': {Difficulty.advanced: 800},
+      },
+    );
+    showSkiSheet<void>(
+      tester.element(find.byType(Shell)),
+      (_) => SuggestedPlace(
+        suggestion: place,
+        view: world.group.view.value,
+        best: true,
+        onPressed: () async {},
+      ),
+    );
+    await tester.settle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Medrigalm'), findsOneWidget);
+    expect(hint, findsNothing);
+    expect(find.textContaining('800'), findsNothing);
+  });
+
   for (final (suffix, dark, scale) in [
     ('light', false, 1.0),
     ('dark', true, 1.0),

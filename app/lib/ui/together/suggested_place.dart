@@ -71,11 +71,13 @@ class SuggestedPlace extends StatelessWidget {
               for (final id in suggestion.leftOut.keys) id: null,
             },
           ),
-          for (final MapEntry(key: id, value: above) in suggestion.aboveLimitM.entries)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(_beyond(context, id, above), style: text.bodySmall),
-            ),
+          // Not over the suggestion: somebody may have left the group since.
+          for (final member in view.group?.members ?? const <Member>[])
+            if (suggestion.aboveLimitM[member.id] case final above?)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(_beyond(context, member, above), style: text.bodySmall),
+              ),
           LateLifts(view: view, ids: suggestion.needsLift),
           if (narrow) Padding(padding: const EdgeInsets.only(top: 14), child: button),
         ],
@@ -83,14 +85,12 @@ class SuggestedPlace extends StatelessWidget {
     );
   }
 
-  String _name(String id) => view.group!.members.firstWhere((m) => m.id == id).name;
-
   /// Somebody has to ski something harder than they like.
-  String _beyond(BuildContext context, String id, Map<Difficulty, double> above) {
+  String _beyond(BuildContext context, Member member, Map<Difficulty, double> above) {
     final hardest = above.keys.reduce((a, b) => a.index > b.index ? a : b);
     final distance = '${context.fmt.distance(above[hardest]!)}';
-    final ungroomed = suggestion.ungroomed.contains(id);
-    if (id == view.myId) return S.meetHardPisteYou(distance, hardest, ungroomed: ungroomed);
-    return S.meetHardPiste(_name(id), distance, hardest, ungroomed: ungroomed);
+    final ungroomed = suggestion.ungroomed.contains(member.id);
+    if (member.id == view.myId) return S.meetHardPisteYou(distance, hardest, ungroomed: ungroomed);
+    return S.meetHardPiste(member.name, distance, hardest, ungroomed: ungroomed);
   }
 }
