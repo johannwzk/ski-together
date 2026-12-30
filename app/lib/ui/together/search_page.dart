@@ -126,7 +126,7 @@ class _SearchPageState extends State<SearchPage> {
       textCapitalization: TextCapitalization.sentences,
       style: Theme.of(context).textTheme.titleMedium,
       decoration: InputDecoration(
-        hintText: S.searchHint,
+        hintText: _query.text.isEmpty ? S.searchHint : null,
         fillColor: c.surface,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         suffixIcon: _query.text.isEmpty
@@ -231,6 +231,10 @@ class _Row extends StatelessWidget {
       Find(:final place?) => S.placeKinds[place.kind]!,
       _ => S.difficulties[find.piste!.difficulty]!,
     };
+    final away = me == null ? null : '${context.fmt.distance(find.distanceFrom(me!))}';
+    // Large text needs the whole width for the name.
+    final wide = MediaQuery.textScalerOf(context).scale(10) > 12;
+    final below = [if (kind != title) kind, ?area, if (wide) ?away];
     return InkWell(
       onTap: onTap,
       child: Padding(
@@ -244,20 +248,17 @@ class _Row extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(title, style: text.titleMedium),
-                  if (kind != title || area != null)
+                  if (below.isNotEmpty)
                     Text(
-                      facts([if (kind != title) kind, ?area]),
+                      facts(below),
                       style: text.bodyMedium!.copyWith(color: context.colors.soft),
                     ),
                 ],
               ),
             ),
-            if (me case final me?) ...[
+            if (away != null && !wide) ...[
               const SizedBox(width: 12),
-              Text(
-                '${context.fmt.distance(find.distanceFrom(me))}',
-                style: text.bodyMedium!.copyWith(color: context.colors.soft),
-              ),
+              Text(away, style: text.bodyMedium!.copyWith(color: context.colors.soft)),
             ],
           ],
         ),

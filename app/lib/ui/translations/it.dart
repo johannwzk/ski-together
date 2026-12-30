@@ -243,6 +243,16 @@ class TextsIt extends Texts {
 
   // map
   String get locateMe => 'Vai alla mia posizione';
+  String get search => 'Cerca sulla mappa';
+  String get searchHint => 'Impianto, pista, rifugio';
+  String get searchClear => 'Cancella';
+  String get searchNothing => 'Sulla tua mappa non c’è nulla con questo nome.';
+  Map<FindKind, String> get findKinds => const {
+    FindKind.hut: 'Rifugi',
+    FindKind.toilets: 'Bagni',
+    FindKind.lift: 'Impianti',
+    FindKind.piste: 'Piste',
+  };
   String get fitAll => 'Mostra tutti';
   String get layers => 'Colori della mappa';
   String get colorPistes => 'Colora le piste per';
@@ -793,6 +803,11 @@ class RouteTextsIt extends RouteTexts {
   String get stopForAllText => 'Sparisce per tutto il gruppo.';
   String get stopForAllKeep => 'Tieni';
   String get passed => 'Fatto';
+
+  // the way to a hut, lift or piste
+  String get here => 'Percorso fin qui';
+  String get arrival => 'Arrivo';
+  String get onTheWay => 'Durata';
 
   // back to the others
   String get backToGroup => 'Torna al gruppo';

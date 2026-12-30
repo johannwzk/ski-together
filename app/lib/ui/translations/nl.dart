@@ -239,6 +239,16 @@ class TextsNl extends Texts {
 
   // map
   String get locateMe => 'Naar mijn locatie';
+  String get search => 'Zoeken op de kaart';
+  String get searchHint => 'Lift, piste, hut';
+  String get searchClear => 'Wissen';
+  String get searchNothing => 'Op je skikaart staat niets met die naam.';
+  Map<FindKind, String> get findKinds => const {
+    FindKind.hut: 'Hutten',
+    FindKind.toilets: 'Toiletten',
+    FindKind.lift: 'Liften',
+    FindKind.piste: 'Pistes',
+  };
   String get fitAll => 'Iedereen tonen';
   String get layers => 'Kaartkleuren';
   String get colorPistes => 'Pistes kleuren op';
@@ -771,6 +781,11 @@ class RouteTextsNl extends RouteTexts {
   String get stopForAllText => 'Hij verdwijnt voor de hele groep.';
   String get stopForAllKeep => 'Behouden';
   String get passed => 'Gedaan';
+
+  // the way to a hut, lift or piste
+  String get here => 'Route hierheen';
+  String get arrival => 'Aankomst';
+  String get onTheWay => 'Onderweg';
 
   // back to the others
   String get backToGroup => 'Terug naar de groep';
