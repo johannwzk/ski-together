@@ -35,8 +35,15 @@ void main() {
     );
   }
 
-  Future<void> found(WidgetTester tester, GeoPoint at, {Duration ago = Duration.zero}) async {
-    phonePlace.add(TrackPoint(time: demoNow.subtract(ago), lat: at.lat, lon: at.lon));
+  Future<void> found(
+    WidgetTester tester,
+    GeoPoint at, {
+    Duration ago = Duration.zero,
+    double? accuracy,
+  }) async {
+    phonePlace.add(
+      TrackPoint(time: demoNow.subtract(ago), lat: at.lat, lon: at.lon, accuracy: accuracy),
+    );
     await tester.settle();
   }
 
@@ -142,5 +149,29 @@ void main() {
     await tester.settle();
     expect(surface().scene.me, isNotNull);
     expect(surface().meIsOld, isFalse);
+  });
+
+  testWidgets('a rough place is not on the piste map, it could be the wrong piste', (tester) async {
+    await open(tester, maps: FakePisteMaps()..ready());
+    await tester.tap(find.byTooltip(S.pisteMap));
+    await tester.settle();
+    GeoPoint? me() => tester.widget<PisteMapSurface>(find.byType(PisteMapSurface)).scene.scene.me;
+    bool old() => tester.widget<PisteMapSurface>(find.byType(PisteMapSurface)).meIsOld;
+    Future<void> then(GeoPoint at, {double? accuracy, Duration ago = Duration.zero}) async {
+      await found(tester, at, accuracy: accuracy, ago: ago);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.settle();
+    }
+
+    await then(before, accuracy: 900);
+    expect(me(), isNull);
+    await then(here, accuracy: 8, ago: const Duration(hours: 1));
+    expect(me(), isNotNull);
+    expect(old(), isTrue, reason: 'where I was an hour ago');
+    await then(here, accuracy: 8);
+    expect(old(), isFalse);
+    final exact = me();
+    await then(before, accuracy: 900);
+    expect(me(), exact);
   });
 }
