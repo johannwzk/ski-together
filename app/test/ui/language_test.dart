@@ -163,6 +163,22 @@ void main() {
       expect(tester.cutTexts, isEmpty);
     });
 
+    testWidgets('restaurants and faded pistes fit on a small phone with large text: ${l.ownName}', (
+      tester,
+    ) async {
+      await tester.openApp(speaks: l, textScale: 1.3, size: smallPhone);
+      await tester.tapText(S.whereToMeet);
+      await tester.scrollTo(S.meetRestaurants);
+      await tester.tapText(S.meetRestaurants);
+      expect(tester.cutTexts, isEmpty);
+      await tester.closeSheet();
+      await tester.tap(find.byTooltip(S.layers));
+      await tester.settle();
+      await tester.scrollTo(S.fadeHarder);
+      await tester.tapText(S.fadeHarder);
+      expect(tester.cutTexts, isEmpty);
+    });
+
     testWidgets('search and the way there fit on a small phone with large text: ${l.ownName}', (
       tester,
     ) async {

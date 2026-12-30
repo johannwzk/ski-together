@@ -254,6 +254,7 @@ class TextsNl extends Texts {
   String get colorPistes => 'Pistes kleuren op';
   String get byDifficulty => 'Moeilijkheid';
   String get bySteepness => 'Helling';
+  String get fadeHarder => 'Pistes vervagen die te moeilijk voor me zijn';
   String get steepnessNote => 'Helling van de piste, niet het lawinegevaar.';
   String get steepnessColorsTitle => 'Kleuren voor de helling';
   Map<SteepnessColors, String> get steepnessColors => const {
@@ -347,6 +348,9 @@ class TextsNl extends Texts {
   String get change => 'Wijzigen';
   String get meetNone =>
       'Geen plek gevonden waar iedereen kan komen. Houd de kaart ingedrukt om er zelf een te kiezen.';
+  String get meetAnywhere => 'Overal';
+  String get meetRestaurants => 'Restaurants';
+  String get meetNoRestaurant => 'Geen restaurant op de kaart dat jullie kunnen bereiken.';
   String get meetPoint => 'Afspreekpunt';
   String meetBy(String name) => 'Gekozen door $name';
   String get meetByYou => 'Gekozen door jou';

@@ -258,6 +258,7 @@ class TextsIt extends Texts {
   String get colorPistes => 'Colora le piste per';
   String get byDifficulty => 'Difficoltà';
   String get bySteepness => 'Pendenza';
+  String get fadeHarder => 'Sbiadisci le piste troppo difficili per me';
   String get steepnessNote => 'Pendenza della pista, non il rischio di valanghe.';
   String get steepnessColorsTitle => 'Colori della pendenza';
   Map<SteepnessColors, String> get steepnessColors => const {
@@ -372,6 +373,9 @@ class TextsIt extends Texts {
   String get change => 'Cambia';
   String get meetNone =>
       'Nessun posto raggiungibile da tutti. Tieni premuto sulla mappa per sceglierne uno.';
+  String get meetAnywhere => 'Ovunque';
+  String get meetRestaurants => 'Ristoranti';
+  String get meetNoRestaurant => 'Nessun ristorante raggiungibile sulla mappa.';
   String get meetPoint => 'Punto d’incontro';
   String meetBy(String name) => 'Fissato da $name';
   String get meetByYou => 'Fissato da te';
