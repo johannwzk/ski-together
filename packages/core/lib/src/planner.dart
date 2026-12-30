@@ -306,8 +306,9 @@ class RoutePlanner {
     ]);
   }
 
+  // On a piste, the closest sample may be 10 m away.
   List<RoutePart> _walking(GeoPoint from, NetAccess access) => [
-        if (distanceM(from, access.place) > 5)
+        if (distanceM(from, access.place) > (access.piste >= 0 ? 12 : 5))
           RoutePart(line: [from, access.place], fixedSeconds: access.walkSeconds),
       ];
 

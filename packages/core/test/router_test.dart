@@ -302,6 +302,85 @@ void main() {
     expect(_names(router.route(at(1000, 1200), at(1000, 0), _anyone)), ['east-run']);
   });
 
+  group('to a point on a piste', () {
+    test('above where one is, takes the lift again', () {
+      final reach = router.reachFrom(at(1100, 600), _anyone);
+      final goal = router.pointAt(at(1060, 900), reachM: 30);
+      final route = reach.routeTo(goal.at, on: goal.pistes)!;
+      expect(_names(route), ['east-run', 'east', 'east-run']);
+      expect(distanceM(route.legs.last.line.last, goal.at), lessThan(12));
+      expect(route.remainingM, 0);
+      expect(route.seconds, reach.secondsTo(goal.at, on: goal.pistes));
+    });
+
+    test('ends on it and not on the one beside', () {
+      // 30 m apart all the way down, each from its own lift.
+      final router = SkiRouter(mapOf(lifts: [
+        lift('a', [at(-200, 0), at(0, 1200)]),
+        lift('b', [at(230, 0), at(30, 1200)]),
+      ], pistes: [
+        piste('left', [at(0, 1190), at(0, 10)]),
+        piste('right', [at(30, 1190), at(30, 10)]),
+        piste('over', [at(20, 10), at(230, 0)]),
+        piste('back', [at(20, 10), at(-200, 0)]),
+      ]));
+      final reach = router.reachFrom(at(-200, 0), _anyone);
+      for (final (x, name) in [(0.0, 'left'), (30.0, 'right')]) {
+        final goal = router.pointAt(at(x, 600), reachM: 10);
+        expect(goal.piste?.id, name);
+        final route = reach.routeTo(goal.at, on: goal.pistes)!;
+        expect(route.legs.last.piste?.id, name);
+        expect(distanceM(route.legs.last.line.last, goal.at), lessThan(12));
+      }
+    });
+
+    test('that is only reached through its upper part', () {
+      final router = SkiRouter(_map(more: [
+        piste('spur', [at(20, 1200), at(-400, 900), at(-900, 300)]),
+      ]));
+      final goal = router.pointAt(at(-700, 540), reachM: 30);
+      final route = router.reachFrom(at(0, 0), _anyone).routeTo(goal.at, on: goal.pistes)!;
+      expect(_names(route), ['west', 'spur']);
+      expect(distanceM(route.legs.last.line.last, goal.at), lessThan(12));
+    });
+
+    test('drawn as an area', () {
+      final router = SkiRouter(_map(more: [
+        piste('field', [at(-500, 1210), at(0, 1210), at(0, 300), at(-500, 300), at(-500, 1210)],
+            isArea: true),
+      ]));
+      final goal = router.pointAt(at(-300, 600), reachM: 30);
+      expect(goal.piste?.id, 'field');
+      final route = router.reachFrom(at(0, 0), _anyone).routeTo(goal.at, on: goal.pistes)!;
+      expect(_names(route), ['west', 'field']);
+      expect(distanceM(route.legs.last.line.last, goal.at), lessThan(5));
+    });
+
+    test('and away from there', () {
+      final from = router.pointAt(at(1100, 600), reachM: 30);
+      final route = router.reachFrom(from.at, _anyone).routeTo(at(1000, 1200))!;
+      expect(_names(route), ['east-run', 'east']);
+      expect(distanceM(route.legs.first.line.first, from.at), lessThan(12));
+    });
+  });
+
+  group('beside the pistes', () {
+    test('tells how far it is on foot', () {
+      final reach = router.reachFrom(at(0, 0), _anyone);
+      final route = reach.routeTo(at(1180, 600))!;
+      expect(_names(route).last, isNull);
+      expect(route.remainingM, inInclusiveRange(75, 105));
+      expect(distanceM(route.leavesPistesAt!, at(1180, 600)), closeTo(route.remainingM, 1));
+      expect(reach.routeTo(at(1000, 1200))!.remainingM, 0);
+    });
+
+    test('is null too far away, and says so', () {
+      final reach = router.reachFrom(at(0, 0), _anyone);
+      expect(reach.routeTo(at(9000, 600)), isNull);
+      expect(reach.outOfReach(at(9000, 600)), OutOfReach.goalOffMap);
+    });
+  });
+
   test('reachFrom agrees with route', () {
     final reach = router.reachFrom(at(0, 0), _anyone);
     expect(reach.secondsTo(at(1000, 0)),

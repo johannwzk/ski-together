@@ -16,12 +16,21 @@ class Junction {
   String get label => _namesOf(pistes).take(3).join(' / ');
 }
 
-/// Numbers first. Where several routes share the snow, the map lists the names of all.
+/// Numbers first, in their order. Where several routes share the snow, the map lists the names of all.
 Set<String> _namesOf(Iterable<Piste> pistes) => {
-      for (final piste in pistes) ...piste.refs,
+      ...{for (final piste in pistes) ...piste.refs}.toList()..sort(_byNumber),
       for (final piste in pistes)
         if (piste.refs.isEmpty) ...?piste.name?.split(',').map((name) => name.trim()),
     };
+
+int _byNumber(String a, String b) {
+  // Some areas list the names of their circuits among the numbers.
+  int numberIn(String ref) => int.parse(_digits.stringMatch(ref) ?? '9999999999');
+  final order = numberIn(a).compareTo(numberIn(b));
+  return order != 0 ? order : a.compareTo(b);
+}
+
+final _digits = RegExp(r'\d{1,9}');
 
 /// The junctions of a map, for showing them on it: one for every place with a
 /// choice, none where a piste merely goes on under another name or is drawn twice.
