@@ -3,7 +3,8 @@ name: Bad reception
 # does not answer, and on a slow network that loses a lot; and checks that a
 # phone with a dark screen tells about a meeting point, messages and calls for help,
 # and sends its own, also without a recording; and that the help page knows where it is;
-# and that links and notices lead to one start page.
+# and that links and notices lead to one start page; and what the recording's
+# notice says on a lift.
 on:
   workflow_dispatch:
 permissions: { contents: read }
@@ -30,6 +31,8 @@ jobs:
           - { api: 34, renderer: opengl, check: own_position }
           - { api: 36, renderer: opengl, check: one_page }
           - { api: 34, renderer: opengl, check: one_page }
+          - { api: 36, renderer: opengl, check: lift_notice }
+          - { api: 34, renderer: opengl, check: lift_notice }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
