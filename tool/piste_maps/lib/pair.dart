@@ -149,6 +149,10 @@ class Pairing {
   final scores = <String, double>{};
   final notes = <String>[];
 
+  /// What was found and then left out: another piste has the same line, it is torn
+  /// from its neighbour, or it became a point.
+  final left = <String, PictureLine>{};
+
   /// Lifts whose name was found on the picture.
   var named = 0;
 
@@ -359,7 +363,7 @@ class Pairing {
   /// Finds the course of every piste: as a sequence of places on drawn lines of its colour
   /// that moves the way the neighbourhood says it should. Well-founded ones are kept and
   /// help to place the others in the next round.
-  void pairPistes({int rounds = 5}) {
+  void pairPistes({int rounds = 9}) {
     final drawn = [
       for (final l in lines)
         if (recipe.pisteStyles.containsKey(l.style)) l,
@@ -389,6 +393,12 @@ class Pairing {
     for (var round = 0; round < rounds; round++) {
       final placer = PanoramaPlacer(panorama, map);
       final next = <String, (PictureLine, double)>{};
+      if (round > 1) {
+        final claims = _Claims(found, map, _doubt);
+        for (final c in candidates) {
+          c.claims = claims.at(c.at);
+        }
+      }
       for (final p in pistes) {
         if (recipe.hands.containsKey(p.id)) continue;
         final fit = _fitPiste(p, placer, candidates, marked, named.contains(p.id));
@@ -406,7 +416,109 @@ class Pairing {
         }
       }
     }
+    _dropPoints();
+    _dropClashes();
+    _dropTorn();
   }
+
+  /// Pistes that meet on the mountain meet on the picture. Where two do not, the less certain
+  /// one goes.
+  void _dropTorn() {
+    final joins = [..._joins];
+    while (true) {
+      var worst = 0.012;
+      ({String a, String b, double ta, double tb})? torn;
+      for (final j in joins) {
+        final a = found[j.a], b = found[j.b];
+        if (a == null || b == null) continue;
+        final d = _along(a, j.ta).distanceTo(_along(b, j.tb));
+        if (d > worst) (worst, torn) = (d, j);
+      }
+      if (torn == null) return;
+      final (id, keeps) = _doubt(torn.a) > _doubt(torn.b) ? (torn.a, torn.b) : (torn.b, torn.a);
+      if (recipe.hands.containsKey(id)) {
+        notes.add('Paired by hand, but they do not meet: $id and $keeps');
+        joins.remove(torn);
+        continue;
+      }
+      notes.add(
+        'Piste ${_nameOf(id)} left out: torn from ${_nameOf(keeps)} '
+        'by ${(worst * 100).toStringAsFixed(1)} %',
+      );
+      left[id] = found.remove(id)!;
+    }
+  }
+
+  /// Where a piste ends at a point of another one: [ta] and [tb] are the parts of their
+  /// lengths there.
+  late final _joins = [
+    for (final p in pistes)
+      for (final q in pistes)
+        if (p.id != q.id)
+          for (final (t, end) in [(0.0, p.line.first), (1.0, p.line.last)])
+            if (_shareAt(q.line, end) case final tq?) (a: p.id, b: q.id, ta: t, tb: tq),
+  ];
+
+  /// The same for each piste: which part of its own, and the other's.
+  late final _joinsOf = () {
+    final all = <String, List<({double t, String other, double at})>>{};
+    for (final j in _joins) {
+      (all[j.a] ??= []).add((t: j.ta, other: j.b, at: j.tb));
+      if (j.tb > 0 && j.tb < 1) (all[j.b] ??= []).add((t: j.tb, other: j.a, at: j.ta));
+    }
+    return all;
+  }();
+
+  String _nameOf(String id) => '${map.pisteById[id]!.ref ?? map.pisteById[id]!.name ?? ''} $id';
+
+  /// A piste that became hardly more than a point says nothing about where on it one is.
+  void _dropPoints() {
+    double widthsPerM(PictureLine l) =>
+        PlanLine(0, '', [for (final m in l.marks) m.at]).length / math.max(1, l.lengthM);
+    final pairs = [for (final p in pistes) ?found[p.id]];
+    if (pairs.isEmpty) return;
+    final usual = ([for (final l in pairs) widthsPerM(l)]..sort())[pairs.length ~/ 2];
+    for (final l in pairs) {
+      if (l.lengthM < 60 || widthsPerM(l) > usual / 4 || recipe.hands.containsKey(l.id)) continue;
+      notes.add('Piste ${map.pisteById[l.id]!.ref ?? ''} ${l.id} left out: became a point');
+      left[l.id] = found.remove(l.id)!;
+    }
+  }
+
+  /// Two pistes that are apart on the mountain cannot be the same line of the picture. Where
+  /// the rounds could not settle it, the less certain one goes.
+  void _dropClashes() {
+    for (final p in [...pistes]..sort((a, b) => _doubt(b.id).compareTo(_doubt(a.id)))) {
+      final line = found[p.id];
+      if (line == null || recipe.hands.containsKey(p.id)) continue;
+      final others = _Claims({...found}..remove(p.id), map, _doubt);
+      final own = _course(line, p.line);
+      final shared = <String, int>{};
+      for (final (at, geo) in own) {
+        final ids = {for (final c in others.at(at)) c.id};
+        for (final id in ids) {
+          if (others.at(at).where((c) => c.id == id).every((c) => _apart(c.geo, geo))) {
+            shared[id] = (shared[id] ?? 0) + 1;
+          }
+        }
+      }
+      final most = shared.values.fold(0, math.max);
+      if (most * _claimStep < math.min(0.008, 0.6 * own.length * _claimStep)) continue;
+      final other = shared.entries.firstWhere((e) => e.value == most).key;
+      final (id, keeps) = _doubt(p.id) > _doubt(other) ? (p.id, other) : (other, p.id);
+      notes.add(
+        'Piste ${_nameOf(id)} left out: same line as ${_nameOf(keeps)} '
+        '(${_doubt(id).toStringAsFixed(2)}, ${_doubt(keeps).toStringAsFixed(2)})',
+      );
+      left[id] = found.remove(id)!;
+    }
+  }
+
+  /// The higher, the sooner a piste gives way to another one. A short one has little that tells
+  /// where it belongs.
+  double _doubt(String id) => recipe.hands.containsKey(id)
+      ? 0
+      : (scores[id] ?? 9) + 150 / math.max(1, lineLengthM(map.pisteById[id]!.line));
 
   (PictureLine, double)? _fitPiste(
     Piste piste,
@@ -417,9 +529,11 @@ class Pairing {
   ) {
     final lengthM = lineLengthM(piste.line);
     final steps = (lengthM / 60).ceil().clamp(3, 60);
+    final before = _doubt(piste.id);
+    final ground = [for (var i = 0; i <= steps; i++) _at(piste.line, i / steps)];
     final expected = <PicturePlace>[];
-    for (var i = 0; i <= steps; i++) {
-      final p = placer.placeWithout(_at(piste.line, i / steps), piste.id);
+    for (final g in ground) {
+      final p = placer.placeWithout(g, piste.id);
       if (p == null) return null;
       expected.add(p);
     }
@@ -433,6 +547,13 @@ class Pairing {
             c.at.y < ys.last + 0.04)
           c,
     ];
+    // Where the pistes that meet this one are, and how much that counts.
+    final meet = <int, List<(PicturePoint, double)>>{};
+    for (final j in _joinsOf[piste.id] ?? const <({double t, String other, double at})>[]) {
+      final other = found[j.other];
+      if (other == null) continue;
+      (meet[(j.t * steps).round()] ??= []).add((_along(other, j.at), 1 / (0.3 + _doubt(j.other))));
+    }
     const none = 1e9;
     final layers = <List<_Candidate>>[], costs = <List<double>>[], from = <List<int>>[];
     for (var i = 0; i <= steps; i++) {
@@ -444,9 +565,24 @@ class Pairing {
         if (off > reach) continue;
         final difficulties = recipe.pisteStyles[c.line.style]!;
         final names = marked[c.line.index]!;
+        final geo = ground[i];
+        final taken = c.claims.any(
+          (o) =>
+              o.id != piste.id &&
+              o.score < before &&
+              _apart(o.geo, geo) &&
+              !c.claims.any((q) => q.id == o.id && !_apart(q.geo, geo)),
+        );
+        var apart = 0.0, weights = 0.5;
+        for (final (at, weight) in meet[i] ?? const <(PicturePoint, double)>[]) {
+          apart += weight * math.min(3, math.pow(c.at.distanceTo(at) / 0.006, 2));
+          weights += weight;
+        }
         layer.add(c);
         own.add(
-          0.5 * math.pow(off / reach, 2) +
+          apart / weights +
+              0.5 * math.pow(off / reach, 2) +
+              (taken ? 1.5 : 0) +
               (difficulties.contains(piste.difficulty) ? 0 : 0.8) +
               (!named || names.isEmpty
                   ? 0.3
@@ -558,6 +694,64 @@ class _Candidate {
   final PlanLine line;
   final double along;
   final PicturePoint at;
+
+  /// Which pistes are there already.
+  List<_Claim> claims = const [];
+}
+
+typedef _Claim = ({String id, GeoPoint geo, double score});
+
+const _claimStep = 0.002;
+
+/// Further than a wide piste and what the marks leave out.
+bool _apart(GeoPoint a, GeoPoint b) => distanceM(a, b) > 100;
+
+/// A piste's course on the picture in small steps, and where that is on the mountain.
+List<(PicturePoint, GeoPoint)> _course(PictureLine line, List<GeoPoint> geo) {
+  final out = <(PicturePoint, GeoPoint)>[];
+  for (var i = 0; i + 1 < line.marks.length; i++) {
+    final a = line.marks[i], b = line.marks[i + 1];
+    final n = (a.at.distanceTo(b.at) / _claimStep).ceil();
+    for (var k = 0; k < n; k++) {
+      final s = k / n;
+      out.add((
+        PicturePoint(a.at.x + (b.at.x - a.at.x) * s, a.at.y + (b.at.y - a.at.y) * s),
+        _at(geo, a.t + (b.t - a.t) * s),
+      ));
+    }
+  }
+  return out..add((line.marks.last.at, geo.last));
+}
+
+/// Which pistes have which part of the picture.
+class _Claims {
+  _Claims(Map<String, PictureLine> found, SkiMap map, double Function(String id) doubt) {
+    for (final line in found.values) {
+      final geo = map.pisteById[line.id]?.line;
+      if (geo == null) continue;
+      for (final (at, g) in _course(line, geo)) {
+        (_cells[_cell(at.x, at.y)] ??= []).add((
+          at: at,
+          claim: (id: line.id, geo: g, score: doubt(line.id)),
+        ));
+      }
+    }
+  }
+
+  static const _reach = 0.003;
+  final _cells = <(int, int), List<({PicturePoint at, _Claim claim})>>{};
+
+  static (int, int) _cell(double x, double y) => ((x / _reach).floor(), (y / _reach).floor());
+
+  List<_Claim> at(PicturePoint p) {
+    final (cx, cy) = _cell(p.x, p.y);
+    return [
+      for (var x = cx - 1; x <= cx + 1; x++)
+        for (var y = cy - 1; y <= cy + 1; y++)
+          for (final c in _cells[(x, y)] ?? const <({PicturePoint at, _Claim claim})>[])
+            if (c.at.distanceTo(p) < _reach) c.claim,
+    ];
+  }
 }
 
 const _common = {
@@ -588,6 +782,27 @@ GeoPoint _at(List<GeoPoint> line, double t) {
     rest -= d;
   }
   return line.last;
+}
+
+/// Which part of [line] lies before [p], if one of its points is there.
+double? _shareAt(List<GeoPoint> line, GeoPoint p) {
+  var length = 0.0;
+  double? at;
+  for (var i = 0; i < line.length; i++) {
+    if (i > 0) length += distanceM(line[i - 1], line[i]);
+    if (at == null && distanceM(line[i], p) < 5) at = length;
+  }
+  return at == null || length == 0 ? null : at / length;
+}
+
+PicturePoint _along(PictureLine line, double t) {
+  for (var i = 0; i + 1 < line.marks.length; i++) {
+    final a = line.marks[i], b = line.marks[i + 1];
+    if (t > b.t && i + 2 < line.marks.length) continue;
+    final s = b.t == a.t ? 0.0 : (t - a.t) / (b.t - a.t);
+    return PicturePoint(a.at.x + (b.at.x - a.at.x) * s, a.at.y + (b.at.y - a.at.y) * s);
+  }
+  return line.marks.first.at;
 }
 
 /// As few marks as describe the course within a few thousandths of the width: the

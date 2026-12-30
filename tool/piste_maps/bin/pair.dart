@@ -70,6 +70,18 @@ void main(List<String> args) {
     'taps on printed numbers: ${taps.right} right, ${taps.wrong.length - taps.none} wrong, ${taps.none} on nothing',
   );
   File('$out.taps').writeAsStringSync(taps.wrong.join('\n'));
+  File('$out.left').writeAsStringSync(
+    jsonEncode({
+      for (final l in pairing.left.values)
+        l.id: [
+          for (final m in l.marks) ...[
+            (m.t * 1000).round(),
+            (m.at.x * 1e4).round(),
+            (m.at.y * 1e4).round(),
+          ],
+        ],
+    }),
+  );
   stdout.writeln('named: ${pairing.named} lifts');
   final quality = Quality.of(PanoramaPlacer(pairing.panorama, map));
   stdout
