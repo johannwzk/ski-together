@@ -10,19 +10,32 @@ import 'friend_message.dart';
 import 'tell_errors.dart';
 
 /// One tap tells the whole group, without typing.
-class MessageSheet extends StatelessWidget {
+class MessageSheet extends StatefulWidget {
   const MessageSheet({super.key, required this.me});
 
   /// Own position; null when the friends may not see it.
   final GeoPoint? me;
 
-  Future<void> _send(BuildContext context, MessageKind kind) async {
+  @override
+  State<MessageSheet> createState() => _MessageSheetState();
+}
+
+class _MessageSheetState extends State<MessageSheet> {
+  /// On its way to the server; until then no other can be sent.
+  MessageKind? _sending;
+
+  Future<void> _send(MessageKind kind) async {
+    if (_sending != null) return;
+    setState(() => _sending = kind);
     final group = context.services.group;
-    final where = kind == MessageKind.comeToMe ? me : null;
-    if (!await tellErrors(context, () => group.sendMessage(kind, where: where))) return;
-    if (!context.mounted) return;
+    final where = kind == MessageKind.comeToMe ? widget.me : null;
+    final sent = await tellErrors(context, () => group.sendMessage(kind, where: where));
+    if (!mounted) return;
+    setState(() => _sending = null);
+    if (!sent) return;
     showMessage(context, S.messageSent);
-    Navigator.pop(context);
+    // By now it may be closed, with something else in its place.
+    if (ModalRoute.of(context)?.isCurrent ?? false) Navigator.pop(context);
   }
 
   @override
@@ -34,8 +47,13 @@ class MessageSheet extends StatelessWidget {
         SheetHeader(S.messageTitle),
         for (final kind in MessageKind.values)
           // Nobody can come to a place that the phone does not know.
-          if (kind != MessageKind.comeToMe || me != null)
-            _Line(messageIcon(kind), S.messages[kind]!, onTap: () => _send(context, kind)),
+          if (kind != MessageKind.comeToMe || widget.me != null)
+            _Line(
+              messageIcon(kind),
+              S.messages[kind]!,
+              busy: kind == _sending,
+              onTap: _sending == null ? () => _send(kind) : null,
+            ),
         const Divider(height: 20),
         _Line(
           Icons.sos_rounded,
@@ -52,12 +70,13 @@ class MessageSheet extends StatelessWidget {
 }
 
 class _Line extends StatelessWidget {
-  const _Line(this.icon, this.text, {required this.onTap, this.color});
+  const _Line(this.icon, this.text, {required this.onTap, this.color, this.busy = false});
 
   final IconData icon;
   final String text;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final Color? color;
+  final bool busy;
 
   @override
   Widget build(BuildContext context) => ListTile(
@@ -65,6 +84,9 @@ class _Line extends StatelessWidget {
     minTileHeight: 62,
     leading: Icon(icon, size: 28, color: color),
     title: Text(text, style: Theme.of(context).textTheme.titleMedium!.copyWith(color: color)),
+    trailing: busy
+        ? const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 3))
+        : null,
     onTap: onTap,
   );
 }
