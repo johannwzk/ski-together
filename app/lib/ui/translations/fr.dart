@@ -777,15 +777,17 @@ class TextsFr extends Texts {
   String get helpFriends => 'Appeler tes amis';
   String get helpHold => 'Maintenir pour demander de l’aide';
   String get helpFriendsText =>
-      'Tes amis qui enregistrent ou ont l’appli ouverte voient où tu es. Les secours ne sont pas prévenus.';
+      'Tes amis qui enregistrent ou ont l’appli ouverte voient où tu es, si vous avez tous du réseau. Les secours ne sont pas prévenus.';
   String get helpSending => 'Pas encore envoyé. Ton téléphone réessaie jusqu’à avoir du réseau.';
   String helpSent(String time) => 'Envoyé à $time. Tes amis voient où tu es.';
   String helpSentNoPlace(String time) =>
       'Envoyé à $time. Ton téléphone ne sait pas encore où tu es.';
   String get helpOver => 'Tout va bien';
   String friendNeedsHelp(String ago) => 'A besoin d’aide, appel $ago';
-  String emergencyNumber(String number) =>
-      number == '140' ? 'Secours en montagne en Autriche' : 'Numéro d’urgence dans toute l’Europe';
+  String emergencyNumber(EmergencyNumber number) => switch (number) {
+    EmergencyNumber.mountainRescue => 'Secours en montagne en Autriche',
+    EmergencyNumber.europe => 'Numéro d’urgence dans toute l’Europe',
+  };
   String callFailed(String number) =>
       'L’appli Téléphone ne s’est pas ouverte. Compose le $number toi-même.';
   String get youCalledForHelp => 'Tu as demandé de l’aide';

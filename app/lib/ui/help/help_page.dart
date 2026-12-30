@@ -9,8 +9,10 @@ import '../common/section.dart';
 import '../services.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
+import '../together/friend_status.dart';
 import 'emergency_calls.dart';
 import 'hold_button.dart';
+import 'on_the_way.dart';
 import 'position_text.dart';
 
 Future<void> openHelp(BuildContext context) =>
@@ -34,8 +36,9 @@ class _HelpPageState extends State<HelpPage> {
   /// The phone keeps the place to itself.
   bool _refused = false;
 
-  /// Older places may be far from where I am now.
-  static const _freshFor = Duration(minutes: 1);
+  /// Whether [_fix] was new when it came. A phone that lies still may send no
+  /// other, so it stays good.
+  bool _current = false;
 
   /// A call that names a place further away than this is put right.
   static const _movedM = 30.0;
@@ -65,18 +68,17 @@ class _HelpPageState extends State<HelpPage> {
   }
 
   void _onFix(TrackPoint fix) {
+    _current = uiNow().difference(fix.time) < oldAfter;
     setState(() => _fix = fix);
     final help = _services.group.myHelp.value;
-    if (help == null || help.ended || !_isFresh) return;
+    if (help == null || help.ended || !_current) return;
     final told = help.place;
     if (told == null || distanceM(told, fix.geo) > _movedM) _call();
   }
 
-  bool get _isFresh => _fix != null && uiNow().difference(_fix!.time) < _freshFor;
-
   /// Rather no place than a wrong one: the friends still see where I was last.
   void _call() {
-    final fix = _isFresh ? _fix : null;
+    final fix = _current ? _fix : null;
     unawaited(_services.group.callForHelp(fix?.geo, accuracy: fix?.accuracy));
   }
 
@@ -108,7 +110,9 @@ class _HelpPageState extends State<HelpPage> {
         fix.geo,
         ele: fix.ele,
         accuracy: fix.accuracy,
-        warning: _isFresh ? null : S.helpPositionOld(context.fmt.ago(fix.time)),
+        warning: uiNow().difference(fix.time) < oldAfter
+            ? null
+            : S.helpPositionOld(context.fmt.ago(fix.time)),
       );
     }
     if (!_refused) return Text(S.helpNoPosition, style: text.bodyLarge);
@@ -150,6 +154,7 @@ class _Friends extends StatelessWidget {
                   ]
                 : [
                     _Told(help),
+                    OnTheWay(group.view.value.others, since: help.at),
                     OutlinedButton(onPressed: group.endHelp, child: Text(S.helpOver)),
                   ],
           ),

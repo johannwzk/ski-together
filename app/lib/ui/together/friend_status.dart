@@ -16,6 +16,17 @@ const lowBattery = 20;
 
 bool isOld(LivePosition p) => uiNow().difference(p.time) > oldAfter;
 
+/// Where somebody who has called for help is: the newest their phone has told.
+({GeoPoint geo, double? accuracy, DateTime time})? helpPlace(Member member) {
+  final help = member.help;
+  if (help == null) return null;
+  final p = member.paused ? null : member.position;
+  if (help.place case final place? when p == null || !p.time.isAfter(help.at)) {
+    return (geo: place, accuracy: help.accuracy, time: help.at);
+  }
+  return p == null ? null : (geo: p.geo, accuracy: p.accuracy, time: p.time);
+}
+
 /// Where a friend probably is now; null when they show no position.
 Forecast? forecastOf(Member member, MapDataController mapData) {
   final p = member.position;
@@ -52,9 +63,15 @@ class FriendNow {
   LivePosition? get _position => forecast == null ? null : member.position;
   SkiMap get _map => mapData.view.value.map;
 
+  /// They have called for help, which counts more than anything else.
+  bool get needsHelp => member.help != null;
+
   /// Nobody can tell where they are now.
   bool get isLost =>
       forecast == null ? !member.follower : _state == ForecastState.unknown && isOld(_position!);
+
+  /// Nothing that matters now.
+  bool get isFaded => !needsHelp && (member.away || isLost);
 
   ForecastState? get _state => forecast?.state;
 
@@ -79,6 +96,7 @@ class FriendNow {
 
   /// What they are doing, in one line.
   String get status {
+    if (member.help case final help?) return S.friendNeedsHelp(fmt.ago(help.at));
     if (member.awaySince case final since?) return S.sittingOut(fmt.time(since));
     final f = forecast;
     if (f == null) {
@@ -96,11 +114,12 @@ class FriendNow {
   /// Something about the phone that one should know, and whether it is urgent.
   ({String text, bool urgent})? get hint {
     final p = _position;
-    if (p == null || member.away) return null;
+    if (p == null || (!needsHelp && (member.away || isLost))) return null;
     final battery = p.battery;
     if (battery != null && battery <= lowBattery) {
       return (text: S.lowBattery(battery), urgent: true);
     }
+    if (needsHelp) return null;
     final silent = _state == ForecastState.estimated || isDue ? forecast!.age : Duration.zero;
     if (silent < _silentAfter) return null;
     return (text: S.estimatedSince(fmt.ago(p.time)), urgent: false);

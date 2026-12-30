@@ -25,7 +25,7 @@ class EmergencyCalls extends StatelessWidget {
 class _Call extends StatelessWidget {
   const _Call(this.number, {required this.first});
 
-  final String number;
+  final EmergencyNumber number;
   final bool first;
 
   @override
@@ -39,7 +39,8 @@ class _Call extends StatelessWidget {
         foregroundColor: c.surface,
         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 18),
       ),
-      onPressed: () => openLink(context, 'tel:$number', failed: S.callFailed(number)),
+      onPressed: () =>
+          openLink(context, 'tel:${number.number}', failed: S.callFailed(number.number)),
       child: Row(
         children: [
           const Icon(Icons.call_rounded, size: 30),
@@ -48,7 +49,7 @@ class _Call extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(S.call(number), style: text.headlineSmall!.copyWith(color: c.surface)),
+                Text(S.call(number.number), style: text.headlineSmall!.copyWith(color: c.surface)),
                 Text(S.emergencyNumber(number), style: text.bodyMedium!.copyWith(color: c.surface)),
               ],
             ),

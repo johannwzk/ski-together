@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app_api.dart';
 import '../common/header_title.dart';
 import '../common/section.dart';
+import '../help/help_band.dart';
 import '../history/day_track.dart';
 import '../recording/issues.dart';
 import '../recording/record_controls.dart';
@@ -39,11 +40,12 @@ class DayTab extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(
             title: HeaderTitle(S.tabDay, below: _state(context, live)),
-            actions: const [SettingsButton()],
+            actions: const [HelpButton(), SettingsButton()],
           ),
           body: Column(
             children: [
               if (live.status == RecorderStatus.paused) PausedBand(live: live),
+              const HelpBand(),
               RecordingNotes(issues: issues, live: live),
               Expanded(
                 child: idle

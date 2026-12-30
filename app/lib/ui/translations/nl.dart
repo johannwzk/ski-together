@@ -753,15 +753,17 @@ class TextsNl extends Texts {
   String get helpFriends => 'Roep je vrienden';
   String get helpHold => 'Houd vast om hulp te vragen';
   String get helpFriendsText =>
-      'Vrienden die opnemen of de app open hebben, zien waar je bent. De hulpdiensten worden niet gebeld.';
+      'Vrienden die opnemen of de app open hebben, zien waar je bent, als jullie allebei bereik hebben. De hulpdiensten worden niet gebeld.';
   String get helpSending => 'Nog niet verzonden. Je telefoon blijft het proberen tot er bereik is.';
   String helpSent(String time) => 'Verzonden om $time. Je vrienden zien waar je bent.';
   String helpSentNoPlace(String time) =>
       'Verzonden om $time. Je telefoon weet nog niet waar je bent.';
   String get helpOver => 'Het gaat weer goed';
   String friendNeedsHelp(String ago) => 'Heeft hulp nodig, geroepen $ago';
-  String emergencyNumber(String number) =>
-      number == '140' ? 'Bergredding in Oostenrijk' : 'Noodnummer in heel Europa';
+  String emergencyNumber(EmergencyNumber number) => switch (number) {
+    EmergencyNumber.mountainRescue => 'Bergredding in Oostenrijk',
+    EmergencyNumber.europe => 'Noodnummer in heel Europa',
+  };
   String callFailed(String number) =>
       'De telefoon-app ging niet open. Bel zelf $number.';
   String get youCalledForHelp => 'Je hebt om hulp gevraagd';

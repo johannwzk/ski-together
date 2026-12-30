@@ -7,6 +7,7 @@ import '../recording/issues.dart';
 import '../recording/record_controls.dart';
 import '../services.dart';
 import '../theme/colors.dart';
+import 'friend_help_panel.dart';
 import 'friend_panel.dart';
 import 'group_panel.dart';
 import 'no_group_panel.dart';
@@ -158,7 +159,16 @@ class _TogetherPanelState extends State<TogetherPanel> {
               SliverToBoxAdapter(
                 child: HeightReporter(
                   onHeight: (height) => setState(() => _content = height),
-                  child: widget.followed != null
+                  child: widget.followed?.help != null
+                      ? FriendHelpPanel(
+                          key: ValueKey(widget.followed!.id),
+                          member: widget.followed!,
+                          me: widget.me,
+                          admin: view.me?.admin ?? false,
+                          onBack: () => widget.onFollow(null),
+                          onFirstHeight: _firstMeasured,
+                        )
+                      : widget.followed != null
                       ? FriendPanel(
                           key: ValueKey(widget.followed!.id),
                           member: widget.followed!,

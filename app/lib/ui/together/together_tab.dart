@@ -8,6 +8,7 @@ import 'package:ski_core/ski_core.dart';
 import '../../app_api.dart';
 import '../clock.dart';
 import '../common/sheets.dart';
+import '../help/help_band.dart';
 import '../map/map_hit.dart';
 import '../map/map_scene.dart';
 import '../map/ski_map_view.dart';
@@ -44,6 +45,9 @@ class TogetherTab extends StatefulWidget {
   @override
   State<TogetherTab> createState() => _TogetherTabState();
 }
+
+/// Friends this near are on the same slopes.
+const _sameAreaM = 15000.0;
 
 /// Shown until anything better is known.
 const _alps = [GeoPoint(45.7, 6.5), GeoPoint(47.8, 13.6)];
@@ -108,6 +112,8 @@ class _TogetherTabState extends State<TogetherTab> {
     widget.issues.addListener(_onIssues);
     _services.group.showMeet.addListener(_onShowMeet);
     _onShowMeet();
+    _services.group.showMember.addListener(_onShowMember);
+    _onShowMember();
     if (_ownPosition case final at?) unawaited(_services.mapData.ensureAround(at));
   }
 
@@ -117,6 +123,7 @@ class _TogetherTabState extends State<TogetherTab> {
       _services.recorder.live.removeListener(_onLive);
       widget.issues.removeListener(_onIssues);
       _services.group.showMeet.removeListener(_onShowMeet);
+      _services.group.showMember.removeListener(_onShowMember);
       _track.dispose();
       _route.dispose();
       _clock.cancel();
@@ -158,9 +165,13 @@ class _TogetherTabState extends State<TogetherTab> {
     _showFollowed(again: true);
   }
 
-  Member? get _followedMember {
-    final m = _services.group.view.value.others.where((m) => m.id == _followed).firstOrNull;
-    return m == null || m.paused || m.position == null ? null : m;
+  Member? get _followedMember => _watchable(_followed);
+
+  /// Whoever has a place on the map, or needs help wherever they are.
+  Member? _watchable(String? id) {
+    final m = _services.group.view.value.others.where((m) => m.id == id).firstOrNull;
+    if (m == null || m.help != null) return m;
+    return m.paused || m.position == null ? null : m;
   }
 
   /// The way they have ahead, inside the part of the map that can be seen.
@@ -168,10 +179,23 @@ class _TogetherTabState extends State<TogetherTab> {
     final member = _followedMember;
     if (again) _goAlong = _touched = true;
     if (member == null || !_goAlong || !_inFront) return;
+    if (member.help != null) return _showHelp(member);
     final f = forecastOf(member, _services.mapData)!;
-    final all = [f.lastPoint, f.point, ...f.ahead];
-    if (all.every((p) => distanceM(p, f.point) < 100)) {
-      _map.moveTo(f.point);
+    _show(f.point, [f.lastPoint, ...f.ahead]);
+  }
+
+  /// Where help is needed, and me if I am anywhere near.
+  void _showHelp(Member member) {
+    final at = helpPlace(member)?.geo;
+    if (at == null) return;
+    final me = _ownPosition;
+    _show(at, [if (me != null && distanceM(me, at) < _sameAreaM) me]);
+  }
+
+  void _show(GeoPoint at, List<GeoPoint> others) {
+    final all = [at, ...others];
+    if (others.every((p) => distanceM(p, at) < 100)) {
+      _map.moveTo(at);
     } else {
       _map.fit(all, padding: _mapPadding());
     }
@@ -209,7 +233,7 @@ class _TogetherTabState extends State<TogetherTab> {
     if (me == null) return everybody;
     return [
       for (final p in everybody)
-        if (distanceM(me, p) < 15000) p,
+        if (distanceM(me, p) < _sameAreaM) p,
     ];
   }
 
@@ -352,6 +376,16 @@ class _TogetherTabState extends State<TogetherTab> {
     _openMeet();
   }
 
+  Future<void> _onShowMember() async {
+    final asked = _services.group.showMember;
+    if (asked.value == null) return;
+    await SchedulerBinding.instance.endOfFrame;
+    final id = asked.value;
+    if (!mounted || id == null) return;
+    asked.value = null;
+    if (_watchable(id) != null) _follow(id);
+  }
+
   void _openMeet() {
     final meet = _services.group.view.value.group?.meet;
     if (meet == null) return;
@@ -362,6 +396,8 @@ class _TogetherTabState extends State<TogetherTab> {
 
   /// The friends, whoever is watched on top and also where they probably are.
   List<MapPerson> _people(GroupView view, Member? followed, Forecast? forecast) {
+    MapPerson inNeed(Member m, GeoPoint at) =>
+        MapPerson(id: m.id, name: m.name, color: m.color, at: at, note: S.noticeHelp(m.name));
     MapPerson person(Member m) => MapPerson(
       id: m.id,
       name: m.name,
@@ -372,8 +408,12 @@ class _TogetherTabState extends State<TogetherTab> {
     );
     final people = [
       for (final m in view.others)
-        if (m.position != null && m.id != followed?.id) person(m),
+        if (m.help == null && m.position != null && m.id != followed?.id) person(m),
     ]..sort((a, b) => (a.old ? 0 : 1) - (b.old ? 0 : 1));
+    // On top of everybody else.
+    for (final m in view.others) {
+      if (helpPlace(m)?.geo case final at?) people.add(inNeed(m, at));
+    }
     if (followed == null || forecast == null) return people;
     final guessed =
         switch (forecast.state) {
@@ -464,7 +504,9 @@ class _TogetherTabState extends State<TogetherTab> {
       final meet = view.group?.meet;
       _mergeLines();
       final followed = _followedMember;
-      final forecast = followed == null ? null : forecastOf(followed, _services.mapData);
+      final forecast = followed == null || followed.help != null
+          ? null
+          : forecastOf(followed, _services.mapData);
       return PopScope(
         canPop: !TickerMode.valuesOf(context).enabled,
         onPopInvokedWithResult: (popped, _) {
@@ -506,6 +548,7 @@ class _TogetherTabState extends State<TogetherTab> {
                   QuickStats(live: live)
                 else
                   _StatusBarStrip(issues: widget.issues),
+                const HelpBand(),
                 RecordingNotes(issues: widget.issues, live: live),
               ],
             ),

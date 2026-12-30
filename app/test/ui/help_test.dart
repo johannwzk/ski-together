@@ -1,0 +1,140 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ski_core/ski_core.dart';
+import 'package:skitogether/app_api.dart';
+import 'package:skitogether/ui/help/help_page.dart';
+import 'package:skitogether/ui/help/hold_button.dart';
+import 'package:skitogether/ui/strings.dart';
+
+import 'harness.dart';
+
+Future<void> _openHelp(WidgetTester tester) async {
+  await tester.tap(find.byTooltip(S.helpTitle).hitTestable());
+  await tester.settle();
+}
+
+/// Holds the button for so long; with [moving] the finger scrolls instead.
+Future<void> _hold(WidgetTester tester, Duration time, {double moving = 0}) async {
+  await tester.ensureVisible(find.byType(HoldButton));
+  await tester.settle();
+  final finger = await tester.startGesture(tester.getCenter(find.byType(HoldButton)));
+  await finger.moveBy(Offset(0, -moving));
+  await tester.pump();
+  await tester.pump(time);
+  await finger.up();
+  await tester.settle();
+}
+
+void main() {
+  setUpUi();
+
+  testWidgets('alone there are the numbers and the position, and nobody to call', (tester) async {
+    await tester.openApp(inGroup: false, recording: false, onMap: false);
+    await _openHelp(tester);
+    expect(find.text(S.call('140')), findsOneWidget);
+    expect(find.text(S.call('112')), findsOneWidget);
+    expect(find.text(S.helpPosition), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^North 47\.\d{5}°$')), findsOneWidget);
+    expect(find.byType(HoldButton), findsNothing);
+  });
+
+  testWidgets('a server that cannot pass it on is not offered', (tester) async {
+    await tester.openApp(onMap: false, prepare: (w) => w.group.canMessage = false);
+    await _openHelp(tester);
+    expect(find.byType(HoldButton), findsNothing);
+    await tester.closeSheet();
+    await tester.tapText(S.tabTogether);
+    expect(find.byTooltip(S.messageTitle), findsNothing);
+  });
+
+  testWidgets('only a long press calls the friends, and it can be taken back', (tester) async {
+    final world = await tester.openApp(onMap: false);
+    final help = world.group.myHelp;
+    await _openHelp(tester);
+    await _hold(tester, const Duration(milliseconds: 700));
+    expect(help.value, isNull);
+    await _hold(tester, const Duration(seconds: 2), moving: 60);
+    expect(help.value, isNull);
+    await _hold(tester, const Duration(seconds: 2));
+    expect(help.value!.place, isNotNull);
+
+    world.group.say('nora', MessageKind.onMyWay);
+    await tester.settle();
+    expect(find.text(S.noticeMessage('Nora', MessageKind.onMyWay)), findsOneWidget);
+
+    // Both tabs lead back to it.
+    await tester.closeSheet();
+    for (final tab in [S.tabTogether, S.tabDay]) {
+      await tester.tapText(tab);
+      await tester.tapText(S.youCalledForHelp);
+      expect(find.byType(HelpPage), findsOneWidget);
+      await tester.closeSheet();
+    }
+    await tester.tapText(S.youCalledForHelp);
+    await tester.scrollTo(S.helpOver);
+    await tester.tapText(S.helpOver);
+    await tester.closeSheet();
+    expect(find.text(S.youCalledForHelp), findsNothing);
+  });
+
+  testWidgets('it says so while the call has not got through', (tester) async {
+    final world = await tester.openApp(onMap: false);
+    world.group.myHelp.value = MyHelp(at: demoNow, place: const GeoPoint(47.08, 10.46));
+    await tester.settle();
+    await tester.tapText(S.youCalledForHelp);
+    await tester.scrollTo(S.helpSending);
+    expect(find.text(S.helpSending), findsOneWidget);
+    expect(find.text(S.helpSent('13:24')), findsNothing);
+  });
+
+  testWidgets('a friend who needs help comes first, and hears that I am coming', (tester) async {
+    final world = await tester.openApp();
+    world.group.needHelp('tobi');
+    await tester.settle();
+    final needs = find.text(S.friendNeedsHelp('just now')).hitTestable();
+    expect(needs, findsOneWidget);
+    await tester.tap(needs);
+    await tester.settle();
+    await tester.tapText(S.messages[MessageKind.onMyWay]!);
+    expect(world.group.view.value.me!.message!.kind, MessageKind.onMyWay);
+    expect(find.text(S.youAreOnYourWay).hitTestable(), findsOneWidget);
+    await tester.pullUpPanel();
+    expect(find.text(S.helpWhere), findsOneWidget);
+    expect(find.text(S.call('140')), findsOneWidget);
+
+    // All is well again: an ordinary friend.
+    world.group.endHelpOf('tobi');
+    await tester.settle();
+    expect(find.text(S.helpWhere), findsNothing);
+    expect(find.text(S.meetThere), findsOneWidget);
+  });
+
+  testWidgets('the notification about a friend leads to them', (tester) async {
+    for (final before in [false, true]) {
+      final world = await tester.openApp(
+        onMap: false,
+        prepare: (w) {
+          w.group.needHelp('nora');
+          if (before) w.group.showMember.value = 'nora';
+        },
+      );
+      if (!before) {
+        await _openHelp(tester);
+        world.group.showMember.value = 'nora';
+        await tester.settle();
+      }
+      expect(find.byType(HelpPage), findsNothing);
+      expect(find.text(S.messages[MessageKind.onMyWay]!).hitTestable(), findsOneWidget);
+      expect(world.group.showMember.value, isNull);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('somebody who has left cannot be shown', (tester) async {
+    final world = await tester.openApp(onMap: false);
+    world.group.showMember.value = 'gone';
+    await tester.settle();
+    expect(world.group.showMember.value, isNull);
+    expect(find.byTooltip(S.messageTitle).hitTestable(), findsOneWidget);
+  });
+}

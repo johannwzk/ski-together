@@ -747,15 +747,17 @@ class TextsDe extends Texts {
   String get helpFriends => 'Freunde rufen';
   String get helpHold => 'Halten, um Hilfe zu rufen';
   String get helpFriendsText =>
-      'Freunde, die gerade aufzeichnen oder die App offen haben, sehen, wo du bist. Die Rettung wird damit nicht gerufen.';
+      'Freunde, die gerade aufzeichnen oder die App offen haben, sehen, wo du bist, wenn ihr beide Empfang habt. Die Rettung wird damit nicht gerufen.';
   String get helpSending => 'Noch nicht gesendet. Dein Handy versucht es weiter, bis es Empfang hat.';
   String helpSent(String time) => 'Um $time gesendet. Deine Freunde sehen, wo du bist.';
   String helpSentNoPlace(String time) =>
       'Um $time gesendet. Dein Handy weiß noch nicht, wo du bist.';
   String get helpOver => 'Mir geht es wieder gut';
   String friendNeedsHelp(String ago) => 'Braucht Hilfe, gerufen $ago';
-  String emergencyNumber(String number) =>
-      number == '140' ? 'Bergrettung in Österreich' : 'Notruf in ganz Europa';
+  String emergencyNumber(EmergencyNumber number) => switch (number) {
+    EmergencyNumber.mountainRescue => 'Bergrettung in Österreich',
+    EmergencyNumber.europe => 'Notruf in ganz Europa',
+  };
   String callFailed(String number) =>
       'Die Telefon-App ging nicht auf. Wähle die $number selbst.';
   String get youCalledForHelp => 'Du hast Hilfe gerufen';

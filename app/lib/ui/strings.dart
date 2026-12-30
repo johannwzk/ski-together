@@ -767,15 +767,17 @@ class Texts {
   String get helpFriends => 'Call your friends';
   String get helpHold => 'Hold to call for help';
   String get helpFriendsText =>
-      'Friends who are recording or have the app open see where you are. This does not call the rescue service.';
+      'Friends who are recording or have the app open see where you are, if you both have reception. This does not call the rescue service.';
   String get helpSending => 'Not sent yet. Your phone keeps trying until it has reception.';
   String helpSent(String time) => 'Sent at $time. Your friends can see where you are.';
   String helpSentNoPlace(String time) =>
       'Sent at $time. Your phone does not know yet where you are.';
   String get helpOver => 'I’m fine again';
   String friendNeedsHelp(String ago) => 'Needs help, called $ago';
-  String emergencyNumber(String number) =>
-      number == '140' ? 'Mountain rescue in Austria' : 'Emergency number all over Europe';
+  String emergencyNumber(EmergencyNumber number) => switch (number) {
+    EmergencyNumber.mountainRescue => 'Mountain rescue in Austria',
+    EmergencyNumber.europe => 'Emergency number all over Europe',
+  };
   String callFailed(String number) => 'The phone app did not open. Dial $number yourself.';
   String get youCalledForHelp => 'You have called for help';
   String get helpWhere => 'Position';
