@@ -74,8 +74,7 @@ def line_at_me(colour):
 
 def press(at, long=False):
     x, y = map(str, at)
-    # A short swipe can last long enough on a slow emulator to count as a long press.
-    adb("shell", "input", *(["swipe", x, y, x, y, "900"] if long else ["tap", x, y]))
+    adb("shell", "input", *(["swipe", x, y, x, y, "3000"] if long else ["tap", x, y]))
     time.sleep(3)
 
 
@@ -116,6 +115,8 @@ def route_to(piste, place, name):
 server, jonas, code, lena = open_group(PHONE)
 try:
     become_root()
+    # A frame can take a second here. A tap must not count as a long press meanwhile.
+    adb("shell", "settings", "put", "secure", "long_press_timeout", "2000")
     install()
     for p in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "POST_NOTIFICATIONS"):
         adb("shell", "pm", "grant", APP, f"android.permission.{p}")
