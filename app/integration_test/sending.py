@@ -62,15 +62,9 @@ def ski_times_end_now():
     """As if the recording had been started by ski times that are over in this minute."""
     day, hour, minute = adb("shell", "date '+%F %H %M'").split()
     times = json.dumps({"from": 0, "to": int(hour) * 60 + int(minute), "days": [1, 2, 3, 4, 5, 6, 7], "lastDay": day})
-    db = f"/data/data/{APP}/files/ski.db"
-    print(shell_sql(db, f"REPLACE INTO kv VALUES('skiTimes', '{times}'); "
-                        "REPLACE INTO kv SELECT 'skiTimes.session', '\"' || id || '\"' FROM sessions ORDER BY key DESC LIMIT 1;"
-                        "SELECT * FROM kv WHERE k LIKE 'skiTimes%';"), flush=True)
-
-
-def shell_sql(db, sql):
-    done = subprocess.run(["adb", "shell", "sqlite3", db], input=sql.encode(), capture_output=True, timeout=30)
-    return (done.stdout + done.stderr).decode()
+    print(change(f"REPLACE INTO kv VALUES('skiTimes', '{times}'); "
+                 "REPLACE INTO kv SELECT 'skiTimes.session', '\"' || id || '\"' FROM sessions ORDER BY key DESC LIMIT 1;"
+                 "SELECT * FROM kv WHERE k LIKE 'skiTimes%';"), flush=True)
 
 
 network = Network()

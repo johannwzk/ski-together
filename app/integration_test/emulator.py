@@ -196,9 +196,13 @@ def swipe_away():
         time.sleep(3)
 
 
-def join(address, code):
+def open_link(address, code):
     adb("shell", f"am start -W -a android.intent.action.VIEW -d 'skitogether://join?server={address}&code={code}' {APP}"
         .replace("&", "\\&"))
+
+
+def join(address, code):
+    open_link(address, code)
     find("Join .Ski day", 30)
     shoot("02-join")
     for _ in range(4):  # a slow emulator loses what is typed before the keyboard is up
@@ -309,6 +313,13 @@ def rows(file, query):
             except sqlite3.Error:
                 time.sleep(1)
     return []
+
+
+def change(sql, file="ski.db"):
+    """Changes the app's database and returns what the last query finds."""
+    done = subprocess.run(["adb", "shell", "sqlite3", f"/data/data/{APP}/files/{file}"], input=sql.encode(),
+                          capture_output=True, timeout=30)
+    return (done.stdout + done.stderr).decode()
 
 
 def move_clock(minutes):
