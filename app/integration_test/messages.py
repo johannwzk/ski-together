@@ -61,6 +61,8 @@ try:
     now = notice(HELP, hers)
     check("on the channel for help", bool(now) and now[2] == "help", now)
     dump = adb("shell", "dumpsys", "notification", "--noredact")
+    whole = re.search(r"android\.bigText=\S+ \((.*?)\)\n", dump)
+    check("pulled down it shows the whole text", bool(now and whole) and whole[1] == now[1], whole and whole[1])
     print("\n".join(sorted({c for c in re.findall(r"NotificationChannel\{[^\n]*", dump) if "mId='help'" in c})))
     call_for_help("a1", lena)
     time.sleep(40)

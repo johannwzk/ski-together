@@ -825,10 +825,15 @@ class TextsDe extends Texts {
       'Freunde, die gerade aufzeichnen oder die App offen haben, sehen, wo du bist, wenn ihr beide Empfang habt. Die Rettung wird damit nicht gerufen.';
   String get helpNotSent => 'Noch nicht gesendet';
   String get helpNotSentText =>
-      'Deine Freunde wissen noch nichts. Dein Handy versucht es weiter, lass die App also offen. Wenn es dringend ist, ruf die 112 an.';
+      'Deine Freunde wissen noch nichts. Dein Handy versucht es weiter, bis es Empfang hat. Wenn es dringend ist, ruf die 112 an.';
+  String get helpNotSentKeepOpen =>
+      'Deine Freunde wissen noch nichts. Lass die App offen und das Display an, bis dein Hilferuf gesendet ist. Wenn es dringend ist, ruf die 112 an.';
   String helpSent(String time) => 'Um $time gesendet';
   String get helpNoAnswer => 'Noch keine Antwort. Wenn es dringend ist, ruf die 112 an.';
-  String get helpNoPlaceSent => 'Dein Handy weiß noch nicht, wo du bist.';
+  String get helpNoPlaceSent =>
+      'Dein Handy weiß noch nicht, wo du bist. Lass diese Seite offen, bis es das weiß.';
+  String get helpMoveKeepOpen =>
+      'Wenn du dich wegbewegst, sehen deine Freunde das nur, solange diese Seite offen ist.';
   String get helpLost => 'Niemand sieht mehr deinen Hilferuf';
   String get helpLostText =>
       'Du bist nicht mehr in der Gruppe, oder sie ist zu Ende. Wenn du noch Hilfe brauchst, ruf die 112 an.';

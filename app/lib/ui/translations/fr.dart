@@ -853,10 +853,15 @@ class TextsFr extends Texts {
       'Tes amis qui enregistrent ou ont l’appli ouverte voient où tu es, si vous avez tous du réseau. Les secours ne sont pas prévenus.';
   String get helpNotSent => 'Pas encore envoyé';
   String get helpNotSentText =>
-      'Tes amis ne sont pas encore au courant. Ton téléphone continue d’essayer, laisse donc l’appli ouverte. Si c’est urgent, appelle le 112.';
+      'Tes amis ne sont pas encore au courant. Ton téléphone réessaie jusqu’à avoir du réseau. Si c’est urgent, appelle le 112.';
+  String get helpNotSentKeepOpen =>
+      'Tes amis ne sont pas encore au courant. Garde l’appli ouverte et l’écran allumé jusqu’à l’envoi. Si c’est urgent, appelle le 112.';
   String helpSent(String time) => 'Envoyé à $time';
   String get helpNoAnswer => 'Pas encore de réponse. Si c’est urgent, appelle le 112.';
-  String get helpNoPlaceSent => 'Ton téléphone ne sait pas encore où tu es.';
+  String get helpNoPlaceSent =>
+      'Ton téléphone ne sait pas encore où tu es. Garde cette page ouverte jusqu’à ce qu’il le sache.';
+  String get helpMoveKeepOpen =>
+      'Si tu te déplaces, tes amis ne le voient que tant que cette page est ouverte.';
   String get helpLost => 'Tes amis ne voient plus ton appel';
   String get helpLostText =>
       'Tu n’es plus dans le groupe, ou il est terminé. Si tu as encore besoin d’aide, appelle le 112.';

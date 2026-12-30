@@ -111,9 +111,14 @@ enum class Notice(
         }
         if (channel == HELP.channel) builder.setCategory(Notification.CATEGORY_ALARM)
         if (at != null) builder.setWhen(at)
+        val shownText = text ?: own("text", this.text)
+        // Otherwise a longer text stays cut when the notice is pulled down.
+        if (channel == HELP.channel || this == MEET) {
+            builder.setStyle(Notification.BigTextStyle().bigText(shownText))
+        }
         builder.setSmallIcon(R.drawable.ic_recording)
             .setContentTitle(title ?: own("title", this.title))
-            .setContentText(text ?: own("text", this.text))
+            .setContentText(shownText)
             .setShowWhen(true)
             .setContentIntent(PendingIntent.getActivity(
                 context, 0, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))

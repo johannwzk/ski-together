@@ -856,10 +856,14 @@ class Texts {
       'Friends who are recording or have the app open see where you are, if you both have reception. This does not call the rescue service.';
   String get helpNotSent => 'Not sent yet';
   String get helpNotSentText =>
-      'Your friends do not know yet. Your phone keeps trying, so leave the app open. If it is urgent, call 112.';
+      'Your friends do not know yet. Your phone keeps trying until it has reception. If it is urgent, call 112.';
+  String get helpNotSentKeepOpen =>
+      'Your friends do not know yet. Keep the app open and the screen on until it is sent. If it is urgent, call 112.';
   String helpSent(String time) => 'Sent at $time';
   String get helpNoAnswer => 'No answer yet. If it is urgent, call 112.';
-  String get helpNoPlaceSent => 'Your phone does not know yet where you are.';
+  String get helpNoPlaceSent =>
+      'Your phone does not know yet where you are. Keep this page open until it does.';
+  String get helpMoveKeepOpen => 'If you move, your friends only see it while this page is open.';
   String get helpLost => 'Your friends no longer see your call';
   String get helpLostText =>
       'You are no longer in the group, or it has ended. If you still need help, call 112.';

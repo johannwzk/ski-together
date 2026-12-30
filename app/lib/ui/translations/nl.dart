@@ -829,10 +829,15 @@ class TextsNl extends Texts {
       'Vrienden die opnemen of de app open hebben, zien waar je bent, als jullie allebei bereik hebben. De hulpdiensten worden niet gebeld.';
   String get helpNotSent => 'Nog niet verzonden';
   String get helpNotSentText =>
-      'Je vrienden weten het nog niet. Je telefoon blijft het proberen, laat de app dus open. Is het dringend, bel dan 112.';
+      'Je vrienden weten het nog niet. Je telefoon blijft het proberen tot er bereik is. Is het dringend, bel dan 112.';
+  String get helpNotSentKeepOpen =>
+      'Je vrienden weten het nog niet. Houd de app open en het scherm aan tot je hulproep verzonden is. Is het dringend, bel dan 112.';
   String helpSent(String time) => 'Verzonden om $time';
   String get helpNoAnswer => 'Nog geen antwoord. Is het dringend, bel dan 112.';
-  String get helpNoPlaceSent => 'Je telefoon weet nog niet waar je bent.';
+  String get helpNoPlaceSent =>
+      'Je telefoon weet nog niet waar je bent. Houd deze pagina open tot dat wel zo is.';
+  String get helpMoveKeepOpen =>
+      'Als je je verplaatst, zien je vrienden dat alleen zolang deze pagina open is.';
   String get helpLost => 'Niemand ziet je hulproep meer';
   String get helpLostText =>
       'Je zit niet meer in de groep, of de groep is afgelopen. Heb je nog hulp nodig, bel dan 112.';

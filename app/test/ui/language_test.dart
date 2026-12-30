@@ -236,6 +236,20 @@ void main() {
         expect(tester.cutTexts, isEmpty);
         await tester.tapText(S.stopKeep);
       }
+
+      await world.recorder.stop();
+      await tester.settle();
+      await tester.tapText(S.youCalledForHelp);
+      for (final (call, text) in [
+        (MyHelp(at: demoNow, place: place), S.helpNotSentKeepOpen),
+        (MyHelp(at: demoNow, place: place, sentAt: demoNow), S.helpMoveKeepOpen),
+        (MyHelp(at: demoNow, sentAt: demoNow), S.helpNoPlaceSent),
+      ]) {
+        help.value = call;
+        await tester.settle();
+        await tester.scrollTo(text);
+        expect(tester.cutTexts, isEmpty);
+      }
     });
 
     testWidgets('a friend in need fits on a small phone with large text: ${l.ownName}', (

@@ -850,10 +850,15 @@ class TextsIt extends Texts {
       'Gli amici che stanno registrando o hanno l’app aperta vedono dove sei, se avete tutti campo. I soccorsi non vengono avvisati.';
   String get helpNotSent => 'Non ancora inviato';
   String get helpNotSentText =>
-      'I tuoi amici non lo sanno ancora. Il telefono continua a provare, quindi lascia l’app aperta. Se è urgente, chiama il 112.';
+      'I tuoi amici non lo sanno ancora. Il telefono riprova finché non c’è campo. Se è urgente, chiama il 112.';
+  String get helpNotSentKeepOpen =>
+      'I tuoi amici non lo sanno ancora. Tieni l’app aperta e lo schermo acceso fino all’invio. Se è urgente, chiama il 112.';
   String helpSent(String time) => 'Inviato alle $time';
   String get helpNoAnswer => 'Ancora nessuna risposta. Se è urgente, chiama il 112.';
-  String get helpNoPlaceSent => 'Il telefono non sa ancora dove sei.';
+  String get helpNoPlaceSent =>
+      'Il telefono non sa ancora dove sei. Tieni aperta questa pagina finché non lo sa.';
+  String get helpMoveKeepOpen =>
+      'Se ti sposti, i tuoi amici lo vedono solo finché questa pagina è aperta.';
   String get helpLost => 'I tuoi amici non vedono più la tua richiesta';
   String get helpLostText =>
       'Non sei più nel gruppo, oppure è finito. Se hai ancora bisogno di aiuto, chiama il 112.';

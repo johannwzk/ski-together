@@ -135,9 +135,9 @@ class _Friends extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final group = context.services.group;
+    final AppServices(:group, :recorder) = context.services;
     return ListenableBuilder(
-      listenable: Listenable.merge([group.view, group.myHelp]),
+      listenable: Listenable.merge([group.view, group.myHelp, recorder.live]),
       builder: (context, _) {
         final help = group.myHelp.value;
         final out = help != null && !help.ended;
@@ -162,7 +162,12 @@ class _Friends extends StatelessWidget {
                   ]
                 : [
                     // The time the server gave it, like those of the messages.
-                    _Told(help, coming: onMyWay(view.others, view.me?.help?.at ?? help.at)),
+                    _Told(
+                      help,
+                      coming: onMyWay(view.others, view.me?.help?.at ?? help.at),
+                      recorder: recorder.live.value.status,
+                      sharing: !(view.me?.paused ?? false),
+                    ),
                     OutlinedButton(onPressed: group.endHelp, child: Text(S.helpOver)),
                   ],
           ),
@@ -174,12 +179,18 @@ class _Friends extends StatelessWidget {
 
 /// What is known of the call, and no more: sent is not yet heard.
 class _Told extends StatelessWidget {
-  const _Told(this.help, {required this.coming});
+  const _Told(this.help, {required this.coming, required this.recorder, required this.sharing});
 
   final MyHelp help;
 
   /// Who has answered.
   final List<Member> coming;
+
+  /// Without a recording only the open app sends the call.
+  final RecorderStatus recorder;
+
+  /// Whether friends see where I am while I record.
+  final bool sharing;
 
   @override
   Widget build(BuildContext context) {
@@ -196,12 +207,18 @@ class _Told extends StatelessWidget {
           else
             _Headline(S.helpSent(context.fmt.time(sent)), icon: Icons.done_rounded),
           if (sent == null)
-            Text(S.helpNotSentText, style: text.bodyLarge)
+            Text(
+              recorder == RecorderStatus.idle ? S.helpNotSentKeepOpen : S.helpNotSentText,
+              style: text.bodyLarge,
+            )
           else if (coming.isEmpty)
             Text(S.helpNoAnswer, style: text.bodyLarge)
           else
             OnTheWay(coming),
-          if (sent != null && help.place == null) Text(S.helpNoPlaceSent, style: text.bodyLarge),
+          if (sent != null && help.place == null)
+            Text(S.helpNoPlaceSent, style: text.bodyLarge)
+          else if (sent != null && (recorder != RecorderStatus.recording || !sharing))
+            Text(S.helpMoveKeepOpen, style: text.bodyLarge),
         ],
       ),
     );
