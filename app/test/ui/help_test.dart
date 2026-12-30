@@ -79,7 +79,7 @@ void main() {
 
   testWidgets('it says so while the call has not got through', (tester) async {
     final world = await tester.openApp(onMap: false);
-    world.group.myHelp.value = MyHelp(at: demoNow, place: const GeoPoint(47.08, 10.46));
+    world.group.myHelp.value = MyHelp(at: demoNow, place: world.recorder.live.value.last!.geo);
     await tester.settle();
     await tester.tapText(S.youCalledForHelp);
     await tester.scrollTo(S.helpSending);

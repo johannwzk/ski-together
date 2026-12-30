@@ -753,7 +753,7 @@ class TextsDe extends Texts {
   String helpSentNoPlace(String time) =>
       'Um $time gesendet. Dein Handy weiß noch nicht, wo du bist.';
   String get helpOver => 'Mir geht es wieder gut';
-  String friendNeedsHelp(String ago) => 'Braucht Hilfe, gerufen $ago';
+  String friendNeedsHelp(String ago) => 'Braucht Hilfe, $ago gerufen';
   String emergencyNumber(EmergencyNumber number) => switch (number) {
     EmergencyNumber.mountainRescue => 'Bergrettung in Österreich',
     EmergencyNumber.europe => 'Notruf in ganz Europa',

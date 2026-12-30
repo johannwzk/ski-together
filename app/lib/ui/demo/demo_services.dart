@@ -377,7 +377,11 @@ class DemoGroup implements GroupController {
   GroupLink link = GroupLink.online;
 
   /// False with a server that does not know messages and calls for help yet.
-  bool canMessage = true;
+  bool _canMessage = true;
+  set canMessage(bool value) {
+    _canMessage = value;
+    _publish();
+  }
 
   late final List<_Friend> _friends = [
     _Friend(
@@ -559,7 +563,7 @@ class DemoGroup implements GroupController {
         expiresAt: _expiresAt,
         meet: _meet,
         route: _route,
-        canMessage: canMessage,
+        canMessage: _canMessage,
         members: [
           Member(
             id: 'me',

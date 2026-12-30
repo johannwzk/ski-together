@@ -30,12 +30,7 @@ class FriendTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
         child: Row(
           children: [
-            Avatar(
-              name: member.name,
-              color: member.color,
-              faded: now.isFaded,
-              size: 46,
-            ),
+            Avatar(name: member.name, color: member.color, faded: now.isFaded, size: 46),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
