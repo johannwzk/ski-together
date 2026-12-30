@@ -34,6 +34,14 @@ class HelpPlace {
   static const _askSeconds = 5;
   static const _movedM = 30;
 
+  /// In a gully or indoors looking half of the time only empties the battery.
+  static const _patience = 5;
+  static const _seldomSeconds = 600;
+
+  /// Better than nothing for whoever has to search.
+  static const _roughM = 500;
+
+  int _misses = 0;
   int _tick = 0;
   int _next = 0;
 
@@ -41,32 +49,48 @@ class HelpPlace {
   void tick() {
     if (_tick++ < _next) return;
     _next = _tick + _askSeconds;
-    if (!_calling) return;
+    if (_call == null) {
+      _misses = 0;
+      return;
+    }
     if (recorder.status != RecorderStatus.recording) {
-      recorder.peek(_tell, seconds: _lookSeconds);
+      recorder.peek(_found, seconds: _lookSeconds, onNone: _missed);
     } else {
       if (!(StoredMembership.read(db)?.sharingPaused ?? false)) return;
       final last = recorder.last;
       if (last == null || now().difference(last.time).abs() > const Duration(minutes: 1)) return;
       _tell(last);
     }
-    _next = _tick + _everySeconds;
+    _next = _tick + (_misses < _patience ? _everySeconds : _seldomSeconds);
   }
 
-  bool get _calling => switch (help.read()) {
-    null => false,
-    final call => !call.ended && !call.lost,
+  MyHelp? get _call => switch (help.read()) {
+    final call? when !call.ended && !call.lost => call,
+    _ => null,
   };
+
+  void _found(TrackPoint fix) {
+    _misses = 0;
+    _tell(fix);
+  }
+
+  void _missed(TrackPoint? best) {
+    _misses++;
+    if (best != null && (best.accuracy ?? 0) <= _roughM && _news(best)) _tell(best);
+  }
+
+  /// Whether [fix] says more than the call does.
+  bool _news(TrackPoint fix) {
+    final told = _call?.place;
+    final unsure = fix.accuracy ?? 0;
+    return told == null || distanceM(told, fix.geo) > (unsure > _movedM ? unsure : _movedM);
+  }
 
   void _tell(TrackPoint fix) {
     // It may have ended while the GPS was looking.
-    if (!_calling) return;
-    final told = help.read()!.place;
-    final unsure = fix.accuracy ?? 0;
-    if (told == null || distanceM(told, fix.geo) > (unsure > _movedM ? unsure : _movedM)) {
-      help.call(fix.geo, fix.accuracy);
-    }
+    if (_call == null) return;
     // Friends go by the newest position, which else may be one from before.
     if (recorder.status != RecorderStatus.recording) sharer.share(fix);
+    if (_news(fix)) help.correct(fix.geo, fix.accuracy);
   }
 }

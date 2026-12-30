@@ -55,10 +55,12 @@ void main() {
     place = HelpPlace(db: db, recorder: recorder, help: help, now: () => clock, sharer: sharer);
   });
 
-  Future<void> pass(int seconds, {GeoPoint? at}) async {
+  Future<void> pass(int seconds, {GeoPoint? at, double accuracy = 5}) async {
     for (var i = 0; i < seconds; i++) {
       clock = clock.add(const Duration(seconds: 1));
-      if (at != null) gps.emit(TrackPoint(time: clock, lat: at.lat, lon: at.lon, accuracy: 5));
+      if (at != null) {
+        gps.emit(TrackPoint(time: clock, lat: at.lat, lon: at.lon, accuracy: accuracy));
+      }
       recorder.tick();
       sharer.tick();
       place.tick();
@@ -92,6 +94,33 @@ void main() {
     expect((gps.on, help.read()!.place), (false, null));
     await pass(40, at: north(0));
     expect(help.read()!.place, isNotNull);
+  });
+
+  test('without a good fix a rough place is better than none', () async {
+    help.call(null, null);
+    await pass(50, at: north(300), accuracy: 700);
+    expect(help.read()!.place, isNull);
+    await pass(5, at: north(200), accuracy: 400);
+    await pass(10, at: north(300), accuracy: 700);
+    expect(help.read()!.place!.lat, north(200).lat);
+    expect(shared, [north(200).lat]);
+
+    // The next look finds nothing that says more.
+    await pass(120, at: north(500), accuracy: 400);
+    expect((help.read()!.place!.lat, shared.length), (north(200).lat, 1));
+    await pass(120, at: north(500));
+    expect((help.read()!.place!.lat, shared.length), (north(500).lat, 2));
+  });
+
+  test('who is never found is looked for less often', () async {
+    help.call(null, null);
+    await pass(3600);
+    expect(gps.starts, inInclusiveRange(9, 11));
+    await pass(600, at: north(0));
+    expect(help.read()!.place, isNotNull);
+    final before = gps.starts;
+    await pass(600, at: north(0));
+    expect(gps.starts - before, inInclusiveRange(4, 5));
   });
 
   test('a call that is over stays so while the GPS is looking', () async {
