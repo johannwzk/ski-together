@@ -15,6 +15,7 @@ export 'src/matching.dart';
 export 'src/meet.dart';
 export 'src/models.dart';
 export 'src/pace.dart';
+export 'src/panorama.dart';
 export 'src/piste_features.dart';
 export 'src/planner.dart';
 export 'src/protocol.dart';
