@@ -40,6 +40,9 @@ abstract final class RecorderMessage {
 
   /// New map cells are on the phone.
   static const map = 'map';
+
+  /// The answer to [watch] while nothing is recorded.
+  static const here = 'here';
 }
 
 /// Runs the foreground service. Android gives it its own isolate, which lives on
@@ -83,6 +86,7 @@ class RecorderTask extends TaskHandler {
   int _watchedUntil = 0;
   int _nextNotification = 0;
   String? _shownText;
+  KeptHelp? _keptHelp;
   GeoPoint? _mapCenter;
   bool _loadingMap = false;
   int _nextMapTry = 0;
@@ -133,8 +137,8 @@ class RecorderTask extends TaskHandler {
       return;
     }
     if (open == null && skiTime) _startSkiTime(timestamp);
-    _notices.setOnlyHelp(!record);
     _recorder.sync();
+    _keepHelp();
     if (!record) _notifyHelp();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => _onTick());
   }
@@ -145,6 +149,16 @@ class RecorderTask extends TaskHandler {
   }
 
   bool get _callIsOut => HelpOutbox.isOut(_db, DateTime.now().toUtc());
+
+  /// For the notice that the phone has stopped the app.
+  void _keepHelp() {
+    final help = !_callIsOut
+        ? KeptHelp.none
+        : _recorder.status == RecorderStatus.idle
+        ? KeptHelp.only
+        : KeptHelp.also;
+    if (help != _keptHelp) _notices.keepHelp(_keptHelp = help);
+  }
 
   void _readSettings() {
     _units = readSettings(_db).units;
@@ -161,7 +175,10 @@ class RecorderTask extends TaskHandler {
     _sharer.tick();
     _helpPlace.tick();
     _news.tick();
-    if (_tick % _helpEverySeconds == 0 && _help.pending) unawaited(_help.deliver());
+    if (_tick % _helpEverySeconds == 0) {
+      if (_help.pending) unawaited(_help.deliver());
+      _keepHelp();
+    }
     if (!idle) {
       _followMap();
       if (_tick < _watchedUntil) _publish();
@@ -173,7 +190,12 @@ class RecorderTask extends TaskHandler {
   /// when it is over or a recording has begun.
   bool _stayForHelp() {
     if (!_callIsOut) {
-      _stop();
+      // A recording may have begun in the same moment.
+      if (_db.openSession() == null) {
+        _stop();
+      } else {
+        _recorder.sync();
+      }
       return false;
     }
     final now = DateTime.now().toUtc();
@@ -203,7 +225,7 @@ class RecorderTask extends TaskHandler {
     } else {
       _barometer ??= _listenToBarometer();
     }
-    _notices.setOnlyHelp(status == RecorderStatus.idle);
+    _keepHelp();
     _notify();
   }
 
@@ -341,6 +363,9 @@ class RecorderTask extends TaskHandler {
         if (_recorder.status != RecorderStatus.idle) _publish();
       case RecorderMessage.watch:
         _watchedUntil = _tick + _watchSeconds;
+        if (_recorder.status == RecorderStatus.idle) {
+          FlutterForegroundTask.sendDataToMain(RecorderMessage.here);
+        }
       case RecorderMessage.map:
         _mapCenter = null;
         _nextMapTry = 0;
