@@ -763,11 +763,13 @@ class TextsDe extends Texts {
   String get noticeHelpLost => 'Niemand sieht mehr deinen Hilferuf';
   String get noticeHelpLostText => 'Ruf die 112 an, wenn du noch Hilfe brauchst.';
   // While nothing is recorded, the one notification of my own call for help.
-  String get noticeMyHelpNotSent => 'Dein Hilferuf: noch nicht gesendet';
-  String get noticeMyHelpNotSentText => 'Deine Freunde erfahren es, sobald du Empfang hast.';
-  String noticeMyHelpSent(String time) => 'Dein Hilferuf: um $time gesendet';
+  String get noticeMyHelpNotSent => 'Hilferuf noch nicht gesendet';
+  String get noticeMyHelpNotSentText =>
+      'Wenn es dringend ist, ruf die 112 an. Deine Freunde erfahren es, sobald du Empfang hast.';
+  String noticeMyHelpSent(String time) => 'Hilferuf um $time gesendet';
   String get noticeMyHelpSentText => 'Tippe hier, wenn es dir wieder gut geht.';
-  String get noticeMyHelpOver => 'Dein Hilferuf ist vorbei: noch nicht gesendet';
+  String get noticeMyHelpOver => 'Dein Hilferuf ist vorbei';
+  String get noticeMyHelpOverText => 'Deine Freunde erfahren es, sobald du Empfang hast.';
   String get noticeMyHelpInterrupted => 'Dein Hilferuf wurde unterbrochen';
   String get noticeMyHelpInterruptedText =>
       'Dein Handy hat die App gestoppt. Tippe hier, damit dein Hilferuf weiterläuft.';
@@ -851,7 +853,7 @@ class TextsDe extends Texts {
   String get helpNoPlaceSent =>
       'Dein Handy weiß noch nicht, wo du bist. Lass diese Seite offen, bis es das weiß.';
   String get helpNoPlaceYet =>
-      'Dein Handy weiß noch nicht, wo du bist. Deine Freunde sehen es, sobald es das weiß.';
+      'Dein Handy weiß noch nicht, wo du bist. Sobald es das weiß, sehen es auch deine Freunde.';
   String get helpMoveKeepOpen =>
       'Wenn du dich wegbewegst, sehen deine Freunde das nur, solange diese Seite offen ist.';
   String get helpLost => 'Niemand sieht mehr deinen Hilferuf';

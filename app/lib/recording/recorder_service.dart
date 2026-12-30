@@ -368,7 +368,7 @@ class RecorderTask extends TaskHandler {
 (String, String) helpNoticeText(MyHelp call, Units units) {
   final sent = call.sentAt;
   return call.ended
-      ? (S.noticeMyHelpOver, S.noticeMyHelpNotSentText)
+      ? (S.noticeMyHelpOver, S.noticeMyHelpOverText)
       : sent == null
       ? (S.noticeMyHelpNotSent, S.noticeMyHelpNotSentText)
       : (S.noticeMyHelpSent(Fmt(units).time(sent)), S.noticeMyHelpSentText);

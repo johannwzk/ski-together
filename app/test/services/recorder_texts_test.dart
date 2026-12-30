@@ -51,9 +51,12 @@ void main() {
         MyHelp(at: t0, sentAt: sentAt, ended: ended);
     final sent = DateTime(2026, 1, 10, 14, 5);
     String title(MyHelp call) => helpNoticeText(call, Units.metric).$1;
-    expect(title(call()), 'Your call for help: not sent yet');
-    expect(title(call(sentAt: sent)), 'Your call for help: sent at 14:05');
-    expect(title(call(sentAt: sent, ended: true)), 'Your call for help is over: not sent yet');
+    String text(MyHelp call) => helpNoticeText(call, Units.metric).$2;
+    expect(title(call()), 'Call for help not sent yet');
+    expect(text(call()), contains('112'));
+    expect(title(call(sentAt: sent)), 'Call for help sent at 14:05');
+    expect(title(call(sentAt: sent, ended: true)), 'Your call for help is over');
+    expect(text(call(sentAt: sent, ended: true)), isNot(contains('112')));
   });
 
   test('Android gets the texts of every notice it shows', () {

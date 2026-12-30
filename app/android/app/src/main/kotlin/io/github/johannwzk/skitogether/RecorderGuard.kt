@@ -70,7 +70,7 @@ object RecorderGuard {
         else Notice.INTERRUPTED.show(
             context,
             NoticeTexts.get(context, "helpInterrupted.title", "Call for help interrupted"),
-            NoticeTexts.get(context, "helpInterrupted.text", "Your phone stopped the app. Tap so that it goes on."))
+            NoticeTexts.get(context, "helpInterrupted.text", "Your phone stopped the app. Tap here to keep your call going."))
 
     fun recordingExpected(context: Context) =
         !ForegroundServiceStatus.getData(context).isCorrectlyStopped()

@@ -794,12 +794,14 @@ class TextsFr extends Texts {
   String get noticeHelpLost => 'Tes amis ne voient plus ton appel à l’aide';
   String get noticeHelpLostText => 'Appelle le 112 si tu as encore besoin d’aide.';
   // While nothing is recorded, the one notification of my own call for help.
-  String get noticeMyHelpNotSent => 'Ton appel à l’aide : pas encore envoyé';
-  String get noticeMyHelpNotSentText => 'Tes amis le sauront dès que tu auras du réseau.';
-  String noticeMyHelpSent(String time) => 'Ton appel à l’aide : envoyé à $time';
-  String get noticeMyHelpSentText => 'Touche ici quand tout va bien de nouveau.';
-  String get noticeMyHelpOver => 'Ton appel à l’aide est terminé : pas encore envoyé';
-  String get noticeMyHelpInterrupted => 'Ton appel à l’aide a été interrompu';
+  String get noticeMyHelpNotSent => 'Appel à l’aide pas encore envoyé';
+  String get noticeMyHelpNotSentText =>
+      'Si c’est urgent, appelle le 112. Tes amis le sauront dès que tu auras du réseau.';
+  String noticeMyHelpSent(String time) => 'Appel à l’aide envoyé à $time';
+  String get noticeMyHelpSentText => 'Touche ici quand tu iras de nouveau bien.';
+  String get noticeMyHelpOver => 'Ton appel à l’aide est terminé';
+  String get noticeMyHelpOverText => 'Tes amis le sauront dès que tu auras du réseau.';
+  String get noticeMyHelpInterrupted => 'Appel à l’aide interrompu';
   String get noticeMyHelpInterruptedText =>
       'Ton téléphone a arrêté l’appli. Touche ici pour que ton appel continue.';
   String get noticeMemberTap => 'Touche ici pour voir où';
@@ -880,7 +882,7 @@ class TextsFr extends Texts {
   String get helpNoPlaceSent =>
       'Ton téléphone ne sait pas encore où tu es. Garde cette page ouverte jusqu’à ce qu’il le sache.';
   String get helpNoPlaceYet =>
-      'Ton téléphone ne sait pas encore où tu es. Tes amis le verront dès qu’il le saura.';
+      'Ton téléphone ne sait pas encore où tu es. Dès qu’il le saura, tes amis le verront aussi.';
   String get helpMoveKeepOpen =>
       'Si tu te déplaces, tes amis ne le voient que tant que cette page est ouverte.';
   String get helpLost => 'Tes amis ne voient plus ton appel';

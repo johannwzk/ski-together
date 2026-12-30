@@ -790,14 +790,16 @@ class TextsIt extends Texts {
   String get noticeHelpLost => 'I tuoi amici non vedono più la tua richiesta di aiuto';
   String get noticeHelpLostText => 'Chiama il 112 se hai ancora bisogno di aiuto.';
   // While nothing is recorded, the one notification of my own call for help.
-  String get noticeMyHelpNotSent => 'La tua richiesta di aiuto: non ancora inviata';
-  String get noticeMyHelpNotSentText => 'I tuoi amici lo sapranno appena c’è campo.';
-  String noticeMyHelpSent(String time) => 'La tua richiesta di aiuto: inviata alle $time';
-  String get noticeMyHelpSentText => 'Tocca qui quando stai di nuovo bene.';
-  String get noticeMyHelpOver => 'La tua richiesta di aiuto è finita: non ancora inviata';
-  String get noticeMyHelpInterrupted => 'La tua richiesta di aiuto è stata interrotta';
+  String get noticeMyHelpNotSent => 'Richiesta di aiuto non ancora inviata';
+  String get noticeMyHelpNotSentText =>
+      'Se è urgente, chiama il 112. I tuoi amici lo sapranno appena avrai campo.';
+  String noticeMyHelpSent(String time) => 'Richiesta di aiuto inviata alle $time';
+  String get noticeMyHelpSentText => 'Tocca qui quando starai di nuovo bene.';
+  String get noticeMyHelpOver => 'La tua richiesta di aiuto è finita';
+  String get noticeMyHelpOverText => 'I tuoi amici lo sapranno appena avrai campo.';
+  String get noticeMyHelpInterrupted => 'Richiesta di aiuto interrotta';
   String get noticeMyHelpInterruptedText =>
-      'Il telefono ha fermato l’app. Tocca qui per far continuare la tua richiesta.';
+      'Il telefono ha fermato l’app. Tocca qui per riattivare la tua richiesta.';
   String get noticeMemberTap => 'Tocca per vedere dove';
   String get noticeSkiTimeStarted => 'Registrazione avviata';
   String noticeSkiTimeStartedText(String from, String to) =>
@@ -877,7 +879,7 @@ class TextsIt extends Texts {
   String get helpNoPlaceSent =>
       'Il telefono non sa ancora dove sei. Tieni aperta questa pagina finché non lo sa.';
   String get helpNoPlaceYet =>
-      'Il telefono non sa ancora dove sei. I tuoi amici lo vedranno appena lo sa.';
+      'Il telefono non sa ancora dove sei. Appena lo saprà, lo vedranno anche i tuoi amici.';
   String get helpMoveKeepOpen =>
       'Se ti sposti, i tuoi amici lo vedono solo finché questa pagina è aperta.';
   String get helpLost => 'I tuoi amici non vedono più la tua richiesta';

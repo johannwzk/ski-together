@@ -768,14 +768,16 @@ class TextsNl extends Texts {
   String get noticeHelpLost => 'Niemand ziet je hulproep meer';
   String get noticeHelpLostText => 'Bel 112 als je nog hulp nodig hebt.';
   // While nothing is recorded, the one notification of my own call for help.
-  String get noticeMyHelpNotSent => 'Je hulproep: nog niet verzonden';
-  String get noticeMyHelpNotSentText => 'Je vrienden horen het zodra er bereik is.';
-  String noticeMyHelpSent(String time) => 'Je hulproep: verzonden om $time';
+  String get noticeMyHelpNotSent => 'Hulproep nog niet verzonden';
+  String get noticeMyHelpNotSentText =>
+      'Is het dringend, bel dan 112. Je vrienden horen het zodra er bereik is.';
+  String noticeMyHelpSent(String time) => 'Hulproep om $time verzonden';
   String get noticeMyHelpSentText => 'Tik hier als het weer goed met je gaat.';
-  String get noticeMyHelpOver => 'Je hulproep is voorbij: nog niet verzonden';
+  String get noticeMyHelpOver => 'Je hulproep is voorbij';
+  String get noticeMyHelpOverText => 'Je vrienden horen het zodra er bereik is.';
   String get noticeMyHelpInterrupted => 'Je hulproep is onderbroken';
   String get noticeMyHelpInterruptedText =>
-      'Je telefoon heeft de app gestopt. Tik hier om je hulproep te laten doorgaan.';
+      'Je telefoon heeft de app gestopt. Tik hier, dan gaat je hulproep door.';
   String get noticeMemberTap => 'Tik hier om te zien waar';
   String get noticeSkiTimeStarted => 'Opname gestart';
   String noticeSkiTimeStartedText(String from, String to) =>
@@ -855,7 +857,7 @@ class TextsNl extends Texts {
   String get helpNoPlaceSent =>
       'Je telefoon weet nog niet waar je bent. Houd deze pagina open tot dat wel zo is.';
   String get helpNoPlaceYet =>
-      'Je telefoon weet nog niet waar je bent. Je vrienden zien het zodra dat wel zo is.';
+      'Je telefoon weet nog niet waar je bent. Zodra dat wel zo is, zien je vrienden het ook.';
   String get helpMoveKeepOpen =>
       'Als je je verplaatst, zien je vrienden dat alleen zolang deze pagina open is.';
   String get helpLost => 'Niemand ziet je hulproep meer';
