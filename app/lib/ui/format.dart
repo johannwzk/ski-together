@@ -62,6 +62,9 @@ class Fmt {
   Measure ele(double? m) =>
       m == null ? Measure.none : Measure(_grouped(eleValue(m).round()), eleUnit);
 
+  /// "47.08312": to about a metre, as precise as a phone gets.
+  String degrees(double d) => decimal(d, 5);
+
   /// Short lengths in metres, long ones in kilometres.
   Measure distance(double? m) {
     if (m == null) return Measure.none;

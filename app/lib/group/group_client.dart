@@ -9,6 +9,7 @@ import 'package:ski_core/ski_core.dart';
 import '../app_api.dart';
 import '../data/database.dart';
 import 'group_api.dart';
+import 'help_outbox.dart';
 import 'membership.dart';
 
 /// The screens' side of the group: membership, and the live state over a
@@ -23,6 +24,7 @@ class GroupClient implements GroupController {
     this.now = _utcNow,
   }) {
     _membership = StoredMembership.read(db);
+    _showHelp();
     _show(GroupLink.offline);
     settings.addListener(_onSettings);
   }
@@ -39,6 +41,9 @@ class GroupClient implements GroupController {
   static const _pendingLeavesKey = 'pendingLeaves';
 
   final _view = ValueNotifier(const GroupView());
+  late final _help = HelpOutbox(db: db, client: client, now: now);
+  final _myHelp = ValueNotifier<MyHelp?>(null);
+  Timer? _helpTimer;
   StoredMembership? _membership;
   WebSocket? _socket;
   Timer? _retry;
@@ -67,10 +72,17 @@ class GroupClient implements GroupController {
   @override
   final ValueNotifier<bool> showMeet = ValueNotifier(false);
 
+  @override
+  final ValueNotifier<String?> showMember = ValueNotifier(null);
+
   /// Handles a link that opened the app.
   void openLink(Uri link) {
     if (link.scheme == 'skitogether' && link.host == 'meet') {
       showMeet.value = true;
+      return;
+    }
+    if (link.scheme == 'skitogether' && link.host == 'member') {
+      showMember.value = link.pathSegments.firstOrNull;
       return;
     }
     final opened = Invite.parse(link.toString());
@@ -90,6 +102,7 @@ class GroupClient implements GroupController {
       _membership = StoredMembership.read(db);
       unawaited(_connect());
       unawaited(_sendPendingLeaves());
+      unawaited(_deliverHelp());
     } else {
       _disconnect();
     }
@@ -223,6 +236,7 @@ class GroupClient implements GroupController {
     StoredMembership.clear(db);
     _membership = null;
     _disconnect();
+    _showHelp();
     _show(GroupLink.none);
     onChanged?.call();
   }
@@ -364,6 +378,48 @@ class GroupClient implements GroupController {
   Future<void> clearMeet() => _change('DELETE', '/api/meet');
 
   @override
+  Future<void> sendMessage(MessageKind kind, {GeoPoint? where}) => _change(
+    'PUT',
+    '/api/me/message',
+    {'kind': kind.name, 'lat': ?where?.lat, 'lon': ?where?.lon, 'ele': ?where?.ele},
+  );
+
+  @override
+  Future<void> clearMessage() => _change('DELETE', '/api/me/message');
+
+  @override
+  ValueListenable<MyHelp?> get myHelp => _myHelp;
+
+  @override
+  Future<void> callForHelp(GeoPoint? where, {double? accuracy}) {
+    _help.call(where, accuracy);
+    return _deliverHelp();
+  }
+
+  @override
+  Future<void> endHelp() {
+    _help.end();
+    return _deliverHelp();
+  }
+
+  void _showHelp() => _myHelp.value = _help.read();
+
+  static const _helpAgain = Duration(seconds: 5);
+
+  /// Until the server has it. The recorder does the same, so it goes on without
+  /// a screen.
+  Future<void> _deliverHelp() async {
+    _helpTimer?.cancel();
+    _showHelp();
+    final token = _membership?.token;
+    final state = await _help.deliver();
+    if (state != null && _membership?.token == token) _onState(state, _view.value.link);
+    _showHelp();
+    _helpTimer?.cancel();
+    if (_help.pending) _helpTimer = Timer(_helpAgain, () => unawaited(_deliverHelp()));
+  }
+
+  @override
   Future<void> updateGroup({String? name, DateTime? expiresAt}) => _change('PATCH', '/api/group', {
     'name': ?name,
     'expiresAt': ?expiresAt?.millisecondsSinceEpoch,
@@ -434,6 +490,7 @@ class GroupClient implements GroupController {
 
   void dispose() {
     settings.removeListener(_onSettings);
+    _helpTimer?.cancel();
     _disconnect();
   }
 }

@@ -91,6 +91,11 @@ abstract class RecorderController {
 
   /// Points of the running session so far, for drawing the track.
   Future<List<TrackPoint>> currentTrack();
+
+  /// Where I am, for as long as somebody listens: the newest place the phone knows
+  /// first, which may be old or missing, then better ones. Works without a
+  /// recording too. Ends at once without permission, and never throws.
+  Stream<TrackPoint> locate();
 }
 
 class RecorderException implements Exception {
@@ -352,6 +357,23 @@ class GroupException implements Exception {
   final String? message;
 }
 
+/// My own call for help. It reaches the group only, never the rescue service.
+class MyHelp {
+  const MyHelp({required this.at, this.place, this.sentAt, this.ended = false});
+
+  /// When I called.
+  final DateTime at;
+
+  /// Null when the phone did not know where it was.
+  final GeoPoint? place;
+
+  /// When it reached the server; null while there was no reception yet.
+  final DateTime? sentAt;
+
+  /// Taken back, but the group has not heard that yet.
+  final bool ended;
+}
+
 abstract class GroupController {
   ValueListenable<GroupView> get view;
 
@@ -381,6 +403,30 @@ abstract class GroupController {
   Future<void> setAway(bool away);
   Future<void> setMeet(GeoPoint where, String label, {DateTime? at});
   Future<void> clearMeet();
+
+  // Only with [GroupState.canMessage].
+
+  /// Tells the whole group something with one tap. Too many in a short time end
+  /// in a [GroupException] `too_many_requests`.
+  Future<void> sendMessage(MessageKind kind, {GeoPoint? where});
+
+  /// Takes my message back.
+  Future<void> clearMessage();
+
+  /// Null while I have not called for help.
+  ValueListenable<MyHelp?> get myHelp;
+
+  /// Calls the group for help. Never throws: without reception it is sent again
+  /// and again, also when the app is closed while recording. Once more while a
+  /// call is out corrects its place.
+  Future<void> callForHelp(GeoPoint? where, {double? accuracy});
+
+  /// I am fine again. Never throws either.
+  Future<void> endHelp();
+
+  /// The notification about somebody was tapped: their id. Set back to null once
+  /// they are on screen; by then they may have left.
+  ValueNotifier<String?> get showMember;
 
   // For admins only; others get a [GroupException] `not_admin`.
   Future<void> updateGroup({String? name, DateTime? expiresAt});

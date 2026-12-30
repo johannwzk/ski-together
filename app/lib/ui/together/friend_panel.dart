@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
 import '../clock.dart';
-import '../common/avatar.dart';
 import '../common/height_reporter.dart';
 import '../common/measure_text.dart';
 import '../common/sheets.dart';
@@ -12,11 +11,12 @@ import '../format.dart';
 import '../services.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
+import 'friend_header.dart';
 import 'friend_status.dart';
-import 'friend_tile.dart';
 import 'meet_here_sheet.dart';
 import 'meeting.dart';
 import 'member_sheet.dart';
+import 'my_times.dart';
 
 /// One friend in the panel: where they get to and when, and how long it takes
 /// me to get there too, so that it is plain who would have to wait.
@@ -42,44 +42,9 @@ class FriendPanel extends StatefulWidget {
   State<FriendPanel> createState() => _FriendPanelState();
 }
 
-class _FriendPanelState extends State<FriendPanel> {
-  /// How long I need to the places asked for last; null for no way there.
-  Map<GeoPoint, double?> _myTimes = const {};
-  DateTime? _asked;
-  bool _busy = false;
-
-  /// Positions wander a little, the way there stays the same.
-  static const _samePlaceM = 80.0;
-  static const _askAgainAfter = Duration(seconds: 30);
-
-  GeoPoint? _known(GeoPoint place) => _myTimes.keys
-      .where((p) => distanceM(p, place) < _samePlaceM)
-      .fold(
-        null,
-        (best, p) => best == null || distanceM(p, place) < distanceM(best, place) ? p : best,
-      );
-
-  Future<void> _ask(List<GeoPoint> places) async {
-    if (_busy || widget.me == null) return;
-    final fresh = _asked != null && uiNow().difference(_asked!) < _askAgainAfter;
-    if (fresh && places.every((p) => _known(p) != null)) return;
-    _busy = true;
-    _asked = uiNow();
-    final times = await Meeting.of(context.services, widget.me, withAway: true).myTimes(places);
-    _busy = false;
-    if (mounted) setState(() => _myTimes = times);
-  }
-
-  /// "5 min" for me to a place; null while it is not known.
-  Measure? _mine(GeoPoint place) {
-    final known = _known(place);
-    if (widget.me == null || known == null) return null;
-    return switch (_myTimes[known]) {
-      null => Measure.none,
-      < 45 => Measure(S.alreadyThere),
-      final s => context.fmt.minutesLeft(Duration(seconds: s.round())),
-    };
-  }
+class _FriendPanelState extends State<FriendPanel> with MyTimes {
+  @override
+  GeoPoint? get me => widget.me;
 
   @override
   Widget build(BuildContext context) {
@@ -92,7 +57,7 @@ class _FriendPanelState extends State<FriendPanel> {
         .where((l) => distanceM(l.lift.bottom, target) > 150)
         .take(3)
         .toList();
-    unawaited(_ask([target, for (final l in turnOffs) l.lift.bottom]));
+    unawaited(askMyTimes([target, for (final l in turnOffs) l.lift.bottom]));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -101,7 +66,7 @@ class _FriendPanelState extends State<FriendPanel> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _Header(
+              FriendHeader(
                 now: now,
                 onBack: widget.onBack,
                 onMore: widget.admin ? () => showMember(context, widget.member.id) : null,
@@ -111,7 +76,7 @@ class _FriendPanelState extends State<FriendPanel> {
                 child: _Target(
                   now: now,
                   place: target,
-                  mine: _mine(target),
+                  mine: myTimeTo(target),
                   theirs: f.arrival == null
                       ? null
                       : now.isDue
@@ -142,60 +107,10 @@ class _FriendPanelState extends State<FriendPanel> {
               place: S.liftBottom(liftTitle(lift)),
               name: widget.member.name,
               theirs: context.fmt.minutesLeft(arrival.difference(uiNow()), about: true),
-              mine: _mine(lift.bottom),
+              mine: myTimeTo(lift.bottom),
             ),
         ],
       ],
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header({required this.now, required this.onBack, this.onMore});
-
-  final FriendNow now;
-  final VoidCallback onBack;
-  final VoidCallback? onMore;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final member = now.member;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(6, 0, 8, 0),
-      child: Row(
-        children: [
-          IconButton(
-            tooltip: S.back,
-            onPressed: onBack,
-            icon: const Icon(Icons.arrow_back_rounded),
-          ),
-          const SizedBox(width: 4),
-          Avatar(name: member.name, color: member.color, faded: member.away || now.isLost),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  member.name,
-                  style: text.titleLarge,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                FriendStatus(now),
-                if (!now.isLost) FriendHint(now),
-              ],
-            ),
-          ),
-          if (onMore != null)
-            IconButton(
-              tooltip: S.more,
-              onPressed: onMore,
-              icon: const Icon(Icons.more_horiz_rounded),
-            ),
-        ],
-      ),
     );
   }
 }

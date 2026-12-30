@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
@@ -9,12 +11,14 @@ import '../services.dart';
 import '../settings/hardest_piste.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
+import 'friend_message.dart';
 import 'friend_status.dart';
 import 'friend_tile.dart';
 import 'group_sheet.dart';
 import 'invite_sheet.dart';
 import 'meet_title.dart';
 import 'member_sheet.dart';
+import 'message_sheet.dart';
 import 'offline_map_row.dart';
 import 'suggestions_sheet.dart';
 import 'tell_errors.dart';
@@ -59,15 +63,16 @@ class GroupPanel extends StatelessWidget {
     final hidden = view.me?.paused ?? false;
     final admin = view.me?.admin ?? false;
     final meet = view.group!.meet;
-    final tiles = [
-      for (final m in friends)
-        FriendTile(
-          member: m,
-          from: me,
-          onTap: () => onFollow(m.id),
-          onLongPress: admin ? () => showMember(context, m.id) : null,
-        ),
-    ];
+    final said = currentMessage(view.me);
+    FriendTile tile(Member m) => FriendTile(
+      member: m,
+      from: me,
+      onTap: () => onFollow(m.id),
+      onLongPress: admin ? () => showMember(context, m.id) : null,
+    );
+    final inNeed = friends.where((m) => m.help != null).map(tile).toList();
+    final tiles = friends.where((m) => m.help == null).map(tile).toList();
+    final first = math.max(0, 2 - inNeed.length);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -76,9 +81,26 @@ class GroupPanel extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _GroupHeader(view: view, status: hidden ? null : status),
+              _GroupHeader(
+                view: view,
+                status: hidden ? null : status,
+                onTell: friends.isEmpty || !view.group!.canMessage
+                    ? null
+                    // Without a position in the group nobody would find me.
+                    : () =>
+                          showSkiSheet<void>(context, (_) => MessageSheet(me: hidden ? null : me)),
+              ),
+              // Before all else, so that a small phone shows it too.
+              ...inNeed,
               if (view.link == GroupLink.offline)
                 _Note(S.offline(context.fmt.ago(view.updatedAt!)), icon: Icons.cloud_off_rounded),
+              if (said != null)
+                _Note(
+                  S.youSaid(S.messages[said.kind]!),
+                  icon: messageIcon(said.kind),
+                  action: S.takeBack,
+                  onAction: () => tellErrors(context, context.services.group.clearMessage),
+                ),
               if (view.me?.away ?? false)
                 _Note(
                   S.youSitOut,
@@ -102,13 +124,14 @@ class GroupPanel extends StatelessWidget {
                   child: _WhereToMeet(me: me),
                 ),
               const RouteTile(),
-              ...tiles.take(2),
-              if (friends.isEmpty) _Note(S.alone, icon: Icons.person_add_alt_outlined),
+              // Asked once, so it must not wait below the edge.
               const OfflineMapRow(),
+              ...tiles.take(first),
+              if (friends.isEmpty) _Note(S.alone, icon: Icons.person_add_alt_outlined),
             ],
           ),
         ),
-        ...tiles.skip(2),
+        ...tiles.skip(first),
         const SizedBox(height: 10),
         if (friends.isEmpty)
           Padding(
@@ -147,12 +170,15 @@ class _WhereToMeet extends StatelessWidget {
 }
 
 class _GroupHeader extends StatelessWidget {
-  const _GroupHeader({required this.view, required this.status});
+  const _GroupHeader({required this.view, required this.status, required this.onTell});
 
   final GroupView view;
 
   /// Null while the position is hidden, which the panel says by itself.
   final RecorderStatus? status;
+
+  /// Null when there is nobody to tell, or no way to.
+  final VoidCallback? onTell;
 
   @override
   Widget build(BuildContext context) {
@@ -175,7 +201,7 @@ class _GroupHeader extends StatelessWidget {
                 Text(
                   group.name,
                   style: text.titleLarge,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
                 Text(
@@ -188,6 +214,12 @@ class _GroupHeader extends StatelessWidget {
               ],
             ),
           ),
+          if (onTell != null)
+            IconButton(
+              tooltip: S.messageTitle,
+              onPressed: onTell,
+              icon: const Icon(Icons.chat_bubble_outline_rounded),
+            ),
           IconButton(
             tooltip: S.inviteTitle,
             onPressed: () => showSkiSheet<void>(context, (_) => const InviteSheet()),

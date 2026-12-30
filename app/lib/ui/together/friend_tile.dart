@@ -5,6 +5,7 @@ import '../common/avatar.dart';
 import '../services.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
+import 'friend_message.dart';
 import 'friend_status.dart';
 
 /// One friend: who, doing what, and when they are done with it.
@@ -23,18 +24,13 @@ class FriendTile extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final now = FriendNow(member, context.services.mapData, context.fmt);
     return InkWell(
-      onTap: now.forecast == null ? null : onTap,
+      onTap: now.forecast == null && !now.needsHelp ? null : onTap,
       onLongPress: onLongPress,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
         child: Row(
           children: [
-            Avatar(
-              name: member.name,
-              color: member.color,
-              faded: member.away || now.isLost,
-              size: 46,
-            ),
+            Avatar(name: member.name, color: member.color, faded: now.isFaded, size: 46),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -47,7 +43,8 @@ class FriendTile extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   FriendStatus(now),
-                  if (!now.isLost) FriendHint(now),
+                  FriendHint(now),
+                  FriendMessage(member),
                 ],
               ),
             ),
@@ -62,9 +59,9 @@ class FriendTile extends StatelessWidget {
   /// The time to the end of the lift or piste, else how far away they are.
   Widget _end(BuildContext context, FriendNow now) {
     final text = Theme.of(context).textTheme;
-    final at = now.forecast?.point;
-    if (member.away || at == null) return const SizedBox();
-    if (now.timeLeft case final time?) {
+    final at = now.needsHelp ? helpPlace(member)?.geo : now.forecast?.point;
+    if (at == null || (member.away && !now.needsHelp)) return const SizedBox();
+    if (now.timeLeft case final time? when !now.needsHelp) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
@@ -74,7 +71,7 @@ class FriendTile extends StatelessWidget {
       );
     }
     // Nobody knows how far it is to somebody who was there long ago.
-    if (from == null || now.isLost) return const SizedBox();
+    if (from == null || now.isFaded) return const SizedBox();
     return Text(S.away('${context.fmt.distance(distanceM(from!, at))}'), style: text.bodySmall);
   }
 }
@@ -90,7 +87,11 @@ class FriendStatus extends StatelessWidget {
     now.status,
     style: Theme.of(context).textTheme.bodyMedium!.copyWith(
       fontWeight: FontWeight.w500,
-      color: now.isLost || now.member.away ? context.colors.soft : context.colors.ink,
+      color: now.needsHelp
+          ? context.colors.danger
+          : now.isFaded
+          ? context.colors.soft
+          : context.colors.ink,
     ),
   );
 }

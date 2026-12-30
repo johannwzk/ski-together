@@ -15,12 +15,14 @@ class HeaderTitle extends StatelessWidget {
     children: [
       Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
       if (below case final below?)
-        Text(
-          below,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.bodySmall!
-              .copyWith(color: context.colors.onHeader.soft, height: 1.2),
+        // Rather a little smaller than cut off, beside the buttons on a small phone.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            below,
+            style: Theme.of(context).textTheme.bodySmall!
+                .copyWith(color: context.colors.onHeader.soft, height: 1.2),
+          ),
         ),
     ],
   );

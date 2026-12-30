@@ -1,0 +1,130 @@
+name: Before a release
+# The new app with what people have already: their server, their version of the
+# app with a day and a group in it. Some update the server first, some the app.
+on:
+  workflow_dispatch:
+permissions: { contents: read }
+env:
+  GH_TOKEN: "${{ github.token }}"
+  GH_REPO: "${{ github.repository }}"
+jobs:
+  old-server:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: { old: [v0.2.1, v0.3.0] }
+    env: { OLD: "${{ matrix.old }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, flutter-version: 3.50.4, cache: true }
+      - name: Test with the published server
+        run: |
+          gh release download "$OLD" --pattern ski-together-server-linux-x64 --output "$RUNNER_TEMP/server"
+          chmod +x "$RUNNER_TEMP/server"
+          cd app && flutter pub get && SKI_SERVER="$RUNNER_TEMP/server" flutter test test/services/end_to_end_test.dart
+  old-app:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: { old: [v0.2.1, v0.3.0] }
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: new }
+      - uses: actions/checkout@v4
+        with: { path: old, ref: "${{ matrix.old }}" }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, flutter-version: 3.50.4, cache: true }
+      - name: Test the old app with the new server
+        run: |
+          (cd new/server && dart pub get && dart compile exe bin/server.dart -o "$RUNNER_TEMP/server")
+          cd old/app && flutter pub get
+          sed -i "s|await ServerProcess.compile(exe)|await File('$RUNNER_TEMP/server').copy(exe)|" test/services/end_to_end_test.dart
+          grep -q "File('$RUNNER_TEMP/server')" test/services/end_to_end_test.dart
+          flutter test test/services/end_to_end_test.dart
+  new-server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, flutter-version: 3.50.4, cache: true }
+      - run: cd server && dart pub get && dart compile exe bin/server.dart -o ../ski-server
+      - uses: actions/upload-artifact@v4
+        with: { name: new-server, path: ski-server, retention-days: 3 }
+  # Both for the emulator too, which cannot run the published apk as it is.
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix: { app: [new, v0.2.1, v0.3.0] }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, ref: "${{ matrix.app != 'new' && matrix.app || '' }}" }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, flutter-version: 3.50.4, cache: true }
+      - uses: gradle/actions/setup-gradle@v4
+      # Old versions do not have it.
+      - uses: actions/checkout@v4
+        with: { path: now, sparse-checkout: .github/actions }
+      - uses: ./now/.github/actions/ndk
+      - name: Prepare signing key
+        env: { KEYSTORE: "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" }
+        run: |
+          echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+      - name: Build
+        working-directory: app
+        env: { ANDROID_KEYSTORE_PASSWORD: "${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" }
+        run: |
+          flutter build apk --release --target-platform android-arm64,android-x64 \
+            --build-name "${{ matrix.app != 'new' && matrix.app || '0.0.0-check' }}" --build-number "$(git rev-list --count HEAD)"
+          mv build/app/outputs/flutter-apk/app-release.apk "../${{ matrix.app }}.apk"
+      - uses: actions/upload-artifact@v4
+        with: { name: "${{ matrix.app }}-app", path: "${{ matrix.app }}.apk", retention-days: 3 }
+  emulator:
+    needs: [build, new-server]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 36]
+        old: [v0.2.1, v0.3.0]
+        check: [update, meeting_point]
+        server: [old, new]
+        # That one is in reception.yml.
+        exclude: [{ check: meeting_point, server: new }]
+    env: { OLD: "${{ matrix.old }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { merge-multiple: true }
+      - name: Get what people have
+        run: |
+          [ ${{ matrix.server }} = new ] || gh release download "$OLD" --pattern ski-together-server-linux-x64 --output ski-server --clobber
+          chmod +x ski-server
+      - name: Allow hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Get the emulator, which often takes a second try
+        run: |
+          for _ in 1 2 3 4; do
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+              emulator 'platforms;android-${{ matrix.api }}' 'system-images;android-${{ matrix.api }};google_apis;x86_64' \
+              > /dev/null && break
+          done
+      - name: Try it
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          script: python3 app/integration_test/${{ matrix.check }}.py new.apk ./ski-server pictures "$OLD.apk"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "${{ matrix.check }}-${{ matrix.api }}-${{ matrix.old }}-${{ matrix.server }}", path: pictures, if-no-files-found: ignore }

@@ -23,14 +23,15 @@ void main() {
   /// Titles of the notices, quiet ones in brackets, "-" for taken away.
   late List<String> told;
 
-  GroupState state({MeetPoint? meet, bool away = false}) => GroupState(
+  GroupState state({MeetPoint? meet, bool away = false, GroupMessage? message, HelpCall? help}) =>
+      GroupState(
     id: 'g',
     name: 'Crew',
     inviteCode: 'code',
     expiresAt: t0.add(const Duration(hours: 9)),
     members: [
       Member(id: 'me', name: 'Alex', color: 1, awaySince: away ? t0 : null),
-      const Member(id: 'l', name: 'Lena', color: 2),
+      Member(id: 'l', name: 'Lena', color: 2, message: message, help: help),
     ],
     meet: meet,
   );
@@ -67,6 +68,7 @@ void main() {
             ? n.title
             : '(${n.title})',
       ),
+      showMember: (id, kind, n) => told.add('$id ${kind.name}: ${n?.title ?? '-'}'),
       client: MockClient((request) async {
         asked++;
         if (!reception) throw http.ClientException('no reception');
@@ -180,6 +182,97 @@ void main() {
     asked = 0;
     await pass(600, positionEvery: 60);
     expect(asked, inInclusiveRange(9, 11));
+  });
+
+  test('a server that counts its news is asked only when there are some', () async {
+    await pass(1);
+    news.onPositionSent(7);
+    await pumpEventQueue();
+    asked = 0;
+    for (var i = 0; i < 60; i++) {
+      await pass(10);
+      news.onPositionSent(7);
+    }
+    expect(asked, 0);
+    group = state(meet: at('Gratli'));
+    news.onPositionSent(8);
+    await pumpEventQueue();
+    expect((asked, told.last), (1, 'Lena: meet at Gratli'));
+  });
+
+  GroupMessage message(String id, MessageKind kind) =>
+      GroupMessage(id: id, kind: kind, at: clock, place: const GeoPoint(47, 10));
+  HelpCall help(String id) => HelpCall(id: id, at: clock);
+
+  test('messages are told once each, and taken away when they are over', () async {
+    group = state(message: message('1', MessageKind.waiting));
+    await pass(200);
+    group = state(message: message('2', MessageKind.waiting));
+    await pass(200);
+    group = state();
+    await pass(200);
+    expect(told, [
+      'l message: Lena is waiting for you',
+      'l message: -',
+      'l message: Lena is waiting for you',
+      'l message: -',
+    ]);
+  });
+
+  test('a call that is over leaves a quiet notice', () async {
+    group = state(help: help('1'));
+    await pass(200);
+    group = state();
+    await pass(200);
+    expect(told, [
+      'l help: Lena needs help',
+      'l help: -',
+      'l helpOver: The call for help from Lena is over',
+    ]);
+  });
+
+  test('who sits out hears calls for help only, and the meeting point later', () async {
+    group = state(
+      away: true,
+      meet: at('Gratli'),
+      help: help('1'),
+      message: message('1', MessageKind.onBreak),
+    );
+    await pass(200);
+    expect(told, ['l help: Lena needs help']);
+    group = state(meet: at('Gratli'), help: help('1'));
+    await pass(200);
+    expect(told, ['l help: Lena needs help', 'Lena: meet at Gratli']);
+  });
+
+  test('an old message is not told after a time without reception', () async {
+    group = state(message: message('1', MessageKind.waiting), help: help('1'));
+    reception = false;
+    await pass(1);
+    clock = clock.add(const Duration(minutes: 40));
+    reception = true;
+    await pass(100);
+    expect(told, ['l help: Lena needs help']);
+  });
+
+  test('my own message and call are not told', () async {
+    group = GroupState(
+      id: 'g',
+      name: 'Crew',
+      inviteCode: 'code',
+      expiresAt: t0.add(const Duration(hours: 9)),
+      members: [
+        Member(
+          id: 'me',
+          name: 'Alex',
+          color: 1,
+          help: help('1'),
+          message: message('1', MessageKind.waiting),
+        ),
+      ],
+    );
+    await pass(200);
+    expect(told, isEmpty);
   });
 
   test('words', () {

@@ -178,6 +178,14 @@ def open_app():
     adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
 
 
+def swipe_away():
+    """What the launcher calls when the card of the app is swiped away."""
+    task = re.search(rf"taskId=(\d+): {APP}", adb("shell", "am", "stack", "list"))
+    if task:
+        adb("shell", "am", "stack", "remove", task[1])
+        time.sleep(3)
+
+
 def join(address, code):
     adb("shell", f"am start -W -a android.intent.action.VIEW -d 'skitogether://join?server={address}&code={code}' {APP}"
         .replace("&", "\\&"))
@@ -206,7 +214,7 @@ def start_recording():
             tap("(?i)allow all the time", 2, needed=False)
             adb("shell", "input", "keyevent", "KEYCODE_BACK")
         elif not (tap("(?i)^while using the app$", 0, needed=False) or tap("(?i)^allow$", 0, needed=False)
-                  or tap("^Start$", 0, needed=False)):
+                  or tap("^Up to red$", 0, needed=False) or tap("^Start$", 0, needed=False)):
             time.sleep(3)
         shoot(f"05-getting-ready-{i:02}")
     if not find("Pause", 20):
@@ -309,3 +317,57 @@ def become_root():
         time.sleep(3)
         if adb("shell", "id", "-u").strip() == "0":
             break
+
+
+def notice(id, tag=None):
+    """Title, text and channel of a notice on the phone. The tag tells apart who it is about."""
+    dump = adb("shell", "dumpsys", "notification", "--noredact")
+    record = re.search(rf"NotificationRecord\([^\n]*pkg={APP}[^\n]*id={id} tag={tag or 'null'} "
+                       r".*?(?=\n    NotificationRecord|\n  \n|\Z)", dump, re.S)
+    if not record:
+        return None
+    return tuple((re.search(p, record[0]) or ["", ""])[1] for p in (
+        r"android\.title=\S+ \((.*?)\)\n", r"android\.text=\S+ \((.*?)\)\n", r"channel=(\w+)"))
+
+
+def shown(id, tag=None):
+    """How often the notice was put up since the start."""
+    return len(re.findall(rf"notification_enqueue.*{APP},{id},{tag or 'NULL'},", adb("logcat", "-d", "-b", "events")))
+
+
+def told(id, what, begin, title, most, tag=None):
+    """Waits for a notice and checks that it came within [most] seconds."""
+    while time.time() < begin + 100:
+        now = notice(id, tag)
+        if now and re.search(title, now[0]):
+            break
+        time.sleep(0.5)
+    seconds = time.time() - begin
+    check(what, bool(now) and bool(re.search(title, now[0])) and seconds <= most, f"after {seconds:.0f} s: {now}")
+    return seconds
+
+
+def wake_up():
+    adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
+    adb("shell", "wm", "dismiss-keyguard")
+    time.sleep(3)
+
+
+def screen_off():
+    adb("shell", "input", "keyevent", "KEYCODE_HOME")
+    adb("shell", "input", "keyevent", "KEYCODE_SLEEP")
+    time.sleep(20)
+
+
+def tap_notice(pattern, name):
+    wake_up()
+    adb("shell", "input", "keyevent", "KEYCODE_HOME")
+    for _ in range(3):  # going home may close it again
+        time.sleep(3)
+        adb("shell", "cmd", "statusbar", "expand-notifications")
+        if find(pattern, 5):
+            break
+    shoot(f"30-notice-{name}")
+    tap(pattern)
+    time.sleep(4)
+    shoot(f"31-after-tapping-{name}")

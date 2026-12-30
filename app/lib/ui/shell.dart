@@ -33,6 +33,9 @@ class ShellState extends State<Shell> {
   late final _services = context.getInheritedWidgetOfExactType<Services>()!.services;
   late RecorderStatus _status;
 
+  /// Something in the group that is to be shown on the map.
+  late final Listenable _onMap;
+
   /// On the way to a tapped tab, the pages in between do not count.
   bool _travelling = false;
   Drag? _drag;
@@ -42,10 +45,11 @@ class ShellState extends State<Shell> {
     super.initState();
     _status = _services.recorder.live.value.status;
     _services.recorder.live.addListener(_onRecorder);
-    _services.group.showMeet.addListener(_onMeet);
+    _onMap = Listenable.merge([_services.group.showMeet, _services.group.showMember])
+      ..addListener(_onMapWanted);
     _services.skiTimes?.showDay.addListener(_onShowDay);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _onMeet();
+      _onMapWanted();
       _onShowDay();
     });
   }
@@ -53,7 +57,7 @@ class ShellState extends State<Shell> {
   @override
   void dispose() {
     _services.recorder.live.removeListener(_onRecorder);
-    _services.group.showMeet.removeListener(_onMeet);
+    _onMap.removeListener(_onMapWanted);
     _services.skiTimes?.showDay.removeListener(_onShowDay);
     _pages.dispose();
     super.dispose();
@@ -61,9 +65,10 @@ class ShellState extends State<Shell> {
 
   void showGroup() => _show(_together);
 
-  /// The notification about the meeting point was tapped; the map does the rest.
-  void _onMeet() {
-    if (!mounted || !_services.group.showMeet.value) return;
+  /// The notification about the meeting point or a friend was tapped; the map does the rest.
+  void _onMapWanted() {
+    final group = _services.group;
+    if (!mounted || (!group.showMeet.value && group.showMember.value == null)) return;
     Navigator.of(context).popUntil((route) => route.isFirst);
     showGroup();
   }

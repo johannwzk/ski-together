@@ -737,6 +737,21 @@ class TextsNl extends Texts {
   String get noticeMeetTap => 'Tik hier om het op de kaart te zien';
   String get noticeMeetChannel => 'Afspreekpunt';
   String get noticeMeetCancelled => 'Afspreekpunt geannuleerd';
+
+  String noticeMessage(String by, MessageKind kind) => switch (kind) {
+    MessageKind.waiting => '$by wacht op je',
+    MessageKind.onBreak => '$by neemt pauze',
+    MessageKind.goingOn => '$by gaat verder',
+    MessageKind.comeToMe => '$by: kom naar mij',
+    MessageKind.onMyWay => '$by komt eraan',
+  };
+  String get noticeMessageChannel => 'Berichten van de groep';
+  String noticeHelp(String by) => '$by heeft hulp nodig';
+  String get noticeHelpChannel => 'Hulpvragen';
+  String get noticeHelpNoPlace => 'De plek is niet bekend. Tik hier voor meer.';
+  String noticeHelpOver(String by) => 'De hulpvraag van $by is voorbij';
+  String get noticeHelpOverChannel => 'Hulpvraag is voorbij';
+  String get noticeMemberTap => 'Tik hier om te zien waar';
   String get noticeSkiTimeStarted => 'Opname gestart';
   String noticeSkiTimeStartedText(String from, String to) =>
       'Ingesteld van $from tot $to. Tik hier om je dag te zien.';
@@ -779,6 +794,51 @@ class TextsNl extends Texts {
   String skiTimesTomorrow(String from) => 'Start morgen vanzelf om $from';
   String skiTimesNext(int weekday, String from) =>
       'Start ${weekdayNames[weekday - 1]} vanzelf om $from';
+
+  // quick messages and help
+  String get messageTitle => 'Laat het je vrienden weten';
+  Map<MessageKind, String> get messages => const {
+    MessageKind.waiting: 'Ik wacht op je',
+    MessageKind.onBreak: 'Ik neem pauze',
+    MessageKind.goingOn: 'Ik ga verder',
+    MessageKind.comeToMe: 'Kom naar mij',
+    MessageKind.onMyWay: 'Ik kom eraan',
+  };
+  String get messageSent => 'Je vrienden zien het nu';
+  String get iNeedHelp => 'Ik heb hulp nodig';
+  String get helpTitle => 'Noodgeval';
+  String call(String number) => '$number bellen';
+  String get helpPosition => 'Je locatie om voor te lezen';
+  String get helpNoPosition => 'Je locatie wordt gezocht…';
+  String north(String degrees) => 'Noord $degrees°';
+  String south(String degrees) => 'Zuid $degrees°';
+  String east(String degrees) => 'Oost $degrees°';
+  String west(String degrees) => 'West $degrees°';
+  String helpHeight(String height) => 'Hoogte $height';
+  String helpAccuracy(String metres) => 'Op $metres nauwkeurig';
+  String helpPositionOld(String ago) => 'Je was hier $ago';
+  String get helpFriends => 'Roep je vrienden';
+  String get helpHold => 'Houd vast om hulp te vragen';
+  String get helpFriendsText =>
+      'Vrienden die opnemen of de app open hebben, zien waar je bent, als jullie allebei bereik hebben. De hulpdiensten worden niet gebeld.';
+  String get helpSending => 'Nog niet verzonden. Je telefoon blijft het proberen tot er bereik is.';
+  String helpSent(String time) => 'Verzonden om $time. Je vrienden zien waar je bent.';
+  String helpSentNoPlace(String time) =>
+      'Verzonden om $time. Je telefoon weet nog niet waar je bent.';
+  String get helpOver => 'Het gaat weer goed';
+  String friendNeedsHelp(String ago) => 'Heeft hulp nodig, geroepen $ago';
+  String emergencyNumber(EmergencyNumber number) => switch (number) {
+    EmergencyNumber.mountainRescue => 'Bergredding in Oostenrijk',
+    EmergencyNumber.europe => 'Noodnummer in heel Europa',
+  };
+  String callFailed(String number) =>
+      'De telefoon-app ging niet open. Bel zelf $number.';
+  String get youCalledForHelp => 'Je hebt om hulp gevraagd';
+  String get helpWhere => 'Locatie';
+  String get helpWhereUnknown => 'De telefoon weet niet waar die is. Bel.';
+  String get youAreOnYourWay => 'Je vrienden weten dat je onderweg bent';
+  String youSaid(String message) => 'Jij: $message';
+  String get takeBack => 'Intrekken';
 }
 
 class RouteTextsNl extends RouteTexts {

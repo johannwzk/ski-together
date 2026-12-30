@@ -739,6 +739,21 @@ class Texts {
   String get noticeMeetChannel => 'Meeting point';
   String get noticeMeetCancelled => 'Meeting point cancelled';
 
+  String noticeMessage(String by, MessageKind kind) => switch (kind) {
+    MessageKind.waiting => '$by is waiting for you',
+    MessageKind.onBreak => '$by is having a break',
+    MessageKind.goingOn => '$by is going on',
+    MessageKind.comeToMe => '$by: come to me',
+    MessageKind.onMyWay => '$by is on the way',
+  };
+  String get noticeMessageChannel => 'Messages from the group';
+  String noticeHelp(String by) => '$by needs help';
+  String get noticeHelpChannel => 'Calls for help';
+  String get noticeHelpNoPlace => 'The place is not known. Tap to see more.';
+  String noticeHelpOver(String by) => 'The call for help from $by is over';
+  String get noticeHelpOverChannel => 'Call for help is over';
+  String get noticeMemberTap => 'Tap to see where';
+
   String get noticeSkiTimeStarted => 'Recording started';
   String noticeSkiTimeStartedText(String from, String to) =>
       'Set from $from to $to. Tap to see your day.';
@@ -807,4 +822,48 @@ class Texts {
   /// [weekday] like [DateTime.weekday], within the next seven days.
   String skiTimesNext(int weekday, String from) =>
       'Starts by itself on ${weekdayNames[weekday - 1]} at $from';
+
+  // quick messages and help
+  String get messageTitle => 'Tell your friends';
+  Map<MessageKind, String> get messages => const {
+    MessageKind.waiting: 'Waiting for you',
+    MessageKind.onBreak: 'I’m having a break',
+    MessageKind.goingOn: 'Going on',
+    MessageKind.comeToMe: 'Come to me',
+    MessageKind.onMyWay: 'On my way',
+  };
+  String get messageSent => 'Your friends can see it now';
+  String get iNeedHelp => 'I need help';
+  String get helpTitle => 'Emergency';
+  String call(String number) => 'Call $number';
+  String get helpPosition => 'Your position to read out';
+  String get helpNoPosition => 'Looking for your position…';
+  String north(String degrees) => 'North $degrees°';
+  String south(String degrees) => 'South $degrees°';
+  String east(String degrees) => 'East $degrees°';
+  String west(String degrees) => 'West $degrees°';
+  String helpHeight(String height) => 'Height $height';
+  String helpAccuracy(String metres) => 'Accurate to $metres';
+  String helpPositionOld(String ago) => 'You were here $ago';
+  String get helpFriends => 'Call your friends';
+  String get helpHold => 'Hold to call for help';
+  String get helpFriendsText =>
+      'Friends who are recording or have the app open see where you are, if you both have reception. This does not call the rescue service.';
+  String get helpSending => 'Not sent yet. Your phone keeps trying until it has reception.';
+  String helpSent(String time) => 'Sent at $time. Your friends can see where you are.';
+  String helpSentNoPlace(String time) =>
+      'Sent at $time. Your phone does not know yet where you are.';
+  String get helpOver => 'I’m fine again';
+  String friendNeedsHelp(String ago) => 'Needs help, called $ago';
+  String emergencyNumber(EmergencyNumber number) => switch (number) {
+    EmergencyNumber.mountainRescue => 'Mountain rescue in Austria',
+    EmergencyNumber.europe => 'Emergency number all over Europe',
+  };
+  String callFailed(String number) => 'The phone app did not open. Dial $number yourself.';
+  String get youCalledForHelp => 'You have called for help';
+  String get helpWhere => 'Position';
+  String get helpWhereUnknown => 'Their phone does not know where they are. Call them.';
+  String get youAreOnYourWay => 'Your friends know that you are on your way';
+  String youSaid(String message) => 'You: $message';
+  String get takeBack => 'Take back';
 }
