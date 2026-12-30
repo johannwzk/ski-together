@@ -95,8 +95,13 @@ class MapRepository {
 
   bool hasAll(Iterable<String> keys) => keys.every((k) => _cell(k).existsSync());
 
-  /// Whether nothing more can be had: a cell without heights counts as well.
-  bool hasHeights(Iterable<String> keys) => keys.every((k) => _heights(k).existsSync());
+  /// Whether the heights are there wherever the map has something. Where they are not
+  /// published yet, they may still come.
+  bool hasHeights(Iterable<String> keys) => keys.every((k) {
+    final heights = _heights(k).statSync();
+    if (heights.type == FileSystemEntityType.notFound) return false;
+    return heights.size > 0 || _cell(k).statSync().size <= _empty.length;
+  });
 
   /// Fetches the cells that are missing or old. Returns whether any changed.
   /// Throws when the network is unavailable; what did arrive is kept.
