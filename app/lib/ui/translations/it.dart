@@ -330,6 +330,8 @@ class TextsIt extends Texts {
   String get noPosition =>
       'La tua posizione non è ancora nota. Esci all’aperto o aspetta un attimo.';
   String get mapOffline => 'Nessuna connessione. Impianti e piste sono dell’ultima volta.';
+  String get mapMissing =>
+      'Nessuna connessione. Impianti e piste non sono ancora su questo telefono.';
   String get mapLoading => 'Caricamento di impianti e piste';
 
   // friends
@@ -450,7 +452,11 @@ class TextsIt extends Texts {
   };
   String placeAway(String time) => 'a $time da qui';
   String get placeHere => 'Sei qui';
-  String get placeNoWay => 'Nessuna strada sulle piste che scii';
+  String noWay(OutOfReach why) => switch (why) {
+    OutOfReach.startOffMap => 'Sei troppo lontano dagli impianti e dalle piste della tua mappa',
+    OutOfReach.goalOffMap => 'È troppo lontano dagli impianti e dalle piste della tua mappa',
+    OutOfReach.notConnected => 'Da qui nessun impianto e nessuna pista porta lì',
+  };
   String get alreadyThere => 'Sul posto';
   String get noRoute => 'Nessuna strada';
 
@@ -737,6 +743,7 @@ class TextsIt extends Texts {
   String offlineLoading(String area) => 'Salvataggio della mappa di $area';
   String offlineFailed(String area) => 'Mappa di $area non salvata';
   String get offlineFailedText => 'Riprova con una connessione migliore.';
+  String get offlineFullText => 'La memoria del telefono è piena. Libera prima un po’ di spazio.';
   String get offlineTitle => 'Mappa offline';
   String offlineKept(int mb, String date) => '$mb\u00A0MB, salvata il $date';
   String offlineKeepArea(String area, int mb) => 'Salva la mappa di $area, $mb\u00A0MB';

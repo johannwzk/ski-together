@@ -1,8 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 import 'package:skitogether/ui/common/sheets.dart';
+import 'package:skitogether/ui/demo/demo_map.dart';
+import 'package:skitogether/ui/route/route_watch.dart';
+import 'package:skitogether/ui/route/way_page.dart';
+import 'package:skitogether/ui/route/way_view.dart';
 import 'package:skitogether/ui/shell.dart';
 import 'package:skitogether/ui/strings.dart';
+import 'package:skitogether/ui/together/meet_here_sheet.dart';
+import 'package:skitogether/ui/together/panel.dart';
+import 'package:skitogether/ui/together/place_sheet.dart';
 import 'package:skitogether/ui/together/suggested_place.dart';
 
 import 'harness.dart';
@@ -62,6 +72,44 @@ void main() {
       await show(tester, hour: 15, needLift: 1, dark: dark, scale: scale);
       expect(hint, findsOneWidget);
       await tester.shoot('suggestion-late-$suffix');
+    });
+  }
+
+  // Up the last lift of the valley: everybody needs one on the way there.
+  final top = demoSkiMap.lifts.firstWhere((l) => l.name == 'Versingbahn').top;
+  final hut = SkiPlace(id: 'hut', kind: PlaceKind.hut, name: 'Hut', point: top);
+
+  for (final (hour, says) in [(13, findsNothing), (16, findsOneWidget)]) {
+    Future<BuildContext> open(WidgetTester tester, {bool inGroup = true}) async {
+      await tester.openApp(now: DateTime(2026, 12, 29, hour, 30), inGroup: inGroup);
+      return tester.element(find.byType(TogetherPanel));
+    }
+
+    testWidgets('on the way to a place at $hour:30', (tester) async {
+      final context = await open(tester);
+      unawaited(WayPage.open(context, RouteScope.of(context, listen: false), WayGoal.place(hut)));
+      await tester.settle();
+      expect(find.byType(WayLegs), findsOneWidget);
+      expect(hint, says);
+      await tester.shoot('way-late-$hour');
+    });
+
+    testWidgets('at "Meet at this place?" at $hour:30', (tester) async {
+      final context = await open(tester);
+      showSkiSheet<void>(context, (_) => MeetHereSheet(at: top, me: null));
+      await tester.settle();
+      expect(hint, says);
+      await tester.shoot('meet-here-late-$hour');
+    });
+
+    testWidgets('at a hut, alone, at $hour:30', (tester) async {
+      final context = await open(tester, inGroup: false);
+      showSkiSheet<void>(
+        context,
+        (_) => PlaceSheet(place: hut, me: demoSkiMap.lifts.first.bottom, onRoute: () {}),
+      );
+      await tester.settle();
+      expect(hint, says);
     });
   }
 }

@@ -25,6 +25,7 @@ class OfflineMapRow extends StatelessWidget {
         _ when map.failed != null => _Row(
           icon: Icons.cloud_off_rounded,
           title: S.offlineFailed(map.failed!.name),
+          text: map.storageFull ? S.offlineFullText : null,
           action: S.tryAgain,
           onAction: () => offline.keep(map.failed!),
           close: S.notNow,
@@ -71,6 +72,9 @@ class _Row extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final styles = Theme.of(context).textTheme;
+    final button = action == null ? null : TextButton(onPressed: onAction, child: Text(action!));
+    // Beside large letters the button leaves too little room for them.
+    final below = MediaQuery.textScalerOf(context).scale(1) > 1.15;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 4, 8, 6),
       child: Row(
@@ -88,10 +92,11 @@ class _Row extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 8, bottom: 4),
                     child: LinearProgressIndicator(value: progress, minHeight: 6),
                   ),
+                if (below) ?button,
               ],
             ),
           ),
-          if (action != null) TextButton(onPressed: onAction, child: Text(action!)),
+          if (!below) ?button,
           IconButton(tooltip: close, onPressed: onClose, icon: const Icon(Icons.close_rounded)),
         ],
       ),

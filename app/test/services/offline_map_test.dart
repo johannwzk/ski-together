@@ -89,6 +89,7 @@ void main() {
   late bool online;
   late int asked;
   late String tiles;
+  late bool full;
   var status = 200;
 
   KeptMapController start({Duration stallLimit = const Duration(seconds: 60)}) {
@@ -109,6 +110,7 @@ void main() {
       group: _Group(),
       client: client,
       online: () async => online,
+      storageFull: () async => full,
       now: () => clock,
       stallLimit: stallLimit,
     );
@@ -124,6 +126,7 @@ void main() {
     online = true;
     asked = 0;
     status = 200;
+    full = false;
     tiles = 'https://tiles.example/1/{z}/{x}/{y}.pbf';
   });
 
@@ -242,6 +245,17 @@ void main() {
     await c.keep(c.view.value.here!);
     expect(c.view.value.failed!.id, 'big');
     expect(regions.styles, hasLength(1));
+  });
+
+  test('tells a full storage from a bad connection', () async {
+    final c = start(stallLimit: const Duration(milliseconds: 100))..located(_here);
+    full = true;
+    await c.keep(c.view.value.here!);
+    expect(c.view.value.storageFull, isTrue);
+    full = false;
+    await c.keep(c.view.value.here!);
+    expect(c.view.value.failed, isNotNull);
+    expect(c.view.value.storageFull, isFalse);
   });
 
   test('stops at the size the terms allow', () async {

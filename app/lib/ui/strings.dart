@@ -294,6 +294,7 @@ class Texts {
   String get noPosition => 'Your position is not known yet. Go outside or wait a moment.';
   String get attribution => '© OpenStreetMap, OpenMapTiles, OpenSkiMap';
   String get mapOffline => 'No connection. Lifts and pistes come from the last visit.';
+  String get mapMissing => 'No connection. Lifts and pistes are not on this phone yet.';
   String get mapLoading => 'Loading lifts and pistes';
 
   // friends
@@ -392,7 +393,11 @@ class Texts {
   };
   String placeAway(String time) => '$time from here';
   String get placeHere => 'You are here';
-  String get placeNoWay => 'No way there found on your pistes';
+  String noWay(OutOfReach why) => switch (why) {
+    OutOfReach.startOffMap => 'You are too far from the lifts and pistes on your map',
+    OutOfReach.goalOffMap => 'It is too far from the lifts and pistes on your map',
+    OutOfReach.notConnected => 'No lift or piste leads there from here',
+  };
   String get alreadyThere => 'There';
   String get noRoute => 'No way found';
 
@@ -676,6 +681,7 @@ class Texts {
   String offlineLoading(String area) => 'Saving map of $area';
   String offlineFailed(String area) => 'Map of $area not saved';
   String get offlineFailedText => 'Try again with a better connection.';
+  String get offlineFullText => 'Your phone’s storage is full. Make some room first.';
   String get offlineTitle => 'Offline map';
   String offlineKept(int mb, String date) => '$mb\u00A0MB, saved $date';
   String offlineKeepArea(String area, int mb) => 'Save map of $area, about $mb\u00A0MB';

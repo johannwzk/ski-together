@@ -4,6 +4,16 @@ import 'package:ski_core/ski_core.dart';
 import '../../app_api.dart';
 import 'friend_status.dart';
 
+/// Who gets to a place when, by member id.
+typedef PlaceTimes = ({
+  /// Null for who cannot get there.
+  Map<String, double?> seconds,
+  Map<String, OutOfReach> leftOut,
+
+  /// Who has to take a lift.
+  Set<String> needsLift,
+});
+
 /// Everybody who takes part in the search for a meeting place, with all it
 /// takes to work out ways in the background.
 class Meeting {
@@ -80,8 +90,7 @@ class Meeting {
   Future<List<MeetSuggestion>> suggestions({bool huts = false}) =>
       _run(huts ? _suggestHuts : _suggest, this);
 
-  /// Seconds until each member is at [place]; null for who cannot get there.
-  Future<Map<String, double?>> arrivals(GeoPoint place) => _run(_arrive, (this, place));
+  Future<PlaceTimes> arrivals(GeoPoint place) => _run(_arrive, (this, place));
 
   /// Seconds for me to each of [places]; null where I cannot get. Nothing
   /// while my position is unknown.
@@ -99,15 +108,17 @@ List<MeetSuggestion> _suggest(Meeting m) => suggestMeetings(m._router(), m._map,
 
 List<MeetSuggestion> _suggestHuts(Meeting m) => nearestHuts(m._router(), m._map, m._members);
 
-Map<String, double?> _arrive((Meeting, GeoPoint) input) {
+PlaceTimes _arrive((Meeting, GeoPoint) input) {
   final (m, place) = input;
   final router = m._router();
-  return {
-    for (final p in m._members)
-      p.id: router
-          .reachFrom(p.position, p.profile, onLiftId: p.onLiftId, down: p.down)
-          .secondsTo(place),
-  };
+  final PlaceTimes times = (seconds: {}, leftOut: {}, needsLift: {});
+  for (final p in m._members) {
+    final reach = router.reachFrom(p.position, p.profile, onLiftId: p.onLiftId, down: p.down);
+    times.seconds[p.id] = reach.secondsTo(place);
+    if (reach.outOfReach(place) case final why?) times.leftOut[p.id] = why;
+    if (reach.routeTo(place)?.needsLift(onLiftId: p.onLiftId) ?? false) times.needsLift.add(p.id);
+  }
+  return times;
 }
 
 Map<GeoPoint, double?> _reach((Meeting, List<GeoPoint>) input) {

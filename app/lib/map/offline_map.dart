@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
 import 'package:ski_core/ski_core.dart';
 
 import '../app_api.dart';
@@ -25,6 +26,7 @@ class KeptMapController implements OfflineMapController {
     required this.recorder,
     required this.group,
     required this.client,
+    this.storageFull = _isStorageFull,
     Future<bool> Function()? online,
     this.now = DateTime.now,
     this.stallLimit = const Duration(seconds: 60),
@@ -48,6 +50,7 @@ class KeptMapController implements OfflineMapController {
   final http.Client client;
 
   final Future<bool> Function() online;
+  final Future<bool> Function() storageFull;
   final DateTime Function() now;
 
   /// MapLibre goes on trying for ever; after this long without progress the
@@ -65,6 +68,7 @@ class KeptMapController implements OfflineMapController {
   OfflineArea? _loading;
   OfflineArea? _failed;
   double _progress = 0;
+  bool _full = false;
   bool _dismissed = false;
   bool _offer = false;
 
@@ -85,6 +89,7 @@ class KeptMapController implements OfflineMapController {
     loading: _loading,
     progress: _progress,
     failed: _failed,
+    storageFull: _full,
     kept: _kept?.area,
     keptAt: _kept?.at,
     tiles: _kept?.tiles,
@@ -155,6 +160,24 @@ class KeptMapController implements OfflineMapController {
     }
   }
 
+  /// MapLibre does not say so; with a full storage it just gets no further.
+  static Future<bool> _isStorageFull() async {
+    const room = 5000000, noSpaceLeft = 28;
+    try {
+      final dir = await (await getTemporaryDirectory()).createTemp('room');
+      try {
+        await File('${dir.path}/test').writeAsBytes(Uint8List(room), flush: true);
+      } finally {
+        await dir.delete(recursive: true);
+      }
+      return false;
+    } on FileSystemException catch (e) {
+      return e.osError?.errorCode == noSpaceLeft;
+    } catch (_) {
+      return false;
+    }
+  }
+
   @override
   void dismissOffer() {
     _dismissed = true;
@@ -187,6 +210,7 @@ class KeptMapController implements OfflineMapController {
       }
     } catch (e) {
       debugPrint('Keeping the map failed: $e');
+      _full = await storageFull();
       _failed = area;
     }
     _loading = null;

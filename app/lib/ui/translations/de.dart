@@ -276,6 +276,7 @@ class TextsDe extends Texts {
   String get noPosition =>
       'Dein Standort ist noch nicht bekannt. Geh ins Freie oder warte einen Moment.';
   String get mapOffline => 'Keine Verbindung. Lifte und Pisten sind vom letzten Mal.';
+  String get mapMissing => 'Keine Verbindung. Lifte und Pisten sind noch nicht auf diesem Handy.';
   String get mapLoading => 'Lifte und Pisten werden geladen';
 
   // friends
@@ -372,7 +373,11 @@ class TextsDe extends Texts {
   };
   String placeAway(String time) => '$time von hier';
   String get placeHere => 'Du bist hier';
-  String get placeNoWay => 'Kein Weg dorthin über deine Pisten';
+  String noWay(OutOfReach why) => switch (why) {
+    OutOfReach.startOffMap => 'Du bist zu weit weg von den Liften und Pisten auf deiner Karte',
+    OutOfReach.goalOffMap => 'Das ist zu weit weg von den Liften und Pisten auf deiner Karte',
+    OutOfReach.notConnected => 'Von hier führt kein Lift und keine Piste dorthin',
+  };
   String get alreadyThere => 'Da';
   String get noRoute => 'Kein Weg gefunden';
 
@@ -672,6 +677,7 @@ class TextsDe extends Texts {
   String offlineLoading(String area) => 'Karte von $area wird gespeichert';
   String offlineFailed(String area) => 'Karte von $area nicht gespeichert';
   String get offlineFailedText => 'Versuch es mit besserer Verbindung nochmal.';
+  String get offlineFullText => 'Der Speicher deines Handys ist voll. Mach erst etwas Platz.';
   String get offlineTitle => 'Offline-Karte';
   String offlineKept(int mb, String date) => '$mb\u00A0MB, gespeichert am $date';
   String offlineKeepArea(String area, int mb) => 'Karte von $area speichern, $mb\u00A0MB';

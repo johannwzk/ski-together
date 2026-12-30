@@ -150,8 +150,7 @@ MeetSuggestion _suggestion(List<MeetMember> members, List<RouteReach> people, _P
     seconds[member.id] = arrival.seconds;
     final way = people[i].routeTo(place.place)!;
     if (way.aboveLimitM.isNotEmpty) aboveLimitM[member.id] = way.aboveLimitM;
-    final riding = member.onLiftId != null && way.legs.first.lift?.id == member.onLiftId;
-    if (way.legs.skip(riding ? 1 : 0).any((leg) => leg.lift != null)) needsLift.add(member.id);
+    if (way.needsLift(onLiftId: member.onLiftId)) needsLift.add(member.id);
   }
   return MeetSuggestion(
     label: place.label,

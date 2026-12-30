@@ -335,6 +335,8 @@ class TextsFr extends Texts {
   };
   String get noPosition => 'Ta position n’est pas encore connue. Va dehors ou attends un instant.';
   String get mapOffline => 'Pas de connexion. Remontées et pistes datent de la dernière fois.';
+  String get mapMissing =>
+      'Pas de connexion. Remontées et pistes ne sont pas encore sur ce téléphone.';
   String get mapLoading => 'Chargement des remontées et des pistes';
 
   // friends
@@ -449,7 +451,11 @@ class TextsFr extends Texts {
   };
   String placeAway(String time) => 'à $time d’ici';
   String get placeHere => 'Tu y es';
-  String get placeNoWay => 'Aucun chemin par les pistes que tu skies';
+  String noWay(OutOfReach why) => switch (why) {
+    OutOfReach.startOffMap => 'Tu es trop loin des remontées et des pistes de ta carte',
+    OutOfReach.goalOffMap => 'C’est trop loin des remontées et des pistes de ta carte',
+    OutOfReach.notConnected => 'Aucune remontée ni piste n’y mène d’ici',
+  };
   String get alreadyThere => 'Sur place';
   String get noRoute => 'Aucun chemin';
 
@@ -741,6 +747,7 @@ class TextsFr extends Texts {
   String offlineLoading(String area) => 'Enregistrement de la carte : $area';
   String offlineFailed(String area) => 'Carte non enregistrée : $area';
   String get offlineFailedText => 'Réessaie avec une meilleure connexion.';
+  String get offlineFullText => 'La mémoire de ton téléphone est pleine. Fais d’abord de la place.';
   String get offlineTitle => 'Carte hors connexion';
   String offlineKept(int mb, String date) => '$mb Mo, enregistrée le $date';
   String offlineKeepArea(String area, int mb) => 'Enregistrer la carte : $area, $mb Mo';

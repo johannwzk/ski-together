@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
+import '../../app_api.dart';
 import '../format.dart';
 import '../map/place_sign.dart';
 import '../route/route_mark.dart';
@@ -86,7 +87,7 @@ class _SearchPageState extends State<SearchPage> {
                   ? Padding(
                       padding: const EdgeInsets.all(24),
                       child: Text(
-                        S.searchNothing,
+                        _nothing(data),
                         style: Theme.of(context).textTheme.bodyLarge,
                         textAlign: TextAlign.center,
                       ),
@@ -110,6 +111,14 @@ class _SearchPageState extends State<SearchPage> {
       },
     ),
   );
+
+  /// Nothing found says little while the map is not there.
+  static String _nothing(MapDataView data) => switch (data.status) {
+    MapDataStatus.loading => S.mapLoading,
+    MapDataStatus.offline when data.map.isEmpty => S.mapMissing,
+    MapDataStatus.none when data.map.isEmpty => S.noPosition,
+    _ => S.searchNothing,
+  };
 
   static String? _areaOf(Find find, SkiMap map) {
     final id = find.areaIds.firstOrNull;

@@ -29,7 +29,10 @@ class OfflineMapSection extends StatelessWidget {
                 _Entry(S.offlineLoading(loading.name)),
                 LinearProgressIndicator(value: map.progress, minHeight: 8),
               ] else if (map.failed case final failed?)
-                _Entry.failed(S.offlineFailed(failed.name), S.offlineFailedText),
+                _Entry.failed(
+                  S.offlineFailed(failed.name),
+                  map.storageFull ? S.offlineFullText : S.offlineFailedText,
+                ),
               if (map.kept == null && map.here == null && loading == null && map.failed == null)
                 Text(S.offlineNowhere, style: Theme.of(context).textTheme.bodyMedium)
               else

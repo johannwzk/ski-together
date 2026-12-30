@@ -21,7 +21,7 @@ class MeetPointSheet extends StatefulWidget {
 }
 
 class _MeetPointSheetState extends State<MeetPointSheet> {
-  Future<Map<String, double?>>? _arrivals;
+  Future<PlaceTimes>? _arrivals;
   late GroupView _view;
   String? _error;
 
@@ -48,12 +48,7 @@ class _MeetPointSheetState extends State<MeetPointSheet> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       SheetHeader(meetTitle(_view.group!.meet!.label), text: S.meetTimes),
-      FutureBuilder(
-        future: _arrivals,
-        builder: (context, times) => times.hasData
-            ? Arrivals(view: _view, seconds: times.data!)
-            : const SizedBox(height: 40),
-      ),
+      PlaceArrivals(view: _view, times: _arrivals),
       const SizedBox(height: 22),
       ErrorNote(_error),
       FilledButton(onPressed: () => Navigator.pop(context), child: Text(S.close)),

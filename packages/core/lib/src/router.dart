@@ -43,6 +43,12 @@ class SkiRoute {
   final Map<Difficulty, double> aboveLimitM;
 
   double get seconds => legs.fold(0, (sum, leg) => sum + leg.seconds);
+
+  /// Whether a lift has to be taken; one already ridden, [onLiftId], does not count.
+  bool needsLift({String? onLiftId}) {
+    final riding = onLiftId != null && legs.firstOrNull?.lift?.id == onLiftId;
+    return legs.skip(riding ? 1 : 0).any((leg) => leg.lift != null);
+  }
 }
 
 /// Why there is no way to a place.

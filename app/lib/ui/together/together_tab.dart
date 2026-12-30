@@ -8,6 +8,7 @@ import 'package:ski_core/ski_core.dart';
 import '../../app_api.dart';
 import '../clock.dart';
 import '../common/height_reporter.dart';
+import '../common/screen_clock.dart';
 import '../common/sheets.dart';
 import '../format.dart';
 import '../help/help_band.dart';
@@ -56,7 +57,7 @@ const _sameAreaM = 15000.0;
 /// Shown until anything better is known.
 const _alps = [GeoPoint(45.7, 6.5), GeoPoint(47.8, 13.6)];
 
-class _TogetherTabState extends State<TogetherTab> {
+class _TogetherTabState extends State<TogetherTab> with ScreenClock {
   final _map = SkiMapController();
   final _panel = DraggableScrollableController();
   late final AppServices _services;
@@ -94,8 +95,7 @@ class _TogetherTabState extends State<TogetherTab> {
   /// How high the panel wants to be at rest. The first value is a guess.
   double _restHeight = 180;
 
-  /// So that "3 min ago" goes on counting while nothing else happens.
-  late Timer _clock;
+  int _ticks = 0;
   Timer? _firstFix;
 
   @override
@@ -112,7 +112,6 @@ class _TogetherTabState extends State<TogetherTab> {
     _seekMe = _withMe && _ownPosition == null;
     final known = _aroundMe();
     _initialFit = known.isNotEmpty ? known : _areaOr(_alps);
-    _startClock();
     if (known.isEmpty) _goToFirstFix();
     _panel.addListener(_onPanel);
     _services.recorder.live.addListener(_onLive);
@@ -133,7 +132,6 @@ class _TogetherTabState extends State<TogetherTab> {
       _services.group.showMember.removeListener(_onShowMember);
       _track.dispose();
       _route.dispose();
-      _clock.cancel();
       _firstFix?.cancel();
     }
     _panel.dispose();
@@ -141,19 +139,23 @@ class _TogetherTabState extends State<TogetherTab> {
     super.dispose();
   }
 
-  /// A friend on the way moves on the map, the rest only grows older.
-  void _startClock() =>
-      _clock = Timer.periodic(Duration(seconds: _followed == null ? 15 : 2), (clock) {
-        setState(() {});
-        if (clock.tick % 5 == 0) _showFollowed();
-      });
+  /// A friend on the way moves on the map, the rest only grows older: so that
+  /// "3 min ago" goes on counting while nothing else happens.
+  @override
+  Duration get every => Duration(seconds: _followed == null ? 15 : 2);
+
+  @override
+  void onClock() {
+    setState(() {});
+    if (_ticks++ % 5 == 0) _showFollowed();
+  }
 
   void _follow(String? id) {
     if (id == _followed) return _showFollowed(again: true);
     setState(() => _followed = id);
     if (id != null) _withMe = false;
-    _clock.cancel();
-    _startClock();
+    _ticks = 1;
+    restartClock();
     _settling = true;
     unawaited(_settle(id));
   }
@@ -731,7 +733,7 @@ class _MapNotes extends StatelessWidget {
     final style = Theme.of(context).textTheme.labelSmall!;
     final note = switch (mapData.status) {
       MapDataStatus.loading when mapData.map.isEmpty => S.mapLoading,
-      MapDataStatus.offline => S.mapOffline,
+      MapDataStatus.offline => mapData.map.isEmpty ? S.mapMissing : S.mapOffline,
       _ => null,
     };
     return Column(

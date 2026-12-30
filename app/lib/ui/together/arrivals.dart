@@ -7,6 +7,8 @@ import '../format.dart';
 import '../services.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
+import 'late_lifts.dart';
+import 'meeting.dart';
 
 /// Each person with the minutes they need to get to a place.
 class Arrivals extends StatelessWidget {
@@ -26,6 +28,29 @@ class Arrivals extends StatelessWidget {
         if (seconds.containsKey(m.id))
           _Arrival(member: m, me: m.id == view.myId, seconds: seconds[m.id]),
     ],
+  );
+}
+
+/// The same for one place, once the times are known, and what speaks against it.
+class PlaceArrivals extends StatelessWidget {
+  const PlaceArrivals({super.key, required this.view, required this.times});
+
+  final GroupView view;
+  final Future<PlaceTimes>? times;
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+    future: times,
+    builder: (context, found) => switch (found.data) {
+      null => const SizedBox(height: 40),
+      final times => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Arrivals(view: view, seconds: times.seconds),
+          LateLifts(view: view, ids: times.needsLift),
+        ],
+      ),
+    },
   );
 }
 

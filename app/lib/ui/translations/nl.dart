@@ -324,6 +324,7 @@ class TextsNl extends Texts {
   };
   String get noPosition => 'Je locatie is nog niet bekend. Ga naar buiten of wacht even.';
   String get mapOffline => 'Geen verbinding. Liften en pistes zijn van de vorige keer.';
+  String get mapMissing => 'Geen verbinding. Liften en pistes staan nog niet op deze telefoon.';
   String get mapLoading => 'Liften en pistes laden';
 
   // friends
@@ -424,7 +425,11 @@ class TextsNl extends Texts {
   };
   String placeAway(String time) => '$time hiervandaan';
   String get placeHere => 'Je bent hier';
-  String get placeNoWay => 'Geen weg erheen over jouw pistes';
+  String noWay(OutOfReach why) => switch (why) {
+    OutOfReach.startOffMap => 'Je bent te ver van de liften en pistes op je kaart',
+    OutOfReach.goalOffMap => 'Het is te ver van de liften en pistes op je kaart',
+    OutOfReach.notConnected => 'Vanaf hier gaat er geen lift of piste naartoe',
+  };
   String get alreadyThere => 'Er al';
   String get noRoute => 'Geen weg gevonden';
 
@@ -715,6 +720,7 @@ class TextsNl extends Texts {
   String offlineLoading(String area) => 'Kaart van $area wordt opgeslagen';
   String offlineFailed(String area) => 'Kaart van $area niet opgeslagen';
   String get offlineFailedText => 'Probeer het opnieuw met een betere verbinding.';
+  String get offlineFullText => 'De opslag van je telefoon is vol. Maak eerst wat ruimte.';
   String get offlineTitle => 'Offline kaart';
   String offlineKept(int mb, String date) => '$mb\u00A0MB, opgeslagen op $date';
   String offlineKeepArea(String area, int mb) => 'Kaart van $area opslaan, $mb\u00A0MB';

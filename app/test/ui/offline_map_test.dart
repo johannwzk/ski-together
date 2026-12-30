@@ -52,6 +52,19 @@ void main() {
     expect(find.text(S.offlineLoading('See')), findsNothing);
   });
 
+  testWidgets('a full storage is no bad connection', (tester) async {
+    await tester.openApp(prepare: (w) => w.offlineMap.fail(storageFull: true));
+    expect(find.text(S.offlineFullText).hitTestable(), findsOneWidget);
+    await tester.shoot('offline-full');
+    await tester.tapText(S.tabDay);
+    await tester.tap(find.byTooltip(S.settings).hitTestable());
+    await tester.settle();
+    await tester.scrollTo(S.about);
+    expect(find.text(S.offlineFullText), findsWidgets);
+    expect(find.text(S.offlineFailedText), findsNothing);
+    await tester.shoot('offline-set-full');
+  });
+
   testWidgets('settings keep, refresh and remove it', (tester) async {
     await tester.openApp();
     await tester.tapText(S.tabDay);

@@ -115,10 +115,10 @@ void main() {
       _at,
     );
     final times = await meeting.arrivals(_gondola.bottom);
-    expect(times['me'], closeTo(60, 30));
-    expect(times['down'], closeTo(60, 30));
-    expect(times['up'], greaterThan(600));
-    expect((await meeting.myTimes([_gondola.bottom])).values.single, times['me']);
+    expect(times.seconds['me'], closeTo(60, 30));
+    expect(times.seconds['down'], closeTo(60, 30));
+    expect(times.seconds['up'], greaterThan(600));
+    expect((await meeting.myTimes([_gondola.bottom])).values.single, times.seconds['me']);
   });
 
   test('nobody waits for who sits out or was last seen long ago', () {

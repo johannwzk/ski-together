@@ -1,15 +1,15 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
 import '../clock.dart';
+import '../common/screen_clock.dart';
 import '../format.dart';
 import '../map/map_scene.dart';
 import '../map/ski_map_view.dart';
 import '../services.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
+import '../together/late_lifts.dart';
 import 'route_lines.dart';
 import 'route_mark.dart';
 import 'route_strings.dart';
@@ -32,29 +32,19 @@ class BackPage extends StatefulWidget {
   State<BackPage> createState() => _BackPageState();
 }
 
-class _BackPageState extends State<BackPage> {
+class _BackPageState extends State<BackPage> with ScreenClock {
   final _map = SkiMapController();
-  late final Timer _clock;
   CatchUp? _found;
+  bool _needsLift = false;
   bool _searched = false;
   bool _touched = false;
   List<TrackLine> _lines = const [];
 
   @override
-  void initState() {
-    super.initState();
-    _clock = Timer.periodic(const Duration(seconds: 25), (_) => _find());
-    WidgetsBinding.instance.addPostFrameCallback((_) => _find());
-  }
+  Duration get every => const Duration(seconds: 25);
 
   @override
-  void dispose() {
-    _clock.cancel();
-    super.dispose();
-  }
-
-  Future<void> _find() async {
-    if (!mounted) return;
+  Future<void> onClock() async {
     final watch = widget.watch, services = context.services;
     final live = services.recorder.live.value;
     final track = watch.track, at = live.last?.geo;
@@ -78,6 +68,7 @@ class _BackPageState extends State<BackPage> {
     setState(() {
       _searched = true;
       _found = found;
+      _needsLift = found?.way.needsLift(onLiftId: riding?.lift.id) ?? false;
       final way = [for (final leg in found?.way.legs ?? const <RouteLeg>[]) ...leg.line];
       _lines = way.isEmpty ? const [] : [routeLine(way)];
     });
@@ -155,6 +146,7 @@ class _BackPageState extends State<BackPage> {
             if (found.groupArrival case final at?) WayNumber(RouteS.theGroup, fmt.time(at)),
           ],
         ),
+        if (_needsLift) const LateLifts.mine(),
         WayLegs(way: found.way),
       ],
     );
