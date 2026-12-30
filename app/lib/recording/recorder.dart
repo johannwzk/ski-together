@@ -563,7 +563,10 @@ class Recorder {
       activity: activity,
       segments: segments,
       slopeDeg: recording && activity.kind == ActivityKind.run
-          ? liveSlopeDeg(_points.sublist(_points.length > 60 ? _points.length - 60 : 0))
+          ? liveSlopeDeg(
+              _points.sublist(_points.length > 60 ? _points.length - 60 : 0),
+              heights: _map.heights,
+            )
           : null,
       liftFraction: progress?.fraction,
       liftTopAt: progress?.topAt,

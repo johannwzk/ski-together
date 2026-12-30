@@ -73,7 +73,7 @@ class _SessionPageState extends State<SessionPage> {
     if (day == null || !mounted) return day;
     _span = (day.summary.start, day.summary.end);
     final first = _track == null;
-    final track = _track = DayTrack(day.points, day.segments);
+    final track = _track = DayTrack(day.points, day.segments, heights: day.heights);
     _cursor.value = 0;
     _stretch.value = first && widget.atTopSpeed ? topSpeed(track) : null;
     return day;

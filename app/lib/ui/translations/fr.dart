@@ -675,6 +675,11 @@ class TextsFr extends Texts {
       'Altitudes de Mapzen, SRTM, EU-DEM et d’autres',
       'https://github.com/tilezen/joerd/blob/master/docs/attribution.md',
     ),
+    (
+      'Mapterhorn',
+      'Altitudes du terrain pour la pente, données ouvertes de nombreux pays',
+      'https://mapterhorn.com/attribution',
+    ),
   ];
   String get linkFailed => 'Impossible d’ouvrir la page.';
 

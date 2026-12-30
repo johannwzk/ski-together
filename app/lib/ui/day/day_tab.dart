@@ -84,7 +84,9 @@ class _Timeline extends StatelessWidget {
     Future<void> open(int index) async {
       final points = await context.services.recorder.currentTrack();
       if (!context.mounted || points.isEmpty) return;
-      await openSegment(context, DayTrack(points, segments, here: live.last?.geo), index);
+      final heights = context.services.mapData.view.value.map.heights;
+      final day = DayTrack(points, segments, heights: heights, here: live.last?.geo);
+      await openSegment(context, day, index);
     }
 
     return Section(
