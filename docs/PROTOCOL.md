@@ -63,8 +63,8 @@ connections; a fourth replaces the oldest.
 
 ## Messages and help
 
-Servers that know them say `canMessage: true` in the `GroupState`; older ones (up to 0.2) don't,
-and apps then don't offer them.
+Servers that know them say `canMessage: true` in the `GroupState`; older ones (up to 0.3.0)
+don't, and apps then don't offer them.
 
 - `kind` is one of `waiting`, `onBreak`, `goingOn`, `comeToMe`, `onMyWay`. A member's newest
   message is in the group's state for half an hour. Four can be sent at once, then one every two

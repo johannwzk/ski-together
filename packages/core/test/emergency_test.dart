@@ -2,8 +2,10 @@ import 'package:ski_core/ski_core.dart';
 import 'package:test/test.dart';
 
 void main() {
+  List<String> numbers(GeoPoint? at) => [for (final n in emergencyNumbers(at)) n.number];
+
   test('112 works everywhere, 140 comes first in Austria', () {
-    expect(emergencyNumbers(null), ['112']);
+    expect(numbers(null), ['112']);
     for (final (name, lat, lon) in [
       ('Silvretta', 47.00, 10.28),
       ('St. Anton', 47.13, 10.26),
@@ -17,7 +19,7 @@ void main() {
       ('Schladming', 47.36, 13.68),
       ('Hochkar', 47.72, 14.91),
     ]) {
-      expect(emergencyNumbers(GeoPoint(lat, lon)), ['140', '112'], reason: name);
+      expect(numbers(GeoPoint(lat, lon)), ['140', '112'], reason: name);
     }
     for (final (name, lat, lon) in [
       ('Davos', 46.80, 9.83),
@@ -28,7 +30,7 @@ void main() {
       ('Kranjska Gora', 46.48, 13.78),
       ('Munich', 48.14, 11.58),
     ]) {
-      expect(emergencyNumbers(GeoPoint(lat, lon)), ['112'], reason: name);
+      expect(numbers(GeoPoint(lat, lon)), ['112'], reason: name);
     }
   });
 }
