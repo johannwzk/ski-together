@@ -158,6 +158,21 @@ On the map, draw `places` from zoom 13 with an icon per kind, and keep the base 
 (`huts` in `map_style.dart`) only where `places` is empty: it shows whole villages, starts at zoom 14
 and lacks toilets, but works outside the Alps and Andorra.
 
+## Search
+
+```dart
+enum FindKind { hut, toilets, lift, piste }
+class MapSearch {
+  MapSearch(SkiMap map, {List<String> Function(Find)? words});
+  List<Find> find(String query, {FindKind? kind, GeoPoint? near, int max = 40});
+}
+```
+
+Finds lifts, pistes and places by name or number, on the phone alone. Umlauts and accents may be
+left out, small typos are forgiven, and `words` adds what the reader sees beside a name ("Hut").
+A `Find` holds the lift, the place or all sections of the piste, and the lines to show on the map.
+Keep the `MapSearch`: building it takes a moment on a large map.
+
 ## Routes beyond the limit
 
 `maxDifficulty` holds whenever there is a way within it. If there is none, for example for someone

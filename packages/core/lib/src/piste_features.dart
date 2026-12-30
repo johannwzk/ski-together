@@ -41,12 +41,20 @@ List<DrawnLine> drawnPistes(SkiMap map) => _drawn[map] ??= roundedLines(
       ],
     );
 
+/// Whether [piste] is harder than [hardest], the hardest one somebody likes.
+/// Nobody knows about one without a colour, so it does not count.
+bool isHarder(Piste piste, Difficulty? hardest) =>
+    hardest != null &&
+    piste.difficulty != Difficulty.unknown &&
+    piste.difficulty.index > hardest.index;
+
 /// Source "pistes". With [plain] arrows and areas have no colour of their own, so
-/// that nobody takes it for a steepness.
+/// that nobody takes it for a steepness. Those harder than [hardest] are to be pale.
 List<GeoJsonFeature> pisteFeatures(
   SkiMap map,
   PisteColors Function(Difficulty) colorsOf, {
   bool plain = false,
+  Difficulty? hardest,
 }) =>
     [
       for (final (i, p) in map.pistes.indexed)
@@ -55,6 +63,7 @@ List<GeoJsonFeature> pisteFeatures(
           drawnPistes(map)[i].points,
           colorsOf(plain && p.isArea ? Difficulty.unknown : p.difficulty),
           head: colorsOf(plain ? Difficulty.advanced : p.difficulty),
+          pale: isHarder(p, hardest),
         ),
     ];
 
@@ -63,6 +72,7 @@ GeoJsonFeature _piste(
   List<GeoPoint> line,
   PisteColors colors, {
   required PisteColors head,
+  required bool pale,
 }) {
   final number = pisteSign(p).number;
   final properties = {
@@ -73,6 +83,7 @@ GeoJsonFeature _piste(
     'sign': pisteSignImage(colors.color, number.length.clamp(1, pisteSignWidths)),
     'head': pisteHeadImage(head.color),
     'area': p.isArea,
+    if (pale) 'pale': true,
   };
   if (!p.isArea) return geoJsonLine(line, properties);
   return {
@@ -88,10 +99,19 @@ GeoJsonFeature _piste(
 }
 
 /// Source "piste-names": a line to write on for every straight stretch of a
-/// piste with a name.
-List<GeoJsonFeature> pisteNameFeatures(SkiMap map, PisteColors Function(Difficulty) colorsOf) => [
+/// piste with a name. Those harder than [hardest] are to be pale.
+List<GeoJsonFeature> pisteNameFeatures(
+  SkiMap map,
+  PisteColors Function(Difficulty) colorsOf, {
+  Difficulty? hardest,
+}) =>
+    [
       for (final p in map.pistes)
         if (pisteSign(p).name case final name when !p.isArea && name.isNotEmpty)
           for (final base in labelBases(p.line))
-            geoJsonLine(base, {'name': name, 'color': colorsOf(p.difficulty).ink}),
+            geoJsonLine(base, {
+              'name': name,
+              'color': colorsOf(p.difficulty).ink,
+              if (isHarder(p, hardest)) 'pale': true,
+            }),
     ];

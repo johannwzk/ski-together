@@ -88,7 +88,6 @@ class _OneLift extends Fake implements MapDataController {
 
 void main() {
   setUpUi();
-  setUpAll(() => RouteTools.inBackground = false);
 
   for (final (name, dark, scale) in [
     ('light', false, 1.0),

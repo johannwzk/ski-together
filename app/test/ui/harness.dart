@@ -13,6 +13,7 @@ import 'package:skitogether/ui/demo/demo_services.dart';
 import 'package:skitogether/ui/language.dart';
 import 'package:skitogether/ui/map/ski_map_view.dart';
 import 'package:skitogether/ui/recording/record_controls.dart';
+import 'package:skitogether/ui/route/route_tools.dart';
 import 'package:skitogether/ui/strings.dart';
 import 'package:skitogether/ui/together/meeting.dart';
 
@@ -58,6 +59,7 @@ void setUpUi() {
     );
     SkiMapView.surfaceOverride = (view) => PaintedMap(view: view);
     Meeting.inBackground = false;
+    RouteTools.inBackground = false;
   });
   setUp(() => uiNow = () => demoNow);
 }

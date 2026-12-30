@@ -243,11 +243,22 @@ class TextsIt extends Texts {
 
   // map
   String get locateMe => 'Vai alla mia posizione';
+  String get search => 'Cerca sulla mappa';
+  String get searchHint => 'Impianto, pista, rifugio';
+  String get searchClear => 'Cancella';
+  String get searchNothing => 'Sulla tua mappa non c’è nulla con questo nome.';
+  Map<FindKind, String> get findKinds => const {
+    FindKind.hut: 'Rifugi',
+    FindKind.toilets: 'Bagni',
+    FindKind.lift: 'Impianti',
+    FindKind.piste: 'Piste',
+  };
   String get fitAll => 'Mostra tutti';
   String get layers => 'Colori della mappa';
   String get colorPistes => 'Colora le piste per';
   String get byDifficulty => 'Difficoltà';
   String get bySteepness => 'Pendenza';
+  String get fadeHarder => 'Sbiadisci le piste troppo difficili per me';
   String get steepnessNote => 'Pendenza della pista, non il rischio di valanghe.';
   String get steepnessColorsTitle => 'Colori della pendenza';
   Map<SteepnessColors, String> get steepnessColors => const {
@@ -362,6 +373,9 @@ class TextsIt extends Texts {
   String get change => 'Cambia';
   String get meetNone =>
       'Nessun posto raggiungibile da tutti. Tieni premuto sulla mappa per sceglierne uno.';
+  String get meetAnywhere => 'Ovunque';
+  String get meetRestaurants => 'Ristoranti';
+  String get meetNoRestaurant => 'Nessun ristorante raggiungibile sulla mappa.';
   String get meetPoint => 'Punto d’incontro';
   String meetBy(String name) => 'Fissato da $name';
   String get meetByYou => 'Fissato da te';
@@ -793,6 +807,11 @@ class RouteTextsIt extends RouteTexts {
   String get stopForAllText => 'Sparisce per tutto il gruppo.';
   String get stopForAllKeep => 'Tieni';
   String get passed => 'Fatto';
+
+  // the way to a hut, lift or piste
+  String get here => 'Percorso fin qui';
+  String get arrival => 'Arrivo';
+  String get onTheWay => 'Durata';
 
   // back to the others
   String get backToGroup => 'Torna al gruppo';

@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:ski_core/ski_core.dart';
 
 import '../app_api.dart';
 import 'format.dart';
@@ -40,5 +41,9 @@ extension ServicesContext on BuildContext {
   AppServices get services => Services.of(this).services;
   AppSettings get settings =>
       dependOnInheritedWidgetOfExactType<SettingsScope>()?.settings ?? const AppSettings();
+
+  /// The hardest piste that is not pale on the map; null when none is.
+  Difficulty? get hardestShown => settings.fadeHarder ? settings.maxDifficulty : null;
+
   Fmt get fmt => Fmt(settings.units, use24h: MediaQuery.maybeAlwaysUse24HourFormatOf(this) ?? true);
 }
