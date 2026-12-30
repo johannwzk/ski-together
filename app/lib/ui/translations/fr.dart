@@ -802,8 +802,7 @@ class TextsFr extends Texts {
   String get pisteMapUnreadable =>
       'Ce téléphone n’a pas pu ouvrir le fichier. La carte normale fonctionne comme avant.';
   @override
-  String get pisteMapNew =>
-      'Ce plan des pistes est nouveau. Il ne montre pas encore les positions.';
+  String get pisteMapNew => 'Ce plan est nouveau. Il ne montre pas encore les positions.';
   @override
   String pisteMapMissing(String names) => 'Pas sur ce plan : $names';
   @override
