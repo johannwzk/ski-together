@@ -921,7 +921,7 @@ class RouteTextsNl extends RouteTexts {
   String get start => 'Start';
   String get savedRoutes => 'Opgeslagen routes';
   String get nothingHere =>
-      'Hier is niets. Tik op een lift, een piste of een hut, of houd je vinger op een andere plek.';
+      'Hier is niets. Tik op een lift, een piste of een hut, of houd een andere plek ingedrukt.';
   String get full => 'Deze route is lang genoeg.';
   String down(String lift) => '$lift omlaag';
   String about(String duration, String until) => 'ongeveer $duration, tot\u00A0$until';
@@ -967,8 +967,8 @@ class RouteTextsNl extends RouteTexts {
   String get here => 'Route hierheen';
   String get addStop => 'Stop toevoegen';
   String get addHere => 'Toevoegen';
-  String get changeStart => 'Begin wijzigen';
-  String get replaced => 'Route vervangen.';
+  String get changeStart => 'Start wijzigen';
+  String get replaced => 'De route is vervangen.';
   String get added => 'Aan de route toegevoegd.';
   String get endsThere => 'De route eindigt daar al.';
   String get savePlace => 'Deze plek opslaan';
@@ -987,5 +987,5 @@ class RouteTextsNl extends RouteTexts {
   String pisteStart(String piste) => 'Begin van ${TextsNl._piste(piste)}';
   String pisteEnd(String piste) => 'Einde van ${TextsNl._piste(piste)}';
   String get walk => 'Te voet';
-  String onFoot(String distance) => '$distance lopen';
+  String onFoot(String distance) => '$distance te voet';
 }
