@@ -79,7 +79,7 @@ and the app says so. Repeat the steps above with the new file; phones find the n
 |---|---|---|---|---|---|
 | Ischgl – Samnaun | 2026/27 | 46 of 47 | 196 of 278 | 94 right, 5 beside unpaired ones, 23 without a piste | 0.36 % / 0.91 % of the width |
 
-A map that is ready but not published yet lies in [`waiting/`](waiting). The app only learns about the
+A map that is ready but not published yet lies in a folder `waiting/` next to `maps/`. The app only learns about the
 maps in `maps/`: with an empty list there, nobody sees the button.
 
 To withdraw a map with a fault, take it off the list in `maps/index.json`, but keep the file: phones go on
