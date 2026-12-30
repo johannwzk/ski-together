@@ -93,6 +93,9 @@ void main() {
       final world = await tester.openApp(dark: dark, textScale: scale);
       await tester.plan();
       expect(find.text(RouteS.tapGoal), findsOneWidget);
+      // The panel makes way for the map.
+      final panel = find.text(S.whereToMeet).hitTestable();
+      expect(panel, findsNothing);
       await tester.shoot('pick_5_goal_$name');
       await tester.tapLift(_medrig);
       expect(find.text(RouteS.tapNext), findsOneWidget);
@@ -101,6 +104,7 @@ void main() {
       await tester.shoot('pick_6_next_$name');
       await tester.tapText(S.done);
       expect(find.text(RouteS.tapNext), findsNothing);
+      expect(panel, findsOneWidget);
 
       await tester.openRoute('Versingalpe');
       await tester.shoot('pick_7_page_$name');

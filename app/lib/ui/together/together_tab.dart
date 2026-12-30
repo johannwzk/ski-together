@@ -200,6 +200,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
         _panel.animateTo(_rest, duration: const Duration(milliseconds: 220), curve: Curves.easeOut),
       );
     }
+    if (_picks) return _showRouteAhead();
     _showFollowed(again: true);
   }
 
@@ -413,7 +414,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
           show(
             EdgeInsets.fromLTRB(
               28,
-              _headerRoom + 10,
+              _topRoom + 10,
               28 + buttons.right,
               math.max(covered, _height * _rest + buttons.bottom),
             ),
@@ -613,11 +614,14 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
       _settling = true;
       unawaited(_settle(null));
     }
+  }
+
+  /// What one more stop is added to.
+  void _showRouteAhead() {
     final track = _route.track;
-    if (_route.picker.picking == Picking.stop && track != null) {
-      _touched = true;
-      _map.fit(track.lineFrom(_route.forecast?.metres ?? 0), padding: _mapPadding());
-    }
+    if (_route.picker.picking != Picking.stop || track == null) return;
+    _touched = true;
+    _map.fit(track.lineFrom(_route.forecast?.metres ?? 0), padding: _mapPadding());
   }
 
   /// Shows on the map what was looked for, and what there is to know about it.
@@ -843,24 +847,35 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
   /// Room for the numbers on top, the panel at rest and the buttons.
   EdgeInsets _mapPadding() {
     final buttons = _behindButtons;
-    return EdgeInsets.fromLTRB(56, 160, 40 + buttons.right, _height * _rest + 40 + buttons.bottom);
+    return EdgeInsets.fromLTRB(
+      56,
+      _topRoom + 40,
+      40 + buttons.right,
+      _height * _rest + 40 + buttons.bottom,
+    );
   }
 
   EdgeInsets get _behindButtons => MapButtons.covers(_buttonRoom, _buttons.length);
 
-  double get _buttonRoom => _height * (1 - _rest) - _headerRoom - 14;
+  double get _buttonRoom => _height * (1 - _rest) - _topRoom - 14;
 
   /// What the numbers on top, the panel at rest and the buttons leave free.
-  EdgeInsets _freePart() => EdgeInsets.fromLTRB(0, _headerRoom, 70, _height * _rest);
+  EdgeInsets _freePart() => EdgeInsets.fromLTRB(0, _topRoom, 70, _height * _rest);
 
   /// About what the numbers on top need.
   static const _headerRoom = 120.0;
 
+  /// The band is only there while taps make a route.
+  double _bandHeight = 0;
+  double get _topRoom => _headerRoom + _bandHeight;
+
   double _height = 0;
 
   /// On a low screen the panel leaves enough of the map for two buttons.
-  double get _rest =>
-      (_restHeight / _height).clamp(0.2, (1 - (_headerRoom + 170) / _height).clamp(0.2, 0.55));
+  double get _rest => (_restHeight / _height).clamp(
+    _picks ? 0.1 : 0.2,
+    (1 - (_headerRoom + 170) / _height).clamp(0.2, 0.55),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -952,7 +967,10 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
                 else
                   _StatusBarStrip(issues: widget.issues),
                 const HelpBand(),
-                const PickBand(),
+                HeightReporter(
+                  onHeight: (height) => setState(() => _bandHeight = height),
+                  child: const PickBand(),
+                ),
                 RecordingNotes(issues: widget.issues, live: live),
                 Expanded(child: _aboveThePanel(context, mapData)),
               ],
@@ -970,6 +988,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
                 onStart: _onStart,
                 me: _ownPosition,
                 followed: followed,
+                aside: _picks,
                 onFollow: _follow,
                 onMeet: _openMeet,
               ),
