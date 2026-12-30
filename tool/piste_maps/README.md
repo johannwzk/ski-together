@@ -78,3 +78,6 @@ and the app says so. Repeat the steps above with the new file; phones find the n
 | Area | Season | Lifts | Pistes | Printed numbers | Left out: half / 90 % within |
 |---|---|---|---|---|---|
 | Ischgl – Samnaun | 2026/27 | 46 of 47 | 196 of 278 | 94 right, 5 beside unpaired ones, 23 without a piste | 0.36 % / 0.91 % of the width |
+
+A map that is ready but not published yet lies in [`waiting/`](waiting). The app only learns about the
+maps in `maps/`: with an empty list there, nobody sees the button.
