@@ -112,14 +112,16 @@ Future<bool> confirm(
     }) ??
     false;
 
-void showMessage(BuildContext context, String text, {VoidCallback? undo}) =>
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(text),
-          persist: false,
-          duration: Duration(seconds: undo == null ? 4 : 8),
-          action: undo == null ? null : SnackBarAction(label: S.undo, onPressed: undo),
-        ),
-      );
+void showMessage(BuildContext context, String text, {VoidCallback? undo, SnackBarAction? action}) {
+  final button = undo == null ? action : SnackBarAction(label: S.undo, onPressed: undo);
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(text),
+        persist: false,
+        duration: Duration(seconds: button == null ? 4 : 8),
+        action: button,
+      ),
+    );
+}

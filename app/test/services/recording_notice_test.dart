@@ -115,6 +115,6 @@ void main() {
   test('says nothing about the day before there is something to say', () {
     expect(look(0, 0, kind: ActivityKind.rest, stats: const TrackStats()), ('Recording', ''));
     language = Language.de;
-    expect(dayNumbers(day, Units.metric), '12,3\u00A0km · max 72\u00A0km/h');
+    expect(dayNumbers(day, Units.metric), '12,3\u00A0km · max. 72\u00A0km/h');
   });
 }

@@ -1,13 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
+import 'package:skitogether/app_api.dart';
+import 'package:skitogether/ui/clock.dart';
 import 'package:skitogether/ui/demo/demo_map.dart';
-import 'package:skitogether/ui/demo/demo_services.dart';
+import 'package:skitogether/ui/demo/demo_services.dart' show DemoWorld;
 import 'package:skitogether/ui/map/map_hit.dart';
 import 'package:skitogether/ui/map/ski_map_view.dart';
+import 'package:skitogether/ui/route/pick_band.dart';
 import 'package:skitogether/ui/route/route_goal.dart';
 import 'package:skitogether/ui/route/route_page.dart';
 import 'package:skitogether/ui/route/route_strings.dart';
+import 'package:skitogether/ui/route/route_watch.dart';
 import 'package:skitogether/ui/strings.dart';
 
 import 'harness.dart';
@@ -54,6 +60,9 @@ extension on WidgetTester {
     await settle();
   }
 }
+
+/// The phone does not know where it is.
+void _lost(DemoWorld world) => world.recorder.place = const Stream.empty();
 
 void main() {
   setUpUi();
@@ -190,7 +199,7 @@ void main() {
   });
 
   testWidgets('without a position the start is asked for, and nothing else', (tester) async {
-    final world = await tester.openApp(inGroup: false, recording: false);
+    final world = await tester.openApp(inGroup: false, recording: false, prepare: _lost);
     await tester.tapHut();
     await tester.tapText(RouteS.here);
     expect(find.text(RouteS.tapStart), findsOneWidget);
@@ -200,6 +209,21 @@ void main() {
     expect(find.text(RouteS.tapStart), findsNothing);
     expect(world.mine!.stops.last.label, 'Versingalpe');
     expect(distanceM(world.mine!.stops.first.geo, _medrig.top), lessThan(30));
+  });
+
+  testWidgets('without a recording a route begins where the phone is', (tester) async {
+    final here = _medrig.top;
+    final world = await tester.openApp(
+      inGroup: false,
+      recording: false,
+      prepare: (w) =>
+          w.recorder.place = Stream.value(TrackPoint(time: uiNow(), lat: here.lat, lon: here.lon)),
+    );
+    await tester.tapHut();
+    await tester.tapText(RouteS.here);
+    expect(find.text(RouteS.tapStart), findsNothing);
+    expect(world.mine!.stops.last.label, 'Versingalpe');
+    expect(distanceM(world.mine!.stops.first.geo, here), lessThan(30));
   });
 
   testWidgets('without a name a place of my own is called after where it is', (tester) async {
@@ -237,6 +261,22 @@ void main() {
     await tester.tap(find.byTooltip(S.cancel));
     await tester.settle();
     expect(find.text(RouteS.tapGoal), findsNothing);
+  });
+
+  testWidgets('warnings make room while taps make a route', (tester) async {
+    await tester.openApp(
+      prepare: (world) => world.recorder.issues = [
+        RecordingIssue.batteryOptimization,
+        RecordingIssue.backgroundLocation,
+      ],
+    );
+    final warning = find.text(S.notAllAllowed);
+    expect(warning, findsOneWidget);
+    await tester.plan();
+    expect(warning, findsNothing);
+    await tester.tapLift(_medrig);
+    await tester.tapText(S.done);
+    expect(warning, findsOneWidget);
   });
 
   testWidgets('back ends the taps, not the app', (tester) async {
@@ -307,6 +347,115 @@ void main() {
     expect(world.mine!.stops.last.label, 'Versingalpe');
   });
 
+  for (final (name, admin, dark, scale) in [
+    ('admin light', true, false, 1.0),
+    ('admin large', true, false, 1.3),
+    ('member dark', false, true, 1.0),
+  ]) {
+    testWidgets('a stop on the route of the group is mine until I share it, $name', (tester) async {
+      final world = await tester.openApp(dark: dark, textScale: scale);
+      await tester.tapPiste(_piste31);
+      await tester.tapText(RouteS.here);
+      final stops = world.mine!.stops;
+      await world.services.group.setRoute('Lunch', stops, startAt: demoNow);
+      if (!admin) await world.services.group.setAdmin('me', false);
+      await world.services.routes.update(const RouteBook());
+      await tester.settle();
+      SharedRoute groups() => world.group.view.value.group!.route!;
+      final share = find.widgetWithText(OutlinedButton, RouteS.share);
+      final back = find.widgetWithText(OutlinedButton, RouteS.showGroups);
+      expect([...share.evaluate(), ...back.evaluate()], isEmpty);
+
+      await tester.tapHut();
+      await tester.tapText(RouteS.addHere);
+      expect(find.text(RouteS.changedMine), findsOneWidget);
+      expect(groups().stops.last.featureId, _piste31.id);
+      await tester.shoot('pick_mine_${name.replaceAll(' ', '_')}');
+      if (admin) {
+        // The message lies over the button that stays for later.
+        if (scale == 1) {
+          await tester.tap(find.widgetWithText(SnackBarAction, RouteS.shareChanged));
+        } else {
+          await tester.pump(const Duration(seconds: 9));
+          await tester.settle();
+          await tester.ensureVisible(share);
+          await tester.settle();
+          await tester.shoot('pick_mine_later_${name.replaceAll(' ', '_')}');
+          await tester.tap(share.hitTestable());
+        }
+        await tester.settle();
+        expect(find.text(RouteS.shared), findsOneWidget);
+        expect((groups().name, groups().stops.last.label), ('Lunch', 'Versingalpe'));
+        expect(groups().startAt, demoNow);
+      } else {
+        expect(share, findsNothing);
+        expect(find.widgetWithText(SnackBarAction, S.undo), findsOneWidget);
+        await tester.pump(const Duration(seconds: 9));
+        await tester.settle();
+        await tester.ensureVisible(back);
+        await tester.settle();
+        await tester.shoot('pick_mine_later_${name.replaceAll(' ', '_')}');
+        await tester.tap(back.hitTestable());
+        await tester.settle();
+      }
+      expect(world.mine, isNull);
+      expect([...share.evaluate(), ...back.evaluate()], isEmpty);
+      expect(find.textContaining('Lunch, until'), findsOneWidget);
+    });
+  }
+
+  testWidgets('taps on the route of the group say at the end that it is only mine', (tester) async {
+    final world = await tester.openApp();
+    await tester.tapPiste(_piste31);
+    await tester.tapText(RouteS.here);
+    await world.services.group.setRoute('Lunch', world.mine!.stops, startAt: demoNow);
+    await world.services.group.setAdmin('me', false);
+    await world.services.routes.update(const RouteBook());
+    await tester.settle();
+    await tester.openRoute('Lunch');
+    await tester.tapText(RouteS.addStop);
+    await tester.tapText(S.done);
+    expect(find.text(RouteS.changedMine), findsNothing);
+
+    await tester.openRoute('Lunch');
+    await tester.tapText(RouteS.addStop);
+    await tester.tapHut();
+    expect(find.text(RouteS.changedMine), findsNothing);
+    await tester.tapText(S.done);
+    expect(find.text(RouteS.changedMine), findsOneWidget);
+    await tester.tapUndo();
+    expect(world.mine, isNull);
+
+    await tester.openRoute('Lunch');
+    await tester.tap(find.byTooltip(S.more).hitTestable().last);
+    await tester.settle();
+    await tester.tapText(RouteS.changeStart);
+    await tester.tapLift(_versing);
+    expect(world.mine, isNotNull);
+    expect(find.text(RouteS.changedMine), findsOneWidget);
+  });
+
+  testWidgets('a search that takes long says so, and ends with the route', (tester) async {
+    final world = await tester.openApp(inGroup: false);
+    final here = Completer<GeoPoint?>();
+    RouteScope.of(tester.element(find.byType(PickBand)), listen: false).picker.locate = () =>
+        here.future;
+    world.recorder.live.value = const LiveSnapshot(status: RecorderStatus.idle);
+    await tester.settle();
+    await tester.tapHut();
+    await tester.tap(find.text(RouteS.here));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text(RouteS.loading), findsNothing);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text(RouteS.loading), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.shoot('pick_slow');
+    here.complete(_medrig.top);
+    await tester.settle();
+    expect(find.text(RouteS.loading), findsNothing);
+    expect(world.mine!.stops.last.label, 'Versingalpe');
+  });
+
   testWidgets('a place no way leads to says why and changes nothing', (tester) async {
     final world = await tester.openApp(inGroup: false);
     tester.map.onLongPress!(const GeoPoint(48, 12), 20);
@@ -325,7 +474,13 @@ void main() {
     expect(world.mine, isNotNull);
     expect(find.text(S.askHardest), findsNothing);
 
-    world = await tester.openApp(recording: false, prepare: neverAsked);
+    world = await tester.openApp(
+      recording: false,
+      prepare: (w) {
+        neverAsked(w);
+        _lost(w);
+      },
+    );
     await tester.tapHut();
     await tester.tapText(RouteS.here);
     expect(find.text(S.askHardest), findsOneWidget);

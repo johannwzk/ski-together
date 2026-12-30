@@ -31,6 +31,8 @@ import '../route/route_picker.dart';
 import '../route/route_strings.dart';
 import '../route/route_tools.dart';
 import '../route/route_watch.dart';
+import '../route/search_sign.dart';
+import '../route/share_route.dart';
 import '../services.dart';
 import '../settings/about_page.dart';
 import '../settings/hardest_piste.dart';
@@ -70,6 +72,9 @@ class TogetherTab extends StatefulWidget {
 /// Friends this near are on the same slopes.
 const _sameAreaM = 15000.0;
 
+/// How close the map looks at first, and after "Go to my position".
+const _firstZoom = 13.0, _meZoom = 14.5;
+
 /// Shown until anything better is known.
 const _alps = [GeoPoint(45.7, 6.5), GeoPoint(47.8, 13.6)];
 
@@ -93,6 +98,10 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
 
   /// Whether taps are making a route.
   bool _picks = false;
+
+  /// The group's route was shown when they began, and the own one below it.
+  bool _hadGroups = false;
+  SharedRoute? _ownBefore;
 
   /// Where pistes meet, and the map they were worked out for.
   List<Junction> _junctions = const [];
@@ -127,7 +136,9 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
   double _restHeight = 180;
 
   int _ticks = 0;
-  Timer? _firstFix;
+
+  /// How close the map looks at me once the phone knows where it is, while it waits for that.
+  double? _seekZoom;
 
   @override
   void didChangeDependencies() {
@@ -142,6 +153,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
       ..locate = _myPosition
       ..addListener(_onPicker);
     _map.camera.addListener(_loadJunctions);
+    _map.phone.addListener(_onPhone);
     _services.mapData.view.addListener(_loadJunctions);
     _status = _services.recorder.live.value.status;
     _located = widget.issues.locationAllowed;
@@ -149,7 +161,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     _seekMe = _withMe && _ownPosition == null;
     final known = _aroundMe();
     _initialFit = known.isNotEmpty ? known : _areaOr(_alps);
-    if (known.isEmpty) _goToFirstFix();
+    if (known.isEmpty) _seekZoom = _firstZoom;
     _panel.addListener(_onPanel);
     _services.recorder.live.addListener(_onLive);
     widget.issues.addListener(_onIssues);
@@ -173,11 +185,11 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
       _services.group.showMeet.removeListener(_onShowMeet);
       _services.group.showMember.removeListener(_onShowMember);
       _map.camera.removeListener(_loadJunctions);
+      _map.phone.removeListener(_onPhone);
       _services.mapData.view.removeListener(_loadJunctions);
       _track.dispose();
       _route.dispose();
       _pisteMode.dispose();
-      _firstFix?.cancel();
     }
     _panel.dispose();
     _covered.dispose();
@@ -199,6 +211,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     if (id == _followed) return _showFollowed(again: true);
     setState(() => _followed = id);
     if (id != null) _withMe = false;
+    _seekZoom = null;
     _ticks = 1;
     restartClock();
     _settling = true;
@@ -232,7 +245,10 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
   /// The way they have ahead, inside the part of the map that can be seen.
   void _showFollowed({bool again = false}) {
     final member = _followedMember;
-    if (again) _goAlong = _touched = true;
+    if (again) {
+      _goAlong = true;
+      _touch();
+    }
     if (member == null || !_goAlong || !_inFront) return;
     if (member.help != null) return _showHelp(member);
     final f = forecastOf(member, _services.mapData)!;
@@ -300,6 +316,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
       _withMe = _seekMe = true;
     }
     _status = status;
+    if (status != RecorderStatus.idle) _seekZoom = null;
     final last = _services.recorder.live.value.last;
     if (last == null || uiNow().difference(last.time).inMinutes > 1) return;
     if (!_seekMe) return _keepMeInView(last.geo);
@@ -346,34 +363,37 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
 
   void _onIssues() {
     final located = widget.issues.locationAllowed;
-    if (located && !_located && !_touched && _everybody().isEmpty) _goToFirstFix();
+    if (located && !_located && !_touched && _everybody().isEmpty) _seekZoom = _firstZoom;
     _located = located;
   }
 
   /// Without a recording the phone may need a moment to know where it is.
-  void _goToFirstFix() {
-    var triesLeft = 8;
-    _firstFix?.cancel();
-    _firstFix = Timer.periodic(const Duration(milliseconds: 1500), (timer) async {
-      if (_touched || triesLeft-- == 0) return timer.cancel();
-      final at = await _map.myLocation();
-      if (!mounted || at == null || !timer.isActive) return;
-      timer.cancel();
-      unawaited(_services.mapData.ensureAround(at));
-      _services.offlineMap.located(at);
-      _map.moveTo(at, minZoom: 13);
-    });
+  void _onPhone() {
+    final zoom = _seekZoom;
+    final at = _map.phone.value?.geo;
+    if (zoom == null || at == null) return;
+    // An old place is better than none, but a new one may follow.
+    if (_map.phoneIsNew) _seekZoom = null;
+    unawaited(_services.mapData.ensureAround(at));
+    _services.offlineMap.located(at);
+    _map.moveTo(at, minZoom: zoom);
   }
 
   void _leaveMap() {
-    _touched = true;
+    _touch();
     _goAlong = _withMe = false;
+  }
+
+  void _touch() {
+    _touched = true;
+    _seekZoom = null;
   }
 
   Future<GeoPoint?> _myPosition() async => _ownPosition ?? await _map.myLocation();
 
   Future<void> _locate() async {
     _leaveMap();
+    if (_ownPosition == null && !_map.phoneIsNew) _seekZoom = _meZoom;
     final at = _pisteMode.me ?? await _myPosition();
     if (!mounted) return;
     if (at != null) {
@@ -430,7 +450,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
   }
 
   Future<void> _onTap(MapHit? hit) async {
-    _touched = true;
+    _touch();
     if (_highlight.isNotEmpty) setState(_unmark);
     if (hit?.person case final person?) return _follow(person.id);
     final picks = _route.picker.picking != null;
@@ -627,7 +647,10 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     final problem = await picker.pick(goal);
     if (!mounted) return;
     if (problem != null) return showMessage(context, problem);
-    if (picker.picking == null && !identical(picker.made, before)) _showRoute();
+    if (picker.picking == null && !identical(picker.made, before)) {
+      _showRoute();
+      _tellChangedMine();
+    }
   }, at: goal.points.first.at);
 
   /// Makes a route to [goal], or lengthens the one that is shown.
@@ -636,6 +659,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     if (!mounted) return;
     final book = _services.routes.book, picker = _route.picker;
     final before = book.value.following, replaces = _route.route != null;
+    final wasGroups = replaces && !_route.isOwn;
     final problem = await (more ? picker.add(goal) : picker.routeTo(goal));
     if (!mounted) return;
     if (problem != null) return showMessage(context, problem);
@@ -643,17 +667,25 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     if (picker.picking != null) return;
     _showRoute();
     if (replaces) {
-      showMessage(
-        context,
-        more ? RouteS.added : RouteS.replaced,
-        undo: () => _services.routes.update(book.value.follow(before)),
-      );
+      Future<void> undo() => _services.routes.update(book.value.follow(before));
+      wasGroups
+          ? tellChangedMine(context, _route, undo: undo)
+          : showMessage(context, more ? RouteS.added : RouteS.replaced, undo: undo);
     }
+  }
+
+  /// Whoever changes the group's route by tapping has to know that the others
+  /// do not see it.
+  void _tellChangedMine() {
+    if (!_hadGroups || !_route.isOwn) return;
+    final before = _ownBefore, routes = _services.routes;
+    _hadGroups = false;
+    tellChangedMine(context, _route, undo: () => routes.update(routes.book.value.follow(before)));
   }
 
   /// All of the route that was just made.
   void _showRoute() {
-    _touched = true;
+    _touch();
     final parts = _route.picker.made!.parts;
     _map.fit([for (final part in parts) ...part.line], padding: _mapPadding());
   }
@@ -663,7 +695,9 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     final picks = _route.picker.picking != null;
     if (picks == _picks) return;
     _picks = picks;
-    if (!picks) return;
+    if (!picks) return _tellChangedMine();
+    _hadGroups = _route.route != null && !_route.isOwn;
+    _ownBefore = _services.routes.book.value.following;
     if (_followed != null) {
       _follow(null);
     } else {
@@ -676,7 +710,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
   void _showRouteAhead() {
     final track = _route.track;
     if (_route.picker.picking != Picking.stop || track == null) return;
-    _touched = true;
+    _touch();
     _map.fit(track.lineFrom(_route.forecast?.metres ?? 0), padding: _mapPadding());
   }
 
@@ -1056,7 +1090,8 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
                   onHeight: (height) => setState(() => _bandHeight = height),
                   child: const PickBand(),
                 ),
-                RecordingNotes(issues: widget.issues, live: live),
+                // Losing the day cannot wait, the rest comes back after the last tap.
+                if (!_picks || live.saveFailed) RecordingNotes(issues: widget.issues, live: live),
                 Expanded(child: _aboveThePanel(context, mapData, pictureScene)),
               ],
             ),
@@ -1113,6 +1148,10 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
             final hidden = share > panelMiddle + 0.01;
             return Stack(
               children: [
+                Align(
+                  alignment: Alignment.topCenter,
+                  child: SearchSign(isSlow: _route.picker.isSlow),
+                ),
                 Positioned(
                   left: 0,
                   right: 0,

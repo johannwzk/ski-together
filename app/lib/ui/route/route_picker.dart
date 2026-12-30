@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:ski_core/ski_core.dart';
 
@@ -42,6 +44,9 @@ class RoutePicker extends ChangeNotifier {
   RoutePlan? _made;
   RoutePlan? get made => _made;
   bool _busy = false;
+
+  /// The search takes long enough to say so. Meanwhile other taps do nothing.
+  final isSlow = ValueNotifier(false);
   bool _disposed = false;
 
   AppServices get _services => _watch.services;
@@ -151,10 +156,15 @@ class RoutePicker extends ChangeNotifier {
   Future<String?> _once(Future<String?> Function(RouteTools) work) async {
     if (_busy) return null;
     _busy = true;
+    final slow = Timer(const Duration(milliseconds: 300), () {
+      if (!_disposed) isSlow.value = true;
+    });
     try {
       return await work(await RouteTools.of(_services));
     } finally {
       _busy = false;
+      slow.cancel();
+      if (!_disposed) isSlow.value = false;
     }
   }
 
@@ -227,6 +237,7 @@ class RoutePicker extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _watch.removeListener(_onRoute);
+    isSlow.dispose();
     super.dispose();
   }
 }
