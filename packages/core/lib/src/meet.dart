@@ -35,6 +35,7 @@ class MeetSuggestion {
     this.hut,
     this.leftOut = const {},
     this.aboveLimitM = const {},
+    this.ungroomed = const {},
     this.needsLift = const {},
   });
 
@@ -57,6 +58,9 @@ class MeetSuggestion {
 
   /// Members whose way goes beyond their limit, see [SkiRoute.aboveLimitM].
   final Map<String, Map<Difficulty, double>> aboveLimitM;
+
+  /// Those of them for whom [SkiRoute.skiRoutesUngroomed] holds.
+  final Set<String> ungroomed;
 
   /// Members who still have to get on a lift, which may close before that late
   /// in the day.
@@ -140,7 +144,7 @@ MeetSuggestion _suggestion(List<MeetMember> members, List<RouteReach> people, _P
   final seconds = <String, double>{};
   final leftOut = <String, OutOfReach>{};
   final aboveLimitM = <String, Map<Difficulty, double>>{};
-  final needsLift = <String>{};
+  final ungroomed = <String>{}, needsLift = <String>{};
   for (final (i, member) in members.indexed) {
     final arrival = arrivals[i];
     if (arrival == null) {
@@ -150,6 +154,7 @@ MeetSuggestion _suggestion(List<MeetMember> members, List<RouteReach> people, _P
     seconds[member.id] = arrival.seconds;
     final way = people[i].routeTo(place.place)!;
     if (way.aboveLimitM.isNotEmpty) aboveLimitM[member.id] = way.aboveLimitM;
+    if (way.skiRoutesUngroomed) ungroomed.add(member.id);
     if (way.needsLift(onLiftId: member.onLiftId)) needsLift.add(member.id);
   }
   return MeetSuggestion(
@@ -160,6 +165,7 @@ MeetSuggestion _suggestion(List<MeetMember> members, List<RouteReach> people, _P
     waitSeconds: seconds.values.reduce(math.max) - seconds.values.reduce(math.min),
     leftOut: leftOut,
     aboveLimitM: aboveLimitM,
+    ungroomed: ungroomed,
     needsLift: needsLift,
   );
 }

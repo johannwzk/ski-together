@@ -409,10 +409,14 @@ class TextsIt extends Texts {
   String meetWithout(List<String> names) => 'Senza ${listOf(names)}: nessuna posizione aggiornata.';
   String get meetWho => 'Chi viene?';
   String get meetTooFew => 'Scegli almeno due persone.';
-  String meetHardPiste(String name, String distance, Difficulty hardest) =>
-      '$name deve sciare $distance su ${pisteKind(hardest)}.';
-  String meetHardPisteYou(String distance, Difficulty hardest) =>
-      'Devi sciare $distance su ${pisteKind(hardest)}.';
+  String meetHardPiste(
+    String name,
+    String distance,
+    Difficulty hardest, {
+    required bool ungroomed,
+  }) => '$name deve sciare $distance su ${pisteKind(hardest, ungroomed: ungroomed)}.';
+  String meetHardPisteYou(String distance, Difficulty hardest, {required bool ungroomed}) =>
+      'Devi sciare $distance su ${pisteKind(hardest, ungroomed: ungroomed)}.';
   String meetNeedsLift(String name) => 'A $name serve un impianto che forse è già chiuso.';
   String get meetNeedsLiftYou => 'Ti serve un impianto che forse è già chiuso.';
   String get meetNeedLift => 'Ad alcuni serve un impianto che forse è già chiuso.';
@@ -603,14 +607,15 @@ class TextsIt extends Texts {
 
   /// After "su".
   @override
-  String pisteKind(Difficulty d) => switch (d) {
+  String pisteKind(Difficulty d, {required bool ungroomed}) => switch (d) {
     Difficulty.novice => 'pista verde',
     Difficulty.easy => 'pista blu',
     Difficulty.intermediate => 'pista rossa',
     Difficulty.advanced => 'pista nera',
     Difficulty.expert => 'pista molto difficile',
     Difficulty.extreme => 'pista estrema',
-    Difficulty.freeride => 'un itinerario sciistico non battuto',
+    Difficulty.freeride when ungroomed => 'un itinerario sciistico non battuto',
+    Difficulty.freeride => 'un itinerario sciistico che potrebbe non essere battuto',
     Difficulty.unknown => 'pista non classificata',
   };
 
@@ -921,7 +926,8 @@ class RouteTextsIt extends RouteTexts {
   String down(String lift) => '$lift in discesa';
   String via(List<String> names) => 'per ${names.join(', ')}';
   String about(String duration, String until) => 'circa $duration, fino\u00A0alle\u00A0$until';
-  String hard(String distance, Difficulty hardest) => '$distance su ${S.pisteKind(hardest)}';
+  String hard(String distance, Difficulty hardest, {required bool ungroomed}) =>
+      '$distance su ${S.pisteKind(hardest, ungroomed: ungroomed)}';
 
   // saving and sharing
   String get share => 'Condividi con il gruppo';

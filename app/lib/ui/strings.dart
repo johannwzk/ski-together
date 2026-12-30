@@ -358,10 +358,14 @@ class Texts {
   String meetWithout(List<String> names) => 'Without ${listOf(names)}: no current position.';
   String get meetWho => 'Who is coming?';
   String get meetTooFew => 'Choose at least two people.';
-  String meetHardPiste(String name, String distance, Difficulty hardest) =>
-      '$name has to ski $distance of ${pisteKind(hardest)}.';
-  String meetHardPisteYou(String distance, Difficulty hardest) =>
-      'You have to ski $distance of ${pisteKind(hardest)}.';
+  String meetHardPiste(
+    String name,
+    String distance,
+    Difficulty hardest, {
+    required bool ungroomed,
+  }) => '$name has to ski $distance of ${pisteKind(hardest, ungroomed: ungroomed)}.';
+  String meetHardPisteYou(String distance, Difficulty hardest, {required bool ungroomed}) =>
+      'You have to ski $distance of ${pisteKind(hardest, ungroomed: ungroomed)}.';
   String meetNeedsLift(String name) => '$name needs a lift, which may already be closed.';
   String get meetNeedsLiftYou => 'You need a lift, which may already be closed.';
   String get meetNeedLift => 'Some need a lift, which may already be closed.';
@@ -539,14 +543,15 @@ class Texts {
   };
 
   /// Follows "1.3 km of" where a way is harder than liked.
-  String pisteKind(Difficulty d) => switch (d) {
+  String pisteKind(Difficulty d, {required bool ungroomed}) => switch (d) {
     Difficulty.novice => 'green piste',
     Difficulty.easy => 'blue piste',
     Difficulty.intermediate => 'red piste',
     Difficulty.advanced => 'black piste',
     Difficulty.expert => 'very difficult piste',
     Difficulty.extreme => 'extremely difficult piste',
-    Difficulty.freeride => 'ungroomed ski route',
+    Difficulty.freeride when ungroomed => 'ungroomed ski route',
+    Difficulty.freeride => 'ski route, which may not be groomed',
     Difficulty.unknown => 'ungraded piste',
   };
   String pisteNumbers(List<String> refs) => 'Pistes ${refs.join(', ')}';

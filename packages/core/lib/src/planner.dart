@@ -149,6 +149,12 @@ class RoutePlan {
     return Map.fromEntries(hardest);
   }
 
+  /// Whether the map says of all ski routes on it that they are not groomed, see
+  /// [Piste.isUngroomed].
+  bool get skiRoutesUngroomed => parts
+      .where((part) => part.difficulty == Difficulty.freeride)
+      .every((part) => part.piste!.isUngroomed);
+
   /// What is saved and shared: the start, then for each step its lift or piste
   /// and where one leaves it. See [RoutePlanner.fromStops].
   List<RouteStop> toStops({String startLabel = ''}) {

@@ -82,13 +82,18 @@ void main() {
   for (final l in Language.values) {
     test('every kind of piste has words where a way is harder than liked: ${l.ownName}', () {
       language = l;
-      final places = <String Function(Difficulty)>[
-        (d) => RouteS.hard('1 km', d),
-        (d) => S.meetHardPiste('Anna', '1 km', d),
-        (d) => S.meetHardPisteYou('1 km', d),
+      final places = <String Function(Difficulty, bool)>[
+        (d, ungroomed) => RouteS.hard('1 km', d, ungroomed: ungroomed),
+        (d, ungroomed) => S.meetHardPiste('Anna', '1 km', d, ungroomed: ungroomed),
+        (d, ungroomed) => S.meetHardPisteYou('1 km', d, ungroomed: ungroomed),
       ];
       for (final says in places) {
-        expect({for (final d in Difficulty.values) says(d)}, hasLength(Difficulty.values.length));
+        final texts = {
+          for (final d in Difficulty.values)
+            for (final ungroomed in [false, true]) says(d, ungroomed),
+        };
+        // Only for a ski route it matters what the map says about grooming.
+        expect(texts, hasLength(Difficulty.values.length + 1));
       }
     });
   }

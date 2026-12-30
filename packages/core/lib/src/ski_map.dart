@@ -115,10 +115,10 @@ class Piste {
 
   /// What it takes to ski it: a colour promises a groomed piste, and without
   /// grooming, or when its name says so, this is a ski route, whatever its colour.
-  Difficulty get skiedAs => switch (grooming) {
-    'backcountry' || 'mogul' => Difficulty.freeride,
-    _ => _namedSkiRoute ? Difficulty.freeride : difficulty,
-  };
+  Difficulty get skiedAs => isUngroomed || _namedSkiRoute ? Difficulty.freeride : difficulty;
+
+  /// Whether the map says that it is not groomed. It is silent about many ski routes.
+  bool get isUngroomed => grooming == 'backcountry' || grooming == 'mogul';
 
   /// A stretch with several numbers is shared with a groomed piste. Green ones are
   /// easy links: Trysil calls its signposted ways "Skiroute 7".

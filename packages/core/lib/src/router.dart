@@ -33,7 +33,7 @@ class RouteLeg {
 }
 
 class SkiRoute {
-  const SkiRoute(this.legs, {this.aboveLimitM = const {}});
+  const SkiRoute(this.legs, {this.aboveLimitM = const {}, this.skiRoutesUngroomed = false});
 
   final List<RouteLeg> legs;
 
@@ -41,6 +41,10 @@ class SkiRoute {
   /// Empty when the route keeps to the limit; merely crossing a harder piste
   /// does not count.
   final Map<Difficulty, double> aboveLimitM;
+
+  /// Whether the map says of all ski routes in [aboveLimitM] that they are not
+  /// groomed, see [Piste.isUngroomed].
+  final bool skiRoutesUngroomed;
 
   double get seconds => legs.fold(0, (sum, leg) => sum + leg.seconds);
 
@@ -374,11 +378,15 @@ class _Search {
     final from = _reach._from, speed = _reach._skier.speedFactor;
     final legs = _Legs(_net, _allowed, _reach._firstLeg);
     final above = <Difficulty, double>{};
+    var maybeGroomedM = 0.0;
     void ski(double seconds, List<GeoPoint> line, int piste) {
       legs.add(seconds, line, piste: piste);
       if (_reach._hardness(piste) == 0) return;
-      above.update(_net.difficultyOf(piste), (m) => m + lineLengthM(line),
-          ifAbsent: () => lineLengthM(line));
+      final difficulty = _net.difficultyOf(piste), metres = lineLengthM(line);
+      above.update(difficulty, (m) => m + metres, ifAbsent: () => metres);
+      if (difficulty == Difficulty.freeride && !_net.map.pistes[piste].isUngroomed) {
+        maybeGroomedM += metres;
+      }
     }
 
     final goal = best.goal, direct = best.direct;
@@ -412,7 +420,11 @@ class _Search {
     const crossingM = 25;
     final hardest = above.entries.where((e) => e.value > crossingM).toList()
       ..sort((a, b) => b.key.index.compareTo(a.key.index));
-    return SkiRoute(legs.finish(), aboveLimitM: Map.fromEntries(hardest));
+    return SkiRoute(
+      legs.finish(),
+      aboveLimitM: Map.fromEntries(hardest),
+      skiRoutesUngroomed: above.containsKey(Difficulty.freeride) && maybeGroomedM <= crossingM,
+    );
   }
 }
 

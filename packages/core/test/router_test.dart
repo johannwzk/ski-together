@@ -116,6 +116,7 @@ void main() {
         final only = route(at(0, 0), at(1000, 0));
         expect(_names(only), ['west', 'rough', 'east-run']);
         expect(only.aboveLimitM.keys, [Difficulty.freeride]);
+        expect(only.skiRoutesUngroomed, isTrue);
         expect(route(at(600, 900), at(1000, 0)).aboveLimitM.keys, [Difficulty.freeride],
             reason: 'away from the middle of it');
         expect(route(at(0, 0), at(600, 900)).aboveLimitM.keys, [Difficulty.freeride],
@@ -126,6 +127,14 @@ void main() {
         expect(_names(groomed), ['west', 'other', 'east-run']);
         expect(groomed.aboveLimitM, isEmpty);
       }
+    });
+
+    test('of a ski route without a word on grooming, nobody claims that it has none', () {
+      final silent = piste('silent', _traverse.line, difficulty: Difficulty.freeride);
+      final map = mapOf(lifts: [_west, _east], pistes: [_eastRun, silent]);
+      final way = SkiRouter(map).route(at(0, 0), at(1000, 0), _anyone)!;
+      expect(way.aboveLimitM.keys, [Difficulty.freeride]);
+      expect(way.skiRoutesUngroomed, isFalse);
     });
 
     test('and so is one that is called a ski route', () {

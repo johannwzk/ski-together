@@ -414,10 +414,14 @@ class TextsFr extends Texts {
   String meetWithout(List<String> names) => 'Sans ${listOf(names)} : pas de position récente.';
   String get meetWho => 'Qui vient ?';
   String get meetTooFew => 'Choisis au moins deux personnes.';
-  String meetHardPiste(String name, String distance, Difficulty hardest) =>
-      '$name doit skier $distance sur ${pisteKind(hardest)}.';
-  String meetHardPisteYou(String distance, Difficulty hardest) =>
-      'Tu dois skier $distance sur ${pisteKind(hardest)}.';
+  String meetHardPiste(
+    String name,
+    String distance,
+    Difficulty hardest, {
+    required bool ungroomed,
+  }) => '$name doit skier $distance sur ${pisteKind(hardest, ungroomed: ungroomed)}.';
+  String meetHardPisteYou(String distance, Difficulty hardest, {required bool ungroomed}) =>
+      'Tu dois skier $distance sur ${pisteKind(hardest, ungroomed: ungroomed)}.';
   String meetNeedsLift(String name) =>
       '$name a besoin d’une remontée qui est peut-être déjà fermée.';
   String get meetNeedsLiftYou => 'Tu as besoin d’une remontée qui est peut-être déjà fermée.';
@@ -603,14 +607,15 @@ class TextsFr extends Texts {
 
   /// After "sur".
   @override
-  String pisteKind(Difficulty d) => switch (d) {
+  String pisteKind(Difficulty d, {required bool ungroomed}) => switch (d) {
     Difficulty.novice => 'piste verte',
     Difficulty.easy => 'piste bleue',
     Difficulty.intermediate => 'piste rouge',
     Difficulty.advanced => 'piste noire',
     Difficulty.expert => 'piste très difficile',
     Difficulty.extreme => 'piste extrême',
-    Difficulty.freeride => 'un itinéraire à ski non damé',
+    Difficulty.freeride when ungroomed => 'un itinéraire à ski non damé',
+    Difficulty.freeride => 'un itinéraire à ski qui n’est peut-être pas damé',
     Difficulty.unknown => 'piste non classée',
   };
 
@@ -924,7 +929,8 @@ class RouteTextsFr extends RouteTexts {
   String down(String lift) => '$lift en descente';
   String via(List<String> names) => 'par ${names.join(', ')}';
   String about(String duration, String until) => 'environ $duration, jusqu’à\u00A0$until';
-  String hard(String distance, Difficulty hardest) => '$distance sur ${S.pisteKind(hardest)}';
+  String hard(String distance, Difficulty hardest, {required bool ungroomed}) =>
+      '$distance sur ${S.pisteKind(hardest, ungroomed: ungroomed)}';
 
   // saving and sharing
   String get share => 'Partager avec le groupe';
