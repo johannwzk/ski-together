@@ -76,7 +76,9 @@ class Meeting {
       if (ids.contains(m.id)) m,
   ], _me);
 
-  Future<List<MeetSuggestion>> suggestions() => _run(_suggest, this);
+  /// The best places, or with [huts] only those with something to eat or drink.
+  Future<List<MeetSuggestion>> suggestions({bool huts = false}) =>
+      _run(huts ? _suggestHuts : _suggest, this);
 
   /// Seconds until each member is at [place]; null for who cannot get there.
   Future<Map<String, double?>> arrivals(GeoPoint place) => _run(_arrive, (this, place));
@@ -94,6 +96,8 @@ class Meeting {
 }
 
 List<MeetSuggestion> _suggest(Meeting m) => suggestMeetings(m._router(), m._map, m._members);
+
+List<MeetSuggestion> _suggestHuts(Meeting m) => nearestHuts(m._router(), m._map, m._members);
 
 Map<String, double?> _arrive((Meeting, GeoPoint) input) {
   final (m, place) = input;

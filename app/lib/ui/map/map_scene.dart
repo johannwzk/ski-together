@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
@@ -84,19 +85,23 @@ class MapScene {
     required this.skiMap,
     this.coloring = PisteColoring.difficulty,
     this.steepness = SteepnessColors.greenToRed,
+    this.hardest,
     this.track = const [],
     this.people = const [],
     this.me,
     this.meColor = 0x1E88E5,
     this.meet,
     this.meetLabel = '',
-    this.highlight,
+    this.highlight = const [],
     this.tags = const [],
   });
 
   final SkiMap skiMap;
   final PisteColoring coloring;
   final SteepnessColors steepness;
+
+  /// Pistes harder than this are pale.
+  final Difficulty? hardest;
   final List<TrackLine> track;
 
   /// The last one is drawn on top.
@@ -108,8 +113,8 @@ class MapScene {
   final GeoPoint? meet;
   final String meetLabel;
 
-  /// Lift, piste or run that was tapped.
-  final List<GeoPoint>? highlight;
+  /// Lift, piste or run that was tapped or looked for, in as many lines as it has.
+  final List<List<GeoPoint>> highlight;
 
   /// On top of everything. Where two would cover each other, only one is drawn.
   final List<MapTag> tags;
@@ -122,14 +127,15 @@ class MapScene {
         skiMap,
         (d) => pisteColors(d, dark: dark),
         plain: coloring == PisteColoring.steepness,
+        hardest: hardest,
       ),
     ),
     'steepness': () => _collection([
       if (coloring == PisteColoring.steepness)
-        for (final (i, p) in skiMap.pistes.indexed)
-          ..._steepness(p, drawnPistes(skiMap)[i], steepnessScale(steepness), dark),
+        ..._steepness(skiMap, steepnessScale(steepness), dark: dark, hardest: hardest),
     ]),
-    'piste-names': () => _collection(pisteNameFeatures(skiMap, (d) => pisteColors(d, dark: dark))),
+    'piste-names': () =>
+        _collection(pisteNameFeatures(skiMap, (d) => pisteColors(d, dark: dark), hardest: hardest)),
     'lifts': () => _collection([
       for (final l in skiMap.lifts)
         geoJsonLine(l.line, {'name': liftTitle(l), 'named': l.name != null || l.ref != null}),
@@ -156,17 +162,18 @@ class MapScene {
     'meet': () => _collection([
       if (meet != null) _point(meet!, {'label': meetLabel}),
     ]),
-    'highlight': () =>
-        _collection([if (highlight != null) geoJsonLine(roundedLine(highlight!).points, const {})]),
+    'highlight': () => _collection([
+      for (final line in highlight) geoJsonLine(roundedLine(line).points, const {}),
+    ]),
     tagSource: () => _collection([
       for (final (i, t) in tags.indexed) _point(t.at, {'icon': t.icon, 'order': i}),
     ]),
   };
 
   Map<String, Object?> get keys => {
-    'pistes': (skiMap, coloring),
-    'steepness': (skiMap, coloring, steepness),
-    'piste-names': skiMap,
+    'pistes': (skiMap, coloring, hardest),
+    'steepness': (skiMap, coloring, steepness, hardest),
+    'piste-names': (skiMap, hardest),
     'lifts': skiMap,
     'stations': skiMap,
     'huts': skiMap,
@@ -174,7 +181,7 @@ class MapScene {
     'people': _ListKey(people),
     'me': (me, meColor),
     'meet': (meet, meetLabel),
-    'highlight': highlight,
+    'highlight': _ListKey(highlight),
     tagSource: _ListKey(tags),
   };
 }
@@ -208,17 +215,42 @@ Map<String, Object?> _tracks(List<TrackLine> lines) => _collection([
       geoJsonLine(t.points, {'color': hex(t.color), 'casing': hex(t.casing), 'width': t.width}),
 ]);
 
-/// The piste cut into pieces of one shade each.
-List<Map<String, Object?>> _steepness(Piste piste, DrawnLine drawn, ColorScale scale, bool dark) {
-  if (piste.isArea) return const [];
+/// The pistes cut into pieces of one shade each. All pieces of a shade are one
+/// feature, as a big ski area has far more pieces than a phone takes as features.
+List<Map<String, Object?>> _steepness(
+  SkiMap skiMap,
+  ColorScale scale, {
+  required bool dark,
+  required Difficulty? hardest,
+}) {
+  final harder = SplayTreeMap<int, List<Object>>(), usual = SplayTreeMap<int, List<Object>>();
+  for (final (i, p) in skiMap.pistes.indexed) {
+    _addShades(isHarder(p, hardest) ? harder : usual, p, drawnPistes(skiMap)[i], scale);
+  }
+  return [
+    for (final shades in [harder, usual])
+      for (final MapEntry(key: shade, value: lines) in shades.entries)
+        {
+          'type': 'Feature',
+          'properties': {
+            'color': hex(scale.shade(shade, dark: dark)),
+            if (shades == harder) 'pale': true,
+          },
+          'geometry': {'type': 'MultiLineString', 'coordinates': lines},
+        },
+  ];
+}
+
+void _addShades(Map<int, List<Object>> shades, Piste piste, DrawnLine drawn, ColorScale scale) {
+  if (piste.isArea) return;
   final slope = pisteSlope(piste);
-  if (slope == null) return const [];
-  final out = <Map<String, Object?>>[];
+  if (slope == null) return;
   var piece = [drawn.points.first];
   var shade = -1;
   void flush() {
-    if (piece.length < 2) return;
-    out.add(geoJsonLine(piece, {'color': hex(scale.shade(shade, dark: dark))}));
+    if (piece.length > 1) {
+      shades.putIfAbsent(shade, () => []).add([for (final p in piece) geoJsonAt(p)]);
+    }
   }
 
   for (var i = 0; i + 1 < drawn.points.length; i++) {
@@ -228,17 +260,17 @@ List<Map<String, Object?>> _steepness(Piste piste, DrawnLine drawn, ColorScale s
     final cuts = (length / slope.stepM * 2).ceil().clamp(1, 400);
     for (var c = 0; c < cuts; c++) {
       final now = scale.shadeOf(_steepnessAt(slope, from + length * (c + 0.5) / cuts));
-      if (now != shade) {
-        if (shade >= 0) flush();
-        piece = [piece.last];
-        shade = now;
-      }
-      final t = (c + 1) / cuts;
-      piece.add(GeoPoint(a.lat + (b.lat - a.lat) * t, a.lon + (b.lon - a.lon) * t));
+      if (now == shade) continue;
+      final t = c / cuts;
+      final cut = c == 0 ? a : GeoPoint(a.lat + (b.lat - a.lat) * t, a.lon + (b.lon - a.lon) * t);
+      if (piece.last != cut) piece.add(cut);
+      flush();
+      piece = [cut];
+      shade = now;
     }
+    piece.add(b);
   }
   flush();
-  return out;
 }
 
 /// Degrees at a place on the piste, flowing from one step to the next.

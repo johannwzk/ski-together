@@ -71,6 +71,11 @@ class RouteTexts {
   String get stopForAllKeep => 'Keep it';
   String get passed => 'Done';
 
+  // the way to a hut, lift or piste
+  String get here => 'Route here';
+  String get arrival => 'Arrival';
+  String get onTheWay => 'On the way';
+
   // back to the others
   String get backToGroup => 'Back to the group';
   String get backToRoute => 'Back to the route';

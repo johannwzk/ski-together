@@ -20,6 +20,7 @@ export 'src/planner.dart';
 export 'src/protocol.dart';
 export 'src/route_progress.dart';
 export 'src/router.dart';
+export 'src/search.dart';
 export 'src/segmentation.dart';
 export 'src/ski_map.dart';
 export 'src/stats.dart' hide maxSpeedOf, measureSegment;

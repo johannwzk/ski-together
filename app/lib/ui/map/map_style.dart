@@ -120,10 +120,47 @@ String buildMapStyle({required bool dark, String? tiles, bool faded = false}) =>
       ..._skiArea(dark ? _Land.dark : _Land.light, dark),
       ..._labels(dark ? _Land.dark : _Land.light, dark),
     ])
-      faded ? _faded(layer) : layer,
+      faded ? _faded(_palePistes(layer)) : _palePistes(layer),
     ..._people(dark ? _Land.dark : _Land.light, dark),
   ],
 });
+
+/// [layer] with pistes pale that are harder than one likes: still there, for the
+/// way they lead, but nothing to look at.
+Map<String, Object?> _palePistes(Map<String, Object?> layer) {
+  if (!const {'pistes', 'steepness', 'piste-names'}.contains(layer['source'])) return layer;
+  final paint = (layer['paint'] as Map?)?.cast<String, Object?>() ?? const {};
+  Map<String, Object> opacity(String property, num pale) => {
+    property: [
+      'case',
+      [
+        '==',
+        ['get', 'pale'],
+        true,
+      ],
+      pale,
+      paint[property] ?? 1,
+    ],
+  };
+  return {
+    ...layer,
+    'paint': {
+      ...paint,
+      ...switch (layer['type']) {
+        'line' => opacity('line-opacity', 0.25),
+        'fill' => opacity('fill-opacity', 0.05),
+        'symbol' when layer['id'] == 'piste-numbers' => {
+          ...opacity('icon-opacity', 0.35),
+          ...opacity('text-opacity', 0.6),
+        },
+        'symbol' when layer['id'] == 'piste-names' => opacity('text-opacity', 0.45),
+        // An arrow would call for skiing it.
+        'symbol' => opacity('icon-opacity', 0),
+        _ => const <String, Object>{},
+      },
+    },
+  };
+}
 
 /// [layer] pale and thin when it shows pistes or lifts, else as it is. Names stay
 /// readable: they say which piste a track was on.

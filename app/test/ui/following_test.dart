@@ -9,6 +9,7 @@ import 'package:skitogether/ui/route/plan_page.dart';
 import 'package:skitogether/ui/route/route_strings.dart';
 import 'package:skitogether/ui/strings.dart';
 import 'package:skitogether/ui/together/panel.dart';
+import 'package:skitogether/ui/together/search_page.dart';
 
 import 'harness.dart';
 import 'painted_map.dart';
@@ -141,6 +142,25 @@ void main() {
       await expectAlong(tester);
     });
   }
+
+  testWidgets('a search result stays in sight, also without its sheet', (tester) async {
+    await open(tester);
+    await tester.tap(find.byTooltip(S.search));
+    await tester.settle();
+    await tester.enterText(find.byType(TextField), 'versingban');
+    await tester.settle();
+    await tester.tap(find.byType(FindMark).first);
+    await tester.settle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    lookClosely();
+    await expectStill(tester);
+    await tester.closeSheet();
+    lookClosely();
+    await expectStill(tester);
+    await tester.tap(find.byTooltip(S.locateMe));
+    await tester.settle();
+    await expectAlong(tester);
+  });
 
   testWidgets('the meeting point stays in sight', (tester) async {
     await open(tester);

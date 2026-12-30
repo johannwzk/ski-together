@@ -6,6 +6,7 @@ import '../common/busy_button.dart';
 import '../common/sheets.dart';
 import '../format.dart';
 import '../services.dart';
+import '../settings/choice.dart';
 import '../settings/hardest_piste.dart';
 import '../strings.dart';
 import 'layers_sheet.dart';
@@ -30,6 +31,9 @@ class _SuggestionsSheetState extends State<SuggestionsSheet> {
 
   /// Who counts in this search. Only here: nothing changes for the group.
   late Set<String> _coming;
+
+  /// Only places with something to eat or drink.
+  var _huts = false;
   Future<List<MeetSuggestion>>? _found;
   String? _error;
 
@@ -44,8 +48,10 @@ class _SuggestionsSheetState extends State<SuggestionsSheet> {
       for (final m in _members)
         if (_everybody.includes(m.id) && !m.away) m.id,
     };
-    _found = _everybody.only(_coming).suggestions();
+    _search();
   }
+
+  void _search() => _found = _everybody.only(_coming).suggestions(huts: _huts);
 
   List<Member> get _members => _view.group?.members ?? const [];
 
@@ -58,7 +64,12 @@ class _SuggestionsSheetState extends State<SuggestionsSheet> {
 
   void _toggle(Member m, bool coming) => setState(() {
     coming ? _coming.add(m.id) : _coming.remove(m.id);
-    _found = _everybody.only(_coming).suggestions();
+    _search();
+  });
+
+  void _toEat(bool huts) => setState(() {
+    _huts = huts;
+    _search();
   });
 
   Future<void> _set(MeetSuggestion s) async {
@@ -73,7 +84,7 @@ class _SuggestionsSheetState extends State<SuggestionsSheet> {
     if (!mounted || services.settings.settings.value.maxDifficulty == before) return;
     setState(() {
       _everybody = Meeting.of(services, widget.me, withAway: true);
-      _found = _everybody.only(_coming).suggestions();
+      _search();
     });
   }
 
@@ -104,7 +115,13 @@ class _SuggestionsSheetState extends State<SuggestionsSheet> {
         ),
       // Above the places, where it is seen: it decides which ones are found.
       if (_coming.contains(_view.myId)) _YouSki(onTap: _changeHardest),
-      const SizedBox(height: 4),
+      const SizedBox(height: 8),
+      Choice<bool>(
+        value: _huts,
+        options: {false: S.meetAnywhere, true: S.meetRestaurants},
+        onChanged: _toEat,
+      ),
+      const SizedBox(height: 12),
       if (_coming.length < 2)
         Text(S.meetTooFew, style: Theme.of(context).textTheme.bodyLarge)
       else
@@ -123,7 +140,7 @@ class _SuggestionsSheetState extends State<SuggestionsSheet> {
       );
     }
     final places = found.data ?? const [];
-    if (places.isEmpty) return Text(S.meetNone, style: text.bodyLarge);
+    if (places.isEmpty) return Text(_huts ? S.meetNoRestaurant : S.meetNone, style: text.bodyLarge);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
