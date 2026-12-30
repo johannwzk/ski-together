@@ -21,6 +21,7 @@ class SessionAnalyzer {
   /// repeating once that is there.
   static const _complete = detectionVersion;
   static const _withoutMap = -detectionVersion;
+  static const _withoutHeights = -detectionVersion - 1000;
 
   /// Brings one session up to date. Returns whether anything changed.
   Future<bool> update(SessionRow session) async {
@@ -32,20 +33,23 @@ class SessionAnalyzer {
     } on MapOffline {
       // Compute without; names and lift times follow later.
     }
-    final hasMap = _hasMap(cells);
-    if (session.detection == _withoutMap && !hasMap) return false;
-    await _compute(db.path, maps, session.key, cells, hasMap ? _complete : _withoutMap);
+    final detection = _detectionWith(cells);
+    if (session.detection == detection) return false;
+    await _compute(db.path, maps, session.key, cells, detection);
     return true;
   }
 
   /// Like [update], but at once, with the map data the phone has.
   Future<void> updateNow(SessionRow session) async {
     final cells = await _cellsOf(db.path, session.key);
-    final detection = _hasMap(cells) ? _complete : _withoutMap;
-    await _compute(db.path, maps, session.key, cells, detection);
+    await _compute(db.path, maps, session.key, cells, _detectionWith(cells));
   }
 
-  bool _hasMap(List<String> cells) => maps.hasAll(cells) && maps.hasHeights(cells);
+  int _detectionWith(List<String> cells) => !maps.hasAll(cells)
+      ? _withoutMap
+      : maps.hasHeights(cells)
+      ? _complete
+      : _withoutHeights;
 
   static Future<List<String>> _cellsOf(String path, int key) => Isolate.run(() {
     final db = AppDb.open(path);
