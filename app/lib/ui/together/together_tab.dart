@@ -16,6 +16,11 @@ import '../map/map_hit.dart';
 import '../map/map_scene.dart';
 import '../map/place_sign.dart';
 import '../map/ski_map_view.dart';
+import '../pistemap/picture_scene.dart';
+import '../pistemap/piste_map_notes.dart';
+import '../pistemap/piste_map_sheet.dart';
+import '../pistemap/piste_map_surface.dart';
+import '../pistemap/piste_mode.dart';
 import '../recording/issues.dart';
 import '../recording/recording_notes.dart';
 import '../route/goal_actions.dart';
@@ -77,9 +82,13 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
   late final AppServices _services;
   late final LiveTrack _track;
   late final RouteWatch _route;
+  late final PisteMode _pisteMode;
   late final List<GeoPoint> _initialFit;
   var _coloring = PisteColoring.difficulty;
   List<List<GeoPoint>> _highlight = const [];
+
+  /// The place that [_highlight] is a ring around.
+  GeoPoint? _ringed;
 
   /// The point a finger has just picked.
   GeoPoint? _spot;
@@ -133,6 +142,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     _services = context.services;
     _track = LiveTrack(_services.recorder);
     _route = RouteWatch(_services, widget.issues);
+    _pisteMode = PisteMode(maps: _services.pisteMaps, recorder: _services.recorder, map: _map);
     _route.picker
       ..locate = _myPosition
       ..addListener(_onPicker);
@@ -154,6 +164,11 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     _services.group.showMember.addListener(_onShowMember);
     _onShowMember();
     if (_ownPosition case final at?) unawaited(_services.mapData.ensureAround(at));
+    // The map only says where it is once it has moved.
+    if (!identical(_initialFit, _alps)) {
+      final at = _ownPosition ?? _initialFit.first;
+      scheduleMicrotask(() => _services.pisteMaps.lookAt(at));
+    }
   }
 
   @override
@@ -168,6 +183,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
       _services.mapData.view.removeListener(_loadJunctions);
       _track.dispose();
       _route.dispose();
+      _pisteMode.dispose();
     }
     _panel.dispose();
     _covered.dispose();
@@ -372,9 +388,14 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
   Future<void> _locate() async {
     _leaveMap();
     if (_ownPosition == null && !_map.phoneIsNew) _seekZoom = _meZoom;
-    final at = await _myPosition();
+    final at = _pisteMode.me ?? await _myPosition();
+    if (!mounted) return;
     if (at != null) {
       _withMe = true;
+      if (_pisteMode.on && !_onPicture(at)) {
+        final prepared = _pisteMode.view.picture?.panorama != null;
+        return showMessage(context, prepared ? S.pisteMapNotHere : S.pisteMapNew);
+      }
       _map.moveTo(at);
     } else {
       await widget.issues.check();
@@ -387,6 +408,35 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     }
   }
 
+  /// Whether the piste map shows this place.
+  bool _onPicture(GeoPoint at) =>
+      _pisteMode.placerFor(_services.mapData.view.value.map)?.place(at) != null;
+
+  bool _isOnPicture(Find find) {
+    final placer = _pisteMode.placerFor(_services.mapData.view.value.map);
+    if (placer == null) return false;
+    if (find.place case final place?) return placer.place(place.point) != null;
+    return [?find.lift?.id, for (final s in find.sections) s.id].any(placer.isPaired);
+  }
+
+  /// From the normal map to the piste map and back.
+  Future<void> _switchMap() async {
+    if (_pisteMode.on) return _showNormalMap();
+    if (_pisteMode.view.picture == null && !await PisteMapSheet.open(context)) return;
+    if (!mounted) return;
+    _pisteMode.on = true;
+    unawaited(_loadJunctions());
+  }
+
+  void _showNormalMap() {
+    if (!_pisteMode.on) return;
+    _pisteMode.on = false;
+    // It has stayed where it was.
+    if (_withMe) {
+      if (_ownPosition case final me?) _map.keepInView(me, padding: _freePart());
+    }
+  }
+
   void _fitAll() {
     _leaveMap();
     final all = _everybody();
@@ -395,7 +445,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
 
   Future<void> _onTap(MapHit? hit) async {
     _touch();
-    if (_highlight.isNotEmpty) setState(() => _highlight = const []);
+    if (_highlight.isNotEmpty) setState(_unmark);
     if (hit?.person case final person?) return _follow(person.id);
     final picks = _route.picker.picking != null;
     if (hit == null) return picks ? showMessage(context, RouteS.nothingHere) : null;
@@ -410,6 +460,11 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
       line: hit.lift?.line ?? hit.piste?.line,
       at: hit.lift == null ? at : null,
     );
+  }
+
+  void _unmark() {
+    _highlight = const [];
+    _ringed = null;
   }
 
   /// Tells [show] how much of the map stays free next to the sheet, for what it is about.
@@ -567,13 +622,14 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     final marks = ++_marks;
     setState(() {
       _highlight = [?line];
+      _ringed = null;
       _spot = at;
     });
     await work();
     // Something else is marked by now.
     if (!mounted || marks != _marks) return;
     setState(() {
-      _highlight = const [];
+      _unmark();
       _spot = null;
     });
   }
@@ -651,8 +707,12 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     _leaveMap();
     final at = find.at;
     final lines = at == null ? find.lines : [_ringAround(at)];
+    if (!_isOnPicture(find)) _showNormalMap();
     // It stays marked until the next tap, so that it can still be found without the sheet.
-    setState(() => _highlight = lines);
+    setState(() {
+      _highlight = lines;
+      _ringed = at;
+    });
     final sheet = switch (find) {
       Find(:final place?) => _placeSheet(place),
       Find(:final own?) => _ownSheet(own),
@@ -688,7 +748,8 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     ];
   }
 
-  Future<void> _onLongPress(GeoPoint at, double reachM) async {
+  Future<void> _onLongPress(GeoPoint? at, double reachM) async {
+    if (at == null) return showMessage(context, S.pisteMapHold);
     // A route is thin, and whoever holds it wants nothing else.
     if (_route.isAt(at, reachM * 1.6)) {
       await askToRemoveRoute(context, _route);
@@ -736,7 +797,8 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
   /// Only once the map is near enough to show them, as it takes a moment.
   Future<void> _loadJunctions() async {
     final map = _services.mapData.view.value.map;
-    if ((_map.camera.value?.zoom ?? 0) < junctionsMinZoom || identical(map, _junctionsOf)) return;
+    final near = (_map.camera.value?.zoom ?? 0) >= junctionsMinZoom || _pisteMode.on;
+    if (!near || identical(map, _junctionsOf)) return;
     _junctionsOf = map;
     final tools = await RouteTools.of(_services);
     if (mounted && identical(map, _junctionsOf)) {
@@ -902,14 +964,14 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
         body: LayoutBuilder(
           builder: (context, box) {
             _height = box.maxHeight;
-            return _content(demo: demo, me: me);
+            return _content(demo: demo, settings: me);
           },
         ),
       ),
     );
   }
 
-  Widget _content({required bool demo, required AppSettings me}) => ListenableBuilder(
+  Widget _content({required bool demo, required AppSettings settings}) => ListenableBuilder(
     listenable: Listenable.merge([
       _services.recorder.live,
       _services.group.view,
@@ -917,6 +979,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
       _services.routes.book,
       _track,
       _route,
+      _pisteMode,
       widget.issues,
     ]),
     builder: (context, _) {
@@ -930,6 +993,30 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
       final forecast = followed == null || followed.help != null
           ? null
           : forecastOf(followed, _services.mapData);
+      MapScene scene({required List<TrackLine> track, required GeoPoint? me}) => MapScene(
+        skiMap: shown,
+        junctions: _junctionsOn(shown),
+        spots: [..._route.goals, ?_spot],
+        ownPlaces: _services.routes.book.value.places,
+        coloring: _coloring,
+        steepness: settings.steepness,
+        hardest: context.hardestShown,
+        track: track,
+        people: _people(view, followed, forecast),
+        me: me,
+        meColor: settings.color,
+        meet: meet?.geo,
+        meetLabel: meet == null ? '' : meetTitle(meet.label),
+        highlight: _highlight.isNotEmpty
+            ? _highlight
+            : [if (forecast != null && forecast.ahead.isNotEmpty) forecast.ahead],
+        marked: _ringed,
+      );
+      final picture = _pisteMode.on ? _pisteMode.view.picture : null;
+      // My own track would cover the numbers of the pistes.
+      final pictureScene = picture == null
+          ? null
+          : _pisteMode.sceneOf(scene(track: _route.lines, me: _pisteMode.me), mapData.map);
       return PopScope(
         canPop: !TickerMode.valuesOf(context).enabled,
         onPopInvokedWithResult: (popped, _) {
@@ -952,28 +1039,26 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
                 onMoved: (center) {
                   _center = center;
                   unawaited(_services.mapData.ensureAround(center));
+                  _services.pisteMaps.lookAt(center);
                 },
                 onPanned: _leaveMap,
-                scene: MapScene(
-                  skiMap: shown,
-                  junctions: _junctionsOn(shown),
-                  spots: [..._route.goals, ?_spot],
-                  ownPlaces: _services.routes.book.value.places,
-                  coloring: _coloring,
-                  steepness: me.steepness,
-                  hardest: context.hardestShown,
-                  track: _lines,
-                  people: _people(view, followed, forecast),
-                  me: demo ? live.last?.geo : null,
-                  meColor: me.color,
-                  meet: meet?.geo,
-                  meetLabel: meet == null ? '' : meetTitle(meet.label),
-                  highlight: _highlight.isNotEmpty
-                      ? _highlight
-                      : [if (forecast != null && forecast.ahead.isNotEmpty) forecast.ahead],
-                ),
+                scene: scene(track: _lines, me: demo ? live.last?.geo : null),
               ),
             ),
+            if (picture != null)
+              Positioned.fill(
+                child: PisteMapSurface(
+                  picture: picture,
+                  scene: pictureScene!,
+                  placer: _pisteMode.placerFor(mapData.map),
+                  controller: _map,
+                  padding: _mapPadding(),
+                  meIsOld: _pisteMode.meIsOld,
+                  onTap: _onTap,
+                  onLongPress: _onLongPress,
+                  onPanned: _leaveMap,
+                ),
+              ),
             Column(
               children: [
                 if (QuickStats.isNeeded(context, live))
@@ -987,7 +1072,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
                 ),
                 // Losing the day cannot wait, the rest comes back after the last tap.
                 if (!_picks || live.saveFailed) RecordingNotes(issues: widget.issues, live: live),
-                Expanded(child: _aboveThePanel(context, mapData)),
+                Expanded(child: _aboveThePanel(context, mapData, pictureScene)),
               ],
             ),
             NotificationListener<ScrollStartNotification>(
@@ -1021,44 +1106,53 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
 
   List<({IconData icon, String label, VoidCallback onPressed})> get _buttons => [
     (icon: Icons.search_rounded, label: S.search, onPressed: _search),
-    (icon: Icons.layers_outlined, label: S.layers, onPressed: _chooseLayers),
+    if (_pisteMode.on)
+      (icon: Icons.map_outlined, label: S.normalMap, onPressed: _switchMap)
+    else ...[
+      (icon: Icons.layers_outlined, label: S.layers, onPressed: _chooseLayers),
+      if (_pisteMode.view.here != null)
+        (icon: Icons.landscape_outlined, label: S.pisteMap, onPressed: _switchMap),
+    ],
     if (_services.group.view.value.others.isNotEmpty)
       (icon: Icons.groups_outlined, label: S.fitAll, onPressed: _fitAll),
     (icon: Icons.my_location_rounded, label: S.locateMe, onPressed: _locate),
   ];
 
   /// Buttons and map credits ride on the panel until it is half open, then give way.
-  Widget _aboveThePanel(BuildContext context, MapDataView mapData) => LayoutBuilder(
-    builder: (context, box) => ValueListenableBuilder(
-      valueListenable: _covered,
-      builder: (context, covered, child) {
-        final share = covered ?? _rest;
-        final hidden = share > panelMiddle + 0.01;
-        return Stack(
-          children: [
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: math.min(share, panelMiddle) * _height,
-              child: IgnorePointer(
-                ignoring: hidden,
-                child: AnimatedOpacity(
-                  opacity: hidden ? 0 : 1,
-                  duration: const Duration(milliseconds: 150),
-                  child: child,
+  Widget _aboveThePanel(BuildContext context, MapDataView mapData, PictureScene? picture) =>
+      LayoutBuilder(
+        builder: (context, box) => ValueListenableBuilder(
+          valueListenable: _covered,
+          builder: (context, covered, child) {
+            final share = covered ?? _rest;
+            final hidden = share > panelMiddle + 0.01;
+            return Stack(
+              children: [
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: math.min(share, panelMiddle) * _height,
+                  child: IgnorePointer(
+                    ignoring: hidden,
+                    child: AnimatedOpacity(
+                      opacity: hidden ? 0 : 1,
+                      duration: const Duration(milliseconds: 150),
+                      child: child,
+                    ),
+                  ),
                 ),
-              ),
-            ),
-          ],
-        );
-      },
-      child: MapButtons(
-        height: _buttonRoom,
-        notes: _MapNotes(mapData: mapData),
-        buttons: _buttons,
-      ),
-    ),
-  );
+              ],
+            );
+          },
+          child: MapButtons(
+            height: _buttonRoom,
+            notes: picture == null
+                ? _MapNotes(mapData: mapData)
+                : PisteMapNotes(view: _pisteMode.view, scene: picture),
+            buttons: _buttons,
+          ),
+        ),
+      );
 }
 
 /// Keeps the clock and battery of the phone readable over the map.

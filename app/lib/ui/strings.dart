@@ -713,6 +713,27 @@ class Texts {
   String get samsungText =>
       'If a day still ends early: open the battery settings of your phone and add Ski Together to the apps that never sleep.';
 
+  // piste map
+  String get pisteMap => 'Piste map';
+  String get normalMap => 'Normal map';
+  String pisteMapOf(String name) => 'Piste map of $name';
+  String pisteMapText(String host, int mb) =>
+      'Comes straight from $host, about $mb\u00A0MB. After that it works offline.';
+  String get pisteMapLoad => 'Download';
+  String get pisteMapLoading => 'Downloading';
+  String get pisteMapPreparing => 'Preparing the map';
+  String get pisteMapMoved => 'The resort’s website no longer has it at this address.';
+  String get pisteMapPage => 'Open the resort’s page';
+  String get pisteMapUnreadable =>
+      'This phone could not open the file. The normal map works as before.';
+  String get pisteMapNew => 'This piste map is new, positions follow soon.';
+  String pisteMapMissing(String names) => 'Not on this map: $names';
+  String pisteMapCredits(String owner) => 'Piste map © $owner · positions © OpenStreetMap';
+  String get pisteMapNotHere => 'You are not on this piste map.';
+  String get pisteMapHold => 'Hold a lift or a piste.';
+  String get pisteMapRough =>
+      'It is painted, not to scale: positions on it are only roughly right.';
+
   // notifications
   String get noticeChannel => 'Recording';
   String get noticeChannelText => 'Shown while a ski day is being recorded';
@@ -721,8 +742,10 @@ class Texts {
   String get noticeNotRecording => 'Nothing is being recorded';
   String get noticeSaveFailed => 'Cannot save: free up storage';
   String get noticeStart => 'Your ski day is saved as you go';
-  String noticeNumbers(int runs, String distance, String height, String? maxSpeed) =>
-      [runCount(runs), distance, downBy(height), if (maxSpeed != null) 'max $maxSpeed'].join(' · ');
+  String noticeNumbers(String distance, String? maxSpeed) =>
+      [distance, if (maxSpeed != null) 'max $maxSpeed'].join(' · ');
+  String noticeToTheTop(int minutes) => '~$minutes min to the top';
+  String get noticeAlmostUp => 'Almost there';
   String get noticeInterrupted => 'Recording was interrupted';
   String get noticeInterruptedText => 'Your phone stopped the app. Tap to continue your day.';
   String get noticeInterruptedChannel => 'Recording interrupted';

@@ -5,10 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ski_core/ski_core.dart';
 import 'package:skitogether/ui/demo/demo_map.dart';
 import 'package:skitogether/ui/demo/demo_services.dart' show DemoWorld;
+import 'package:skitogether/ui/pistemap/piste_map_surface.dart';
 import 'package:skitogether/ui/strings.dart';
 
 import 'harness.dart';
 import 'painted_map.dart';
+import 'painted_panorama.dart';
 
 /// Without a recording the map finds out by itself where the phone is.
 void main() {
@@ -20,13 +22,16 @@ void main() {
   late StreamController<TrackPoint> phonePlace;
   late DemoWorld world;
 
-  Future<void> open(WidgetTester tester, {bool inGroup = false}) async {
+  Future<void> open(WidgetTester tester, {bool inGroup = false, FakePisteMaps? maps}) async {
     phonePlace = StreamController.broadcast();
     addTearDown(phonePlace.close);
     world = await tester.openApp(
       recording: false,
       inGroup: inGroup,
-      prepare: (w) => w.recorder.place = phonePlace.stream,
+      prepare: (w) {
+        w.recorder.place = phonePlace.stream;
+        if (maps != null) w.pisteMaps = maps;
+      },
     );
   }
 
@@ -122,5 +127,20 @@ void main() {
     final still = onMap(tester, here);
     await found(tester, here);
     expect(onMap(tester, here), still);
+  });
+
+  testWidgets('the piste map on top knows it too', (tester) async {
+    await open(tester, maps: FakePisteMaps()..ready());
+    await tester.tap(find.byTooltip(S.pisteMap));
+    await tester.settle();
+    expect(phonePlace.hasListener, isTrue);
+    PisteMapSurface surface() => tester.widget(find.byType(PisteMapSurface));
+    expect(surface().scene.me, isNull);
+
+    await found(tester, here);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.settle();
+    expect(surface().scene.me, isNotNull);
+    expect(surface().meIsOld, isFalse);
   });
 }

@@ -91,6 +91,9 @@ class DemoWorld {
   final settings = DemoSettings();
   final offlineMap = DemoOfflineMap();
   final skiTimes = DemoSkiTimes();
+
+  /// None in the demo, whose pictures would have to be somebody's.
+  PisteMapController pisteMaps = const NoPisteMaps();
   Timer? _timer;
 
   DateTime get now => start.add(Duration(seconds: elapsed));
@@ -105,6 +108,7 @@ class DemoWorld {
     backup: DemoBackup(),
     offlineMap: offlineMap,
     skiTimes: skiTimes,
+    pisteMaps: pisteMaps,
   );
 
   /// Sets the clock of all screens and lets everybody move.

@@ -775,6 +775,42 @@ class TextsIt extends Texts {
   String get samsungText =>
       'Se una giornata finisce comunque troppo presto: apri le impostazioni della batteria del telefono e aggiungi Ski Together alle app che non vanno mai in sospensione.';
 
+  // piste map
+  @override
+  String get pisteMap => 'Mappa delle piste';
+  @override
+  String get normalMap => 'Mappa normale';
+  @override
+  String pisteMapOf(String name) => 'Mappa delle piste di $name';
+  @override
+  String pisteMapText(String host, int mb) =>
+      'Arriva direttamente da $host, circa $mb\u00A0MB. Poi funziona anche senza connessione.';
+  @override
+  String get pisteMapLoad => 'Scarica';
+  @override
+  String get pisteMapLoading => 'Download in corso';
+  @override
+  String get pisteMapPreparing => 'Preparazione della mappa';
+  @override
+  String get pisteMapMoved => 'Il sito del comprensorio non la offre più a questo indirizzo.';
+  @override
+  String get pisteMapPage => 'Apri la pagina del comprensorio';
+  @override
+  String get pisteMapUnreadable =>
+      'Questo telefono non è riuscito ad aprire il file. La mappa normale funziona come prima.';
+  @override
+  String get pisteMapNew => 'Questa mappa delle piste è nuova, le posizioni arrivano presto.';
+  @override
+  String pisteMapMissing(String names) => 'Non su questa mappa: $names';
+  @override
+  String pisteMapCredits(String owner) => 'Mappa delle piste © $owner · posizioni © OpenStreetMap';
+  @override
+  String get pisteMapNotHere => 'Non sei su questa mappa delle piste.';
+  @override
+  String get pisteMapHold => 'Tieni premuto su un impianto o una pista.';
+  @override
+  String get pisteMapRough => 'È dipinta, non in scala: le posizioni sono solo approssimative.';
+
   // notifications
   String get noticeChannel => 'Registrazione';
   String get noticeChannelText => 'Appare mentre si registra una giornata di sci';
@@ -783,6 +819,8 @@ class TextsIt extends Texts {
   String get noticeNotRecording => 'Non viene registrato nulla';
   String get noticeSaveFailed => 'Impossibile salvare: libera memoria';
   String get noticeStart => 'La tua giornata di sci viene salvata man mano';
+  String noticeToTheTop(int minutes) => 'In cima tra ~$minutes min';
+  String get noticeAlmostUp => 'Quasi in cima';
   String get noticeInterrupted => 'La registrazione è stata interrotta';
   String get noticeInterruptedText =>
       'Il telefono ha fermato l’app. Tocca qui per continuare la tua giornata.';

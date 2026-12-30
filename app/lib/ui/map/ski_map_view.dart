@@ -22,9 +22,12 @@ import 'map_style.dart';
 import 'phone_place.dart';
 import 'place_sign.dart';
 
-/// Moves a [SkiMapView] from outside.
+/// Moves a [SkiMapView] from outside, or whatever lies on top of it.
 class SkiMapController {
-  MapMover? _mover;
+  final _movers = <MapMover>[];
+
+  /// The one that came last covers the others.
+  MapMover? get _mover => _movers.lastOrNull;
 
   /// Where the map looks, while it moves too; null before there is a map.
   final camera = ValueNotifier<MapCamera?>(null);
@@ -33,10 +36,8 @@ class SkiMapController {
   final phone = ValueNotifier<TrackPoint?>(null);
 
   // Called by whatever draws the map.
-  void attach(MapMover mover) => _mover = mover;
-  void detach(MapMover mover) {
-    if (_mover == mover) _mover = null;
-  }
+  void attach(MapMover mover) => _movers.add(mover);
+  void detach(MapMover mover) => _movers.remove(mover);
 
   /// Shows all [points], never closer than [maxZoom].
   void fit(
@@ -51,9 +52,14 @@ class SkiMapController {
   void keepInView(GeoPoint point, {EdgeInsets padding = EdgeInsets.zero}) =>
       _mover?.keepInView(point, padding);
 
-  /// The phone's own position, or else what the map knows about it.
-  Future<GeoPoint?> myLocation() async =>
-      phoneIsNew ? phone.value!.geo : await _mover?.myLocation();
+  /// The phone's own position, or else what the first map that knows it says.
+  Future<GeoPoint?> myLocation() async {
+    if (phoneIsNew) return phone.value!.geo;
+    for (final mover in [..._movers]) {
+      if (await mover.myLocation() case final at?) return at;
+    }
+    return null;
+  }
 
   bool get phoneIsNew {
     final time = phone.value?.time;

@@ -22,6 +22,7 @@ def tap_meet(place, what):
     tap_notice(f"Lena: .*meet at {place}", place)
     seen = " | ".join(map(words, nodes()))
     check(f"{what} shows the meeting point", place in seen and "How long it takes" in seen, seen)
+    check("and leaves no notice behind", not notice(NOTICE) and not notice(NOTICE, "bundle"))
 
 
 network = Network()

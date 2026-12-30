@@ -53,7 +53,12 @@ def nodes():
     if hung:
         print(hung, flush=True)
         if "Ski Together" in hung[0]:
+            if "the app hung" not in failed:
+                # Tells what each thread waited for, also those of Android.
+                adb("pull", "/data/anr", f"{OUT}/anr")
             failed.append("the app hung")
+            if failed.count("the app hung") == 5:
+                raise RuntimeError("The app still hangs")
         for n in seen:
             if words(n) == ("Wait" if "Ski Together" in hung[0] else "Close app"):
                 x1, y1, x2, y2 = box(n)

@@ -74,11 +74,11 @@ double _typicalSeconds(Lift lift) {
     LiftType.chairLift => _chairStationsS,
     _ => 5,
   };
-  return math.max(20, slope / _typicalSpeed(lift, slope) + stations);
+  return math.max(20, slope / typicalLiftSpeed(lift, slope) + stations);
 }
 
-/// Rope speed in m/s.
-double _typicalSpeed(Lift lift, double slopeM) => switch (lift.type) {
+/// Usual rope speed in m/s of a lift that is [slopeM] long.
+double typicalLiftSpeed(Lift lift, double slopeM) => switch (lift.type) {
   // Six and more seats, or very long: detachable and twice as fast.
   LiftType.chairLift => switch (lift.occupancy) {
     final seats? when seats >= 6 => 5.0,

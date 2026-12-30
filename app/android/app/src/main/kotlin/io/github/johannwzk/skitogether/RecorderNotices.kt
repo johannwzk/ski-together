@@ -36,6 +36,11 @@ object NoticeTexts {
         kept(context).edit().apply { texts.forEach { (key, text) -> putString(key, text) } }.apply()
         if (Build.VERSION.SDK_INT < 26) return
         val manager = context.getSystemService(NotificationManager::class.java)
+        // Up to 0.3.0, not seen on the lock screen. A recording from before the update
+        // still uses it.
+        if (manager.activeNotifications.none { it.notification.channelId == "recording" }) {
+            runCatching { manager.deleteNotificationChannel("recording") }
+        }
         for (channel in manager.notificationChannels) {
             channel.name = texts["${channel.id}.channel"] ?: continue
             texts["${channel.id}.channelText"]?.let { channel.description = it }
@@ -144,11 +149,12 @@ enum class Notice(
             builder.addAction(Notification.Action.Builder(
                 0, NoticeTexts.get(context, "continue", "Continue"), resume).build())
         }
-        if (member != null) clearBundle(manager, member)
+        clearBundle(manager, member)
         manager.notify(member, id, builder.build())
-        // Android bundles the notices of several friends, and a tap on its own bundle
-        // only opens the app. This one leads to the friend heard last.
-        if (member != null && loud && Build.VERSION.SDK_INT >= 26) {
+        // Android bundles the notices of several friends, and from 16 on also this one
+        // with the recorder's, and a tap on its own bundle only opens the app. This one
+        // leads to the friend heard last, and with a single notice in it nobody sees it.
+        if (loud && Build.VERSION.SDK_INT >= 26) {
             manager.notify(BUNDLE, id, builder.setGroupSummary(true)
                 .setGroupAlertBehavior(Notification.GROUP_ALERT_CHILDREN).build())
         }
@@ -156,12 +162,12 @@ enum class Notice(
 
     fun clear(context: Context, member: String? = null) {
         val manager = context.getSystemService(NotificationManager::class.java)
-        if (member != null) clearBundle(manager, member)
+        clearBundle(manager, member)
         manager.cancel(member, id)
     }
 
     /** A bundle without [member] that holds nobody else would stay as a notice of its own. */
-    private fun clearBundle(manager: NotificationManager, member: String) {
+    private fun clearBundle(manager: NotificationManager, member: String?) {
         val shown = manager.activeNotifications.filter { it.id == id }
         val bundle = shown.find { it.tag == BUNDLE } ?: return
         val others = shown.any {

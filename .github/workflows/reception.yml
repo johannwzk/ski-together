@@ -4,7 +4,8 @@ name: Bad reception
 # phone with a dark screen tells about a meeting point, messages and calls for help,
 # and sends its own, also without a recording; and that the help page knows where it is;
 # and that links and notices lead to one start page;
-# and that routes are made and removed by tapping on the map.
+# and that routes are made and removed by tapping on the map;
+# and what the recording's notice says on a lift.
 on:
   workflow_dispatch:
 permissions: { contents: read }
@@ -31,6 +32,8 @@ jobs:
           - { api: 34, renderer: opengl, check: own_position }
           - { api: 36, renderer: opengl, check: one_page }
           - { api: 34, renderer: opengl, check: one_page }
+          - { api: 36, renderer: opengl, check: lift_notice }
+          - { api: 34, renderer: opengl, check: lift_notice }
           - { api: 36, renderer: opengl, check: routes_by_tapping }
           - { api: 34, renderer: vulkan, check: routes_by_tapping }
     steps:

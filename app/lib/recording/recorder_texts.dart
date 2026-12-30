@@ -24,8 +24,8 @@ Language recorderLanguage(AppDb db) =>
 
 /// The texts that Android shows without asking Dart; see `RecorderNotices.kt`.
 Map<String, String> noticeTexts() => {
-  'recording.channel': S.noticeChannel,
-  'recording.channelText': S.noticeChannelText,
+  'recordingShown.channel': S.noticeChannel,
+  'recordingShown.channelText': S.noticeChannelText,
   'interrupted.title': S.noticeInterrupted,
   'interrupted.text': S.noticeInterruptedText,
   'interrupted.channel': S.noticeInterruptedChannel,
