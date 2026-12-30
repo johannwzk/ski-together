@@ -118,9 +118,9 @@ class Phone {
 
 void main() {
   late final String exe;
+  // Also run against a published server (before-release.yml).
+  final given = Platform.environment['SKI_SERVER'];
   setUpAll(() async {
-    // Also run against a published server (before-release.yml).
-    final given = Platform.environment['SKI_SERVER'];
     exe = given ?? '${tempDir().path}/server';
     if (given == null) await ServerProcess.compile(exe);
   });
@@ -173,6 +173,14 @@ void main() {
     await ben.group.setRoute('Tour', const [RouteStop(lat: 47, lon: 10, label: 'Hut')]);
     await anna.sees((v) => v.group!.route?.name == 'Tour');
 
+    // Messages; servers up to 0.3.0 do not know them, and everything else works.
+    final canMessage = ben.view.group!.canMessage;
+    if (given == null) expect(canMessage, isTrue);
+    if (canMessage) {
+      await ben.group.sendMessage(MessageKind.waiting);
+      await anna.sees((v) => v.others.single.message?.kind == MessageKind.waiting);
+    }
+
     // The server loses power while both ski on, and is back a while later.
     await server.stop(ProcessSignal.sigkill);
     await anna.sees((v) => v.link == GroupLink.offline);
@@ -180,7 +188,17 @@ void main() {
     final before = ben.stored;
     await Future.wait([anna.ski(200), ben.ski(200)]);
     expect(ben.stored, greaterThanOrEqualTo(before + 190), reason: 'recording goes on');
+    if (canMessage) {
+      await ben.group.callForHelp(const GeoPoint(47, 10), accuracy: 8);
+      expect(ben.group.myHelp.value!.sentAt, isNull);
+    }
     await server.start();
+    if (canMessage) {
+      await anna.sees((v) => v.others.single.help?.place == const GeoPoint(47, 10));
+      expect(ben.group.myHelp.value!.sentAt, isNotNull);
+      await ben.group.endHelp();
+      await anna.sees((v) => v.others.single.help == null);
+    }
     await anna.sees((v) => v.link == GroupLink.online);
     await ben.sees((v) => v.link == GroupLink.online);
     expect(anna.view.group!.route?.name, 'Tour');

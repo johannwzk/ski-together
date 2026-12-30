@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Checks on an emulator that an update of the app keeps what is on the phone:
-a saved day, the group and a running recording. Used with the server people have.
+a saved day, the group and a running recording. Used with the server people have, and
+with the new one, whose messages and calls for help the old app does not know.
 
 Usage: update.py <new apk> <server binary> <folder for pictures> <apk people have>
 """
@@ -44,6 +45,10 @@ def check_group(when):
 
 
 server, token, code, lena = open_group(PHONE)
+knows_help = api("GET", "/api/group", token=lena).get("canMessage", False)
+if knows_help:
+    api("PUT", "/api/me/message", {"kind": "waiting"}, token=token)
+    api("PUT", "/api/me/help/a1", {"at": int(time.time() * 1000), "lat": TOP[0], "lon": TOP[1]}, token=lena)
 try:
     become_root()
     adb("install", "-r", OLD, check=True)
@@ -83,6 +88,7 @@ try:
     check("the day is still there", days() == before, days())
     tap("^Together")  # the new version opens on "My day"
     check_group("after")
+    check("I see that Lena needs help" if knows_help else "nobody needs help", bool(find("Needs help", 5)) == knows_help)
     tap("History")
     time.sleep(3)
     shoot("42-history")

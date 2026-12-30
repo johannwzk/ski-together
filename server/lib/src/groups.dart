@@ -4,6 +4,8 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:ski_core/ski_core.dart';
 
+import 'rate_limit.dart';
+
 /// A refused request, turned into the matching HTTP answer.
 class ApiError implements Exception {
   const ApiError(this.status, this.code, this.message);
@@ -40,6 +42,13 @@ class _Member {
   /// In memory only, never saved.
   LivePosition? position;
 
+  /// Saved without the place.
+  GroupMessage? message;
+  HelpCall? help;
+
+  /// A call for help may arrive once more after it was taken back.
+  String? lastHelpOver;
+
   Member get view => Member(
     id: id,
     name: name,
@@ -49,6 +58,8 @@ class _Member {
     admin: admin,
     follower: follower,
     awaySince: awaySince,
+    message: message,
+    help: help,
     position: position,
     lastSeen: lastSeen,
   );
@@ -65,6 +76,9 @@ class _Group {
   MeetPoint? meet;
   SharedRoute? route;
 
+  /// Another number after anything a phone in a pocket has to know of.
+  int news = 0;
+
   /// Whoever has been here longest takes over when the last admin is gone.
   void ensureAdmin() {
     if (members.isEmpty || members.values.any((m) => m.admin)) return;
@@ -80,6 +94,7 @@ class _Group {
     members: [for (final m in members.values) m.view],
     meet: meet,
     route: route,
+    canMessage: true,
   );
 }
 
@@ -125,6 +140,10 @@ class GroupRegistry {
   final Map<String, _Group> _groups = {};
   final Map<String, _Group> _byCode = {};
   final Map<String, Caller> _byTokenHash = {};
+
+  /// Every message makes the phones of the others ring. Help has an allowance of its own.
+  late final _messages = RateLimiter(burst: 4, refill: const Duration(minutes: 2), now: _now);
+  late final _helpCalls = RateLimiter(burst: 5, refill: const Duration(minutes: 5), now: _now);
 
   int get count => _groups.length;
 
@@ -194,7 +213,7 @@ class GroupRegistry {
     m.maxDifficulty = maxDifficulty ?? m.maxDifficulty;
     m.paused = paused ?? m.paused;
     if (m.paused) m.position = null;
-    if (away != null) _setAway(m, away);
+    if (away != null) _setAway(c._group, m, away);
     _changed(c._group);
     return c._group.view;
   }
@@ -231,14 +250,67 @@ class GroupRegistry {
       setAt: _now(),
       at: at,
     );
-    _changed(c._group);
-    return c._group.view;
+    return _news(c._group);
   }
 
   GroupState clearMeet(Caller c) {
     c._group.meet = null;
+    return _news(c._group);
+  }
+
+  GroupState _news(_Group g) {
+    g.news = _newsNumber(g);
+    _changed(g);
+    return g.view;
+  }
+
+  /// The time, so that it goes on growing after a restart.
+  int _newsNumber(_Group g) => max(g.news + 1, _now().millisecondsSinceEpoch);
+
+  int newsOf(Caller c) => c._group.news;
+
+  // -------------------------------------------------------------- messages
+
+  static const _slowDown = ApiError(429, 'too_many_requests', 'Too many messages, wait a minute.');
+
+  GroupState sendMessage(Caller c, MessageKind kind, GeoPoint? place) {
+    if (!_messages.allow(c.memberId)) throw _slowDown;
+    c._member.message = GroupMessage(id: _secret(6), kind: kind, at: _now(), place: place);
+    return _news(c._group);
+  }
+
+  GroupState clearMessage(Caller c) {
+    c._member.message = null;
+    return _news(c._group);
+  }
+
+  /// The same [HelpCall.id] once more only changes the place.
+  GroupState callForHelp(Caller c, HelpCall call) {
+    final m = c._member, now = _now(), known = m.help;
+    if (m.lastHelpOver == call.id) return c._group.view;
+    final again = known?.id == call.id;
+    if (!again && !_helpCalls.allow(m.id)) throw _slowDown;
+    m.help = HelpCall(
+      id: call.id,
+      at: again
+          ? known!.at
+          : call.at.isAfter(now) || now.difference(call.at) > HelpCall.lifetime
+          ? now
+          : call.at,
+      place: call.place,
+      accuracy: call.accuracy,
+    );
+    if (!again) return _news(c._group);
     _changed(c._group);
     return c._group.view;
+  }
+
+  GroupState endHelp(Caller c, String id) {
+    final m = c._member;
+    m.lastHelpOver = id;
+    if (m.help?.id != id) return c._group.view;
+    m.help = null;
+    return _news(c._group);
   }
 
   void leave(Caller c) => _remove(c._group, c._member);
@@ -282,12 +354,16 @@ class GroupRegistry {
   /// back in. Everyone can do it for themselves with [updateMe].
   GroupState setAway(Caller c, String memberId, bool away) {
     final g = _managed(c);
-    _setAway(_memberOf(g, memberId), away);
+    _setAway(g, _memberOf(g, memberId), away);
     _changed(g);
     return g.view;
   }
 
-  void _setAway(_Member m, bool away) => m.awaySince = away ? m.awaySince ?? _now() : null;
+  /// The phone of somebody who is back looks at what they missed.
+  void _setAway(_Group g, _Member m, bool away) {
+    m.awaySince = away ? m.awaySince ?? _now() : null;
+    g.news = _newsNumber(g);
+  }
 
   GroupState setAdmin(Caller c, String memberId, bool admin) {
     final g = _managed(c);
@@ -340,6 +416,8 @@ class GroupRegistry {
   /// Deletes expired groups and old positions.
   void sweep() {
     final now = _now();
+    _messages.sweep();
+    _helpCalls.sweep();
     for (final g in _groups.values.toList()) {
       if (!g.expiresAt.isAfter(now)) {
         _end(g);
@@ -352,6 +430,14 @@ class GroupRegistry {
           m.position = null;
           changed = true;
         }
+        if (m.message?.isOver(now) ?? false) {
+          m.message = null;
+          changed = true;
+        }
+        if (m.help case final help? when now.difference(help.at) > HelpCall.lifetime) {
+          m.help = null;
+          changed = true;
+        }
         final since = m.awaySince;
         if (since != null && now.difference(since) > awayLifetime) {
           m.awaySince = null;
@@ -362,7 +448,7 @@ class GroupRegistry {
     }
   }
 
-  /// What is written to disk: everything except positions.
+  /// What is written to disk: everything except where somebody was.
   Map<String, Object?> toJson() => {
     'groups': [
       for (final g in _groups.values)
@@ -379,6 +465,9 @@ class GroupRegistry {
                 ...m.view.toJson()
                   ..remove('position')
                   ..remove('lastSeen'),
+                if (m.message case final x?)
+                  'message': GroupMessage(id: x.id, kind: x.kind, at: x.at).toJson(),
+                if (m.help case final x?) 'help': HelpCall(id: x.id, at: x.at).toJson(),
                 'tokenHash': m.tokenHash,
               },
           ],
@@ -414,9 +503,12 @@ class GroupRegistry {
             admin: v.admin,
             follower: v.follower,
             awaySince: v.awaySince,
-          ),
+          )
+            ..message = v.message
+            ..help = v.help,
         );
       }
+      g.news = _newsNumber(g);
       g.ensureAdmin();
       _groups[g.id] = g;
       _byCode[g.code] = g;

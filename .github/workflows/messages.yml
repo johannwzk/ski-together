@@ -1,0 +1,37 @@
+name: Messages (branch only)
+on:
+  push: { branches: [messages] }
+permissions: { contents: read }
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { dir: packages/core, run: dart test }
+          - { dir: server, run: dart test }
+          - { dir: app, run: flutter test test/services }
+          - { dir: app, run: flutter test test/ui }
+    defaults: { run: { working-directory: "${{ matrix.dir }}" } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, flutter-version: 3.50.4, cache: true }
+      - run: flutter pub get
+      - run: dart analyze
+        continue-on-error: true
+      - run: ${{ matrix.run }}
+  # The Kotlin part, which the tests above do not see.
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, flutter-version: 3.50.4, cache: true }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: cd app && flutter build apk --debug

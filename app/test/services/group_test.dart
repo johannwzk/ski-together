@@ -44,6 +44,29 @@ void main() {
   Future<void> create(GroupClient c) =>
       c.create(server: address(), groupName: 'Crew', expiresAt: tonight(), createCode: 'secret');
 
+  test('messages and calls for help reach the others', () async {
+    final (anna, _, _) = await phone('Anna');
+    await create(anna);
+    final (ben, _, _) = await phone('Ben');
+    await ben.join(anna.invite!);
+    Member seen(GroupView v) => v.group!.members.last;
+
+    await ben.sendMessage(MessageKind.comeToMe, where: const GeoPoint(47, 10));
+    await until(anna.view, (v) => seen(v).message?.place == const GeoPoint(47, 10));
+    await ben.clearMessage();
+    await until(anna.view, (v) => seen(v).message == null);
+
+    await ben.callForHelp(const GeoPoint(47, 10.1), accuracy: 8);
+    expect(ben.myHelp.value!.sentAt, isNotNull);
+    await until(anna.view, (v) => seen(v).help?.accuracy == 8);
+    await ben.endHelp();
+    expect(ben.myHelp.value, isNull);
+    await until(anna.view, (v) => seen(v).help == null);
+
+    anna.openLink(Uri.parse('skitogether://member/${ben.view.value.myId}'));
+    expect(anna.showMember.value, ben.view.value.myId);
+  });
+
   test('create, invite, join, meet, settings, leave', () async {
     final (anna, annaDb, settings) = await phone('Anna');
     expect((await anna.serverInfo(address())).createCodeRequired, isTrue);

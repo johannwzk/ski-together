@@ -7,9 +7,12 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
+import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
 import io.flutter.plugin.common.BinaryMessenger
+import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 
 /**
@@ -58,16 +61,34 @@ enum class Notice(
     // Takes the place of the one above, loud.
     NOT_RECORDING(7355, "Nothing is being recorded", "", "notRecording", "Nothing is being recorded", true),
     SKI_TIME_TAP(7356, "Tap to start recording", "Your phone does not let the app start by itself.",
-        "skiTimeTap", "Reminder to start recording", true);
+        "skiTimeTap", "Reminder to start recording", true),
+    // One for each member, told apart by its tag.
+    MESSAGE(7357, "Message from the group", "", "message", "Messages from the group", true),
+    HELP(7358, "Call for help", "", "help", "Calls for help", true),
+    HELP_OVER(7358, "Call for help is over", "", "helpOver", "Call for help is over", false);
 
-    /** [until] when it is of any use, in milliseconds like the clock. */
-    fun show(context: Context, title: String? = null, text: String? = null, until: Long? = null) {
+    /**
+     * [until] when it is of any use, [member] who it comes from, [at] when they said it;
+     * times in milliseconds like the clock.
+     */
+    fun show(
+        context: Context, title: String? = null, text: String? = null,
+        until: Long? = null, member: String? = null, at: Long? = null,
+    ) {
         fun own(key: String, english: String) = NoticeTexts.get(context, "$channel.$key", english)
         val manager = context.getSystemService(NotificationManager::class.java)
         val builder = if (Build.VERSION.SDK_INT >= 26) {
             manager.createNotificationChannel(NotificationChannel(channel, own("channel", channelName),
                 if (loud) NotificationManager.IMPORTANCE_HIGH else NotificationManager.IMPORTANCE_LOW)
-                .apply { enableVibration(loud) })
+                .apply {
+                    enableVibration(loud)
+                    if (this@Notice == HELP) {
+                        // Heard through a helmet, and with the ringer off.
+                        vibrationPattern = LONG_VIBRATION
+                        setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
+                            AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
+                    }
+                })
             Notification.Builder(context, channel)
         } else {
             @Suppress("DEPRECATION")
@@ -83,6 +104,11 @@ enum class Notice(
         if (until != null && Build.VERSION.SDK_INT >= 26) {
             builder.setTimeoutAfter(until - System.currentTimeMillis())
         }
+        if (member != null) {
+            open.setData(Uri.parse("skitogether://member").buildUpon().appendPath(member).build())
+        }
+        if (this == HELP) builder.setCategory(Notification.CATEGORY_ALARM)
+        if (at != null) builder.setWhen(at)
         builder.setSmallIcon(R.drawable.ic_recording)
             .setContentTitle(title ?: own("title", this.title))
             .setContentText(text ?: own("text", this.text))
@@ -101,11 +127,15 @@ enum class Notice(
             builder.addAction(Notification.Action.Builder(
                 0, NoticeTexts.get(context, "continue", "Continue"), resume).build())
         }
-        manager.notify(id, builder.build())
+        manager.notify(member, id, builder.build())
     }
 
-    fun clear(context: Context) =
-        context.getSystemService(NotificationManager::class.java).cancel(id)
+    fun clear(context: Context, member: String? = null) =
+        context.getSystemService(NotificationManager::class.java).cancel(member, id)
+
+    private companion object {
+        val LONG_VIBRATION = longArrayOf(0, 1000, 500, 1000, 500, 1000)
+    }
 }
 
 /** Lets the recorder show notices, and tells it when "Continue" was pressed. */
@@ -121,6 +151,9 @@ class NoticeChannel(private val context: Context, messenger: BinaryMessenger) {
                 "meet", "meetCancelled" ->
                     (if (call.method == "meet") Notice.MEET else Notice.MEET_CANCELLED)
                         .show(context, call.argument<String>("title"), call.argument<String>("text"))
+                "member" -> memberNotice(call).show(context, call.argument("title"), call.argument("text"),
+                    member = call.argument("member"), at = call.argument("at"))
+                "clearMember" -> memberNotice(call).clear(context, call.argument("member"))
                 "skiTime" -> Notice.SKI_TIME.show(context, text = call.argument<String>("text"))
                 "notRecording" ->
                     Notice.NOT_RECORDING.show(context, call.argument<String>("title"), call.argument<String>("text"))
@@ -132,6 +165,12 @@ class NoticeChannel(private val context: Context, messenger: BinaryMessenger) {
             result.success(null)
         }
         current = this
+    }
+
+    private fun memberNotice(call: MethodCall) = when (call.argument<String>("kind")) {
+        "help" -> Notice.HELP
+        "helpOver" -> Notice.HELP_OVER
+        else -> Notice.MESSAGE
     }
 
     fun sendContinue() = channel.invokeMethod("continue", null)

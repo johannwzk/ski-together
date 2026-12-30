@@ -86,11 +86,20 @@ class GroupApi {
 
   Future<GroupState> group() async => GroupState.fromJson(await send('GET', '/api/group'));
 
-  /// Returns when the group ends as of now; older servers don't say.
-  Future<DateTime?> sendPosition(LivePosition position) async {
+  /// Returns when the group ends as of now, and a number that changes when a phone
+  /// in a pocket has something to look at. Older servers don't say.
+  Future<({DateTime? expiresAt, int? news})> sendPosition(LivePosition position) async {
     final j = await send('POST', '/api/position', body: position.toJson());
-    final at = j['expiresAt'];
-    return at is int ? DateTime.fromMillisecondsSinceEpoch(at, isUtc: true) : null;
+    return (
+      expiresAt: switch (j['expiresAt']) {
+        final int at => DateTime.fromMillisecondsSinceEpoch(at, isUtc: true),
+        _ => null,
+      },
+      news: switch (j['news']) {
+        final int n => n,
+        _ => null,
+      },
+    );
   }
 
   Future<void> sendLiftRides(Iterable<({String liftId, int seconds})> rides) => send(
