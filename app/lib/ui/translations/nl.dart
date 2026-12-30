@@ -613,7 +613,7 @@ class TextsNl extends Texts {
   // about
   String get aboutTitle => 'Over de app';
   String get aboutText =>
-      'Ski Together is gratis, open source en zonder reclame. Je dagen blijven op deze telefoon en in de eigen back-up ervan. Alleen een groep waar je aan meedoet ziet waar je bent, en de server daarvan bewaart niets behalve je laatste locatie.';
+      'Ski Together is gratis, open source en zonder reclame. Je dagen blijven op deze telefoon en in de eigen back-up ervan. Alleen een groep waar je aan meedoet ziet waar je bent, en de server daarvan bewaart geen spoor van je dag.';
   String get aboutData => 'Kaartgegevens';
   String get aboutLicenses => 'Open-sourcelicenties';
   List<(String, String, String)> get dataSources => const [

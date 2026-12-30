@@ -633,7 +633,7 @@ class TextsIt extends Texts {
   // about
   String get aboutTitle => 'Informazioni';
   String get aboutText =>
-      'Ski Together è gratuita, open source e senza pubblicità. Le tue giornate restano su questo telefono e nel suo backup. Solo un gruppo a cui ti unisci vede dove sei, e il suo server conserva soltanto la tua ultima posizione.';
+      'Ski Together è gratuita, open source e senza pubblicità. Le tue giornate restano su questo telefono e nel suo backup. Solo un gruppo a cui ti unisci vede dove sei, e il suo server non conserva la traccia della tua giornata.';
   String get aboutData => 'Dati della mappa';
   String get aboutLicenses => 'Licenze open source';
   List<(String, String, String)> get dataSources => const [

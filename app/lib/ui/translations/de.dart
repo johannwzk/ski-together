@@ -566,7 +566,7 @@ class TextsDe extends Texts {
   // about
   String get aboutTitle => 'Über die App';
   String get aboutText =>
-      'Ski Together ist kostenlos, quelloffen und ohne Werbung. Deine Tage bleiben auf diesem Handy und in seiner eigenen Sicherung. Nur eine Gruppe, der du beitrittst, sieht, wo du bist, und ihr Server behält nichts als deinen neuesten Standort.';
+      'Ski Together ist kostenlos, quelloffen und ohne Werbung. Deine Tage bleiben auf diesem Handy und in seiner eigenen Sicherung. Nur eine Gruppe, der du beitrittst, sieht, wo du bist, und ihr Server speichert keine Spur deines Tages.';
   String get aboutData => 'Kartendaten';
   String get aboutLicenses => 'Open-Source-Lizenzen';
   List<(String, String, String)> get dataSources => const [

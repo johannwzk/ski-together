@@ -231,7 +231,7 @@ class TextsFr extends Texts {
   // history
   String get historyEmptyTitle => 'Aucune journée';
   String get historyEmptyText =>
-      'Tes journées enregistrées sont gardées ici, sur ce téléphone. Tu viens d’une autre appli ou d’un autre téléphone ? Enregistres-y tes journées en GPX ou en sauvegarde et importe-les ici.';
+      'Tes journées enregistrées sont gardées ici, sur ce téléphone. Tu viens d’une autre appli ou d’un autre téléphone ? Enregistre là-bas tes journées en GPX ou dans une sauvegarde, puis importe-les ici.';
   String get importDays => 'Importer des journées';
   String season(int startYear) => 'Saison $startYear/${(startYear + 1) % 100}';
   String get allSeasons => 'Toutes';
@@ -636,7 +636,7 @@ class TextsFr extends Texts {
   // about
   String get aboutTitle => 'À propos';
   String get aboutText =>
-      'Ski Together est gratuit, open source et sans publicité. Tes journées restent sur ce téléphone et dans sa propre sauvegarde. Seul un groupe que tu rejoins voit où tu es, et son serveur ne garde que ta dernière position.';
+      'Ski Together est gratuit, open source et sans publicité. Tes journées restent sur ce téléphone et dans sa propre sauvegarde. Seul un groupe que tu rejoins voit où tu es, et son serveur ne garde aucune trace de ta journée.';
   String get aboutData => 'Données de la carte';
   String get aboutLicenses => 'Licences open source';
   List<(String, String, String)> get dataSources => const [

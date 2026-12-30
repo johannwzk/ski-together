@@ -575,7 +575,7 @@ class Texts {
   // about
   String get aboutTitle => 'About';
   String get aboutText =>
-      'Ski Together is free, open source and without ads. Your days stay on this phone and in its own backup. Only a group you join sees where you are, and its server keeps nothing but your newest position.';
+      'Ski Together is free, open source and without ads. Your days stay on this phone and in its own backup. Only a group you join sees where you are, and its server keeps no track of your day.';
   String get aboutData => 'Map data';
   String get aboutLicenses => 'Open-source licences';
   List<(String, String, String)> get dataSources => const [
