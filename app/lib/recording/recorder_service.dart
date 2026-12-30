@@ -93,7 +93,7 @@ class RecorderTask extends TaskHandler {
       db: _db,
       source: PositionSource.forPlatform(),
       onStatus: _onStatus,
-      onNotice: _notices.show,
+      onNotice: _notices.showRecorder,
     );
     _sharer = PositionSharer(
       db: _db,
@@ -102,15 +102,15 @@ class RecorderTask extends TaskHandler {
       battery: () => Battery().batteryLevel,
       onSent: (news) => _news.onPositionSent(news),
     );
+    _help = HelpOutbox(db: _db, client: _client);
     _news = GroupNews(
       db: _db,
       recorder: _recorder,
       client: _client,
+      help: _help,
       watched: () => _tick < _watchedUntil,
-      show: _notices.showMeet,
-      showMember: _notices.showMember,
+      notices: _notices,
     );
-    _help = HelpOutbox(db: _db, client: _client);
     _ready = true;
     _readSettings();
 
@@ -185,9 +185,7 @@ class RecorderTask extends TaskHandler {
         : blocked != null
         ? S.noticeNotRecording
         : S.noticeNoGps;
-    final text = blocked != null
-        ? S.issueTitles[blocked]!
-        : notificationText(live.stats, _units);
+    final text = blocked != null ? S.issueTitles[blocked]! : notificationText(live.stats, _units);
     if (!paused) unawaited(_blocked.look(gpsOk: live.gpsOk));
     final shown = '$language$title$text';
     if (shown == _shownText) return;
@@ -283,7 +281,6 @@ class RecorderTask extends TaskHandler {
       case RecorderMessage.sync:
         _readSettings();
         _sharer.reload();
-        _news.reload();
         _recorder.sync();
       case RecorderMessage.full:
         _encoder.reset();

@@ -465,6 +465,9 @@ class DemoGroup implements GroupController {
   final ValueNotifier<String?> showMember = ValueNotifier(null);
 
   @override
+  final ValueNotifier<bool> watched = ValueNotifier(false);
+
+  @override
   final ValueNotifier<MyHelp?> myHelp = ValueNotifier(null);
 
   /// My messages wait for this, as with poor reception.
@@ -543,6 +546,13 @@ class DemoGroup implements GroupController {
   Future<void> endHelp() async {
     myHelp.value = null;
     _publish();
+  }
+
+  /// My call as it is after the group ended or I was removed.
+  void loseHelp() {
+    final help = myHelp.value;
+    if (help == null) return;
+    myHelp.value = MyHelp(at: help.at, place: help.place, sentAt: help.sentAt, lost: true);
   }
 
   void _publish() {

@@ -757,6 +757,8 @@ class Texts {
   String get noticeHelpNoPlace => 'The place is not known. Tap to see more.';
   String noticeHelpOver(String by) => 'The call for help from $by is over';
   String get noticeHelpOverChannel => 'Call for help is over';
+  String get noticeHelpLost => 'Your friends no longer see your call for help';
+  String get noticeHelpLostText => 'The group has ended for you. Call 112 if you still need help.';
   String get noticeMemberTap => 'Tap to see where';
 
   String get noticeSkiTimeStarted => 'Recording started';
@@ -809,7 +811,7 @@ class Texts {
   String get skiTimesMissingNoNotice => 'Until this is allowed, press Start yourself.';
   String get goodToKnow => 'Good to know';
   List<String> skiTimesNotes(String to) => [
-    'After $to it stops as soon as you have not skied or taken a lift for 10 minutes.',
+    'After $to it stops as soon as you have not skied or taken a lift for an hour.',
     'Pause and Stop work as always. After Stop it does not start again on that day.',
     'Days without a lift or a run are not kept.',
     'While it records, your group sees where you are.',

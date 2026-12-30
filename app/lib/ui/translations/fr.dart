@@ -782,6 +782,9 @@ class TextsFr extends Texts {
   String get noticeHelpNoPlace => 'Le lieu n’est pas connu. Touche ici pour en savoir plus.';
   String noticeHelpOver(String by) => 'L’appel à l’aide de $by est terminé';
   String get noticeHelpOverChannel => 'Fin d’un appel à l’aide';
+  String get noticeHelpLost => 'Tes amis ne voient plus ton appel à l’aide';
+  String get noticeHelpLostText =>
+      'Le groupe est terminé pour toi. Appelle le 112 si tu as encore besoin d’aide.';
   String get noticeMemberTap => 'Touche ici pour voir où';
   String get noticeSkiTimeStarted => 'Enregistrement démarré';
   String noticeSkiTimeStartedText(String from, String to) =>
@@ -808,7 +811,7 @@ class TextsFr extends Texts {
   String get skiTimesMissingNoNotice => 'Tant que ce n’est pas autorisé, touche toi-même Démarrer.';
   String get goodToKnow => 'Bon à savoir';
   List<String> skiTimesNotes(String to) => [
-    'Après $to, l’enregistrement s’arrête dès que tu n’as ni skié ni pris de remontée pendant 10 minutes.',
+    'Après $to, l’enregistrement s’arrête dès que tu n’as ni skié ni pris de remontée pendant une heure.',
     'Pause et Arrêter marchent comme d’habitude. Après Arrêter, il ne reprend pas ce jour-là.',
     'Les jours sans remontée ni descente ne sont pas gardés.',
     'Pendant l’enregistrement, ton groupe voit où tu es.',

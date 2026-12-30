@@ -20,6 +20,7 @@ import 'map/offline_map.dart';
 import 'map/region_store.dart';
 import 'recording/recorder_client.dart';
 import 'recording/recorder_host.dart';
+import 'recording/recorder_notices.dart';
 import 'recording/recorder_texts.dart';
 import 'recording/ski_times_client.dart';
 import 'ui/language.dart';
@@ -54,11 +55,13 @@ Future<AppServices> createServices() async {
       skiTimes?.refresh();
     },
   );
+  final notices = RecorderNotices()..setTexts();
   final group = GroupClient(
     db: db,
     settings: settings.settings,
     client: client,
     onChanged: recorder.notifySync,
+    notices: notices,
   );
   mapData = CachedMapDataController(
     db: db,
@@ -67,6 +70,8 @@ Future<AppServices> createServices() async {
     fetchLiftTimes: group.liftTimes,
   );
   settings.settings.addListener(recorder.notifySync);
+  // Later than the change of the language, which hears of the same event.
+  settings.settings.addListener(() => scheduleMicrotask(notices.setTexts));
   skiTimes = Platform.isAndroid
       ? SkiTimesClient(
           db: db,

@@ -756,6 +756,9 @@ class TextsNl extends Texts {
   String get noticeHelpNoPlace => 'De plek is niet bekend. Tik hier voor meer.';
   String noticeHelpOver(String by) => 'De hulpvraag van $by is voorbij';
   String get noticeHelpOverChannel => 'Hulpvraag is voorbij';
+  String get noticeHelpLost => 'Je vrienden zien je hulpvraag niet meer';
+  String get noticeHelpLostText =>
+      'De groep is voor jou voorbij. Bel 112 als je nog hulp nodig hebt.';
   String get noticeMemberTap => 'Tik hier om te zien waar';
   String get noticeSkiTimeStarted => 'Opname gestart';
   String noticeSkiTimeStartedText(String from, String to) =>
@@ -783,7 +786,7 @@ class TextsNl extends Texts {
   String get skiTimesMissingNoNotice => 'Tot je dit toestaat, druk je zelf op Start.';
   String get goodToKnow => 'Goed om te weten';
   List<String> skiTimesNotes(String to) => [
-    'Na $to stopt de opname zodra je 10 minuten niet hebt geskied en geen lift hebt genomen.',
+    'Na $to stopt de opname zodra je een uur niet hebt geskied en geen lift hebt genomen.',
     'Pauze en Stop werken zoals altijd. Na Stop start de opname die dag niet nog eens.',
     'Dagen zonder lift of afdaling worden niet bewaard.',
     'Tijdens de opname ziet je groep waar je bent.',
@@ -840,8 +843,7 @@ class TextsNl extends Texts {
     EmergencyNumber.mountainRescue => 'Bergredding in Oostenrijk',
     EmergencyNumber.europe => 'Noodnummer in heel Europa',
   };
-  String callFailed(String number) =>
-      'De telefoon-app ging niet open. Bel zelf $number.';
+  String callFailed(String number) => 'De telefoon-app ging niet open. Bel zelf $number.';
   String get youCalledForHelp => 'Je hebt om hulp gevraagd';
   String get helpWhere => 'Locatie';
   String get helpWhereUnknown => 'De telefoon weet niet waar die is. Bel.';
