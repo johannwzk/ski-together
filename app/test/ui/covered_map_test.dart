@@ -66,6 +66,7 @@ class _FakeMap extends MapLibrePlatform {
 
 void main() {
   const start = GeoPoint(47, 10.3);
+  final skiMap = SkiMap.empty();
 
   late SkiMapController controller;
   late DemoWorld world;
@@ -82,7 +83,7 @@ void main() {
             child: SkiMapView(
               controller: controller,
               initialFit: const [start],
-              scene: MapScene(skiMap: SkiMap.empty(), me: me),
+              scene: MapScene(skiMap: skiMap, me: me),
             ),
           ),
         ),
@@ -93,17 +94,6 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
       await tester.pump(const Duration(milliseconds: 100));
     }
-  }
-
-  Future<_FakeMap> showLoaded(WidgetTester tester) async {
-    await show(tester, me: start);
-    final map = _FakeMap.all.single;
-    map.onMapStyleLoadedPlatform(null);
-    // The names of the pistes come last.
-    for (var i = 0; i < 20 && !map.told.contains('send piste-names'); i++) {
-      await show(tester, me: start);
-    }
-    return map;
   }
 
   setUp(() {
@@ -118,7 +108,14 @@ void main() {
   testWidgets('a covered map rests, and shows where everybody is when it is seen again', (
     tester,
   ) async {
-    final map = await showLoaded(tester);
+    await show(tester, me: start);
+    final map = _FakeMap.all.single;
+    map.onMapStyleLoadedPlatform(null);
+    // The names of the pistes come last.
+    for (var i = 0; i < 20 && !map.told.contains('send piste-names'); i++) {
+      await show(tester, me: start);
+    }
+    expect(map.told, contains('send piste-names'));
     expect(map.told, contains('send me'));
     final sent = [...map.told];
     expect(sent.indexOf('send me'), lessThan(sent.indexOf('send pistes')));
@@ -127,6 +124,12 @@ void main() {
     await show(tester, me: start, covered: true);
     expect(map.told, ['pause']);
 
+    // Nobody moved: it comes back as it was.
+    map.told.clear();
+    await show(tester, me: start);
+    expect(map.told, ['resume']);
+
+    await show(tester, me: start, covered: true);
     map.told.clear();
     const further = GeoPoint(47.05, 10.3);
     await show(tester, me: further, covered: true);
@@ -138,15 +141,6 @@ void main() {
     expect(map.told.take(2), ['resume', 'move']);
     expect(map.told, contains('send me'));
     expect(map.target!.latitude, closeTo(47.05, .01));
-    await tester.pumpWidget(const SizedBox());
-  });
-
-  testWidgets('a covered map that nobody moves comes back as it was', (tester) async {
-    final map = await showLoaded(tester);
-    await show(tester, me: start, covered: true);
-    map.told.clear();
-    await show(tester, me: start);
-    expect(map.told, ['resume']);
     await tester.pumpWidget(const SizedBox());
   });
 }
