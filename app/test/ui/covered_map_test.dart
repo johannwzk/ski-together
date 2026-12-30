@@ -95,6 +95,17 @@ void main() {
     }
   }
 
+  Future<_FakeMap> showLoaded(WidgetTester tester) async {
+    await show(tester, me: start);
+    final map = _FakeMap.all.single;
+    map.onMapStyleLoadedPlatform(null);
+    // The names of the pistes come last.
+    for (var i = 0; i < 20 && !map.told.contains('send piste-names'); i++) {
+      await show(tester, me: start);
+    }
+    return map;
+  }
+
   setUp(() {
     final before = MapLibrePlatform.createInstance;
     MapLibrePlatform.createInstance = _FakeMap.new;
@@ -107,10 +118,7 @@ void main() {
   testWidgets('a covered map rests, and shows where everybody is when it is seen again', (
     tester,
   ) async {
-    await show(tester, me: start);
-    final map = _FakeMap.all.single;
-    map.onMapStyleLoadedPlatform(null);
-    await show(tester, me: start);
+    final map = await showLoaded(tester);
     expect(map.told, contains('send me'));
     final sent = [...map.told];
     expect(sent.indexOf('send me'), lessThan(sent.indexOf('send pistes')));
@@ -134,10 +142,7 @@ void main() {
   });
 
   testWidgets('a covered map that nobody moves comes back as it was', (tester) async {
-    await show(tester, me: start);
-    final map = _FakeMap.all.single;
-    map.onMapStyleLoadedPlatform(null);
-    await show(tester, me: start);
+    final map = await showLoaded(tester);
     await show(tester, me: start, covered: true);
     map.told.clear();
     await show(tester, me: start);
