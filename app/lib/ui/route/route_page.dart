@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
-import '../../app_api.dart';
 import '../common/avatar.dart';
 import '../common/sheets.dart';
 import '../map/ski_map_view.dart';
