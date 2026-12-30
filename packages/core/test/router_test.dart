@@ -1,4 +1,5 @@
 import 'package:ski_core/ski_core.dart';
+import 'package:ski_core/src/spatial.dart';
 import 'package:test/test.dart';
 
 import 'synthetic_map.dart';
@@ -224,6 +225,24 @@ void main() {
     expect(_names(router.route(at(1000, 1200), at(1000, 0), _anyone)), ['field', 'lower']);
     expect(_names(router.route(at(950, 900), at(1100, 600), _anyone)), ['field']);
     expect(_names(router.route(at(950, 900), at(1000, 1200), _anyone)), ['field', 'lower', 'east']);
+  });
+
+  test('goes round the bend of an area, not straight over the ground beside it', () {
+    // Down the west side, then along the bottom to the east.
+    final area = piste('bend', [
+      at(0, 1200), at(100, 1200), at(100, 200), at(1200, 200), //
+      at(1200, 0), at(0, 0), at(0, 1200),
+    ], isArea: true);
+    final middle = piste('middle', [at(50, 300), at(60, 150), at(300, 100)]);
+    final router = SkiRouter(mapOf(lifts: [_west, _east], pistes: [area, middle]));
+    final route = router.route(at(50, 1150), at(1150, 50), _anyone)!;
+    for (final leg in route.legs) {
+      for (var i = 1; i < leg.line.length; i++) {
+        final a = leg.line[i - 1], b = leg.line[i];
+        final half = GeoPoint((a.lat + b.lat) / 2, (a.lon + b.lon) / 2);
+        expect(insideRing(half, area.line) || projectOnLine(half, area.line)!.distanceM < 50, isTrue);
+      }
+    }
   });
 
   test('an unnamed area takes the name of the piste through it', () {
