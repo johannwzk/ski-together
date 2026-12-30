@@ -741,8 +741,7 @@ class RouteBook {
       RouteBook(saved: saved, places: places, following: route, hidden: hidden);
 
   /// Without the group's [route], and without an older own one that would turn up instead.
-  RouteBook hide(SharedRoute route) =>
-      RouteBook(saved: saved, places: places, hidden: route.setAt);
+  RouteBook hide(SharedRoute route) => RouteBook(saved: saved, places: places, hidden: route.setAt);
 
   RouteBook showAll() => RouteBook(saved: saved, places: places, following: following);
 

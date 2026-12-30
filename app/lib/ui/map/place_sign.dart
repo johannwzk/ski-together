@@ -67,12 +67,7 @@ void _paintSign(
   final glyph = TextPainter(
     text: TextSpan(
       text: String.fromCharCode(icon.codePoint),
-      style: TextStyle(
-        fontFamily: icon.fontFamily,
-        fontSize: 17,
-        height: 1,
-        color: ink,
-      ),
+      style: TextStyle(fontFamily: icon.fontFamily, fontSize: 17, height: 1, color: ink),
     ),
     textDirection: TextDirection.ltr,
   )..layout();

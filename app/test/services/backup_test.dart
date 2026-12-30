@@ -203,10 +203,10 @@ void main() {
         refused: {RecordingIssue.batteryOptimization},
       ),
     );
-    const bench = OwnPlace(GeoPoint(47.01, 10.3, 2100), 'Bench'), oak = OwnPlace(GeoPoint(47, 10.2), 'Oak');
-    await DbRouteStore(old).update(
-      RouteBook(saved: [route('Far', 2), route('Near', 1)], places: const [bench, oak]),
-    );
+    const bench = OwnPlace(GeoPoint(47.01, 10.3, 2100), 'Bench'),
+        oak = OwnPlace(GeoPoint(47, 10.2), 'Oak');
+    await DbRouteStore(old)
+        .update(RouteBook(saved: [route('Far', 2), route('Near', 1)], places: const [bench, oak]));
     record(old, way(0, 60));
     writeBackup(old.path, file);
     final extras = restore(fresh).extras!;

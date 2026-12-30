@@ -60,8 +60,8 @@ Both open the same SQLite files in WAL mode. The recorder is the only writer of 
 
 - **Nothing recorded is destroyed by an edit.** Cutting marks points as `hidden`. Splitting and
   joining write new sessions and leave the old ones as `replaced`, which is what undo brings back.
-- **A backup** is a zip with a copy of the database: finished days with notes and photos, settings
-  and routes, never the group. Restoring goes through the GPX import, so days that are already there
+- **A backup** is a zip with a copy of the database: finished days with notes and photos, settings,
+  routes and places of one's own, never the group. Restoring goes through the GPX import, so days that are already there
   are recognised and none is lost.
 - **Two files.** `ski.db` holds the days, `ski-phone.db` what belongs to this phone and its owner:
   the group with its key, invites, the name. `AppDb.getJson` and `putJson` find the right one. A key goes
@@ -70,7 +70,7 @@ Both open the same SQLite files in WAL mode. The recorder is the only writer of 
 - **Android's own backup** takes only what `res/xml/data_extraction_rules.xml` names, never
   `ski-phone.db`. Google saves nothing at all of an app with more than 25 MB, so it gets the folder
   `saved/` instead of the database: each finished day packed into a small file (about 170 KB for seven
-  hours) without photos, the newest first and at most 20 MB, plus settings and routes. `SavedDays` keeps the
+  hours) without photos, the newest first and at most 20 MB, plus settings, routes and own places. `SavedDays` keeps the
   folder up to date and reads it back on a new phone. A transfer from phone to phone has no such
   limit and takes `ski.db` itself, with photos. (`integration_test/android_backup.py` checks both.)
 - **Photos** are small copies inside the database, so they follow every edit and every backup.

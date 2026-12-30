@@ -186,9 +186,10 @@ class BackupExtras {
     final places = kept.places.toSet().difference(book.places.toSet());
     if (added.isNotEmpty || places.isNotEmpty) {
       routeStore.update(
-        book
-            .keep([...book.saved, ...added]..sort((a, b) => b.setAt.compareTo(a.setAt)))
-            .mark([...book.places, ...places]),
+        book.keep([...book.saved, ...added]..sort((a, b) => b.setAt.compareTo(a.setAt))).mark([
+          ...book.places,
+          ...places,
+        ]),
       );
     }
 
