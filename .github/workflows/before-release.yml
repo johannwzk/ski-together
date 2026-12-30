@@ -3,7 +3,7 @@ name: Before a release
 # app with a day and a group in it.
 on:
   workflow_dispatch:
-  push: { branches: [release-checks] }
+  push: { branches: [release-checks, release-checks-2] }
 permissions: { contents: read }
 env:
   OLD: v0.2.1

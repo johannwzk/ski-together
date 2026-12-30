@@ -214,7 +214,7 @@ def start_recording():
             tap("(?i)allow all the time", 2, needed=False)
             adb("shell", "input", "keyevent", "KEYCODE_BACK")
         elif not (tap("(?i)^while using the app$", 0, needed=False) or tap("(?i)^allow$", 0, needed=False)
-                  or tap("^Start$", 0, needed=False)):
+                  or tap("^Up to red$", 0, needed=False) or tap("^Start$", 0, needed=False)):
             time.sleep(3)
         shoot(f"05-getting-ready-{i:02}")
     if not find("Pause", 20):
