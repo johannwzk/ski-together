@@ -115,7 +115,6 @@ class KeptPisteMaps implements PisteMapController {
       _problem = null;
       return _show();
     }
-    final kept = await _Kept.read(_picture(id));
     final here = await maps.pisteMap(id, refresh: refresh);
     if (id != _wanted) return;
     if (_here?.id != id) _problem = null;
