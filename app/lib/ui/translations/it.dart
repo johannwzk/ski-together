@@ -22,6 +22,7 @@ class TextsIt extends Texts {
   String get photoDeleted => 'Foto eliminata';
   String get shareDay => 'Condividi questa giornata';
   String get sharePicture => 'Condividi l’immagine';
+  String get edit => 'Modifica';
   String get cutTitle => 'Taglia inizio o fine';
   String get cutText =>
       'Quello che tagli resta sul telefono. Puoi recuperarlo qui in ogni momento.';
@@ -135,6 +136,10 @@ class TextsIt extends Texts {
   String get stop => 'Stop';
   String get stopTitle => 'Terminare questa giornata?';
   String get stopText => 'Viene salvata nella cronologia. Puoi ricominciare quando vuoi.';
+  String get stopHelpText =>
+      'I tuoi amici vedono ancora la tua richiesta e dove sei ora, ma non dove vai dopo.';
+  String get stopHelpNotSentText =>
+      'La tua richiesta di aiuto non è ancora stata inviata. Se termini, forse non arriverà a nessuno.';
   String get stopConfirm => 'Termina e salva';
   String get stopKeep => 'Continua a registrare';
   String get recording => 'Registrazione';
@@ -220,8 +225,8 @@ class TextsIt extends Texts {
   // history
   String get historyEmptyTitle => 'Ancora nessuna giornata';
   String get historyEmptyText =>
-      'Le giornate che registri restano qui, solo su questo telefono. Vieni da un’altra app? Esporta lì le tue giornate in GPX e portale con te.';
-  String get importGpx => 'Importa file GPX';
+      'Le giornate che registri restano qui, solo su questo telefono. Vieni da un’altra app o da un altro telefono? Salva lì le tue giornate in GPX o come backup e portale con te.';
+  String get importDays => 'Importa giornate';
   String season(int startYear) => 'Stagione $startYear/${(startYear + 1) % 100}';
   String get allSeasons => 'Tutte';
   String get bests => 'Record';
@@ -829,9 +834,8 @@ class TextsIt extends Texts {
     MessageKind.comeToMe: 'Vieni da me',
     MessageKind.onMyWay: 'Arrivo',
   };
-  String get messageSent => 'Ora i tuoi amici lo vedono';
-  String get iNeedHelp => 'Ho bisogno di aiuto';
-  String get helpTitle => 'Emergenza';
+  String get messageSent => 'Inviato ai tuoi amici';
+  String get helpTitle => 'Chiedi aiuto';
   String call(String number) => 'Chiama il $number';
   String get helpPosition => 'La tua posizione da leggere al telefono';
   String get helpNoPosition => 'Ricerca della posizione…';
@@ -842,13 +846,19 @@ class TextsIt extends Texts {
   String helpHeight(String height) => 'Quota $height';
   String helpAccuracy(String metres) => 'Precisione $metres';
   String helpPositionOld(String ago) => 'Eri qui $ago';
-  String get helpFriends => 'Chiama gli amici';
+  String get helpFriends => 'I tuoi amici';
   String get helpHold => 'Tieni premuto per chiedere aiuto';
   String get helpFriendsText =>
       'Gli amici che stanno registrando o hanno l’app aperta vedono dove sei, se avete tutti campo. I soccorsi non vengono avvisati.';
-  String get helpSending => 'Non ancora inviato. Il telefono riprova finché non c’è campo.';
-  String helpSent(String time) => 'Inviato alle $time. I tuoi amici vedono dove sei.';
-  String helpSentNoPlace(String time) => 'Inviato alle $time. Il telefono non sa ancora dove sei.';
+  String get helpNotSent => 'Non ancora inviato';
+  String get helpNotSentText =>
+      'I tuoi amici non lo sanno ancora. Il telefono riprova finché non c’è campo. Se è urgente, chiama il 112.';
+  String helpSent(String time) => 'Inviato alle $time';
+  String get helpNoAnswer => 'Nessuno ha ancora risposto. Se è urgente, chiama il 112.';
+  String get helpNoPlaceSent => 'Il telefono non sa ancora dove sei.';
+  String get helpLost => 'I tuoi amici non vedono più la tua richiesta';
+  String get helpLostText =>
+      'Non sei più nel gruppo, oppure è finito. Se hai ancora bisogno di aiuto, chiama il 112.';
   String get helpOver => 'Sto di nuovo bene';
   String friendNeedsHelp(String ago) => 'Ha bisogno di aiuto, chiamata $ago';
   String emergencyNumber(EmergencyNumber number) => switch (number) {
@@ -859,7 +869,7 @@ class TextsIt extends Texts {
   String get youCalledForHelp => 'Hai chiesto aiuto';
   String get helpWhere => 'Posizione';
   String get helpWhereUnknown => 'Il suo telefono non conosce la posizione. Chiama.';
-  String get youAreOnYourWay => 'I tuoi amici sanno che stai arrivando';
+  String get youAreOnYourWay => 'Hai detto che stai arrivando';
   String youSaid(String message) => 'Tu: $message';
   String get takeBack => 'Annulla';
 }

@@ -5,11 +5,12 @@ import '../settings/about_page.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
 
-/// One large button for each number that reaches the rescue service from a place,
-/// the best one first.
+/// One button for each number that reaches the rescue service from a place. The one
+/// that works everywhere is first and larger.
 class EmergencyCalls extends StatelessWidget {
   const EmergencyCalls({super.key, required this.at});
 
+  /// Null unless the place is known now: an old one may be in another country.
   final GeoPoint? at;
 
   @override
@@ -37,19 +38,24 @@ class _Call extends StatelessWidget {
       style: FilledButton.styleFrom(
         backgroundColor: fill,
         foregroundColor: c.surface,
-        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 18),
+        padding: EdgeInsets.symmetric(vertical: first ? 22 : 12, horizontal: 18),
       ),
       onPressed: () =>
           openLink(context, 'tel:${number.number}', failed: S.callFailed(number.number)),
       child: Row(
         children: [
-          const Icon(Icons.call_rounded, size: 30),
+          Icon(Icons.call_rounded, size: first ? 38 : 28),
           const SizedBox(width: 18),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(S.call(number.number), style: text.headlineSmall!.copyWith(color: c.surface)),
+                Text(
+                  S.call(number.number),
+                  style: (first ? text.headlineMedium : text.titleLarge)!.copyWith(
+                    color: c.surface,
+                  ),
+                ),
                 Text(S.emergencyNumber(number), style: text.bodyMedium!.copyWith(color: c.surface)),
               ],
             ),

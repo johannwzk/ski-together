@@ -56,6 +56,41 @@ class GroupPanel extends StatelessWidget {
       return byRank != 0 ? byRank : a.name.toLowerCase().compareTo(b.name.toLowerCase());
     });
 
+  /// What it matters most to know about myself. One at a time, since the friends
+  /// are what the panel is for.
+  Widget? _note(BuildContext context) {
+    final group = context.services.group;
+    final said = currentMessage(view.me);
+    if (view.link == GroupLink.offline) {
+      return _Note(S.offline(context.fmt.ago(view.updatedAt!)), icon: Icons.cloud_off_rounded);
+    }
+    if (view.me?.paused ?? false) {
+      return _Note(
+        S.youPaused,
+        icon: Icons.visibility_off_outlined,
+        action: S.showMe,
+        onAction: () => tellErrors(context, () => group.setSharingPaused(false)),
+      );
+    }
+    if (view.me?.away ?? false) {
+      return _Note(
+        S.youSitOut,
+        icon: Icons.free_breakfast_outlined,
+        action: S.joinInAgain,
+        onAction: () => tellErrors(context, () => group.setAway(false)),
+      );
+    }
+    if (said != null) {
+      return _Note(
+        S.youSaid(S.messages[said.kind]!),
+        icon: messageIcon(said.kind),
+        action: S.takeBack,
+        onAction: () => tellErrors(context, group.clearMessage),
+      );
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final friends = _friends;
@@ -63,7 +98,6 @@ class GroupPanel extends StatelessWidget {
     final hidden = view.me?.paused ?? false;
     final admin = view.me?.admin ?? false;
     final meet = view.group!.meet;
-    final said = currentMessage(view.me);
     FriendTile tile(Member m) => FriendTile(
       member: m,
       from: me,
@@ -92,30 +126,7 @@ class GroupPanel extends StatelessWidget {
               ),
               // Before all else, so that a small phone shows it too.
               ...inNeed,
-              if (view.link == GroupLink.offline)
-                _Note(S.offline(context.fmt.ago(view.updatedAt!)), icon: Icons.cloud_off_rounded),
-              if (said != null)
-                _Note(
-                  S.youSaid(S.messages[said.kind]!),
-                  icon: messageIcon(said.kind),
-                  action: S.takeBack,
-                  onAction: () => tellErrors(context, context.services.group.clearMessage),
-                ),
-              if (view.me?.away ?? false)
-                _Note(
-                  S.youSitOut,
-                  icon: Icons.free_breakfast_outlined,
-                  action: S.joinInAgain,
-                  onAction: () => tellErrors(context, () => context.services.group.setAway(false)),
-                ),
-              if (hidden)
-                _Note(
-                  S.youPaused,
-                  icon: Icons.visibility_off_outlined,
-                  action: S.showMe,
-                  onAction: () =>
-                      tellErrors(context, () => context.services.group.setSharingPaused(false)),
-                ),
+              ?_note(context),
               if (meet != null)
                 _MeetTile(meet: meet, view: view, from: me, onTap: onMeet)
               else if (friends.isNotEmpty)
@@ -124,14 +135,13 @@ class GroupPanel extends StatelessWidget {
                   child: _WhereToMeet(me: me),
                 ),
               const RouteTile(),
-              // Asked once, so it must not wait below the edge.
-              const OfflineMapRow(),
               ...tiles.take(first),
               if (friends.isEmpty) _Note(S.alone, icon: Icons.person_add_alt_outlined),
             ],
           ),
         ),
         ...tiles.skip(first),
+        const OfflineMapRow(),
         const SizedBox(height: 10),
         if (friends.isEmpty)
           Padding(

@@ -103,7 +103,7 @@ try:
 
     print("\n== help", flush=True)
     tap("Tell your friends")
-    tap("I need help|Call for help")
+    tap("^Call for help$")
     check("the numbers to call", bool(find("Call 140", 10)) and bool(find("Call 112", 2)))
     check("the position to read out", bool(find("North 47", 20)))
     shoot("12-help")

@@ -20,6 +20,7 @@ import 'how_page.dart';
 import 'issue_row.dart';
 import 'language_choice.dart';
 import 'offline_map_section.dart';
+import 'samsung.dart';
 import 'ski_times_page.dart';
 
 class SettingsButton extends StatelessWidget {
@@ -207,9 +208,7 @@ class _Reliability extends StatelessWidget {
           children: [
             if (open.isEmpty) Text(S.reliabilityOk, style: text.bodyLarge),
             for (final issue in open) IssueRow(issue, onFix: () => issues.fix(issue)),
-            const SizedBox(height: 10),
-            Text(S.samsungTitle, style: text.titleSmall),
-            Text(S.samsungText, style: text.bodySmall),
+            const SamsungHint(),
           ],
         );
       },

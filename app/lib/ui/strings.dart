@@ -83,6 +83,10 @@ class Texts {
   String get stop => 'Stop';
   String get stopTitle => 'End this day?';
   String get stopText => 'It is saved in History. You can start again at any time.';
+  String get stopHelpText =>
+      'Your friends still see your call and where you are now, but not where you go after that.';
+  String get stopHelpNotSentText =>
+      'Your call for help has not been sent yet. If you stop, nobody may ever get it.';
   String get stopConfirm => 'End and save';
   String get stopKeep => 'Keep recording';
   String get recording => 'Recording';
@@ -170,8 +174,8 @@ class Texts {
   // history
   String get historyEmptyTitle => 'No days yet';
   String get historyEmptyText =>
-      'Days you record are kept here, only on this phone. Coming from another app? Export your days there as GPX and bring them along.';
-  String get importGpx => 'Import GPX files';
+      'Days you record are kept here, only on this phone. Coming from another app or phone? Save your days there as GPX or as a backup and bring them along.';
+  String get importDays => 'Import days';
   String season(int startYear) => 'Season $startYear/${(startYear + 1) % 100}';
   String get allSeasons => 'All';
   String get bests => 'Personal bests';
@@ -692,6 +696,7 @@ class Texts {
   String get noticeSavedChannel => 'Day saved';
 
   // changing a day
+  String get edit => 'Edit';
   String get cutTitle => 'Cut start or end';
   String get cutText =>
       'What you cut off stays on this phone. You can bring it back here at any time.';
@@ -834,9 +839,8 @@ class Texts {
     MessageKind.comeToMe: 'Come to me',
     MessageKind.onMyWay: 'On my way',
   };
-  String get messageSent => 'Your friends can see it now';
-  String get iNeedHelp => 'I need help';
-  String get helpTitle => 'Emergency';
+  String get messageSent => 'Sent to your friends';
+  String get helpTitle => 'Call for help';
   String call(String number) => 'Call $number';
   String get helpPosition => 'Your position to read out';
   String get helpNoPosition => 'Looking for your position…';
@@ -847,14 +851,19 @@ class Texts {
   String helpHeight(String height) => 'Height $height';
   String helpAccuracy(String metres) => 'Accurate to $metres';
   String helpPositionOld(String ago) => 'You were here $ago';
-  String get helpFriends => 'Call your friends';
+  String get helpFriends => 'Your friends';
   String get helpHold => 'Hold to call for help';
   String get helpFriendsText =>
       'Friends who are recording or have the app open see where you are, if you both have reception. This does not call the rescue service.';
-  String get helpSending => 'Not sent yet. Your phone keeps trying until it has reception.';
-  String helpSent(String time) => 'Sent at $time. Your friends can see where you are.';
-  String helpSentNoPlace(String time) =>
-      'Sent at $time. Your phone does not know yet where you are.';
+  String get helpNotSent => 'Not sent yet';
+  String get helpNotSentText =>
+      'Your friends do not know yet. Your phone keeps trying until it has reception. If it is urgent, call 112.';
+  String helpSent(String time) => 'Sent at $time';
+  String get helpNoAnswer => 'Nobody has answered yet. If it is urgent, call 112.';
+  String get helpNoPlaceSent => 'Your phone does not know yet where you are.';
+  String get helpLost => 'Your friends no longer see your call';
+  String get helpLostText =>
+      'You are no longer in the group, or it has ended. If you still need help, call 112.';
   String get helpOver => 'I’m fine again';
   String friendNeedsHelp(String ago) => 'Needs help, called $ago';
   String emergencyNumber(EmergencyNumber number) => switch (number) {
@@ -865,7 +874,7 @@ class Texts {
   String get youCalledForHelp => 'You have called for help';
   String get helpWhere => 'Position';
   String get helpWhereUnknown => 'Their phone does not know where they are. Call them.';
-  String get youAreOnYourWay => 'Your friends know that you are on your way';
+  String get youAreOnYourWay => 'You have said that you are on your way';
   String youSaid(String message) => 'You: $message';
   String get takeBack => 'Take back';
 }

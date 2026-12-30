@@ -16,7 +16,8 @@ class HelpBand extends StatelessWidget {
     builder: (context, help, _) {
       if (help == null || help.ended) return const SizedBox();
       final c = context.colors;
-      final style = Theme.of(context).textTheme.titleMedium!.copyWith(color: c.surface);
+      final text = Theme.of(context).textTheme;
+      final style = text.titleMedium!.copyWith(color: c.surface);
       return Material(
         color: c.danger,
         child: InkWell(
@@ -27,7 +28,16 @@ class HelpBand extends StatelessWidget {
               children: [
                 Icon(Icons.sos_rounded, color: c.surface, size: 30),
                 const SizedBox(width: 14),
-                Expanded(child: Text(S.youCalledForHelp, style: style)),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(help.lost ? S.helpLost : S.youCalledForHelp, style: style),
+                      if (help.sentAt == null && !help.lost)
+                        Text(S.helpNotSent, style: text.bodyMedium!.copyWith(color: c.surface)),
+                    ],
+                  ),
+                ),
                 Icon(Icons.chevron_right_rounded, color: c.surface),
               ],
             ),

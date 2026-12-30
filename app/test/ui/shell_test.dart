@@ -46,6 +46,31 @@ void main() {
     expect(tabOf(tester), S.tabTogether);
   });
 
+  testWidgets('a swipe over the buttons on the map turns no page', (tester) async {
+    await tester.openApp();
+    for (final label in [S.locateMe, S.search]) {
+      await swipe(tester, find.byTooltip(label), -250);
+      expect(tabOf(tester), S.tabTogether);
+    }
+  });
+
+  testWidgets('friends are watched only while the map with them is what one sees', (tester) async {
+    final world = await tester.openApp(onMap: false);
+    final watched = world.group.watched;
+    expect(watched.value, isFalse);
+    await tester.tapText(S.tabTogether);
+    expect(watched.value, isTrue);
+    for (final label in [S.layers, S.search]) {
+      await tester.tap(find.byTooltip(label).hitTestable());
+      await tester.settle();
+      expect(watched.value, isFalse);
+      await tester.closeSheet();
+      expect(watched.value, isTrue);
+    }
+    await swipe(tester, find.byType(BigButton), -250);
+    expect(watched.value, isFalse);
+  });
+
   testWidgets('back leads to My day, and from there out of the app', (tester) async {
     await tester.openApp();
     for (final tab in [S.tabTogether, S.tabHistory]) {

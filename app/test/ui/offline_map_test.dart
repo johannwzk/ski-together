@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skitogether/ui/demo/demo_services.dart';
 import 'package:skitogether/ui/recording/record_controls.dart';
+import 'package:skitogether/ui/route/route_strings.dart';
 import 'package:skitogether/ui/strings.dart';
 
 import 'harness.dart';
@@ -14,9 +15,16 @@ void main() {
     }
   }
 
+  /// Down to where the map is offered, below the friends.
+  Future<void> openRow(WidgetTester tester) async {
+    await tester.pullUpPanel();
+    await tester.scrollTo(RouteS.plan);
+  }
+
   testWidgets('one tap keeps the map, then the row is gone', (tester) async {
     final world = await tester.openApp(prepare: (w) => w.offlineMap.offer());
     expect(find.byType(BigButton).hitTestable(), findsWidgets);
+    await openRow(tester);
     await tester.tapText(S.offlineKeep);
     expect(find.text(S.offlineLoading('See')).hitTestable(), findsOneWidget);
     await finishDownload(tester);
@@ -26,6 +34,7 @@ void main() {
 
   testWidgets('no is an answer', (tester) async {
     await tester.openApp(prepare: (w) => w.offlineMap.offer());
+    await openRow(tester);
     await tester.tap(find.byTooltip(S.notNow).hitTestable());
     await tester.settle();
     expect(find.text(S.offlineOffer('See')), findsNothing);
@@ -33,6 +42,7 @@ void main() {
 
   testWidgets('a failure can be tried again', (tester) async {
     await tester.openApp(prepare: (w) => w.offlineMap.fail());
+    await openRow(tester);
     await tester.tapText(S.tryAgain);
     expect(find.text(S.offlineLoading('See')).hitTestable(), findsOneWidget);
     await tester.tap(find.byTooltip(S.cancel).hitTestable());
@@ -69,6 +79,8 @@ void main() {
         await tester.shoot('$name-$suffix');
       }
 
+      map.offer();
+      await openRow(tester);
       await shoot('offline-offer', map.offer);
       await shoot('offline-loading', () => map.load(0.4));
       await shoot('offline-failed', map.fail);

@@ -57,6 +57,10 @@ class _TogetherPanelState extends State<TogetherPanel> {
   double _buttons = 0;
   double _first = 0;
   double _content = 0;
+
+  /// The height at rest that the map has made room for.
+  double _told = 0;
+
   ScrollController? _scroll;
   bool _touched = false;
   (double rest, double full)? _ends;
@@ -93,7 +97,12 @@ class _TogetherPanelState extends State<TogetherPanel> {
   void _measured({double? buttons, double? first}) {
     _buttons = buttons ?? _buttons;
     _first = first ?? _first;
-    if (_buttons > 0 && _first > 0) widget.onRestHeight(_buttons + _first);
+    if (_buttons == 0 || _first == 0) return;
+    final height = _buttons + _first;
+    // A friend's text that wraps now and then must not move the buttons on the map each time.
+    final line = MediaQuery.textScalerOf(context).scale(24);
+    if (height < _told && _told - height < line) return;
+    widget.onRestHeight(_told = height);
   }
 
   void _firstMeasured(double height) => _measured(first: height);
