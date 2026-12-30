@@ -122,6 +122,7 @@ class _SessionPageState extends State<SessionPage> {
   );
 
   Widget _content(BuildContext context, SessionDetail day) {
+    if (_track == null) print('PROBE loaded ${day.points.length} ${day.segments.length}');
     final track = _track ??= DayTrack(day.points, day.segments);
     void open(int index) => openSegment(context, track, index);
     final hasRuns = day.segments.any((s) => s.kind == SegmentKind.run);

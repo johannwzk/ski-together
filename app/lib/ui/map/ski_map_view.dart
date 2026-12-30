@@ -204,6 +204,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
   }
 
   Future<void> _onStyleLoaded() async {
+    print('PROBE style');
     final map = _map;
     if (map == null) return;
     // New ones, as an update for the style before may still be under way.
@@ -239,7 +240,15 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
           if (!sent.containsKey(id) || sent[id] != key) id: key,
     };
     Future<void> send(String id, Object? data) async {
-      await map.setGeoJsonSource(id, (data! as Map).cast<String, dynamic>());
+      final watch = Stopwatch()..start();
+      final json = (data! as Map).cast<String, dynamic>();
+      final reply = map.setGeoJsonSource(id, json);
+      final here = watch.elapsedMicroseconds;
+      await reply;
+      final size = id == 'track' ? scene.track.fold(0, (n, t) => n + t.points.length) : 0;
+      final spot = id == 'me' ? '${scene.me?.lat} ${scene.me?.lon}' : '- -';
+      print('PROBE send $id ${(json['features'] as List).length} $size '
+          '${here / 1000} ${watch.elapsedMicroseconds / 1000} $spot');
       _last.changed();
       sent[id] = news[id];
     }
@@ -281,6 +290,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
       for (final person in scene.people) add(person.icon, () => personIcon(person, dark: dark)),
       for (final tag in scene.tags) add(tag.icon, () => tagIcon(tag)),
     ]);
+    print('PROBE images');
   }
 
   Future<void> _addTagLayer(MapLibreMapController map) async {
@@ -314,6 +324,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
 
   /// Many lines or slow tiles are ready long after they were sent.
   void _loaded() {
+    print('PROBE idle');
     if (_styleReady && _last.loaded()) _switchRedrawLayer();
   }
 
@@ -343,6 +354,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
   void _created(MapLibreMapController map) {
     _map = map..addListener(_tellCamera);
     _tellCamera();
+    print('PROBE map');
     if (_covered) map.pauseMap().ignore();
     _goToNext();
   }
@@ -376,6 +388,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
     if (now == null || _moving) return;
     final camera = MapCamera(GeoPoint(now.target.latitude, now.target.longitude), now.zoom);
     if (camera.shows(point, widget.size, padding: padding)) return;
+    print('PROBE recentre');
     _go(MapCamera.fit([point], widget.size, padding: padding, maxZoom: now.zoom));
   }
 
@@ -417,6 +430,8 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
           : (_, at) => view.onLongPress!(GeoPoint(at.latitude, at.longitude)),
       onMapIdle: _loaded,
       onCameraIdle: () {
+        final now = _map?.cameraPosition;
+        print('PROBE camera ${now?.target.latitude} ${now?.target.longitude} ${now?.zoom}');
         _last.changed();
         final at = _map?.cameraPosition?.target;
         if (at != null) view.onMoved?.call(GeoPoint(at.latitude, at.longitude));

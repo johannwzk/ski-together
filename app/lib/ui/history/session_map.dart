@@ -88,7 +88,10 @@ class _SessionMapState extends State<SessionMap> {
 
   GeoPoint get _here => widget.day.profile.at(widget.cursor.value).geo;
 
-  void _follow() => _map.keepInView(_here);
+  void _follow() {
+    print('PROBE cursor ${widget.cursor.value} ${_here.lat} ${_here.lon}');
+    _map.keepInView(_here);
+  }
 
   /// Once the map has its new size.
   void _refit() => WidgetsBinding.instance.addPostFrameCallback((_) {
