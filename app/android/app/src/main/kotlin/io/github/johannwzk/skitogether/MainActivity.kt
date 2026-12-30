@@ -10,6 +10,8 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private var pdfTiles: PdfTiles? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         leadToHelp(intent)
         super.onCreate(savedInstanceState)
@@ -34,6 +36,7 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         NoticeChannel(applicationContext, messenger, recorder = false)
+        pdfTiles = PdfTiles(messenger)
         MethodChannel(messenger, "skitogether/settings").setMethodCallHandler { call, result ->
             if (call.method == "notifications") result.success(openNotificationSettings())
             else result.notImplemented()
@@ -43,6 +46,11 @@ class MainActivity : FlutterActivity() {
             SkiTimesAlarm.set(applicationContext, call.arguments<Map<String, Any>>())
             result.success(null)
         }
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        pdfTiles?.dispose()
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     override fun onResume() {

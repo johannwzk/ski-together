@@ -93,12 +93,56 @@ class MapRepository {
     );
   }
 
-  Future<bool> _fetch(File file, Uri url, {bool emptyOn404 = false}) async {
+  File _pisteMap(String name) => File(p.join(dir, 'piste_maps', '$name.json'));
+
+  /// Where there are painted piste maps. Empty when that is not known.
+  Future<List<PanoramaEntry>> pisteMaps({required bool refresh}) async {
+    final json = await _pisteMapJson('index', refresh ? _maxAge : null);
+    try {
+      return json == null ? const [] : decodePanoramaList(json);
+    } on FormatException {
+      return const [];
+    }
+  }
+
+  /// What to know about one of them. With [refresh] it is asked for again when it is older
+  /// than [maxAge].
+  Future<Panorama?> pisteMap(String id, {required bool refresh, Duration maxAge = _maxAge}) async {
+    final json = await _pisteMapJson(id, refresh ? maxAge : null);
+    try {
+      return json == null ? null : Panorama.fromJson(json);
+    } on FormatException {
+      return null; // For a newer version of this app.
+    }
+  }
+
+  Future<Map<String, Object?>?> _pisteMapJson(String name, Duration? maxAge) async {
+    final file = _pisteMap(name);
+    if (maxAge != null) {
+      try {
+        await _fetch(file, base.resolve('piste_maps/$name.json'), maxAge: maxAge);
+      } catch (_) {
+        // What is there from before still counts.
+      }
+    }
+    try {
+      return (jsonDecode(await file.readAsString()) as Map).cast();
+    } on FileSystemException {
+      return null;
+    }
+  }
+
+  Future<bool> _fetch(
+    File file,
+    Uri url, {
+    bool emptyOn404 = false,
+    Duration maxAge = _maxAge,
+  }) async {
     final stat = file.statSync();
     final exists = stat.type == FileSystemEntityType.file;
     if (exists) {
-      final maxAge = stat.size <= _empty.length ? _maxAgeEmpty : _maxAge;
-      if (now().difference(stat.modified) < maxAge) return false;
+      final enough = stat.size <= _empty.length ? _maxAgeEmpty : maxAge;
+      if (now().difference(stat.modified) < enough) return false;
     }
     final response = await client
         .get(
