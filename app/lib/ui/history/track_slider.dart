@@ -11,15 +11,24 @@ import '../strings.dart';
 import '../theme/colors.dart';
 import '../theme/map_colors.dart';
 import 'day_track.dart';
+import 'replay.dart';
 import 'scrub_area.dart';
 
 /// What was at one moment, and the slider that chooses it. Always in the same
 /// place, so no finger ever covers the numbers.
 class TrackSlider extends StatelessWidget {
-  const TrackSlider({super.key, required this.day, required this.cursor, this.shown, this.onOpen});
+  const TrackSlider({
+    super.key,
+    required this.day,
+    required this.cursor,
+    required this.replay,
+    this.shown,
+    this.onOpen,
+  });
 
   final DayTrack day;
   final ValueNotifier<double> cursor;
+  final Replay replay;
 
   /// The run, lift or break the slider covers; null for the whole day.
   final int? shown;
@@ -51,32 +60,39 @@ class TrackSlider extends StatelessWidget {
                     _Readout(day: day, seconds: seconds, map: view.map, onOpen: onOpen),
               ),
             ),
-            Semantics(
-              slider: true,
-              label: S.momentSlider,
-              onIncrease: () => step(span / 50),
-              onDecrease: () => step(-span / 50),
-              child: ScrubArea(
-                atOnce: true,
-                left: _SliderPainter.inset,
-                right: _SliderPainter.inset,
-                position: position,
-                onScrub: move,
-                child: SizedBox(
-                  height: 48,
-                  child: RepaintBoundary(
-                    child: CustomPaint(
-                      painter: _SliderPainter(
-                        pieces: _pieces(context, view.map, from, span),
-                        cursor: cursor,
-                        position: position,
-                        thumb: context.colors.ink,
-                        ring: context.colors.surface,
+            Row(
+              children: [
+                _PlayButton(replay),
+                Expanded(
+                  child: Semantics(
+                    slider: true,
+                    label: S.momentSlider,
+                    onIncrease: () => step(span / 50),
+                    onDecrease: () => step(-span / 50),
+                    child: ScrubArea(
+                      atOnce: true,
+                      left: _SliderPainter.left,
+                      right: _SliderPainter.right,
+                      position: position,
+                      onScrub: move,
+                      child: SizedBox(
+                        height: 48,
+                        child: RepaintBoundary(
+                          child: CustomPaint(
+                            painter: _SliderPainter(
+                              pieces: _pieces(context, view.map, from, span),
+                              cursor: cursor,
+                              position: position,
+                              thumb: context.colors.ink,
+                              ring: context.colors.surface,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
+              ],
             ),
           ],
         ),
@@ -178,6 +194,27 @@ class _Readout extends StatelessWidget {
   }
 }
 
+class _PlayButton extends StatelessWidget {
+  const _PlayButton(this.replay);
+
+  final Replay replay;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: replay,
+    builder: (context, _) => Padding(
+      padding: const EdgeInsets.only(left: 10),
+      child: IconButton(
+        tooltip: replay.playing ? S.replayPause : S.replayStart,
+        onPressed: replay.plan.isEmpty ? null : replay.toggle,
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+        icon: Icon(replay.playing ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 34),
+      ),
+    ),
+  );
+}
+
 class _Piece {
   const _Piece(this.from, this.to, this.color, this.height);
 
@@ -196,8 +233,8 @@ class _SliderPainter extends CustomPainter {
     required this.ring,
   }) : super(repaint: cursor);
 
-  /// Keeps the thumb away from the edges, where a swipe means "back".
-  static const inset = 32.0;
+  /// Keeps the thumb away from the edge, where a swipe means "back".
+  static const left = 18.0, right = 32.0;
 
   final List<_Piece> pieces;
   final Listenable cursor;
@@ -207,15 +244,15 @@ class _SliderPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final width = size.width - 2 * inset, y = size.height / 2;
+    final width = size.width - left - right, y = size.height / 2;
     for (final p in pieces) {
-      final left = inset + p.from * width;
+      final x = left + p.from * width;
       canvas.drawRect(
-        Rect.fromLTWH(left, y - p.height / 2, math.max(1, (p.to - p.from) * width - 1), p.height),
+        Rect.fromLTWH(x, y - p.height / 2, math.max(1, (p.to - p.from) * width - 1), p.height),
         Paint()..color = p.color,
       );
     }
-    final at = Offset(inset + position() * width, y);
+    final at = Offset(left + position() * width, y);
     canvas
       ..drawCircle(at, 16, Paint()..color = ring)
       ..drawCircle(at, 13, Paint()..color = thumb)

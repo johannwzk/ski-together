@@ -1,4 +1,5 @@
 import 'geo.dart';
+import 'ski_map.dart' show Difficulty;
 
 /// One recorded GPS fix.
 class TrackPoint {
@@ -55,6 +56,7 @@ class Segment {
     this.featureId,
     this.featureName,
     this.featureIds = const [],
+    this.pistes = const [],
   });
 
   final SegmentKind kind;
@@ -89,9 +91,18 @@ class Segment {
   /// All pistes used in order, for runs that combine several.
   final List<String> featureIds;
 
+  /// What [pisteRides] found for a saved run.
+  final List<PisteRide> pistes;
+
   Duration get duration => end.difference(start);
 
-  Segment copyWith({String? featureId, String? featureName, List<String>? featureIds}) => Segment(
+  Segment copyWith({
+    String? featureId,
+    String? featureName,
+    List<String>? featureIds,
+    List<PisteRide>? pistes,
+  }) =>
+      Segment(
         kind: kind,
         startIndex: startIndex,
         endIndex: endIndex,
@@ -109,7 +120,30 @@ class Segment {
         featureId: featureId ?? this.featureId,
         featureName: featureName ?? this.featureName,
         featureIds: featureIds ?? this.featureIds,
+        pistes: pistes ?? this.pistes,
       );
+}
+
+/// One piste as it was skied within a run. Says all about the piste itself, so
+/// that old days can be compared without the maps of their ski areas.
+class PisteRide {
+  const PisteRide({
+    required this.pisteId,
+    required this.difficulty,
+    required this.distanceM,
+    this.ref,
+    this.name,
+    this.maxSpeed,
+  });
+
+  final String pisteId;
+  final Difficulty difficulty;
+  final double distanceM;
+  final String? ref;
+  final String? name;
+
+  /// m/s on this piste alone.
+  final double? maxSpeed;
 }
 
 /// Totals of a session, a day or any set of segments.

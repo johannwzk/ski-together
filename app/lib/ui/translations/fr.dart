@@ -181,6 +181,11 @@ class TextsFr extends Texts {
   String get importGpx => 'Importer des fichiers GPX';
   String season(int startYear) => 'Saison $startYear/${(startYear + 1) % 100}';
   String get allSeasons => 'Toutes';
+  String get bests => 'Records';
+  String get bestDay => 'Dénivelé max';
+  String get fastestRun => 'Descente la plus rapide';
+  String get longestRun => 'Descente la plus longue';
+  String get steepestRun => 'Descente la plus raide';
   String get days => 'Jours';
   String dayCount(int n) => n == 1 ? '1 jour' : '$n jours';
   String runCount(int n) => n < 2 ? '$n descente' : '$n descentes';
@@ -242,6 +247,9 @@ class TextsFr extends Texts {
   String get momentSlider => 'Moment sur la carte';
   String get largerMap => 'Agrandir la carte';
   String get smallerMap => 'Réduire la carte';
+  String get replayStart => 'Lire';
+  String get replayPause => 'Pause';
+  String get replaySpeed => 'Vitesse de lecture';
   String get runParts => 'Pistes de cette descente';
   String partSteepness(String average, String steepest) => 'Pente $average, max $steepest';
   String upTo(String speed) => 'max $speed';

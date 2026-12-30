@@ -19,6 +19,9 @@ import 'numbers.dart';
 import 'track_charts.dart';
 import 'track_view.dart';
 
+Future<void> openSession(BuildContext context, String id) =>
+    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => SessionPage(id: id)));
+
 /// Everything about one recorded or imported day.
 class SessionPage extends StatefulWidget {
   const SessionPage({super.key, required this.id});

@@ -86,6 +86,22 @@ class DbSessionStore implements SessionStore {
   }
 
   @override
+  Future<Map<String, List<Segment>>> segmentsOf(List<String> ids) => _readSegments(db.path, ids);
+
+  static Future<Map<String, List<Segment>>> _readSegments(String path, List<String> ids) =>
+      Isolate.run(() {
+        final db = AppDb.open(path);
+        try {
+          return {
+            for (final id in ids)
+              if (db.session(id) case final row?) id: db.segments(row.key),
+          };
+        } finally {
+          db.close();
+        }
+      });
+
+  @override
   Future<void> rename(String id, String name) async {
     db.renameSession(id, name);
     _reload();

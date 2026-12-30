@@ -190,6 +190,9 @@ String placeTitle(SkiPlace place, {Texts? texts}) =>
     place.name ?? (texts ?? S).placeKinds[place.kind]!;
 
 /// "Piste 31" when it has a number, else its name.
-String pisteTitle(Piste piste, {Texts? texts}) => piste.ref != null
-    ? (texts ?? S).pisteNumber(piste.ref!)
-    : piste.name ?? (texts ?? S).unnamedPiste;
+String pisteTitle(Piste piste, {Texts? texts}) => _pisteTitle(piste.ref, piste.name, texts ?? S);
+
+String rideTitle(PisteRide ride) => _pisteTitle(ride.ref, ride.name, S);
+
+String _pisteTitle(String? ref, String? name, Texts texts) =>
+    ref != null ? texts.pisteNumber(ref) : name ?? texts.unnamedPiste;

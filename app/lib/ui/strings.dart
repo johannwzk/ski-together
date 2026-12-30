@@ -65,7 +65,15 @@ class Texts {
   String get tonight => 'tonight';
   String get tomorrowNight => 'tomorrow night';
   String weekdayNight(int weekday) => '${weekdayNames[weekday - 1]} night';
-  List<String> get weekdayNames => const ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  List<String> get weekdayNames => const [
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
+  ];
   List<String> get weekdays => const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
   // recording
@@ -166,6 +174,11 @@ class Texts {
   String get importGpx => 'Import GPX files';
   String season(int startYear) => 'Season $startYear/${(startYear + 1) % 100}';
   String get allSeasons => 'All';
+  String get bests => 'Personal bests';
+  String get bestDay => 'Most descent';
+  String get fastestRun => 'Fastest run';
+  String get longestRun => 'Longest run';
+  String get steepestRun => 'Steepest run';
   String get days => 'Days';
   String dayCount(int n) => n == 1 ? '1 day' : '$n days';
   String runCount(int n) => n == 1 ? '1 run' : '$n runs';
@@ -226,6 +239,9 @@ class Texts {
   String get momentSlider => 'Moment on the map';
   String get largerMap => 'Larger map';
   String get smallerMap => 'Smaller map';
+  String get replayStart => 'Play';
+  String get replayPause => 'Pause';
+  String get replaySpeed => 'Speed of the replay';
   String get runParts => 'Pistes of this run';
   String partSteepness(String average, String steepest) => '$average steep, up to $steepest';
   String upTo(String speed) => 'max $speed';
@@ -718,7 +734,9 @@ class Texts {
         day++;
       }
       parts.addAll(
-        day - first < 2 ? [for (var d = first; d <= day; d++) name(d)] : ['${name(first)}–${name(day)}'],
+        day - first < 2
+            ? [for (var d = first; d <= day; d++) name(d)]
+            : ['${name(first)}–${name(day)}'],
       );
     }
     final text = parts.join(', ');

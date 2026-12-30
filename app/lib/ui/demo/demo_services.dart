@@ -878,6 +878,20 @@ class DemoSessions implements SessionStore {
   @override
   Future<SessionDetail?> load(String id) => SynchronousFuture(_details[id]);
 
+  final _measured = <String, List<Segment>>{};
+
+  @override
+  Future<Map<String, List<Segment>>> segmentsOf(List<String> ids) => SynchronousFuture({
+    for (final id in ids)
+      if (_details[id] case final day?)
+        id: _measured[id] ??= [
+          for (final s in day.segments)
+            s.kind == SegmentKind.run
+                ? s.copyWith(pistes: pisteRides(day.points, s, demoSkiMap))
+                : s,
+        ],
+  });
+
   @override
   Future<void> rename(String id, String name) async {
     final old = _details[id];

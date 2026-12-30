@@ -170,6 +170,10 @@ void main() {
       final whole = measureSegment(run, SegmentKind.run, 0, run.length - 1);
       final parts = runParts(run, whole, map);
       expect([for (final p in parts) map.pisteById[p.featureId]?.ref], ['30', '32']);
+      final rides = pisteRides(run, whole, map);
+      expect([for (final r in rides) r.ref], ['30', '32']);
+      expect(rides.first.distanceM, closeTo(1830, 60));
+      expect(rides.first.maxSpeed, parts.first.maxSpeed);
     });
 
     test('nearestPiste uses the heading', () {
