@@ -141,7 +141,8 @@ void _watch(ValueListenable<PisteMapView> view) {
 /// Looks for every mark in every size.
 Future<void> _check(PisteMapPicture picture) async {
   if (picture.panorama == null) throw StateError('not taken for the paired file');
-  if (picture.width != 8192 || (picture.height - 8192 * 0.7).abs() > 2) {
+  // Android gives the size of a page in whole points.
+  if (picture.width != 8192 || (picture.height - 8192 * 0.7).abs() > 8) {
     throw StateError('${picture.width} x ${picture.height}');
   }
   const side = PisteMapPicture.tilePx;
