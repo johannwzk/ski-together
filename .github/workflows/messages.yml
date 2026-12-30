@@ -1,6 +1,6 @@
 name: Messages (branch only)
 on:
-  push: { branches: [messages] }
+  push: { branches: [messages, release-checks] }
 permissions: { contents: read }
 jobs:
   unit:
@@ -21,7 +21,7 @@ jobs:
         with: { channel: stable, flutter-version: 3.50.4, cache: true }
       - run: flutter pub get
       - run: dart analyze
-        continue-on-error: true
+        if: always()
       - run: ${{ matrix.run }}
   # The Kotlin part, which the tests above do not see.
   build:
