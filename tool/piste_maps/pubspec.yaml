@@ -1,0 +1,11 @@
+name: piste_maps
+description: Finds a resort's lifts and pistes on its painted panorama, for the app's piste map.
+publish_to: none
+environment:
+  sdk: ^3.14.0
+dependencies:
+  ski_core:
+    path: ../../packages/core
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.0

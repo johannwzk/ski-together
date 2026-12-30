@@ -752,6 +752,42 @@ class TextsNl extends Texts {
   String get samsungText =>
       'Stopt een dag toch te vroeg? Open de batterij-instellingen van je telefoon en voeg Ski Together toe aan de apps die nooit in de slaapstand gaan.';
 
+  // piste map
+  @override
+  String get pisteMap => 'Pistekaart';
+  @override
+  String get normalMap => 'Gewone kaart';
+  @override
+  String pisteMapOf(String name) => 'Pistekaart van $name';
+  @override
+  String pisteMapText(String host, int mb) =>
+      'Komt rechtstreeks van $host, ongeveer $mb\u00A0MB. Daarna werkt hij ook zonder verbinding.';
+  @override
+  String get pisteMapLoad => 'Downloaden';
+  @override
+  String get pisteMapLoading => 'Wordt gedownload';
+  @override
+  String get pisteMapPreparing => 'Kaart wordt voorbereid';
+  @override
+  String get pisteMapMoved => 'Op de website van het skigebied staat hij niet meer op dit adres.';
+  @override
+  String get pisteMapPage => 'Pagina van het skigebied openen';
+  @override
+  String get pisteMapUnreadable =>
+      'Deze telefoon kon het bestand niet openen. De gewone kaart werkt zoals altijd.';
+  @override
+  String get pisteMapNew => 'Deze pistekaart is nieuw, posities volgen binnenkort.';
+  @override
+  String pisteMapMissing(String names) => 'Niet op deze kaart: $names';
+  @override
+  String pisteMapCredits(String owner) => 'Pistekaart © $owner · posities © OpenStreetMap';
+  @override
+  String get pisteMapNotHere => 'Je bent niet op deze pistekaart.';
+  @override
+  String get pisteMapHold => 'Houd een lift of piste ingedrukt.';
+  @override
+  String get pisteMapRough => 'Hij is geschilderd, niet op schaal: posities kloppen maar ongeveer.';
+
   // notifications
   String get noticeChannel => 'Opname';
   String get noticeChannelText => 'Te zien terwijl een skidag wordt opgenomen';

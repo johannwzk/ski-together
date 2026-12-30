@@ -90,6 +90,7 @@ class MapScene {
     this.meet,
     this.meetLabel = '',
     this.highlight = const [],
+    this.marked,
     this.junctions = const [],
     this.spots = const [],
     this.ownPlaces = const [],
@@ -114,6 +115,9 @@ class MapScene {
 
   /// Lift, piste or run that was tapped or looked for, in as many lines as it has.
   final List<List<GeoPoint>> highlight;
+
+  /// The hut or the like that [highlight] is a ring around, if it is one.
+  final GeoPoint? marked;
 
   /// Where pistes meet, once they are known.
   final List<Junction> junctions;
