@@ -461,6 +461,9 @@ class DemoGroup implements GroupController {
   @override
   final ValueNotifier<MyHelp?> myHelp = ValueNotifier(null);
 
+  /// My messages wait for this, as with poor reception.
+  Future<void>? reception;
+
   /// What everybody said last; Jonas has just finished his break.
   late final Map<String, GroupMessage> _messages = {
     'jonas': GroupMessage(
@@ -509,6 +512,7 @@ class DemoGroup implements GroupController {
 
   @override
   Future<void> sendMessage(MessageKind kind, {GeoPoint? where}) async {
+    await reception;
     _messages['me'] = GroupMessage(id: '${_world.now}', kind: kind, at: _world.now, place: where);
     _publish();
   }

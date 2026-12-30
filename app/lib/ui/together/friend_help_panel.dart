@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
 import '../clock.dart';
+import '../common/busy_button.dart';
 import '../common/height_reporter.dart';
 import '../common/measure_text.dart';
 import '../format.dart';
@@ -76,13 +77,12 @@ class _FriendHelpPanelState extends State<FriendHelpPanel> with MyTimes {
                 padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
                 child: saysOnMyWay(view.me, since)
                     ? const _Coming()
-                    : FilledButton.icon(
+                    : BusyButton(
+                        label: S.messages[MessageKind.onMyWay]!,
                         onPressed: () => tellErrors(
                           context,
                           () => services.group.sendMessage(MessageKind.onMyWay),
                         ),
-                        icon: const Icon(Icons.directions_run_rounded),
-                        label: Text(S.messages[MessageKind.onMyWay]!),
                       ),
               ),
             ],

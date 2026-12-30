@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 import 'package:skitogether/ui/clock.dart';
 import 'package:skitogether/ui/help/help_page.dart';
@@ -29,6 +32,21 @@ void main() {
     await _openMessages(tester);
     await tester.tapText(S.messages[MessageKind.comeToMe]!);
     expect(mine()!.place, isNotNull);
+  });
+
+  testWidgets('with poor reception a second tap changes nothing', (tester) async {
+    final answer = Completer<void>();
+    final world = await tester.openApp(prepare: (w) => w.group.reception = answer.future);
+    await _openMessages(tester);
+    await tester.tapText(S.messages[MessageKind.waiting]!);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await tester.tapText(S.messages[MessageKind.goingOn]!);
+    // Help is never kept waiting, nor closed by the answer.
+    await tester.tapText(S.iNeedHelp);
+    answer.complete();
+    await tester.settle();
+    expect(find.byType(HelpPage), findsOneWidget);
+    expect(world.group.view.value.me!.message!.kind, MessageKind.waiting);
   });
 
   testWidgets('nobody can come to somebody who hides', (tester) async {

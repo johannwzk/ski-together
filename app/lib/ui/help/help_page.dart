@@ -154,7 +154,11 @@ class _Friends extends StatelessWidget {
                   ]
                 : [
                     _Told(help),
-                    OnTheWay(group.view.value.others, since: help.at),
+                    // The time the server gave it, like those of the messages.
+                    OnTheWay(
+                      group.view.value.others,
+                      since: group.view.value.me?.help?.at ?? help.at,
+                    ),
                     OutlinedButton(onPressed: group.endHelp, child: Text(S.helpOver)),
                   ],
           ),
