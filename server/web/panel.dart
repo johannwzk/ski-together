@@ -135,7 +135,7 @@ class Panel {
     show(_alone, others.isEmpty);
     final watching = [
       for (final m in others)
-        if (watches(m)) m.name,
+        if (!_people.containsKey(m.id)) m.name,
     ];
     show(_watchers, watching.isNotEmpty);
     setText(_watchers, t.alsoInBrowser(watching.join(', ')));
@@ -262,9 +262,6 @@ class Panel {
 /// Phones report parts of a pixel, which `clientY` of package:web does not expect.
 double _y(web.PointerEvent e) => e.getProperty<JSNumber>('clientY'.toJS).toDartDouble;
 
-/// People in the browser without a position are named in one line, not in the list.
-bool watches(Member m) => m.follower && m.position == null;
-
 class _Row {
   _Row(void Function() onClick) {
     root = el(
@@ -272,7 +269,7 @@ class _Row {
       className: 'row',
       children: [
         _dot,
-        el('span', className: 'text', children: [_name, _status, _note]),
+        el('span', className: 'text', children: [_name, _status, _note, _message]),
       ],
       onClick: onClick,
     );
@@ -281,6 +278,9 @@ class _Row {
   late final web.HTMLElement root;
   final _dot = el('span', className: 'dot');
   final _name = el('b'), _status = el('span'), _note = el('small');
+  final _said = el('b'), _saidWhen = el('small');
+  late final _message = el('span', className: 'message');
+  MessageKind? _kind;
 
   void update(FriendView f, {required bool followed}) {
     final color = f.member.color;
@@ -292,14 +292,30 @@ class _Row {
     setText(_status, f.status);
     setText(_note, f.note ?? '');
     show(_note, f.note != null);
+    final message = f.message;
+    show(_message, message != null);
+    if (message != null) {
+      if (message.kind != _kind) {
+        _kind = message.kind;
+        _message
+          ..textContent = ''
+          ..append(icon(messageIcon(message.kind)))
+          ..append(_said)
+          ..append(_saidWhen);
+      }
+      setText(_said, t.message(message.kind));
+      setText(_saidWhen, t.ago(span(DateTime.now().difference(message.at))));
+    }
     root.classList
+      ..toggle('in-need', f.member.help != null)
       ..toggle('old', f.old)
       ..toggle('away', f.member.away);
     root.setAttribute('aria-pressed', '$followed');
   }
 }
 
-/// Space around the free part of the map, given the panel and the screen.
-Covered coveredBy(Panel panel) => web.window.innerWidth >= 800
-    ? (left: 384, top: 0, right: 0, bottom: 0)
-    : (left: 0, top: 40, right: 0, bottom: panel.covered);
+/// Space around the free part of the map, given the panel, the screen and how far down the
+/// map is covered from above.
+Covered coveredBy(Panel panel, {double above = 0}) => web.window.innerWidth >= 800
+    ? (left: 384, top: above, right: 0, bottom: 0)
+    : (left: 0, top: math.max(40, above), right: 0, bottom: panel.covered);

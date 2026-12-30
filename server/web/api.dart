@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:js_interop';
 
@@ -25,15 +26,24 @@ Future<Map<String, Object?>> callServer(
   final headers = web.Headers();
   if (token != null) headers.set('authorization', 'Bearer $token');
   if (body != null) headers.set('content-type', 'application/json');
-  final (status, text) = await _fetch(
-    path,
-    web.RequestInit(
-      method: method,
-      headers: headers,
-      body: body == null ? null : jsonEncode(body).toJS,
-      signal: web.AbortSignal.timeout(15000),
-    ),
-  );
+  // `AbortSignal.timeout` is missing before iOS 16.
+  final control = web.AbortController();
+  final late = Timer(const Duration(seconds: 15), () => control.abort());
+  final int status;
+  final String text;
+  try {
+    (status, text) = await _fetch(
+      path,
+      web.RequestInit(
+        method: method,
+        headers: headers,
+        body: body == null ? null : jsonEncode(body).toJS,
+        signal: control.signal,
+      ),
+    );
+  } finally {
+    late.cancel();
+  }
   final Object? json;
   try {
     json = jsonDecode(text);

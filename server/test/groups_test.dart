@@ -41,6 +41,29 @@ void main() {
     expect(groups.state(caller).members.single.position, isNull);
   });
 
+  test('a place shared from the browser is forgotten after ten minutes', () {
+    final a = create();
+    final b = groups.join(
+      code: a.group.inviteCode,
+      memberName: 'B',
+      color: 2,
+      maxDifficulty: Difficulty.easy,
+      follower: true,
+    );
+    final anna = groups.authenticate(a.token)!;
+    final ben = groups.authenticate(b.token)!;
+    List<bool> known() => [for (final m in groups.state(anna).members) m.position != null];
+    for (final caller in [anna, ben]) {
+      groups.setPosition(caller, LivePosition(lat: 1, lon: 2, time: now));
+    }
+    now = now.add(const Duration(minutes: 9));
+    groups.sweep();
+    expect(known(), [true, true]);
+    now = now.add(const Duration(minutes: 2));
+    groups.sweep();
+    expect(known(), [true, false]);
+  });
+
   test('passes on everything a position says', () {
     final caller = groups.authenticate(create().token)!;
     final sent = LivePosition(

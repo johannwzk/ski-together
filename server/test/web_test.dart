@@ -26,13 +26,19 @@ void main() {
     GeoPoint at = const GeoPoint(47.008, 10.5),
     bool paused = false,
     DateTime? awaySince,
+    HelpCall? help,
+    GroupMessage? message,
+    bool follower = false,
   }) => Member(
     id: name,
     name: name,
     color: 0x1E88E5,
     paused: paused,
     awaySince: awaySince,
-    position: paused
+    help: help,
+    message: message,
+    follower: follower,
+    position: paused || follower
         ? null
         : LivePosition(
             lat: at.lat,
@@ -99,6 +105,103 @@ void main() {
     expect(viewOf(en, hidden, map, now).at, isNull);
     final order = inOrder([away, hidden, member('Zoe'), member('Mia', ago: 900)], now);
     expect([for (final m in order) m.name], ['Zoe', 'Mia', 'Ben', 'Anna']);
+  });
+
+  HelpCall help(int ago, {GeoPoint? place}) => HelpCall(
+    id: 'h',
+    at: now.subtract(Duration(minutes: ago)),
+    place: place,
+    accuracy: place == null ? null : 12,
+  );
+  GroupMessage said(MessageKind kind, int ago) => GroupMessage(
+    id: 'm',
+    kind: kind,
+    at: now.subtract(Duration(minutes: ago)),
+  );
+
+  test('a call for help comes before everything else, also of somebody who hides', () {
+    final josh = member(
+      'Josh',
+      paused: true,
+      awaySince: now,
+      help: help(5, place: top),
+    );
+    final view = viewOf(en, josh, map, now);
+    expect(view.status, 'Needs help, called 5 min ago');
+    expect(
+      view.note,
+      'North 47.01000°, East 10.50000°, Accurate to 12 m, Last seen 5 min ago',
+      reason: 'the place is as old as the call',
+    );
+    expect(view.at, top);
+    expect(view.old, isFalse);
+    expect(view.label, 'Josh needs help');
+    expect(viewOf(de, josh, map, now).note, startsWith('Nord 47,01000°, Ost 10,50000°, Auf 12 m'));
+    expect(inOrder([member('Anna'), josh], now).first.name, 'Josh');
+
+    final people = peopleSource([view, viewOf(en, member('Anna'), map, now)])['features']! as List;
+    int order(Object? f) => ((f! as Map)['properties'] as Map)['order'] as int;
+    expect(order(people.first), greaterThan(order(people.last)));
+  });
+
+  test('the place of a call for help is the newest that the phone has told', () {
+    final moved = viewOf(
+      en,
+      member(
+        'Josh',
+        at: bottom,
+        help: help(5, place: top),
+      ),
+      map,
+      now,
+    );
+    expect(moved.at, bottom);
+    expect(moved.note, 'North 47.00000°, East 10.50000°');
+    final before = member(
+      'Josh',
+      at: bottom,
+      ago: 600,
+      help: help(5, place: top),
+    );
+    expect(viewOf(en, before, map, now).at, top);
+    final unknown = viewOf(en, member('Josh', paused: true, help: help(5)), map, now);
+    expect(unknown.at, isNull);
+    expect(unknown.note, en.helpWhereUnknown);
+  });
+
+  test('the mountain rescue is offered only where it answers', () {
+    const austria = GeoPoint(47.2, 11.4);
+    List<String> numbers(Member m) => [for (final n in numbersFor(m, now)) n.number];
+    expect(numbers(member('Josh', at: austria, help: help(1))), ['112', '140']);
+    expect(numbers(member('Josh', at: const GeoPoint(46, 7.7), help: help(1))), ['112']);
+    expect(numbers(member('Josh', at: austria, ago: 900, help: help(20))), ['112']);
+    expect(numbers(member('Josh', paused: true, help: help(1))), ['112']);
+  });
+
+  test('says who is on the way since the call', () {
+    final josh = member('Josh', help: help(5), message: said(MessageKind.onMyWay, 1));
+    final others = [
+      josh,
+      member('Anna', message: said(MessageKind.onMyWay, 2)),
+      member('Mia', follower: true, message: said(MessageKind.onMyWay, 5)),
+      member('Before', message: said(MessageKind.onMyWay, 6)),
+      member('Other', message: said(MessageKind.waiting, 1)),
+    ];
+    expect([for (final m in comingTo(josh, others, now)) m.name], ['Anna', 'Mia']);
+  });
+
+  test('shows the last message for half an hour, also of those in the browser', () {
+    final waiting = member('Josh', message: said(MessageKind.waiting, 20));
+    expect(viewOf(en, waiting, map, now).message?.kind, MessageKind.waiting);
+    final over = member('Josh', message: said(MessageKind.waiting, 31));
+    expect(viewOf(en, over, map, now).message, isNull);
+
+    final mia = member('Mia', follower: true, message: said(MessageKind.onMyWay, 2));
+    expect(onlyWatches(mia, now), isFalse);
+    expect(viewOf(en, mia, map, now).status, 'Following in the browser');
+    expect(viewOf(en, mia, map, now).message?.kind, MessageKind.onMyWay);
+    expect(onlyWatches(member('Mia', follower: true), now), isTrue);
+    expect(onlyWatches(member('Josh', paused: true), now), isFalse);
   });
 
   test('starts with the largest crowd, not with somebody at home', () {

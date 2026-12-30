@@ -407,6 +407,33 @@ void main() {
       expect((await ben()).position, isNotNull);
     });
 
+    test('a follower may say to be on the way to a call for help', () async {
+      final anna = await create();
+      final (_, joined) = await call(
+        'POST',
+        '/api/join',
+        body: {'code': anna.group.inviteCode, 'memberName': 'Ben', 'color': 1, 'follower': true},
+      );
+      final token = Membership.fromJson(joined).token;
+      final (status, _) = await call(
+        'PUT',
+        '/api/me/message',
+        token: token,
+        body: {'kind': 'onMyWay'},
+      );
+      expect(status, 200);
+      final (_, json) = await call('GET', '/api/group', token: anna.token);
+      final ben = GroupState.fromJson(json).members.last;
+      expect(ben.message!.kind, MessageKind.onMyWay);
+      expect(ben.follower, isTrue);
+    });
+
+    test('says that it did not work where the script does not run', () async {
+      final code = (await create()).group.inviteCode;
+      final (_, page) = await raw('GET', '/j/$code', headers: iPhone);
+      expect(page, contains('data-failed="That did not work.'));
+    });
+
     test('goes on for members when the invite is not valid any more', () async {
       final (status, page) = await raw('GET', '/j/old%22%3E', headers: iPhone);
       expect(status, 404);

@@ -50,6 +50,8 @@ void main() {
       unawaited(_join(parts, name).whenComplete(() => busy = false));
     }).toJS,
   );
+  // Until here `lib/src/follow_page.dart` answers.
+  _page.dataset['ready'] = 'yes';
 }
 
 Future<void> _join(Future<Parts> parts, web.HTMLInputElement field) async {
@@ -75,6 +77,10 @@ Future<void> _join(Future<Parts> parts, web.HTMLInputElement field) async {
     _follow(parts, membership.memberId, membership.token, membership.group);
   } on ApiFailure catch (e) {
     _say(t.failure(e.code));
+  } catch (_) {
+    // An old browser may lack something. Silence would be worse than not knowing what.
+    _page.classList.remove('joined');
+    _say(t.didNotWork);
   }
 }
 

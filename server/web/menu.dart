@@ -50,7 +50,7 @@ class Menu {
     );
   }
 
-  final String link;
+  final String Function() link;
   final Future<void> Function() onLeave;
 
   late final web.HTMLDialogElement root;
@@ -78,7 +78,7 @@ class Menu {
     final navigator = web.window.navigator;
     if (navigator.has('share')) {
       try {
-        await navigator.share(web.ShareData(url: link)).toDart;
+        await navigator.share(web.ShareData(url: link())).toDart;
       } catch (_) {
         // Closed without choosing anybody.
       }
@@ -86,10 +86,10 @@ class Menu {
     }
     if (!root.open) open();
     try {
-      await navigator.clipboard.writeText(link).toDart;
+      await navigator.clipboard.writeText(link()).toDart;
       setText(_invite, t.linkCopied);
     } catch (_) {
-      setText(_invite, link);
+      setText(_invite, link());
     }
   }
 

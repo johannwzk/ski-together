@@ -3,6 +3,8 @@
 /// `docs/TRANSLATING.md`.
 library;
 
+import 'package:ski_core/ski_core.dart';
+
 /// Friends are addressed as friends: du, tu, tu, je. A status says nothing that depends on
 /// whether somebody is a man or a woman.
 class Texts {
@@ -381,6 +383,15 @@ class Texts {
     ),
   };
 
+  /// When joining failed for a reason that nobody knows, such as a browser that is too old.
+  String get didNotWork => _(
+    en: 'That did not work. Try again in a moment. If it keeps failing, reload the page or update your phone.',
+    de: 'Das hat nicht geklappt. Versuch es gleich noch mal. Klappt es dann immer noch nicht, lade die Seite neu oder aktualisiere dein Handy.',
+    fr: 'Ça n’a pas marché. Réessaie dans un instant. Si ça ne marche toujours pas, recharge la page ou mets ton téléphone à jour.',
+    it: 'Non ha funzionato. Riprova tra poco. Se non funziona ancora, ricarica la pagina o aggiorna il telefono.',
+    nl: 'Dat werkte niet. Probeer het zo nog eens. Lukt het nog steeds niet, laad de pagina dan opnieuw of werk je telefoon bij.',
+  );
+
   String get showEverybody => _(
     en: 'Show everybody',
     de: 'Alle zeigen',
@@ -570,11 +581,11 @@ class Texts {
   );
 
   String get shareNote => _(
-    en: 'Only while this page is open. It stops when your phone locks.',
-    de: 'Nur solange diese Seite offen ist. Endet, wenn dein Handy sich sperrt.',
-    fr: 'Seulement tant que cette page est ouverte. S’arrête quand ton téléphone se verrouille.',
-    it: 'Solo finché questa pagina è aperta. Si ferma quando il telefono si blocca.',
-    nl: 'Alleen zolang deze pagina open is. Stopt als je telefoon vergrendelt.',
+    en: 'Only while this page is open. After that your friends see your last place for 10 minutes.',
+    de: 'Nur solange diese Seite offen ist. Danach sehen deine Freunde noch 10 Minuten deinen letzten Standort.',
+    fr: 'Seulement tant que cette page est ouverte. Ensuite, tes amis voient ta dernière position pendant 10 minutes.',
+    it: 'Solo finché questa pagina è aperta. Poi i tuoi amici vedono la tua ultima posizione per 10 minuti.',
+    nl: 'Alleen zolang deze pagina open is. Daarna zien je vrienden nog 10 minuten je laatste locatie.',
   );
 
   String get sharing => _(
@@ -586,11 +597,11 @@ class Texts {
   );
 
   String get sharingNote => _(
-    en: 'Stops when your phone locks. Tap to stop now.',
-    de: 'Endet, wenn dein Handy sich sperrt. Tippe, um es jetzt zu beenden.',
-    fr: 'S’arrête quand ton téléphone se verrouille. Touche pour arrêter.',
-    it: 'Si ferma quando il telefono si blocca. Tocca per fermarla ora.',
-    nl: 'Stopt als je telefoon vergrendelt. Tik om nu te stoppen.',
+    en: 'When your phone locks, your friends see your last place for 10 more minutes. Tap to stop now.',
+    de: 'Wenn dein Handy sich sperrt, sehen deine Freunde noch 10 Minuten deinen letzten Standort. Tippe, um es jetzt zu beenden.',
+    fr: 'Quand ton téléphone se verrouille, tes amis voient ta dernière position pendant 10 minutes. Touche pour arrêter.',
+    it: 'Quando il telefono si blocca, i tuoi amici vedono la tua ultima posizione per altri 10 minuti. Tocca per fermarla ora.',
+    nl: 'Als je telefoon vergrendelt, zien je vrienden nog 10 minuten je laatste locatie. Tik om nu te stoppen.',
   );
 
   String get stillShared => _(
@@ -684,6 +695,142 @@ class Texts {
 
   /// Where the shape of the mountains on the map comes from.
   String get terrain => _(en: 'Terrain', de: 'Gelände', fr: 'Relief', it: 'Rilievo', nl: 'Terrein');
+
+  // ------------------------------------------ messages and calls for help
+
+  // In the words of the app, see `app/lib/ui/strings.dart` and its translations.
+
+  String message(MessageKind kind) => switch (kind) {
+    MessageKind.waiting => _(
+      en: 'Waiting for you',
+      de: 'Ich warte auf dich',
+      fr: 'Je t’attends',
+      it: 'Ti aspetto',
+      nl: 'Ik wacht op je',
+    ),
+    MessageKind.onBreak => _(
+      en: 'Having a break',
+      de: 'Ich mache Pause',
+      fr: 'Je fais une pause',
+      it: 'Faccio una pausa',
+      nl: 'Ik neem pauze',
+    ),
+    MessageKind.goingOn => _(
+      en: 'Moving on',
+      de: 'Ich fahre weiter',
+      fr: 'Je repars',
+      it: 'Riparto',
+      nl: 'Ik ga verder',
+    ),
+    MessageKind.comeToMe => _(
+      en: 'Come to me',
+      de: 'Komm zu mir',
+      fr: 'Viens me rejoindre',
+      it: 'Vieni da me',
+      nl: 'Kom naar mij',
+    ),
+    MessageKind.onMyWay => _(
+      en: 'On my way',
+      de: 'Ich bin unterwegs',
+      fr: 'J’arrive',
+      it: 'Arrivo',
+      nl: 'Ik kom eraan',
+    ),
+  };
+
+  String needsHelp(String by) => _(
+    en: '$by needs help',
+    de: '$by braucht Hilfe',
+    fr: '$by a besoin d’aide',
+    it: '$by ha bisogno di aiuto',
+    nl: '$by heeft hulp nodig',
+  );
+
+  String friendNeedsHelp(String span) => _(
+    en: 'Needs help, called ${ago(span)}',
+    de: 'Braucht Hilfe, ${ago(span)} gerufen',
+    fr: 'A demandé de l’aide ${ago(span)}',
+    it: 'Ha bisogno di aiuto, chiesto ${ago(span)}',
+    nl: 'Heeft hulp nodig, gevraagd ${ago(span)}',
+  );
+
+  String isOnTheWay(String by) => _(
+    en: '$by is on the way',
+    de: '$by ist unterwegs',
+    fr: '$by arrive',
+    it: '$by sta arrivando',
+    nl: '$by komt eraan',
+  );
+
+  String get youAreOnYourWay => _(
+    en: 'You have said that you are on your way',
+    de: 'Du hast gesagt, dass du unterwegs bist',
+    fr: 'Tu as dit que tu arrivais',
+    it: 'Hai detto che stai arrivando',
+    nl: 'Je hebt gezegd dat je onderweg bent',
+  );
+
+  String get helpWhereUnknown => _(
+    en: 'Their phone does not know where they are. Try to call them.',
+    de: 'Das Handy kennt seinen Standort nicht. Versuch dort anzurufen.',
+    fr: 'Son téléphone ne connaît pas sa position. Essaie de l’appeler.',
+    it: 'Il suo telefono non conosce la posizione. Prova a chiamare.',
+    nl: 'De telefoon kent zijn locatie niet. Probeer te bellen.',
+  );
+
+  String call(String number) => _(
+    en: 'Call $number',
+    de: '$number anrufen',
+    fr: 'Appeler le $number',
+    it: 'Chiama il $number',
+    nl: '$number bellen',
+  );
+
+  String emergencyNumber(EmergencyNumber number) => switch (number) {
+    EmergencyNumber.europe => _(
+      en: 'Emergency number all over Europe',
+      de: 'Notruf in ganz Europa',
+      fr: 'Numéro d’urgence dans toute l’Europe',
+      it: 'Numero di emergenza in tutta Europa',
+      nl: 'Noodnummer in heel Europa',
+    ),
+    EmergencyNumber.mountainRescue => _(
+      en: 'Mountain rescue in Austria',
+      de: 'Bergrettung in Österreich',
+      fr: 'Secours en montagne en Autriche',
+      it: 'Soccorso alpino in Austria',
+      nl: 'Bergredding in Oostenrijk',
+    ),
+  };
+
+  /// "North 47.01234°, East 10.12345°", to read out to the rescue service.
+  String coordinates(double lat, double lon) {
+    final north = lat < 0
+        ? _(en: 'South', de: 'Süd', fr: 'Sud', it: 'Sud', nl: 'Zuid')
+        : _(en: 'North', de: 'Nord', fr: 'Nord', it: 'Nord', nl: 'Noord');
+    final east = lon < 0
+        ? _(en: 'West', de: 'West', fr: 'Ouest', it: 'Ovest', nl: 'West')
+        : _(en: 'East', de: 'Ost', fr: 'Est', it: 'Est', nl: 'Oost');
+    String degrees(double d) =>
+        d.abs().toStringAsFixed(5).replaceAll('.', language == 'en' ? '.' : ',');
+    return '$north ${degrees(lat)}°, $east ${degrees(lon)}°';
+  }
+
+  String accuracy(String metres) => _(
+    en: 'Accurate to $metres',
+    de: 'Auf $metres genau',
+    fr: 'Précision $metres',
+    it: 'Precisione $metres',
+    nl: 'Op $metres nauwkeurig',
+  );
+
+  String get inBrowser => _(
+    en: 'Following in the browser',
+    de: 'Schaut im Browser zu',
+    fr: 'Suit dans le navigateur',
+    it: 'Segue nel browser',
+    nl: 'Kijkt mee in de browser',
+  );
 
   // ------------------------------------------------------- what somebody does
 
