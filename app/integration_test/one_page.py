@@ -83,7 +83,8 @@ try:
     told(MEET, "tells about it", time.time(), "meet at Medrigalm", 90)
     tap_notice("Mia: .*meet at Medrigalm", "meet")
     check("tapping it shows the place", bool(find("How long it takes", 10)))
-    tap("^Close$")
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")  # closes the sheet
+    time.sleep(2)
     one_page("the meeting point", "meet")
 
     print("\n== the notice of the ski times", flush=True)

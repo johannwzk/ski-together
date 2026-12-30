@@ -742,8 +742,10 @@ class Texts {
   String get noticeNotRecording => 'Nothing is being recorded';
   String get noticeSaveFailed => 'Cannot save: free up storage';
   String get noticeStart => 'Your ski day is saved as you go';
-  String noticeNumbers(int runs, String distance, String height, String? maxSpeed) =>
-      [runCount(runs), distance, downBy(height), if (maxSpeed != null) 'max $maxSpeed'].join(' · ');
+  String noticeNumbers(String distance, String? maxSpeed) =>
+      [distance, if (maxSpeed != null) 'max $maxSpeed'].join(' · ');
+  String noticeToTheTop(int minutes) => '~$minutes min to the top';
+  String get noticeAlmostUp => 'Almost there';
   String get noticeInterrupted => 'Recording was interrupted';
   String get noticeInterruptedText => 'Your phone stopped the app. Tap to continue your day.';
   String get noticeInterruptedChannel => 'Recording interrupted';

@@ -45,6 +45,14 @@ void main() {
       expect(matchLift(trackAlong(left.line.reversed.toList()), mapOf(lifts: [gondola])), gondola);
     });
 
+    test('a chairlift that begins next to a magic carpet is not the carpet', () {
+      final carpet = lift('carpet', [at(10, 0), at(10, 200)], type: LiftType.magicCarpet);
+      final map = mapOf(lifts: [left, carpet]);
+      final ride = trackAlong(left.line, speed: 3.5);
+      expect(matchLift(ride.sublist(0, 40), map), left);
+      expect(matchLift(trackAlong(carpet.line, speed: 1), map), carpet);
+    });
+
     test('crossing below a lift or being elsewhere gives nothing', () {
       expect(matchLift(trackAlong([at(-300, 700), at(300, 750)]), map), isNull);
       expect(matchLift(trackAlong([at(300, 0), at(300, 1500)]), map), isNull);

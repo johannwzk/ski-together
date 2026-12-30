@@ -796,6 +796,8 @@ class TextsNl extends Texts {
   String get noticeNotRecording => 'Er wordt niets opgenomen';
   String get noticeSaveFailed => 'Opslaan lukt niet: maak opslag vrij';
   String get noticeStart => 'Je skidag wordt doorlopend opgeslagen';
+  String noticeToTheTop(int minutes) => '~$minutes min tot boven';
+  String get noticeAlmostUp => 'Bijna boven';
   String get noticeInterrupted => 'De opname is onderbroken';
   String get noticeInterruptedText =>
       'Je telefoon heeft de app gestopt. Tik hier om je dag voort te zetten.';
