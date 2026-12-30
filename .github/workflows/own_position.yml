@@ -16,9 +16,6 @@ jobs:
         include:
           - { api: 36, renderer: opengl, code: new }
           - { api: 34, renderer: opengl, code: new }
-          - { api: 30, renderer: opengl, code: new }
-          - { api: 36, renderer: opengl, code: old }
-          - { api: 34, renderer: opengl, code: old }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4

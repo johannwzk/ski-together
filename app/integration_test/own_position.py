@@ -32,15 +32,23 @@ def set_accuracy(on):
     adb("shell", "cmd", "location", "set-location-enabled", "true")
     time.sleep(8)
     if accurate() != on:
-        for action in ("-a com.google.android.gms.location.settings.LOCATION_ACCURACY",
-                       "-n com.google.android.gms/.location.settings.LocationAccuracyV31Activity",
-                       "-n com.google.android.gms/.location.settings.LocationAccuracyActivity"):
-            print(adb("shell", f"am start -W {action} 2>&1"))
+        for action in ("-n com.google.android.gms/.location.settings.LocationAccuracyV31Activity",
+                       "-a com.google.android.gms.location.settings.LOCATION_ACCURACY"):
+            started = adb("shell", f"am start -W {action} 2>&1")
+            print(started)
+            if "Error" in started:
+                continue
+            time.sleep(4)
+            switches = [n for n in nodes() if n.get("checkable") == "true" or "Switch" in n.get("class")]
+            print([(n.get("class"), n.get("checked"), n.get("bounds")) for n in switches])
+            if switches:
+                x1, y1, x2, y2 = box(switches[-1])
+                adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+            else:
+                tap("^Improve Location Accuracy$", 2, needed=False)
             time.sleep(3)
-            print(seen())
-            if tap("^(Improve )?Location Accuracy$", 2, needed=False):
-                time.sleep(3)
-                tap("(?i)^(turn on|agree)$", 2, needed=False)
+            tap("(?i)^(turn on|agree|ok)$", 2, needed=False)
+            time.sleep(3)
             shoot(f"setting-{value}")
             if accurate() == on:
                 break
@@ -64,9 +72,14 @@ def help_page(on):
     time.sleep(5)
     page = seen()
     check("no dialog over the map", not re.search(DIALOG, page), page)
-    tap("Go to my position")
-    page = seen()
-    check("the map knows where I am", "position is not known" not in page and not re.search(DIALOG, page), page)
+    begin, known = time.time(), False
+    while not known and time.time() < begin + 60:
+        tap("Go to my position")
+        page = seen()
+        known = "Go to my position" in page and "position is not known" not in page
+        time.sleep(0 if known else 5)
+    check("the map knows where I am", known, f"after {time.time() - begin:.0f} s")
+    check("still no dialog over the map", not re.search(DIALOG, page))
     shoot(f"{name}-map")
     tap("Tell your friends")
     tap("^Call for help$")
