@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 import 'package:skitogether/app_api.dart';
+import 'package:skitogether/ui/clock.dart';
 import 'package:skitogether/ui/demo/demo_map.dart';
 import 'package:skitogether/ui/demo/demo_services.dart';
 import 'package:skitogether/ui/map/map_hit.dart';
@@ -55,6 +56,9 @@ extension on WidgetTester {
     await settle();
   }
 }
+
+/// The phone does not know where it is.
+void _lost(DemoWorld world) => world.recorder.place = const Stream.empty();
 
 void main() {
   setUpUi();
@@ -191,7 +195,7 @@ void main() {
   });
 
   testWidgets('without a position the start is asked for, and nothing else', (tester) async {
-    final world = await tester.openApp(inGroup: false, recording: false);
+    final world = await tester.openApp(inGroup: false, recording: false, prepare: _lost);
     await tester.tapHut();
     await tester.tapText(RouteS.here);
     expect(find.text(RouteS.tapStart), findsOneWidget);
@@ -201,6 +205,21 @@ void main() {
     expect(find.text(RouteS.tapStart), findsNothing);
     expect(world.mine!.stops.last.label, 'Versingalpe');
     expect(distanceM(world.mine!.stops.first.geo, _medrig.top), lessThan(30));
+  });
+
+  testWidgets('without a recording a route begins where the phone is', (tester) async {
+    final here = _medrig.top;
+    final world = await tester.openApp(
+      inGroup: false,
+      recording: false,
+      prepare: (w) =>
+          w.recorder.place = Stream.value(TrackPoint(time: uiNow(), lat: here.lat, lon: here.lon)),
+    );
+    await tester.tapHut();
+    await tester.tapText(RouteS.here);
+    expect(find.text(RouteS.tapStart), findsNothing);
+    expect(world.mine!.stops.last.label, 'Versingalpe');
+    expect(distanceM(world.mine!.stops.first.geo, here), lessThan(30));
   });
 
   testWidgets('without a name a place of my own is called after where it is', (tester) async {
@@ -342,7 +361,13 @@ void main() {
     expect(world.mine, isNotNull);
     expect(find.text(S.askHardest), findsNothing);
 
-    world = await tester.openApp(recording: false, prepare: neverAsked);
+    world = await tester.openApp(
+      recording: false,
+      prepare: (w) {
+        neverAsked(w);
+        _lost(w);
+      },
+    );
     await tester.tapHut();
     await tester.tapText(RouteS.here);
     expect(find.text(S.askHardest), findsOneWidget);

@@ -8,6 +8,7 @@ import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
+import '../clock.dart';
 import '../services.dart';
 import '../theme/colors.dart';
 import '../theme/map_colors.dart';
@@ -18,6 +19,7 @@ import 'map_hit.dart';
 import 'map_icons.dart';
 import 'map_scene.dart';
 import 'map_style.dart';
+import 'phone_place.dart';
 import 'place_sign.dart';
 
 /// Moves a [SkiMapView] from outside.
@@ -26,6 +28,9 @@ class SkiMapController {
 
   /// Where the map looks, while it moves too; null before there is a map.
   final camera = ValueNotifier<MapCamera?>(null);
+
+  /// Where the phone is, while the map shows it and nothing is recorded. The first may be old.
+  final phone = ValueNotifier<TrackPoint?>(null);
 
   // Called by whatever draws the map.
   void attach(MapMover mover) => _mover = mover;
@@ -46,8 +51,14 @@ class SkiMapController {
   void keepInView(GeoPoint point, {EdgeInsets padding = EdgeInsets.zero}) =>
       _mover?.keepInView(point, padding);
 
-  /// The phone's own position as the map knows it.
-  Future<GeoPoint?> myLocation() async => _mover?.myLocation();
+  /// The phone's own position, or else what the map knows about it.
+  Future<GeoPoint?> myLocation() async =>
+      phoneIsNew ? phone.value!.geo : await _mover?.myLocation();
+
+  bool get phoneIsNew {
+    final time = phone.value?.time;
+    return time != null && uiNow().difference(time) < const Duration(minutes: 1);
+  }
 }
 
 abstract class MapMover {
@@ -109,12 +120,16 @@ class SkiMapView extends StatelessWidget {
   @override
   Widget build(BuildContext context) => HandMoves(
     onMove: onPanned,
-    child:
-        surfaceOverride?.call(this) ??
-        LayoutBuilder(
-          builder: (context, box) =>
-              _MapLibreSurface(view: this, size: box.biggest, dark: context.isDark),
-        ),
+    child: PhonePlace(
+      wanted: nativeLocation,
+      onFix: (fix) => controller?.phone.value = fix,
+      child:
+          surfaceOverride?.call(this) ??
+          LayoutBuilder(
+            builder: (context, box) =>
+                _MapLibreSurface(view: this, size: box.biggest, dark: context.isDark),
+          ),
+    ),
   );
 }
 

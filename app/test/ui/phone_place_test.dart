@@ -1,0 +1,104 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ski_core/ski_core.dart';
+import 'package:skitogether/ui/demo/demo_map.dart';
+import 'package:skitogether/ui/demo/demo_services.dart' show DemoWorld;
+import 'package:skitogether/ui/strings.dart';
+
+import 'harness.dart';
+import 'painted_map.dart';
+
+/// Without a recording the map finds out by itself where the phone is.
+void main() {
+  setUpUi();
+
+  final here = demoSkiMap.lifts.last.top;
+  final before = demoSkiMap.lifts.first.bottom;
+
+  late StreamController<TrackPoint> phonePlace;
+  late DemoWorld world;
+
+  Future<void> open(WidgetTester tester, {bool inGroup = false}) async {
+    phonePlace = StreamController.broadcast();
+    addTearDown(phonePlace.close);
+    world = await tester.openApp(
+      recording: false,
+      inGroup: inGroup,
+      prepare: (w) => w.recorder.place = phonePlace.stream,
+    );
+  }
+
+  Future<void> found(WidgetTester tester, GeoPoint at, {Duration ago = Duration.zero}) async {
+    phonePlace.add(TrackPoint(time: demoNow.subtract(ago), lat: at.lat, lon: at.lon));
+    await tester.settle();
+  }
+
+  Offset onMap(WidgetTester tester, GeoPoint at) =>
+      tester.state<PaintedMapState>(find.byType(PaintedMap)).whereIs(at);
+
+  /// In the middle of the part above the panel.
+  bool centred(WidgetTester tester, GeoPoint at) =>
+      (onMap(tester, at).dx - (56 + phone.width - 124) / 2).abs() < 40;
+
+  testWidgets('it asks only while the map is seen and nothing is recorded', (tester) async {
+    await open(tester);
+    expect(phonePlace.hasListener, isTrue);
+
+    await tester.tapText(S.tabDay);
+    expect(phonePlace.hasListener, isFalse, reason: 'another tab');
+    await tester.tapText(S.tabTogether);
+    expect(phonePlace.hasListener, isTrue);
+
+    for (final state in [AppLifecycleState.inactive, AppLifecycleState.hidden]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pump();
+    expect(phonePlace.hasListener, isFalse, reason: 'the phone is in a pocket');
+    for (final state in [AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.settle();
+    expect(phonePlace.hasListener, isTrue);
+
+    await world.recorder.start();
+    await tester.settle();
+    expect(phonePlace.hasListener, isFalse, reason: 'the recording knows it');
+  });
+
+  testWidgets('the map opens where I am, first at the old place, then at the new one', (
+    tester,
+  ) async {
+    await open(tester);
+    await found(tester, before, ago: const Duration(hours: 3));
+    expect(centred(tester, before), isTrue);
+    await found(tester, here);
+    expect(centred(tester, here), isTrue);
+
+    // From then on it stays.
+    final still = onMap(tester, here);
+    await found(tester, before);
+    expect(onMap(tester, here), still);
+  });
+
+  testWidgets('the location button goes there as soon as the place is known', (tester) async {
+    await open(tester, inGroup: true);
+    await tester.tap(find.bySemanticsLabel(S.locateMe));
+    await tester.settle();
+    expect(find.text(S.noPosition), findsOneWidget);
+    await found(tester, here);
+    expect(centred(tester, here), isTrue);
+  });
+
+  testWidgets('but not when the map was moved meanwhile', (tester) async {
+    await open(tester, inGroup: true);
+    await tester.tap(find.bySemanticsLabel(S.locateMe));
+    await tester.settle();
+    await tester.dragFrom(const Offset(150, 300), const Offset(0, 40));
+    await tester.settle();
+    final still = onMap(tester, here);
+    await found(tester, here);
+    expect(onMap(tester, here), still);
+  });
+}
