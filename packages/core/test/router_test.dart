@@ -155,6 +155,8 @@ void main() {
         'Itineraire',
         'Itinerario Luna',
         'Skiroute - Nesslegg - Schröcken, Schröcken',
+        "Piste d'itinéraire",
+        'Jean Blanc (itineraire)',
       ]) {
         expect(of(name, ref: '310'), Difficulty.freeride, reason: name);
       }

@@ -76,9 +76,10 @@ class Lift {
       bottom.ele == null || top.ele == null ? null : top.ele! - bottom.ele!;
 }
 
-/// "L'Itinéraire" alone is the name of a blue piste in Châtel.
+/// "L'Itinéraire" alone is the name of a blue piste in Châtel. Without a
+/// lookbehind, which Safari only knows since 16.4.
 final _skiRouteName = RegExp(
-  r"s(k|ch)i[ -]?route|(?<!l['’])itin[ée]raire|itinerario",
+  r"s(k|ch)i[ -]?route|(?:^|[^'’]|[^l]['’])itin[ée]raire|itinerario",
   caseSensitive: false,
 );
 
