@@ -83,6 +83,7 @@ class RecorderClient with WidgetsBindingObserver implements RecorderController {
   Future<void> _check() async {
     if (_checking) return;
     _checking = true;
+    _checkAgain = false;
     try {
       final open = db.openSession();
       if (open == null) {
@@ -102,14 +103,7 @@ class RecorderClient with WidgetsBindingObserver implements RecorderController {
         return;
       }
       if (await host.running) {
-        final silent = _lastMessage == null ? null : now().difference(_lastMessage!);
-        _lastMessage ??= now();
-        if (silent != null && silent > const Duration(seconds: 20)) {
-          // The service is there but its recorder never came up.
-          _lastMessage = null;
-          await host.restart();
-        }
-        host.send(RecorderMessage.watch);
+        await _watch();
       } else if (Recorder.isStale(db, open, now())) {
         db.finishLeftOpen(open);
         _ended();
@@ -124,7 +118,6 @@ class RecorderClient with WidgetsBindingObserver implements RecorderController {
       final runs = await host.running;
       _checking = false;
       if (_checkAgain) {
-        _checkAgain = false;
         await _check();
       } else {
         _runs.value = runs;
@@ -132,13 +125,25 @@ class RecorderClient with WidgetsBindingObserver implements RecorderController {
     }
   }
 
+  /// The service is there, but its recorder may never have come up.
+  Future<void> _watch() async {
+    final silent = _lastMessage == null ? null : now().difference(_lastMessage!);
+    _lastMessage ??= now();
+    if (silent != null && silent > const Duration(seconds: 20)) {
+      _lastMessage = null;
+      await host.restart();
+    }
+    host.send(RecorderMessage.watch);
+  }
+
   /// Without a recording my call for help needs the service all the same, which ends
   /// by itself once the call is over.
   Future<void> _startForHelp() async {
     if (db.openSession() != null || !HelpOutbox.isOut(db, now())) return;
-    if (await host.running) return host.send(RecorderMessage.watch);
+    if (await host.running) return _watch();
     // Android ends an app whose location service starts without the permission.
     if (await permissions.blocker() == RecordingIssue.locationPermission) return;
+    _lastMessage = null;
     await host.start(onlyHelp: true);
   }
 
@@ -166,8 +171,8 @@ class RecorderClient with WidgetsBindingObserver implements RecorderController {
   Future<void> notifySkiTimes() => _check();
 
   void _onMessage(Object message) {
-    if (message is! Map) return;
     _lastMessage = now();
+    if (message is! Map) return;
     final next = decodeLive(message.cast(), _live.value);
     if (next == null) {
       host.send(RecorderMessage.full);
@@ -244,7 +249,8 @@ class RecorderClient with WidgetsBindingObserver implements RecorderController {
       _ended();
     } finally {
       _checking = false;
-      if (_checkAgain) unawaited(_check());
+      // My call for help may need the service that has just ended.
+      unawaited(_check());
     }
   }
 
