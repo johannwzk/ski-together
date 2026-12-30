@@ -29,6 +29,10 @@ double? medianOf(Iterable<double> values) {
   return v.length.isOdd ? v[m] : (v[m - 1] + v[m]) / 2;
 }
 
+/// Whether the elevation of [p] is a guess: indoors and between walls it is off
+/// by a hundred metres and more long before the position is hopeless.
+bool isPoorFix(TrackPoint p) => (p.accuracy ?? 0) > 30;
+
 /// Drops fixes that cannot be true: wrong order, hopeless accuracy, single
 /// jumps, a stale position far away that lasts for one fix. A jump that lasts
 /// (flight, GPS lost and found) passes.
@@ -121,7 +125,6 @@ class _PressureCheck {
 
   /// Movement as the crow flies, so that a wandering fix indoors is none.
   static const _movedM = 100.0;
-  static const _maxAccuracyM = 30.0;
 
   final _samples = <({double t, double gps, double baro, double lat, double lon})>[];
   double? _pressure;
@@ -136,7 +139,7 @@ class _PressureCheck {
       _pressure = p.pressure;
       _sameSince = t;
     }
-    if ((p.accuracy ?? 0) > _maxAccuracyM) return null;
+    if (isPoorFix(p)) return null;
     if (_samples.isNotEmpty && t - _samples.last.t < _everySeconds) return null;
     if (_samples.length == _maxSamples) _samples.removeAt(0);
     _samples.add((t: t, gps: gps, baro: baro, lat: p.lat, lon: p.lon));
@@ -185,6 +188,8 @@ class _PressureCheck {
 /// tells how far it is from the reported elevation since then.
 ///
 /// Pressure that clearly contradicts the GPS is left out until both agree again.
+///
+/// Elevations of poor fixes do not count once there was a good one.
 class ElevationFuser {
   /// With [badPressure], as found by an earlier fuser over the same points, a
   /// bad sensor is left out from the very start instead of when it is noticed.
@@ -211,6 +216,7 @@ class ElevationFuser {
   double _lastTime = 0;
   var _jumps = 0;
   var _onTheSpot = false;
+  var _hadGoodFix = false;
 
   // Where the latest value was first reported; some phones repeat it for minutes.
   var _lat = 0.0, _lon = 0.0;
@@ -226,7 +232,9 @@ class ElevationFuser {
     final t = secondsOf(p.time);
     var ele = p.ele;
     final previous = _lastEle;
-    if (ele != null && !ele.isFinite) ele = null;
+    final poor = isPoorFix(p);
+    if (ele != null && (!ele.isFinite || poor && _hadGoodFix)) ele = null;
+    if (ele != null && !poor) _hadGoodFix = true;
     if (ele != null && previous != null) {
       // Some phones report 0 or nonsense while the fix is poor.
       final jump = (ele - previous).abs();
