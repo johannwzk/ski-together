@@ -73,8 +73,9 @@ class MapSearch {
       if (misfit == null) continue;
       // Any distance decides between equals, but none makes up for a far better name.
       final km = near == null ? 0.0 : e.find.distanceFrom(near) / 1000;
-      final first = words.isEmpty && e.find.own != null ? -1e6 : 0;
-      scored.add((misfit + first + (words.isEmpty ? km : 2.5 * km / (km + 10)), e.find));
+      // Whoever saved a place means that one.
+      final ahead = e.find.own == null ? 0 : words.isEmpty ? 1e6 : 1;
+      scored.add((misfit - ahead + (words.isEmpty ? km : 2.5 * km / (km + 10)), e.find));
     }
     String title(Find f) => f.name ?? f.ref ?? '';
     scored.sort((a, b) =>
