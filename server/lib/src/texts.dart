@@ -746,6 +746,23 @@ class Texts {
     nl: '$by heeft hulp nodig',
   );
 
+  String peopleNeedHelp(int n) => _(
+    en: '$n people need help',
+    de: '$n Leute brauchen Hilfe',
+    fr: '$n personnes ont besoin d’aide',
+    it: '$n persone hanno bisogno di aiuto',
+    nl: '$n mensen hebben hulp nodig',
+  );
+
+  /// 112 is answered where the phone is, which may be far from whoever needs help.
+  String get nameTheCountry => _(
+    en: 'On the phone, name the country and give the coordinates.',
+    de: 'Nenne am Telefon das Land und die Koordinaten.',
+    fr: 'Au téléphone, indique le pays et les coordonnées.',
+    it: 'Al telefono, indica il paese e le coordinate.',
+    nl: 'Noem aan de telefoon het land en de coördinaten.',
+  );
+
   String friendNeedsHelp(String span) => _(
     en: 'Needs help, called ${ago(span)}',
     de: 'Braucht Hilfe, ${ago(span)} gerufen',

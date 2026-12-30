@@ -230,7 +230,7 @@ class Follower {
       ..update(group, ownId, _friends, _following)
       ..sharing(_sharing.on, _sharing.trouble);
     final callers = _friends.where((f) => f.member.help != null).toList();
-    _help.update(group, ownId, callers, now);
+    _help.update(group, ownId, _sharing.position, callers, now);
     _drawChip();
     final map = _map;
     if (map == null) return;
@@ -333,10 +333,14 @@ class Follower {
 
   // Looking at somebody or something.
 
-  Covered get _covered => coveredBy(
-    _panel,
-    above: _help.visible ? (_above.offsetTop + _help.root.offsetHeight).toDouble() : 0,
-  );
+  Covered get _covered {
+    final help = _help.root;
+    if (!_help.visible) return coveredBy(_panel);
+    // The same words as in style.css, where the call for help moves to the side.
+    return web.window.matchMedia('(max-width: 799px) and (max-height: 480px)').matches
+        ? coveredBy(_panel, left: (_above.offsetLeft + help.offsetWidth).toDouble())
+        : coveredBy(_panel, above: (_above.offsetTop + help.offsetHeight).toDouble());
+  }
 
   GeoPoint? get _followedAt {
     for (final f in _friends) {

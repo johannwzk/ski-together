@@ -13,6 +13,7 @@ class HelpCard {
       className: 'help',
       children: [
         _spoken,
+        _count,
         _callers,
         el('div', className: 'calls', children: [_numbers, _go]),
         _said,
@@ -30,7 +31,9 @@ class HelpCard {
 
   late final web.HTMLElement root;
   final _spoken = el('p', className: 'spoken')..setAttribute('role', 'alert');
+  final _count = el('h2');
   final _callers = el('div', className: 'callers');
+  final _far = el('p', className: 'far', text: t.nameTheCountry);
   final _numbers = el('div', className: 'numbers');
   late final _go = el(
     'button',
@@ -46,8 +49,14 @@ class HelpCard {
 
   bool get visible => _rows.isNotEmpty;
 
-  /// [callers] are those with a [Member.help].
-  void update(GroupState group, String ownId, List<FriendView> callers, DateTime now) {
+  /// [callers] are those with a [Member.help], [own] is where this phone is, if known.
+  void update(
+    GroupState group,
+    String ownId,
+    LivePosition? own,
+    List<FriendView> callers,
+    DateTime now,
+  ) {
     _rows.removeWhere((id, row) {
       final over = callers.every((f) => f.member.help!.id != id);
       if (over) row.root.remove();
@@ -62,9 +71,15 @@ class HelpCard {
       if (row.root.parentElement == null) _callers.append(row.root);
       row.update(f, comingTo(f.member, group.members.where((m) => m.id != ownId), now));
     }
+    // The second one may be out of sight on a small screen.
+    show(_count, callers.length > 1);
+    root.classList.toggle('several', callers.length > 1);
+    if (callers.length > 1) setText(_count, t.peopleNeedHelp(callers.length));
+    if (_callers.lastElementChild != _far) _callers.append(_far);
+    show(_far, mayBeFar(own, callers.map((f) => f.member), now));
     setText(_spoken, callers.map((f) => t.needsHelp(f.member.name)).join(' '));
 
-    final numbers = numbersFor(callers.first.member, now);
+    final numbers = numbersFor(own, now);
     final wanted = numbers.map((n) => n.number).join(' ');
     if (wanted != _shownNumbers) {
       _shownNumbers = wanted;

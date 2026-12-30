@@ -314,8 +314,8 @@ class _Row {
   }
 }
 
-/// Space around the free part of the map, given the panel, the screen and how far down the
-/// map is covered from above.
-Covered coveredBy(Panel panel, {double above = 0}) => web.window.innerWidth >= 800
+/// Space around the free part of the map, given the panel, the screen and how far the map is
+/// covered from above and from the left.
+Covered coveredBy(Panel panel, {double above = 0, double left = 0}) => web.window.innerWidth >= 800
     ? (left: 384, top: above, right: 0, bottom: 0)
-    : (left: 0, top: math.max(40, above), right: 0, bottom: panel.covered);
+    : (left: left, top: math.max(40, above), right: 0, bottom: panel.covered);

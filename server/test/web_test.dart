@@ -172,13 +172,27 @@ void main() {
     expect(unknown.note, en.helpWhereUnknown);
   });
 
-  test('the mountain rescue is offered only where it answers', () {
-    const austria = GeoPoint(47.2, 11.4);
-    List<String> numbers(Member m) => [for (final n in numbersFor(m, now)) n.number];
-    expect(numbers(member('Josh', at: austria, help: help(1))), ['112', '140']);
-    expect(numbers(member('Josh', at: const GeoPoint(46, 7.7), help: help(1))), ['112']);
-    expect(numbers(member('Josh', at: austria, ago: 900, help: help(20))), ['112']);
-    expect(numbers(member('Josh', paused: true, help: help(1))), ['112']);
+  test('the mountain rescue is offered only to those who are where it answers', () {
+    const austria = GeoPoint(47.2, 11.4), elsewhere = GeoPoint(46, 7.7);
+    LivePosition at(GeoPoint place, {int ago = 0, double accuracy = 10}) => LivePosition(
+      lat: place.lat,
+      lon: place.lon,
+      time: now.subtract(Duration(seconds: ago)),
+      accuracy: accuracy,
+    );
+    List<String> numbers(LivePosition? own) => [for (final n in numbersFor(own, now)) n.number];
+    expect(numbers(at(austria)), ['112', '140']);
+    expect(numbers(at(elsewhere)), ['112']);
+    expect(numbers(at(austria, ago: 900)), ['112']);
+    expect(numbers(at(austria, accuracy: 20000)), ['112'], reason: 'only a guess');
+    expect(numbers(null), ['112']);
+
+    final josh = member('Josh', at: austria, help: help(1));
+    expect(mayBeFar(at(const GeoPoint(47.21, 11.42)), [josh], now), isFalse);
+    expect(mayBeFar(at(elsewhere), [josh], now), isTrue);
+    expect(mayBeFar(null, [josh], now), isTrue);
+    final unknown = member('Mia', paused: true, help: help(1));
+    expect(mayBeFar(null, [unknown], now), isFalse, reason: 'no coordinates to give');
   });
 
   test('says who is on the way since the call', () {

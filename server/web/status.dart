@@ -123,12 +123,23 @@ GroupMessage? currentMessage(Member member, DateTime now) {
   return p == null ? null : (geo: p.geo, accuracy: p.accuracy, time: p.time);
 }
 
-/// The numbers that reach the rescue service from there. An old place may be in another
-/// country.
-List<EmergencyNumber> numbersFor(Member caller, DateTime now) {
-  final place = helpPlace(caller);
-  return emergencyNumbers(place == null || _isOld(place.time, now) ? null : place.geo);
+/// The numbers that reach the rescue service from [own], the place of the phone that calls:
+/// whoever looks at this page may be in another country than the one who needs help.
+List<EmergencyNumber> numbersFor(LivePosition? own, DateTime now) =>
+    emergencyNumbers(_known(own, now)?.geo);
+
+/// Whether 112 may be answered in another country than the one where [callers] are.
+bool mayBeFar(LivePosition? own, Iterable<Member> callers, DateTime now) {
+  final here = _known(own, now)?.geo;
+  return callers.any((m) {
+    final place = helpPlace(m)?.geo;
+    return place != null && (here == null || distanceM(here, place) > 50000);
+  });
 }
+
+/// Computers without GPS only guess the region they are in.
+LivePosition? _known(LivePosition? own, DateTime now) =>
+    own == null || _isOld(own.time, now) || (own.accuracy ?? 0) > 1000 ? null : own;
 
 /// Those of [others] who have said that they are on their way since [caller] called.
 List<Member> comingTo(Member caller, Iterable<Member> others, DateTime now) => [
