@@ -640,7 +640,8 @@ class TextsIt extends Texts {
   String get yourColor => 'Il tuo colore';
   String colorNumber(int n) => 'Colore $n';
   String get hardestPiste => 'La pista più difficile che scii';
-  String get hardestPisteText => 'I punti d’incontro e i percorsi usano solo piste fino a questa.';
+  String get hardestPisteText =>
+      'Percorsi e punti d’incontro usano piste più difficili solo se non c’è un’altra strada.';
   String get askHardest => 'Quali piste ti piacciono?';
   String get askHardestText => 'Per percorsi e punti d’incontro. Puoi cambiarlo più tardi.';
   String upToPiste(Difficulty hardest) => 'Fino alle ${_colors(hardest)}';

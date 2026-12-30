@@ -618,7 +618,8 @@ class TextsNl extends Texts {
   String get yourColor => 'Je kleur';
   String colorNumber(int n) => 'Kleur $n';
   String get hardestPiste => 'Moeilijkste piste die je skiet';
-  String get hardestPisteText => 'Afspreekpunten en routes gebruiken alleen pistes tot en met deze.';
+  String get hardestPisteText =>
+      'Routes en afspreekpunten gaan alleen over moeilijkere pistes als er geen andere weg is.';
   String get askHardest => 'Welke pistes ski je graag?';
   String get askHardestText => 'Voor routes en afspreekpunten. Je kunt het later wijzigen.';
   String upToPiste(Difficulty hardest) => 'Tot en met ${difficultyColors[hardest]!.toLowerCase()}';

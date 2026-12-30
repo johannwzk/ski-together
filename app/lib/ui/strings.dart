@@ -578,7 +578,8 @@ class Texts {
   String get yourColor => 'Your colour';
   String colorNumber(int n) => 'Colour $n';
   String get hardestPiste => 'Hardest piste you ski';
-  String get hardestPisteText => 'Meeting points and routes only use pistes up to this one.';
+  String get hardestPisteText =>
+      'Routes and meeting points use harder pistes only if there is no other way.';
   String get askHardest => 'What do you like to ski?';
   String get askHardestText => 'For routes and meeting points. You can change it later.';
   String upToPiste(Difficulty hardest) => 'Up to ${difficultyColors[hardest]!.toLowerCase()}';

@@ -573,7 +573,8 @@ class TextsDe extends Texts {
   String get yourColor => 'Deine Farbe';
   String colorNumber(int n) => 'Farbe $n';
   String get hardestPiste => 'Schwerste Piste, die du fährst';
-  String get hardestPisteText => 'Treffpunkte und Routen nutzen nur Pisten bis zu dieser.';
+  String get hardestPisteText =>
+      'Auf schwerere Pisten führen Routen und Treffpunkte nur, wenn es keinen anderen Weg gibt.';
   String get askHardest => 'Was fährst du gerne?';
   String get askHardestText => 'Für Routen und Treffpunkte. Du kannst es später ändern.';
   String upToPiste(Difficulty hardest) => 'Bis ${difficultyColors[hardest]}';
