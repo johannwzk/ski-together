@@ -1,6 +1,8 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'geo.dart';
+import 'map_point.dart';
 import 'network.dart';
 import 'protocol.dart';
 import 'queue.dart';
@@ -62,13 +64,20 @@ class RoutePart {
       );
 }
 
-/// One choice of the planning person: a lift to ride or a piste to ski, together
-/// with whatever is needed to get there.
+/// One choice of the planning person: a lift to ride, a piste to ski or a place to
+/// go to, together with whatever is needed to get there.
 class RouteStep {
-  RouteStep._({this.lift, this.piste, this.down = false, required this.way, required this._ride});
+  RouteStep._(
+      {this.lift,
+      this.piste,
+      this.down = false,
+      this._placeLabel = '',
+      required this.way,
+      required this._ride});
 
   final Lift? lift;
   final Piste? piste;
+  final String _placeLabel;
 
   /// Riding [lift] down.
   final bool down;
@@ -77,14 +86,28 @@ class RouteStep {
   final List<RoutePart> way;
   final _Ride _ride;
 
-  /// The lift or piste itself, as far as it is used.
+  /// The lift or piste itself, as far as it is used. For a place, the last metres
+  /// on foot.
   late final List<RoutePart> ride = _ride.parts;
 
   Iterable<RoutePart> get parts => way.followedBy(ride);
-  String get featureId => lift?.id ?? piste!.id;
+
+  /// Null for a place.
+  String? get featureId => lift?.id ?? piste?.id;
+
+  /// Whether this leads to a hut, a junction or a pin rather than along something.
+  bool get isPlace => lift == null && piste == null;
 
   /// What the signs call it, empty when unknown.
-  String get label => lift?.name ?? lift?.ref ?? piste?.label ?? '';
+  String get label =>
+      isPlace ? _placeLabel : lift?.name ?? lift?.ref ?? piste?.label ?? '';
+
+  /// Metres on foot from the last lift or piste to a place beside it, through
+  /// ground the map does not know. 0 when there are only a few.
+  double get remainingM {
+    final metres = isPlace ? lineLengthM(ride.last.line) : 0.0;
+    return metres > 25 ? metres : 0;
+  }
 
   GeoPoint get end => ride.last.line.last;
 
@@ -99,22 +122,31 @@ class RouteStep {
 
   double secondsAt(double pace) => parts.fold(0, (sum, part) => sum + part.secondsAt(pace));
 
-  RouteStep _endingAt(_Exit exit) => identical(exit, _ride.exits.last)
+  RouteStep _endingAt(_Exit exit) => _ride.stand != null || identical(exit, _ride.exits.last)
       ? this
-      : RouteStep._(lift: lift, piste: piste, down: down, way: way, ride: _ride.until(exit));
+      : _riding(_ride.until(exit));
+
+  RouteStep _riding(_Ride ride) => RouteStep._(
+      lift: lift, piste: piste, down: down, placeLabel: _placeLabel, way: way, ride: ride);
 }
 
 /// A route while it is put together. Plans never change: [RoutePlanner.add]
 /// returns a new one, and [undo] leads back to the one before.
 class RoutePlan {
-  RoutePlan._(this.start, this.steps, this.undo, this._starts);
+  RoutePlan._(this.start, this.steps, this.undo, this._startStand);
 
   final RouteStart start;
   final List<RouteStep> steps;
 
   /// The plan before the last choice, null at the start.
   final RoutePlan? undo;
-  final List<_Exit> _starts;
+  final _Stand _startStand;
+
+  /// Where one stands at the end, null when that is still open: a piste can be
+  /// left anywhere on the way down.
+  _Stand? get _stand => steps.isEmpty ? _startStand : steps.last._ride.stand;
+
+  GeoPoint get _end => steps.isEmpty ? start.place : steps.last.end;
 
   Iterable<RoutePart> get parts => steps.expand((s) => s.parts);
 
@@ -155,8 +187,8 @@ class RoutePlan {
       .where((part) => part.difficulty == Difficulty.freeride)
       .every((part) => part.piste!.isUngroomed);
 
-  /// What is saved and shared: the start, then for each step its lift or piste
-  /// and where one leaves it. See [RoutePlanner.fromStops].
+  /// What is saved and shared: the start, then for each step its lift or piste,
+  /// none for a place, and where one leaves it. See [RoutePlanner.fromStops].
   List<RouteStop> toStops({String startLabel = ''}) {
     double short(double degrees) => (degrees * 1e5).roundToDouble() / 1e5;
     RouteStop stop(GeoPoint at, String label, String? id) =>
@@ -239,28 +271,46 @@ class RoutePlanner {
   }
 
   /// A plan without steps. Any place will do, it need not be on a piste.
-  RoutePlan begin(RouteStart start) {
-    var accesses = _net.accessFrom(start.place);
+  RoutePlan begin(RouteStart start) => RoutePlan._(start, const [], null, _standAt(start.place));
+
+  /// [begin] at a place on the map.
+  RoutePlan beginAt(MapPoint start) => begin(RouteStart(start.at,
+      lift: start.kind == MapPointKind.station ? start.lift : null,
+      atTop: start.atTop,
+      piste: start.piste));
+
+  static const _lastResort = 1e5;
+
+  _Stand _standAt(GeoPoint place) {
+    var accesses = _net.accessFrom(place);
     if (!accesses.any((a) => a.node != null && _net.leadsToLift[a.node!])) {
-      accesses = [...accesses, ..._net.farAccesses(start.place, leaving: true)];
+      accesses = [...accesses, ..._net.farAccesses(place, leaving: true)];
     }
-    return RoutePlan._(start, const [], null, [
-      for (final access in accesses)
+    final valley = _net.valleyAccesses(place, leaving: true);
+    return _Stand(place, accesses, [
+      for (final access in [...accesses, ...valley])
         if (access.node case final node?)
           _Exit(node,
               seconds: 0,
               metres: 0,
-              // Through unknown ground only when nothing else leads there.
+              // Through unknown ground only when nothing else leads there, and all
+              // through the village only when nothing else leads anywhere.
               extraCost: access.walkSeconds * (access.roughM > 0 ? 3 : 1) +
+                  (valley.contains(access) ? _lastResort : 0) +
                   access.skiSeconds / skier.speedFactor,
               before: [
-                if (distanceM(start.place, access.place) > 5)
-                  RoutePart(line: [start.place, access.place], fixedSeconds: access.walkSeconds),
+                ..._walking(place, access),
                 if (access.piste >= 0 && access.skiSeconds > 0)
                   _skiing(access.piste, _net.accessLine(access, arriving: false), access.skiSeconds),
               ]),
     ]);
   }
+
+  // On a piste, the closest sample may be 10 m away.
+  List<RoutePart> _walking(GeoPoint from, NetAccess access) => [
+        if (distanceM(from, access.place) > (access.piste >= 0 ? 12 : 5))
+          RoutePart(line: [from, access.place], fixedSeconds: access.walkSeconds),
+      ];
 
   /// Everything one can take from the end of the plan or on the way there.
   List<RouteOption> options(RoutePlan plan) {
@@ -289,7 +339,7 @@ class RoutePlanner {
       }
       pistes.addAll(_net.areasAt(node).where(_isBare));
     }
-    for (final stretch in last?._ride.stretches ?? const <_Stretch>[]) {
+    for (final stretch in plan._stand == null ? last!._ride.stretches : const <_Stretch>[]) {
       pistes.remove(stretch.piste);
     }
 
@@ -347,13 +397,34 @@ class RoutePlanner {
   /// [plan] with the lift or piste [featureId] added. It may be anywhere; the way
   /// there is filled in. [near] is where the map was tapped: that part of a piste
   /// is then included. Null when nothing leads there.
-  RoutePlan? add(RoutePlan plan, String featureId, {GeoPoint? near}) =>
-      _add(plan, featureId, near: near);
+  ///
+  /// With [until] the piste is skied exactly to there and the next step goes on
+  /// from that place. Together with [near] this is one section of the piste.
+  RoutePlan? add(RoutePlan plan, String featureId, {GeoPoint? near, GeoPoint? until}) =>
+      _add(plan, featureId, near: near, until: until);
 
-  RoutePlan? _add(RoutePlan plan, String featureId, {GeoPoint? near, GeoPoint? leaveAt}) {
+  /// [plan] with the way to [goal] added: down a piste to exactly that point, up a
+  /// lift, or the fastest way to any other place. A place beside the pistes is
+  /// reached on foot, see [RouteStep.remainingM].
+  ///
+  /// [plan] itself when it ends there already, null when nothing leads there.
+  RoutePlan? addPoint(RoutePlan plan, MapPoint goal) {
+    if (goal.lift case final lift?) return add(plan, lift.id);
+    if (distanceM(plan._end, goal.at) < 15) return plan;
+    final skied =
+        goal.piste == null ? null : add(plan, goal.piste!.id, near: goal.at, until: goal.at);
+    return skied ?? _goTo(plan, goal.at, goal.label, on: goal.pistes);
+  }
+
+  RoutePlan? _add(RoutePlan plan, String featureId,
+      {GeoPoint? near, GeoPoint? until, GeoPoint? leaveAt}) {
     final lift = _net.liftIndex(featureId), piste = _net.pisteIndex(featureId);
     if (lift == null && piste == null) return null;
     final last = plan.steps.lastOrNull;
+    if (piste != null && until != null) {
+      final section = _Section.of(_net, piste, near ?? until, until);
+      return section == null ? null : _addSection(plan, section, leaveAt: leaveAt);
+    }
 
     ({int node, double cost})? target(_Flood flood, {required bool passTap}) {
       if (piste != null) {
@@ -371,8 +442,7 @@ class RoutePlanner {
       return best;
     }
 
-    final label = piste == null ? null : _net.map.pistes[piste].label;
-    bool wanted(int p) => p == piste || (label != null && _net.map.pistes[p].label == label);
+    final wanted = _sameAs(piste);
     for (final passTap in [if (near != null) true, false]) {
       for (final flood in [
         () => _nearby(plan, 1, leaveAt: leaveAt),
@@ -396,10 +466,152 @@ class RoutePlanner {
     return null;
   }
 
-  RoutePlan _with(RoutePlan plan, _Exit exit, List<RoutePart> found, _Ride ride,
-      {Lift? lift, Piste? piste, required bool down, required bool Function(int) wanted}) {
+  /// Tells the pieces of [piste] from all others.
+  bool Function(int) _sameAs(int? piste) {
+    final label = piste == null ? null : _net.map.pistes[piste].label;
+    return (p) => p == piste || (label != null && _net.map.pistes[p].label == label);
+  }
+
+  RoutePlan? _addSection(RoutePlan plan, _Section section, {GeoPoint? leaveAt}) {
+    final piste = section.piste, wanted = _sameAs(piste);
+    _Ride skiFrom(NetAccess from) {
+      final end = section.end;
+      final line = [..._net.directLine(from, end)];
+      // The samples of a piste lie up to 20 m apart.
+      if (end.sample >= 0 && distanceM(line.last, section.until) <= 11) {
+        final isBefore = line.length > 1 &&
+            distanceM(line[line.length - 2], section.until) <
+                distanceM(line[line.length - 2], line.last);
+        if (isBefore) line.removeLast();
+        line.add(section.until);
+      }
+      final part = _skiing(piste, line, section.secondsFrom(from)!);
+      return _Ride.to(_standAt(line.last), _Stretch(piste, part, (_) => part), _net,
+          metres: lineLengthM(line));
+    }
+
+    // On from the middle of the same piste.
+    if (plan._stand case final stand?) {
+      for (final from in stand.accesses) {
+        if (from.piste != piste || from.roughM > 0 || distanceM(from.place, stand.place) > 60) {
+          continue;
+        }
+        if (section.secondsFrom(from) == null || !section.includes(from)) continue;
+        return _with(plan, null, _walking(stand.place, from), skiFrom(from),
+            piste: _net.map.pistes[piste], wanted: wanted);
+      }
+    }
+    for (final flood in [
+      () => _nearby(plan, 1, leaveAt: leaveAt),
+      () => _everywhere(plan, wanted, keepLimit: true, leaveAt: leaveAt),
+      () => _everywhere(plan, wanted, keepLimit: false, leaveAt: leaveAt),
+    ]) {
+      final ways = flood();
+      NetAccess? start;
+      if (section.end.sample >= 0) {
+        final node = _entry(ways, piste, near: section.near);
+        if (node != null) start = section.startAt(node);
+      } else {
+        var least = double.infinity;
+        for (final node in _net.nodesOfArea(piste)) {
+          final from = section.startAt(node), seconds = section.secondsFrom(from);
+          if (seconds == null || ways.costTo(node) + seconds >= least) continue;
+          least = ways.costTo(node) + seconds;
+          start = from;
+        }
+      }
+      if (start == null || section.secondsFrom(start) == null) continue;
+      final (exit, way) = ways.wayTo(start.node!);
+      return _with(plan, exit, way, skiFrom(start),
+          piste: _net.map.pistes[piste], wanted: wanted);
+    }
+    return null;
+  }
+
+  /// The fastest way to [place], on foot in the end when it is not on a piste. When
+  /// it is where the pistes [on] meet, it is enough to get to one of them there.
+  RoutePlan? _goTo(RoutePlan plan, GeoPoint place, String label,
+      {Iterable<Piste> on = const [], GeoPoint? leaveAt}) {
+    final stand = plan._stand;
+    final onPiste = _net.accessOn([for (final p in on) ?_net.pisteIndex(p.id)], place);
+    for (final goals in [?onPiste, _net.accessTo(place)]) {
+      for (final keepLimit in const [true, false]) {
+        final flood = _everywhere(plan, (_) => false, keepLimit: keepLimit, leaveAt: leaveAt);
+        ({NetAccess goal, NetAccess? from, double cost})? best;
+        void offer(double cost, NetAccess goal, {NetAccess? from}) {
+          if (cost < (best?.cost ?? double.infinity)) best = (goal: goal, from: from, cost: cost);
+        }
+
+        for (final goal in keepLimit ? goals.accesses : goals.accesses.followedBy(goals.far)) {
+          final above = goal.piste < 0 ? 0 : _levelsAbove(goal.piste);
+          if (keepLimit && above > 0) continue;
+          double hardship(List<GeoPoint> line) =>
+              750 * goal.roughM + 30.0 * above * above * lineLengthM(line);
+          final node = goal.node;
+          if (node != null && flood.costTo(node).isFinite) {
+            offer(
+                flood.costTo(node) +
+                    goal.walkSeconds +
+                    goal.skiSeconds / skier.speedFactor +
+                    hardship(_net.accessLine(goal, arriving: true)),
+                goal);
+          }
+          for (final from in stand?.accesses ?? const <NetAccess>[]) {
+            final ski = _net.directSkiSeconds(from, goal);
+            if (ski == null) continue;
+            offer(
+                from.walkSeconds * (from.roughM > 0 ? 3 : 1) +
+                    ski / skier.speedFactor +
+                    goal.walkSeconds +
+                    hardship(_net.directLine(from, goal)),
+                goal,
+                from: from);
+          }
+        }
+        if (stand != null) {
+          final walk = _net.directWalkSeconds(stand.place, goals.place);
+          if (walk != null && (!goals.onPiste || distanceM(stand.place, place) < 40)) {
+            offer(walk, NetAccess(place: stand.place, walkSeconds: walk));
+          }
+        }
+        if (best == null) continue;
+
+        final (:goal, :from, cost: _) = best!;
+        final (exit, way) = from != null
+            ? (null, [
+                ..._walking(stand!.place, from),
+                _skiing(goal.piste, _net.directLine(from, goal), _net.directSkiSeconds(from, goal)!),
+              ])
+            : goal.node == null
+                ? (null, const <RoutePart>[])
+                : flood.wayTo(goal.node!);
+        final end = goals.onPiste ? goal.place : place;
+        final walk = RoutePart(
+            line: [goal.place, end], fixedSeconds: end == goal.place ? 0 : goal.walkSeconds);
+        return _with(
+            plan,
+            exit,
+            [
+              ...way,
+              if (from == null && goal.node != null && goal.skiSeconds > 0)
+                _skiing(goal.piste, _net.accessLine(goal, arriving: true), goal.skiSeconds),
+            ],
+            _Ride.to(_standAt(end), _Stretch(null, walk, (_) => walk), _net),
+            placeLabel: label);
+      }
+    }
+    return null;
+  }
+
+  /// [exit] is null when the way does not begin with one of the plan's exits.
+  RoutePlan _with(RoutePlan plan, _Exit? exit, List<RoutePart> found, _Ride ride,
+      {Lift? lift,
+      Piste? piste,
+      bool down = false,
+      String placeLabel = '',
+      bool Function(int)? wanted}) {
     final way = <RoutePart>[];
-    for (final part in exit.before.followedBy(found)) {
+    for (final part in [...?exit?.before, ...found]) {
       way.isNotEmpty && part.piste != null && way.last.piste == part.piste
           ? way.last = way.last._with(part)
           : way.add(part);
@@ -410,7 +622,7 @@ class RoutePlanner {
       for (var i = way.length - 1; i >= 0 && way[i].lift == null; i--) {
         final p = way[i].piste;
         if (p == null) continue;
-        if (!wanted(_net.pisteIndex(p.id)!)) break;
+        if (!wanted!(_net.pisteIndex(p.id)!)) break;
         from = i;
       }
       ride = ride.startingWith(way.sublist(from));
@@ -418,10 +630,12 @@ class RoutePlanner {
     }
     final steps = [
       ...plan.steps.take(math.max(0, plan.steps.length - 1)),
-      if (plan.steps.isNotEmpty) plan.steps.last._endingAt(exit),
-      RouteStep._(lift: lift, piste: piste, down: down, way: way, ride: ride),
+      if (plan.steps.isNotEmpty)
+        exit == null ? plan.steps.last : plan.steps.last._endingAt(exit),
+      RouteStep._(
+          lift: lift, piste: piste, down: down, placeLabel: placeLabel, way: way, ride: ride),
     ];
-    return RoutePlan._(plan.start, steps, plan, plan._starts);
+    return RoutePlan._(plan.start, steps, plan, plan._startStand);
   }
 
   /// A saved or shared route on the map of this phone. Lifts and pistes that are
@@ -443,8 +657,9 @@ class RoutePlanner {
         piste: _net.map.pisteById[first.featureId]));
     GeoPoint? leaveAt;
     for (final stop in stops.skip(1)) {
-      final id = _find(stop);
-      final next = id == null ? null : _add(plan, id, near: stop.geo, leaveAt: leaveAt);
+      final next = stop.featureId == null
+          ? _goTo(plan, stop.geo, stop.label, on: _pistesAt(stop.geo), leaveAt: leaveAt)
+          : _addStop(plan, stop, leaveAt);
       if (next == null) continue;
       plan = next;
       leaveAt = stop.geo;
@@ -452,9 +667,33 @@ class RoutePlanner {
     if (plan.steps.isEmpty) return null;
     final last = plan.steps.last;
     final exit = last._ride.exitNear(stops.last.geo);
-    if (exit == null) return plan;
-    return RoutePlan._(plan.start, [...plan.steps.take(plan.steps.length - 1), last._endingAt(exit)],
-        plan.undo, plan._starts);
+    if (exit == null || identical(exit, last._ride.exits.last)) return plan;
+    final ride = last._ride.until(exit);
+    return RoutePlan._(
+        plan.start,
+        [
+          ...plan.steps.take(plan.steps.length - 1),
+          last._riding(ride.leftAt(_standAt(ride.parts.last.line.last), _net)),
+        ],
+        plan.undo,
+        plan._startStand);
+  }
+
+  /// The pistes that meet at a junction that has been saved, none for other places.
+  Iterable<Piste> _pistesAt(GeoPoint place) => [
+        if (_net.pistesNear(place, 3).isNotEmpty)
+          for (final p in _net.pistesNear(place, 32).keys) _net.map.pistes[p],
+      ];
+
+  RoutePlan? _addStop(RoutePlan plan, RouteStop stop, GeoPoint? leaveAt) {
+    final id = _find(stop);
+    if (id == null) return null;
+    final whole = _add(plan, id, near: stop.geo, leaveAt: leaveAt);
+    // Where pistes meet or end, the piste was left on the way to the next stop.
+    if (whole?.steps.last._ride.exitNear(stop.geo, withinM: 3) != null) {
+      return whole;
+    }
+    return _add(plan, id, until: stop.geo, leaveAt: leaveAt) ?? whole;
   }
 
   String? _find(RouteStop stop) {
@@ -479,8 +718,8 @@ class RoutePlanner {
   // Finding ways.
 
   List<_Exit> _exitsOf(RoutePlan plan, GeoPoint? leaveAt) {
-    final ride = plan.steps.lastOrNull?._ride;
-    if (ride == null) return plan._starts;
+    if (plan._stand case final stand?) return stand.exits;
+    final ride = plan.steps.last._ride;
     final chosen = leaveAt == null ? null : ride.exitNear(leaveAt);
     if (chosen != null) return [chosen];
     // A piste someone has chosen is skied at least for a while.
@@ -491,11 +730,13 @@ class RoutePlanner {
     ];
   }
 
-  Iterable<(_Exit, double)> _sources(RoutePlan plan, GeoPoint? leaveAt) sync* {
+  Iterable<(_Exit, double)> _sources(RoutePlan plan, GeoPoint? leaveAt,
+      {bool lastResort = false}) sync* {
     final exits = _exitsOf(plan, leaveAt);
     if (exits.isEmpty) return;
     final whole = exits.last.seconds;
     for (final exit in exits) {
+      if (exit.extraCost >= _lastResort && !lastResort) continue;
       yield (exit, exit.extraCost + _skippedLast * (whole - exit.seconds));
     }
   }
@@ -514,7 +755,7 @@ class RoutePlanner {
 
   _Flood _everywhere(RoutePlan plan, bool Function(int piste) wanted,
           {required bool keepLimit, GeoPoint? leaveAt}) =>
-      _Flood(this, _sources(plan, leaveAt), (from, edge) {
+      _Flood(this, _sources(plan, leaveAt, lastResort: !keepLimit), (from, edge) {
         switch (edge.kind) {
           case NetEdgeKind.walk:
             return edge.seconds;
@@ -524,12 +765,16 @@ class RoutePlanner {
           case NetEdgeKind.ski:
             final seconds = edge.seconds / skier.speedFactor;
             if (wanted(edge.feature)) return seconds * 0.2;
-            final above = _net.difficultyOf(edge.feature).index - skier.maxDifficulty.index;
-            if (above <= 0) return seconds;
+            final above = _levelsAbove(edge.feature);
+            if (above == 0) return seconds;
             if (keepLimit) return null;
             return seconds + 30 * above * above * lineLengthM(_net.lineOf(from, edge));
         }
       });
+
+  /// How much harder than the skier likes [piste] is.
+  int _levelsAbove(int piste) =>
+      math.max(0, _net.difficultyOf(piste).index - skier.maxDifficulty.index);
 
   /// The best node to get on [piste]: as far up as possible, but not at any price.
   int? _entry(_Flood flood, int piste, {GeoPoint? near}) {
@@ -757,6 +1002,70 @@ class _Exit {
   final List<RoutePart> before;
 }
 
+/// A place in a plan from which one goes on, and the ways to do so.
+class _Stand {
+  _Stand(this.place, this.accesses, this.exits);
+
+  final GeoPoint place;
+  final List<NetAccess> accesses;
+
+  /// The same as [accesses], for those that lead to a node.
+  final List<_Exit> exits;
+
+  bool leadsOn(SkiNetwork net) => exits.any((exit) => net.leadsToLift[exit.node]);
+}
+
+/// A piste, or a part of it, that is skied to a certain place.
+class _Section {
+  _Section._(this._net, this.piste, this.near, this.until, this.end);
+
+  /// Null when [until] is not on [piste].
+  static _Section? of(SkiNetwork net, int piste, GeoPoint near, GeoPoint until) {
+    if (net.map.pistes[piste].isArea) {
+      final place = net.grounded(until);
+      return _Section._(net, piste, near, place, NetAccess(place: place, piste: piste));
+    }
+    final last = net.closestOn(piste, until), first = net.closestOn(piste, near);
+    if (last == null || last.metres > 60) return null;
+    return _Section._(
+        net,
+        piste,
+        !net.isFlat(piste) && first!.sample > last.sample ? until : near,
+        until,
+        NetAccess(place: net.placeOfSample(last.sample), piste: piste, sample: last.sample));
+  }
+
+  final SkiNetwork _net;
+  final int piste;
+
+  /// What has to be on the way.
+  final GeoPoint near;
+  final GeoPoint until;
+  final NetAccess end;
+
+  NetAccess startAt(int node) {
+    final sample = _net.sampleOf(node);
+    return end.sample < 0
+        ? NetAccess(place: _net.placeOf(node), node: node, piste: piste)
+        // One may get on a few metres below.
+        : NetAccess(
+            place: _net.placeOf(node),
+            node: node,
+            piste: piste,
+            sample: _net.isFlat(piste) ? sample : math.min(sample, end.sample));
+  }
+
+  /// Seconds a relaxed skier takes from a place on the piste, null when it is
+  /// further down.
+  double? secondsFrom(NetAccess from) => end.sample >= 0 && _net.isFlat(piste)
+      ? _net.skiSecondsBetween(from.sample, end.sample)
+      : _net.directSkiSeconds(from, end);
+
+  /// Whether [near] is on the way from a place on the piste.
+  bool includes(NetAccess from) =>
+      end.sample < 0 || _net.isFlat(piste) || from.sample <= _net.closestOn(piste, near)!.sample + 1;
+}
+
 /// Skiing on one piste, or whatever else [whole] is when there is none.
 class _Stretch {
   _Stretch(this.piste, this.whole, this._until);
@@ -773,7 +1082,18 @@ class _Ride {
       required this.exits,
       required this.leadsOn,
       this.metres = 0,
+      this.stand,
       this.before = const []});
+
+  /// One that ends at a chosen place.
+  _Ride.to(_Stand this.stand, _Stretch way, SkiNetwork net, {this.metres = 0})
+      : before = const [],
+        stretches = [way],
+        exits = stand.exits,
+        leadsOn = stand.leadsOn(net);
+
+  /// Set when it has to be left at a certain place.
+  final _Stand? stand;
 
   /// The first part of the piste, found while looking for the way to it.
   final List<RoutePart> before;
@@ -794,9 +1114,9 @@ class _Ride {
     return parts;
   }
 
-  _Exit? exitNear(GeoPoint place) {
+  _Exit? exitNear(GeoPoint place, {double withinM = 60}) {
     _Exit? best;
-    var bestM = 60.0;
+    var bestM = withinM;
     for (final exit in exits) {
       if (exit.sample < 0) continue;
       final line = stretches[exit.stretch]._until(exit.sample).line;
@@ -823,7 +1143,20 @@ class _Ride {
   _Ride startingWith(List<RoutePart> parts) => parts.isEmpty
       ? this
       : _Ride(
-          before: parts, stretches: stretches, exits: exits, leadsOn: leadsOn, metres: metres);
+          before: parts,
+          stretches: stretches,
+          exits: exits,
+          leadsOn: leadsOn,
+          metres: metres,
+          stand: stand);
+
+  _Ride leftAt(_Stand stand, SkiNetwork net) => _Ride(
+      before: before,
+      stretches: stretches,
+      exits: stand.exits,
+      leadsOn: stand.leadsOn(net),
+      metres: metres,
+      stand: stand);
 }
 
 /// The cheapest ways from the places where one can leave the plan.
@@ -832,42 +1165,48 @@ class _Flood {
       double? Function(int from, NetEdge edge) costOf,
       {double maxGap = double.infinity}) {
     final queue = CostQueue();
+    void reach(int node, double cost, double gap, int from, NetEdge? edge, _Exit exit) {
+      if (cost >= _cost[node]) return;
+      if (_cost[node].isInfinite) nodes.add(node);
+      _cost[node] = cost;
+      _gap[node] = gap;
+      _from[node] = from;
+      _edge[node] = edge;
+      _exit[node] = exit;
+      queue.add(cost, node);
+    }
+
     for (final (exit, cost) in sources) {
-      if (cost >= costTo(exit.node)) continue;
-      _reached[exit.node] = (cost: cost, gap: 0, from: -1, edge: null, exit: exit);
-      queue.add(cost, exit.node);
+      reach(exit.node, cost, 0, -1, null, exit);
     }
     while (queue.isNotEmpty) {
       final (cost, node) = queue.removeFirst();
-      final here = _reached[node]!;
-      if (cost > here.cost) continue;
+      if (cost > _cost[node]) continue;
       for (final edge in _planner._net.edges[node]) {
         final step = costOf(node, edge);
-        if (step == null || here.gap + step > maxGap) continue;
-        if (cost + step >= costTo(edge.to)) continue;
-        _reached[edge.to] =
-            (cost: cost + step, gap: here.gap + step, from: node, edge: edge, exit: here.exit);
-        queue.add(cost + step, edge.to);
+        if (step == null || _gap[node] + step > maxGap) continue;
+        reach(edge.to, cost + step, _gap[node] + step, node, edge, _exit[node]!);
       }
     }
   }
 
   final RoutePlanner _planner;
-  final _reached =
-      <int, ({double cost, double gap, int from, NetEdge? edge, _Exit exit})>{};
+  final nodes = <int>[];
+  late final _count = _planner._net.nodeCount;
+  late final _cost = Float64List(_count)..fillRange(0, _count, double.infinity);
+  late final _gap = Float64List(_count);
+  late final _from = Int32List(_count);
+  late final _edge = List<NetEdge?>.filled(_count, null);
+  late final _exit = List<_Exit?>.filled(_count, null);
 
-  Iterable<int> get nodes => _reached.keys;
-  double costTo(int node) => _reached[node]?.cost ?? double.infinity;
-  double gapTo(int node) => _reached[node]?.gap ?? double.infinity;
+  double costTo(int node) => _cost[node];
+  double gapTo(int node) => _cost[node].isFinite ? _gap[node] : double.infinity;
 
   (_Exit, List<RoutePart>) wayTo(int node) {
     final steps = <RoutePart>[];
-    var at = node;
-    while (_reached[at]!.edge != null) {
-      final here = _reached[at]!;
-      steps.add(_planner._partOf(here.from, here.edge!));
-      at = here.from;
+    for (var at = node; _edge[at] != null; at = _from[at]) {
+      steps.add(_planner._partOf(_from[at], _edge[at]!));
     }
-    return (_reached[node]!.exit, steps.reversed.toList());
+    return (_exit[node]!, steps.reversed.toList());
   }
 }

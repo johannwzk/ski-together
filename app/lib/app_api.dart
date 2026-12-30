@@ -202,11 +202,19 @@ class SessionSummary {
 
 /// A session with everything the detail screen needs.
 class SessionDetail {
-  const SessionDetail({required this.summary, required this.points, required this.segments});
+  const SessionDetail({
+    required this.summary,
+    required this.points,
+    required this.segments,
+    this.heights = Heights.none,
+  });
 
   final SessionSummary summary;
   final List<TrackPoint> points;
   final List<Segment> segments;
+
+  /// Of the ground where the day was, as far as the phone has them.
+  final Heights heights;
 }
 
 class ImportResult {

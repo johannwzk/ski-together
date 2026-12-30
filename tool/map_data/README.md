@@ -9,10 +9,12 @@ does this every Monday and publishes them on GitHub Pages:
 | File | Content |
 |---|---|
 | `cells/<key>.json` | Lifts, pistes, areas and places (huts, restaurants, toilets) of a 0.1° cell; key from `mapCellKey`. 404 means: nothing there |
+| `heights/<key>.bin` | Heights of the ground near the lifts and pistes of a cell, see below. 404 means: not known |
 | `areas.json` | All named downhill areas: id, name, centre, country |
 | `piste_maps/` | Where lifts and pistes are on the piste maps of some areas, copied from [`tool/piste_maps`](../piste_maps) |
 | `meta.json` | Date, format version, counts, attribution |
 | `places.geojsonseq` | The places again, as they came from OpenStreetMap. Next week's build uses it when their source fails |
+| `heights.tar` | All height files in one, from which next week's build goes on |
 
 The format is defined by [`map_data.dart`](../../packages/core/lib/src/map_data.dart) in the
 core package, which writes and reads it.
@@ -31,6 +33,21 @@ dart pub get && dart run bin/build_map.dart in out
 
 Takes about half a minute and 450 MB of memory. December 2026: 6,400 cells, 38 MB in total,
 largest cell 220 kB (before gzip).
+
+## Heights
+
+How steep a run was cannot be told from the phone: its elevation is off by some 5 m now here, now
+there, which over 50 m makes 5 degrees. So the app looks up the ground under the track.
+
+`dart run bin/build_heights.dart out 60` writes them for all cells in `out`, stopping after 60 minutes.
+The source is one archive of [Mapterhorn](https://mapterhorn.com), read tile by tile. What is there
+already stays, unless a piste or lift has moved out of it; what did not get done follows next week.
+
+- A grid of 15 m in whole metres, up to 300 m beside lifts and pistes, packed with gzip. Format:
+  [`heights.dart`](../../packages/core/lib/src/heights.dart) in the core package.
+- 20 to 70 kB for a cell of a big area in the Alps.
+- Against heights of 1 to 5 m resolution the steepness of seven well-known steep pistes is off by
+  1.5 degrees (root mean square). 30 m steps would be off by 2.4.
 
 ## What is kept
 
@@ -67,3 +84,9 @@ Checked on 2026-12-29 at [openskidata.org](https://openskidata.org):
 The places come from the OpenStreetMap extracts of [Geofabrik](https://download.geofabrik.de), also
 ODbL, one download per week. We do not ask Overpass, whose public servers are meant for small queries
 and which itself points to extracts for regular ones.
+
+[Mapterhorn](https://mapterhorn.com/attribution) joins open height models and asks for no key. Those of
+the Alps: geoland.at (Austria, CC BY 4.0), Bavaria (CC BY 4.0), swisstopo (Switzerland, open data naming the source), IGN (France, Licence Ouverte
+2.0), Aosta Valley, Piedmont, Lombardy and TINITALY (CC BY 4.0), Trentino (CC BY 2.5), South Tyrol (CC0),
+Slovenia (CC BY 4.0); elsewhere among others Copernicus GLO-30. After the first build only new cells are
+fetched.

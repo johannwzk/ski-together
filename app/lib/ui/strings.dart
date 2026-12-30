@@ -615,6 +615,11 @@ class Texts {
       'Heights from Mapzen, SRTM, EU-DEM and others',
       'https://github.com/tilezen/joerd/blob/master/docs/attribution.md',
     ),
+    (
+      'Mapterhorn',
+      'Heights of the ground for steepness, from open data of many countries',
+      'https://mapterhorn.com/attribution',
+    ),
   ];
   String get linkFailed => 'The page could not be opened.';
 

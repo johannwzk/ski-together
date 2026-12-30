@@ -176,6 +176,117 @@ void main() {
     expect(other.fromStops(const []), isNull);
   });
 
+  group('to a point', () {
+    MapPoint tap(double x, double y) => router.pointAt(at(x, y), reachM: 30, junctionM: 0);
+    RoutePlan to(List<MapPoint> points, {MapPoint? from}) => points.fold(
+        planner.beginAt(from ?? MapPoint.lift(_west)), (p, goal) => planner.addPoint(p, goal)!);
+
+    void isConnected(RoutePlan plan) {
+      final parts = plan.parts.toList();
+      for (var i = 1; i < parts.length; i++) {
+        expect(distanceM(parts[i - 1].line.last, parts[i].line.first), lessThan(60));
+      }
+    }
+
+    test('ends exactly there and goes on from there', () {
+      final middle = tap(1080, 750), lower = tap(1080, 400);
+      final plan = to([middle]);
+      expect(_names(plan), ['east-run']);
+      expect(plan.steps.last.filledIn.map((p) => p.lift?.id).nonNulls, ['west', 'east']);
+      expect(distanceM(plan.steps.last.end, middle.at), lessThan(1));
+
+      final further = planner.addPoint(plan, lower)!;
+      expect(_names(further), ['east-run', 'east-run']);
+      expect(further.steps.last.way, isEmpty);
+      expect(distanceM(further.steps.first.end, middle.at), lessThan(1));
+      expect(distanceM(further.steps.last.end, lower.at), lessThan(1));
+      expect(further.runCount, 2);
+      isConnected(further);
+      expect(further.undo, same(plan));
+    });
+
+    test('above the last one takes the lift again', () {
+      final plan = to([tap(1080, 400), tap(1080, 750)]);
+      expect(plan.steps.last.filledIn.map((p) => p.lift?.id), contains('east'));
+      expect(distanceM(plan.steps.last.end, tap(1080, 750).at), lessThan(1));
+      isConnected(plan);
+    });
+
+    test('the same again changes nothing', () {
+      final plan = to([tap(1080, 400)]);
+      expect(planner.addPoint(plan, tap(1080, 400)), same(plan));
+    });
+
+    test('rides a lift that was tapped', () {
+      expect(_names(to([MapPoint.lift(_east), tap(1080, 400)])), ['east', 'east-run']);
+    });
+
+    test('at a junction, or beside the pistes on foot', () {
+      final junction = router.mapJunctions.firstWhere((j) => j.label.contains('shortcut'));
+      final hut = SkiPlace(id: 'hut', kind: PlaceKind.hut, point: at(1180, 600), name: 'Hut');
+      final plan = to([MapPoint.junction(junction), MapPoint.place(hut), MapPoint.lift(_east)]);
+      final [first, second, third] = plan.steps;
+      expect((first.isPlace, first.featureId, first.label), (true, null, junction.label));
+      expect(distanceM(first.end, junction.at), lessThan(35));
+      expect(first.remainingM, 0);
+      expect(second.label, 'Hut');
+      expect(second.remainingM, inInclusiveRange(70, 90));
+      expect(second.end, hut.point);
+      expect(third.lift?.id, 'east');
+      isConnected(plan);
+    });
+
+    test('is null when nothing leads there', () {
+      expect(planner.addPoint(to([]), MapPoint(at(9000, 600))), isNull);
+    });
+
+    test('may begin anywhere', () {
+      final onPiste = to([tap(1080, 400)], from: tap(1080, 750));
+      expect(onPiste.steps.single.way, isEmpty);
+      expect(distanceM(onPiste.parts.first.line.first, tap(1080, 750).at), lessThan(12));
+      final beside = to([MapPoint.lift(_east)], from: MapPoint(at(1180, 600)));
+      expect(_names(beside), ['east']);
+    });
+
+    test('forces one section of a piste', () {
+      final a = tap(1080, 750), b = tap(1080, 400);
+      final plan = planner.add(planOf([]), 'east-run', near: a.at, until: b.at)!;
+      final line = [for (final part in plan.steps.single.ride) ...part.line];
+      expect(projectOnLine(a.at, line)!.distanceM, lessThan(5));
+      expect(distanceM(line.last, b.at), lessThan(1));
+    });
+
+    test('comes back the same from its stops, from another start too', () {
+      final hut = MapPoint(at(1180, 600), label: 'Hut');
+      final plan = to([tap(1080, 750), hut, MapPoint.lift(_east), tap(1080, 400)]);
+      final stops = [
+        for (final s in plan.toStops()) RouteStop.fromJson(s.toJson()),
+      ];
+      expect(stops.map((s) => s.featureId), ['west', 'east-run', null, 'east', 'east-run']);
+      final again = planner.fromStops(stops)!;
+      expect(_names(again), _names(plan));
+      expect(again.secondsAt(1), closeTo(plan.secondsAt(1), 5));
+      for (final (i, step) in again.steps.indexed) {
+        expect(distanceM(step.end, plan.steps[i].end), lessThan(5));
+      }
+
+      final here = at(160, 600);
+      final rest = planner.fromStops(
+          [RouteStop(lat: here.lat, lon: here.lon, label: ''), ...stops.skip(2)])!;
+      expect(_names(rest), ['Hut', 'east', 'east-run']);
+      expect(distanceM(rest.start.place, here), 0);
+    });
+
+    test('can be followed', () {
+      final plan = to([tap(1080, 750), MapPoint(at(1180, 600)), MapPoint.lift(_east)]);
+      final track = RouteTrack(plan);
+      expect(track.secondsTo(track.metres, 1), closeTo(plan.secondsAt(1), 1));
+      for (var i = 0; i < plan.steps.length; i++) {
+        expect(distanceM(track.placeAt(track.stepEndM(i)), plan.steps[i].end), lessThan(1));
+      }
+    });
+  });
+
   group('on the real map of See', () {
     final map = decodeSkiMap(
         jsonDecode(File('test/fixtures/see.json').readAsStringSync()) as Map<String, Object?>);

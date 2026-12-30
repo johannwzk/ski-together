@@ -9,7 +9,7 @@ permissions: { contents: read, pages: write, id-token: write }
 jobs:
   map-data:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 75
     environment: { name: github-pages, url: "${{ steps.deploy.outputs.page_url }}" }
     defaults: { run: { working-directory: tool/map_data } }
     steps:
@@ -46,6 +46,22 @@ jobs:
           dart run bin/build_map.dart "$RUNNER_TEMP/in" "$RUNNER_TEMP/site" | tee -a "$GITHUB_STEP_SUMMARY"
           cp site/index.html "$RUNNER_TEMP/site/"
           cp -r ../piste_maps/maps "$RUNNER_TEMP/site/piste_maps"
+      # Heights of the ground hardly change: take those of last week and add what is
+      # missing. Whatever goes wrong here, lifts and pistes are published all the same.
+      - name: Heights
+        continue-on-error: true
+        timeout-minutes: 45
+        run: |
+          site="$RUNNER_TEMP/site"
+          curl -fsS --retry 3 -o "$RUNNER_TEMP/heights.tar" \
+            https://johannwzk.github.io/ski-together/heights.tar && tar -xf "$RUNNER_TEMP/heights.tar" -C "$site" || true
+          dart run bin/build_heights.dart "$site" 35 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Keep the heights for next week
+        continue-on-error: true
+        run: |
+          cd "$RUNNER_TEMP/site"
+          rm -f heights/*.tmp
+          tar -cf heights.tar heights
       - uses: actions/upload-pages-artifact@v3
         with: { path: "${{ runner.temp }}/site" }
       - id: deploy

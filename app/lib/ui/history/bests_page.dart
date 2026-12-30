@@ -159,7 +159,8 @@ class _BestsPageState extends State<BestsPage> {
 Future<void> _openRun(BuildContext context, BestRun best) async {
   final day = await context.services.sessions.load(best.day.id);
   if (day == null || !context.mounted || best.index >= day.segments.length) return;
-  await openSegment(context, DayTrack(day.points, day.segments), best.index);
+  final track = DayTrack(day.points, day.segments, heights: day.heights);
+  await openSegment(context, track, best.index);
 }
 
 class _Best extends StatelessWidget {
