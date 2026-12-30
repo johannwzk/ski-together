@@ -93,6 +93,8 @@ class MapScene {
     this.meet,
     this.meetLabel = '',
     this.highlight = const [],
+    this.junctions = const [],
+    this.spot,
     this.tags = const [],
   });
 
@@ -115,6 +117,12 @@ class MapScene {
 
   /// Lift, piste or run that was tapped or looked for, in as many lines as it has.
   final List<List<GeoPoint>> highlight;
+
+  /// Where pistes meet, once they are known.
+  final List<Junction> junctions;
+
+  /// The place a finger has just picked.
+  final GeoPoint? spot;
 
   /// On top of everything. Where two would cover each other, only one is drawn.
   final List<MapTag> tags;
@@ -143,6 +151,7 @@ class MapScene {
     'stations': () => _collection([
       for (final l in skiMap.lifts) ...[_point(l.bottom), _point(l.top)],
     ]),
+    'junctions': () => _collection([for (final j in junctions) _point(j.at)]),
     'huts': () => _collection([
       for (final p in skiMap.places)
         _point(p.point, {
@@ -165,6 +174,7 @@ class MapScene {
     'highlight': () => _collection([
       for (final line in highlight) geoJsonLine(roundedLine(line).points, const {}),
     ]),
+    'spot': () => _collection([if (spot != null) _point(spot!)]),
     tagSource: () => _collection([
       for (final (i, t) in tags.indexed) _point(t.at, {'icon': t.icon, 'order': i}),
     ]),
@@ -176,12 +186,14 @@ class MapScene {
     'piste-names': (skiMap, hardest),
     'lifts': skiMap,
     'stations': skiMap,
+    'junctions': _ListKey(junctions),
     'huts': skiMap,
     'track': track,
     'people': _ListKey(people),
     'me': (me, meColor),
     'meet': (meet, meetLabel),
     'highlight': _ListKey(highlight),
+    'spot': spot,
     tagSource: _ListKey(tags),
   };
 }

@@ -100,12 +100,14 @@ String buildMapStyle({required bool dark, String? tiles, bool faded = false}) =>
       'piste-names',
       'lifts',
       'stations',
+      'junctions',
       'huts',
       'track',
       'people',
       'me',
       'meet',
       'highlight',
+      'spot',
     ])
       id: {
         'type': 'geojson',
@@ -162,10 +164,12 @@ Map<String, Object?> _palePistes(Map<String, Object?> layer) {
   };
 }
 
+const _skiSources = {'pistes', 'steepness', 'lifts', 'stations', 'junctions'};
+
 /// [layer] pale and thin when it shows pistes or lifts, else as it is. Names stay
 /// readable: they say which piste a track was on.
 Map<String, Object?> _faded(Map<String, Object?> layer) {
-  if (!const {'pistes', 'steepness', 'lifts', 'stations'}.contains(layer['source'])) return layer;
+  if (!_skiSources.contains(layer['source'])) return layer;
   final isRim = '${layer['id']}'.endsWith('-rims');
   final paint = (layer['paint'] as Map?)?.cast<String, Object?>() ?? const {};
   return {
@@ -467,6 +471,18 @@ List<Map<String, Object?>> _skiArea(_Land c, bool dark) {
         'circle-stroke-width': _byZoom([12, 0.8, 14, 1.5, 16, 2.2]),
       },
     },
+    {
+      'id': 'junctions',
+      'type': 'circle',
+      'source': 'junctions',
+      'minzoom': junctionsMinZoom,
+      'paint': {
+        'circle-color': c.halo,
+        'circle-radius': _byZoom([14, 2.6, 16, 4.5]),
+        'circle-stroke-color': c.lift,
+        'circle-stroke-width': _byZoom([14, 1.5, 16, 2.2]),
+      },
+    },
     for (final rim in [true, false])
       {
         'id': rim ? 'track-rim' : 'track',
@@ -676,6 +692,17 @@ Map<String, Object> _alongLine(num size, num spacing) => {
 };
 
 List<Map<String, Object?>> _people(_Land c, bool dark) => [
+  {
+    'id': 'spot',
+    'type': 'circle',
+    'source': 'spot',
+    'paint': {
+      'circle-color': hex(SkiColors.go),
+      'circle-radius': 9,
+      'circle-stroke-color': hex(SkiColors.onGo),
+      'circle-stroke-width': 4,
+    },
+  },
   {
     'id': 'me',
     'type': 'circle',

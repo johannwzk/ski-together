@@ -25,7 +25,7 @@ export 'src/router.dart';
 export 'src/search.dart';
 export 'src/segmentation.dart';
 export 'src/ski_map.dart';
-export 'src/spatial.dart' show LineGrid, thinTrack;
+export 'src/spatial.dart' show LineGrid, insideRing, thinTrack;
 export 'src/stats.dart' hide maxSpeedOf, measureSegment;
 export 'src/steepness.dart' hide slopeOf;
 export 'src/track_profile.dart';

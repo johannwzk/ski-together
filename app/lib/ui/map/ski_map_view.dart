@@ -470,7 +470,7 @@ Future<Map<String, Uint8List>> _icons({required bool dark}) => _iconsOf[dark] ??
 }();
 
 /// Sent before the icons are there: the own track first, then what is quick.
-const _iconless = {'track', 'me', 'highlight', 'lifts', 'stations'};
+const _iconless = {'track', 'me', 'highlight', 'lifts', 'stations', 'junctions', 'spot'};
 
 /// They take a second or more for a large map, too long to hold up the screen.
 const _slowSources = {'pistes', 'steepness', 'piste-names'};

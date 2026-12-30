@@ -4,6 +4,9 @@ import 'package:ski_core/ski_core.dart';
 /// From this zoom level on, huts are on the map and can be tapped.
 const placesMinZoom = 13.0;
 
+/// Where pistes meet: from here on there is room for the dots between the names.
+const junctionsMinZoom = 14.0;
+
 /// Toilets only matter from close up.
 const toiletsMinZoom = 14.5;
 

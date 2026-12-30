@@ -143,6 +143,19 @@ class _MapPainter extends CustomPainter {
     for (final t in scene.track) {
       line(t.points, t.color, 3.5 * t.width);
     }
+    void ring(GeoPoint at, double radius, Color fill, Color edge, double width) {
+      final o = camera.project(at, size);
+      canvas
+        ..drawCircle(o, radius + width / 2, Paint()..color = edge)
+        ..drawCircle(o, radius - width / 2, Paint()..color = fill);
+    }
+
+    if (camera.zoom >= junctionsMinZoom) {
+      final (fill, edge) = dark ? (0xFF18232B, 0xFFE8EFF3) : (0xFFFFFFFF, 0xFF0E1A24);
+      for (final j in scene.junctions) {
+        ring(j.at, 4, Color(fill), Color(edge), 2);
+      }
+    }
     for (final p in scene.skiMap.places) {
       if (camera.zoom < placesMinZoom || p.kind == PlaceKind.toilets) continue;
       final corner = camera.project(p.point, size) - placeSignSize.center(Offset.zero);
@@ -182,6 +195,7 @@ class _MapPainter extends CustomPainter {
         hollow: p.guessed,
       );
     }
+    if (scene.spot case final spot?) ring(spot, 11, SkiColors.go, SkiColors.onGo, 4);
     if (scene.meet case final meet?) dot(meet, SkiColors.go, 'M');
     for (final tag in scene.tags) {
       final corner = camera.project(tag.at, size) - tag.size.center(Offset.zero);

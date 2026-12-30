@@ -3,14 +3,25 @@ import 'package:ski_core/ski_core.dart';
 import 'map_scene.dart';
 import 'place_sign.dart';
 
-/// What was under the finger. At most one of them is set.
+/// What was under the finger. At most one of them is set, and with a [lift] or
+/// [piste] also the place [at] it.
 class MapHit {
-  const MapHit({this.person, this.place, this.lift, this.piste, this.meet = false});
+  const MapHit({
+    this.person,
+    this.place,
+    this.junction,
+    this.lift,
+    this.piste,
+    this.at,
+    this.meet = false,
+  });
 
   final MapPerson? person;
   final SkiPlace? place;
+  final Junction? junction;
   final Lift? lift;
   final Piste? piste;
+  final GeoPoint? at;
   final bool meet;
 }
 
@@ -39,24 +50,37 @@ MapHit? hitTest(MapScene scene, GeoPoint at, double reachM, {required double zoo
   }
   if (place != null) return MapHit(place: place);
 
+  if (zoom >= junctionsMinZoom) {
+    Junction? junction;
+    var junctionM = reachM * 0.8;
+    for (final j in scene.junctions) {
+      final d = distanceM(j.at, at);
+      if (d < junctionM) (junction, junctionM) = (j, d);
+    }
+    if (junction != null) return MapHit(junction: junction);
+  }
+
   Lift? lift;
+  GeoPoint? onLift;
   var liftM = reachM;
   for (final l in scene.skiMap.lifts) {
-    final d = _distance(at, l.line, reachM);
-    if (d < liftM) (lift, liftM) = (l, d);
+    final on = projectOnLine(at, l.line);
+    if (on != null && on.distanceM < liftM) (lift, onLift, liftM) = (l, on.point, on.distanceM);
   }
-  Piste? piste;
+  Piste? piste, area;
+  GeoPoint? onPiste;
   var pisteM = reachM;
   for (final p in scene.skiMap.pistes) {
-    if (p.isArea) continue;
-    final d = _distance(at, p.line, reachM);
-    if (d < pisteM) (piste, pisteM) = (p, d);
+    if (p.isArea) {
+      if (insideRing(at, p.line)) area = p;
+      continue;
+    }
+    final on = projectOnLine(at, p.line);
+    if (on != null && on.distanceM < pisteM) (piste, onPiste, pisteM) = (p, on.point, on.distanceM);
   }
   if (lift != null && (piste == null || liftM <= pisteM + reachM * 0.25)) {
-    return MapHit(lift: lift);
+    return MapHit(lift: lift, at: onLift);
   }
-  return piste == null ? null : MapHit(piste: piste);
+  if (piste != null) return MapHit(piste: piste, at: onPiste);
+  return area == null ? null : MapHit(piste: area, at: at);
 }
-
-double _distance(GeoPoint p, List<GeoPoint> line, double reachM) =>
-    projectOnLine(p, line)?.distanceM ?? double.infinity;
