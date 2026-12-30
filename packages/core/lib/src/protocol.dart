@@ -406,7 +406,7 @@ class GroupState {
   final MeetPoint? meet;
   final SharedRoute? route;
 
-  /// Whether the server passes on a [GroupMessage] and a [HelpCall]. Up to 0.2 it does not.
+  /// Whether the server passes on a [GroupMessage] and a [HelpCall]. Up to 0.3.0 it does not.
   final bool canMessage;
 
   GroupState withMeet(MeetPoint? meet) => GroupState(

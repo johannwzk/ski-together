@@ -308,6 +308,8 @@ class _Friend {
     required bool admin,
     required bool follower,
     DateTime? awaySince,
+    GroupMessage? message,
+    HelpCall? help,
   }) {
     final time = start.add(Duration(seconds: elapsed));
     final silent = cutOff == null ? lastSeen : cutOff + (lastSeen ?? Duration.zero);
@@ -329,6 +331,8 @@ class _Friend {
       admin: admin,
       follower: follower,
       awaySince: awaySince,
+      message: message,
+      help: help,
       lastSeen: seen,
       position: paused || follower
           ? null
@@ -371,6 +375,9 @@ class DemoGroup implements GroupController {
   SharedRoute? _route;
   String _groupName = 'See on Saturday';
   GroupLink link = GroupLink.online;
+
+  /// False with a server that does not know messages and calls for help yet.
+  bool canMessage = true;
 
   late final List<_Friend> _friends = [
     _Friend(
@@ -453,17 +460,62 @@ class DemoGroup implements GroupController {
 
   @override
   final ValueNotifier<MyHelp?> myHelp = ValueNotifier(null);
-  GroupMessage? _myMessage;
+
+  /// What everybody said last; Jonas has just finished his break.
+  late final Map<String, GroupMessage> _messages = {
+    'jonas': GroupMessage(
+      id: 'demo',
+      kind: MessageKind.goingOn,
+      at: _world.start.subtract(const Duration(minutes: 2)),
+    ),
+  };
+  final Map<String, HelpCall> _helps = {};
+
+  GroupMessage? _message(String id) {
+    final message = _messages[id];
+    return message == null || message.isOver(_world.now) ? null : message;
+  }
+
+  /// A friend says something, with where they are for [MessageKind.comeToMe].
+  void say(String id, MessageKind kind) {
+    _messages[id] = GroupMessage(
+      id: '$id ${_world.now}',
+      kind: kind,
+      at: _world.now,
+      place: kind == MessageKind.comeToMe ? _placeOf(id) : null,
+    );
+    _publish();
+  }
+
+  /// A friend calls for help; [endHelpOf] takes it back.
+  void needHelp(String id) {
+    final place = _placeOf(id);
+    _helps[id] = HelpCall(
+      id: '$id ${_world.now}',
+      at: _world.now,
+      place: place,
+      accuracy: place == null ? null : 6,
+    );
+    _publish();
+  }
+
+  void endHelpOf(String id) {
+    _helps.remove(id);
+    _publish();
+  }
+
+  GeoPoint? _placeOf(String id) =>
+      view.value.group?.members.where((m) => m.id == id).firstOrNull?.position?.geo;
 
   @override
   Future<void> sendMessage(MessageKind kind, {GeoPoint? where}) async {
-    _myMessage = GroupMessage(id: '${_world.now}', kind: kind, at: _world.now, place: where);
+    _messages['me'] = GroupMessage(id: '${_world.now}', kind: kind, at: _world.now, place: where);
     _publish();
   }
 
   @override
   Future<void> clearMessage() async {
-    _myMessage = null;
+    _messages.remove('me');
     _publish();
   }
 
@@ -503,7 +555,7 @@ class DemoGroup implements GroupController {
         expiresAt: _expiresAt,
         meet: _meet,
         route: _route,
-        canMessage: true,
+        canMessage: canMessage,
         members: [
           Member(
             id: 'me',
@@ -513,7 +565,7 @@ class DemoGroup implements GroupController {
             maxDifficulty: me.maxDifficulty,
             admin: _admins.contains('me'),
             awaySince: _awaySince['me'],
-            message: _myMessage,
+            message: _message('me'),
             help: switch (myHelp.value) {
               final h? => HelpCall(id: 'mine', at: h.at, place: h.place),
               _ => null,
@@ -539,6 +591,8 @@ class DemoGroup implements GroupController {
               admin: _admins.contains(f.id),
               follower: _followers.contains(f.id),
               awaySince: _awaySince[f.id],
+              message: _message(f.id),
+              help: _helps[f.id],
             ),
         ],
       ),
@@ -629,6 +683,9 @@ class DemoGroup implements GroupController {
     _meet = null;
     _route = null;
     _awaySince.clear();
+    _messages.remove('me');
+    _helps.clear();
+    myHelp.value = null;
     _publish();
   }
 
@@ -754,13 +811,7 @@ class DemoRoutes implements RouteStore {
 class DemoSessions implements SessionStore {
   DemoSessions(DateTime now) {
     const short = [..._morning, DemoLeg.rest(38), ..._afternoon];
-    const long = [
-      ..._morning,
-      DemoLeg.rest(45),
-      ..._afternoon,
-      DemoLeg.rest(3),
-      ..._afternoon,
-    ];
+    const long = [..._morning, DemoLeg.rest(45), ..._afternoon, DemoLeg.rest(3), ..._afternoon];
     const valley = [
       DemoLeg.lift(_medrigjoch),
       DemoLeg.run(_valleyRun),
