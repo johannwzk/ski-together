@@ -35,6 +35,12 @@ void main() {
       expect(readSettings(db).units, Units.metric);
     });
 
+    test('remember the simple mode', () async {
+      expect(readSettings(db).simple, isFalse);
+      await DbSettingsStore(db).update(const AppSettings(simple: true));
+      expect(readSettings(openDb(db.path)).simple, isTrue);
+    });
+
     test('remember what was asked and turned down', () async {
       expect(readSettings(db).pisteAsked, isFalse);
       await DbSettingsStore(db).update(

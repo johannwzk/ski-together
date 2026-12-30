@@ -603,6 +603,15 @@ class TextsFr extends Texts {
 
   /// After "sur".
   @override
+  String get simpleMode => 'Mode simple';
+  @override
+  String get simpleModeText =>
+      'N’affiche que ta vitesse max et ta distance. Tout le reste est toujours enregistré et revient quand tu le désactives.';
+  @override
+  String get simpleOffer => 'Trop de chiffres ? Mode simple';
+  @override
+  String get simpleOn => 'Le mode simple est activé. Tu peux le désactiver dans les réglages.';
+  @override
   String pisteKind(Difficulty d, {required bool ungroomed}) => switch (d) {
     Difficulty.novice => 'piste verte',
     Difficulty.easy => 'piste bleue',

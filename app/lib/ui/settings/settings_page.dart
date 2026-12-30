@@ -107,6 +107,18 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           ),
           Section(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Material(
+              type: MaterialType.transparency,
+              child: SwitchListTile(
+                value: s.simple,
+                onChanged: (v) => _update((s) => s.copyWith(simple: v)),
+                title: Text(S.simpleMode),
+                subtitle: Text(S.simpleModeText),
+              ),
+            ),
+          ),
+          Section(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

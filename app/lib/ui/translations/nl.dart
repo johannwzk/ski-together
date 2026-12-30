@@ -573,6 +573,15 @@ class TextsNl extends Texts {
 
   /// Follows "1,3 km".
   @override
+  String get simpleMode => 'Eenvoudige modus';
+  @override
+  String get simpleModeText =>
+      'Toont alleen je topsnelheid en afstand. Al het andere wordt gewoon opgenomen en is er weer als je dit uitzet.';
+  @override
+  String get simpleOffer => 'Te veel getallen? Eenvoudige modus';
+  @override
+  String get simpleOn => 'De eenvoudige modus staat aan. Je zet hem uit in de instellingen.';
+  @override
   String pisteKind(Difficulty d, {required bool ungroomed}) => switch (d) {
     Difficulty.novice => 'groene piste',
     Difficulty.easy => 'blauwe piste',

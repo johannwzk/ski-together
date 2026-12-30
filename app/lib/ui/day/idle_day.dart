@@ -8,6 +8,7 @@ import '../services.dart';
 import '../settings/ski_times_page.dart';
 import '../strings.dart';
 import 'dashboard.dart';
+import 'simple_numbers.dart';
 import 'ski_plan.dart';
 import 'ski_plan_builder.dart';
 
@@ -41,9 +42,12 @@ class _After extends StatelessWidget {
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.only(bottom: 20),
     children: [
-      Dashboard(
-        live: LiveSnapshot(status: RecorderStatus.idle, stats: today.stats),
-      ),
+      if (context.simple)
+        SimpleNumbers(stats: today.stats)
+      else
+        Dashboard(
+          live: LiveSnapshot(status: RecorderStatus.idle, stats: today.stats),
+        ),
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
         child: OutlinedButton(

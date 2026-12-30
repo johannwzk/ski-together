@@ -527,6 +527,16 @@ class TextsDe extends Texts {
 
   /// After "auf".
   @override
+  String get simpleMode => 'Einfacher Modus';
+  @override
+  String get simpleModeText =>
+      'Zeigt nur Topspeed und gefahrene Strecke. Alles andere wird weiter aufgezeichnet und ist wieder da, wenn du ihn ausschaltest.';
+  @override
+  String get simpleOffer => 'Zu viele Zahlen? Einfacher Modus';
+  @override
+  String get simpleOn =>
+      'Der einfache Modus ist an. Ausschalten kannst du ihn in den Einstellungen.';
+  @override
   String pisteKind(Difficulty d, {required bool ungroomed}) => switch (d) {
     Difficulty.novice => 'grüner Piste',
     Difficulty.easy => 'blauer Piste',

@@ -625,7 +625,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
             ),
             Column(
               children: [
-                if (live.status != RecorderStatus.idle)
+                if (QuickStats.isNeeded(context, live))
                   QuickStats(live: live)
                 else
                   _StatusBarStrip(issues: widget.issues),

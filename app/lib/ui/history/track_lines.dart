@@ -50,7 +50,8 @@ List<TrackLine> coloredTrack(
 }
 
 /// A whole day, runs coloured and lifts as quiet grey lines, or [only] one run.
-List<TrackLine> dayTrack(DayTrack day, ColorScale scale, {required bool dark, int? only}) {
+/// Without a [scale] all runs have the same colour.
+List<TrackLine> dayTrack(DayTrack day, ColorScale? scale, {required bool dark, int? only}) {
   final colors = dark ? SkiColors.dark : SkiColors.light;
   final points = day.points;
   return [
@@ -67,6 +68,17 @@ List<TrackLine> dayTrack(DayTrack day, ColorScale scale, {required bool dark, in
         ),
     for (final (i, s) in day.segments.indexed)
       if (s.kind == SegmentKind.run && (only == null || only == i))
-        ...coloredTrack(day.profile, scale, from: day.startOf(i), to: day.endOf(i), dark: dark),
+        if (scale != null)
+          ...coloredTrack(day.profile, scale, from: day.startOf(i), to: day.endOf(i), dark: dark)
+        else
+          TrackLine(
+            [
+              for (var i = s.startIndex; i <= s.endIndex; i += 2) points[i].geo,
+              points[s.endIndex].geo,
+            ],
+            colors.run,
+            casing: dark ? const Color(0xFF0B1217) : SkiColors.light.ink,
+            width: _runWidth,
+          ),
   ];
 }

@@ -16,6 +16,8 @@ import 'dashboard.dart';
 import 'idle_day.dart';
 import 'segment_list.dart';
 import 'segment_page.dart';
+import 'simple_numbers.dart';
+import 'simple_offer.dart';
 import 'timeline_bar.dart';
 
 /// The numbers of today, live.
@@ -50,10 +52,18 @@ class DayTab extends StatelessWidget {
               Expanded(
                 child: idle
                     ? const IdleDay()
+                    : context.simple
+                    ? LayoutBuilder(
+                        builder: (context, box) => ListView(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          children: [SimpleNumbers(stats: live.stats, room: box.maxHeight)],
+                        ),
+                      )
                     : ListView(
                         children: [
                           Dashboard(live: live),
                           _Timeline(live: live),
+                          const SimpleOffer(),
                         ],
                       ),
               ),

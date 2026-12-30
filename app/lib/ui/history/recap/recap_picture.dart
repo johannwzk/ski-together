@@ -59,12 +59,21 @@ SkiLines skiLines(SessionDetail day, SkiMap map) {
 
 /// The day as one picture to send to friends. The same by day and by night.
 class RecapPicture extends CustomPainter {
-  RecapPicture({required this.day, required this.map, required this.lines, required this.fmt});
+  RecapPicture({
+    required this.day,
+    required this.map,
+    required this.lines,
+    required this.fmt,
+    this.simple = false,
+  });
 
   final SessionSummary day;
   final SkiMap map;
   final SkiLines lines;
   final Fmt fmt;
+
+  /// Only the distance and the top speed.
+  final bool simple;
 
   /// Upright, the way messengers show it large.
   static const size = Size(1080, 1350);
@@ -210,8 +219,7 @@ class RecapPicture extends CustomPainter {
   void _paintNumbers(Canvas canvas) {
     final s = day.stats;
     final numbers = [
-      (S.descentLabel, fmt.ele(s.descentM)),
-      (S.runs, fmt.count(s.runCount)),
+      if (!simple) ...[(S.descentLabel, fmt.ele(s.descentM)), (S.runs, fmt.count(s.runCount))],
       (S.skiDistance, fmt.far(s.skiDistanceM)),
       if (s.maxSpeed != null) (S.maxSpeed, fmt.speed(s.maxSpeed)),
     ];
@@ -260,7 +268,7 @@ class RecapPicture extends CustomPainter {
       painted = values(digits -= 4);
     }
     // All the same distance apart, however long each number is.
-    final gap = (room - wide(painted)) / (numbers.length - 1);
+    final gap = numbers.length < 3 ? 120.0 : (room - wide(painted)) / (numbers.length - 1);
     var x = _margin;
     const line = 1140.0;
     for (final (i, value) in painted.indexed) {
@@ -307,5 +315,6 @@ class RecapPicture extends CustomPainter {
         ..layout(maxWidth: maxWidth);
 
   @override
-  bool shouldRepaint(RecapPicture old) => old.day != day || old.map != map || old.lines != lines;
+  bool shouldRepaint(RecapPicture old) =>
+      old.day != day || old.map != map || old.lines != lines || old.simple != simple;
 }
