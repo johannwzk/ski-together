@@ -50,12 +50,12 @@ def nearest(colour):
     """The spot of this colour closest to the middle of the map's free part, and that middle.
     The map puts me there, or further left where the buttons take two columns;
     my dot itself is not drawn on every emulator."""
-    dp = int(re.findall(r"\d+", adb("shell", "wm", "density"))[-1]) / 160
     _, lowest = find("Go to my position")
     raw = subprocess.run(["adb", "exec-out", "screencap"], capture_output=True).stdout
     width, height = struct.unpack("<II", raw[:8])
     pixels = raw[len(raw) - width * height * 4:]
-    x0, x1, y0, y1 = 56 * dp, width - 124 * dp, 160 * dp, lowest
+    one = dp()
+    x0, x1, y0, y1 = 56 * one, width - 124 * one, 160 * one, lowest
     middle = (x0 + x1) / 2, (y0 + y1) / 2
     hits = []
     for y in range(int(y0), int(y1), 2):
@@ -76,6 +76,17 @@ def press(at, long=False):
     x, y = map(str, at)
     adb("shell", "input", *(["swipe", x, y, x, y, "3000"] if long else ["tap", x, y]))
     time.sleep(3)
+
+
+def undo_button():
+    """Where the message at the bottom has its button. Reading the screen takes seconds here and
+    often misses the message, which goes after eight."""
+    width, height = map(int, re.findall(r"\d+", adb("shell", "wm", "size"))[-2:])
+    return round(width - 59 * dp()), round(height - 131 * dp())
+
+
+def dp():
+    return int(re.findall(r"\d+", adb("shell", "wm", "density"))[-1]) / 160
 
 
 def metres(a, b):
@@ -148,15 +159,18 @@ try:
 
     print("\n== removing it", flush=True)
     go_to(BOTTOM, "13-in-the-valley")
+    undo = undo_button()
     tap("^Remove route$")
-    check("a tap on the cross removes it", tap("^Undo$", 8))
+    shoot("14-removed")
+    check("a tap on the cross removes it", not goal())
+    press(undo)
     check("and it can be brought back", goal() == second)
     press(line_at_me(YELLOW), long=True)
-    shoot("14-long-press")
+    shoot("15-long-press")
     check("a long press only asks", goal() == second)
     tap("^Remove route$")
     check("and then removes it", not goal())
-    shoot("15-removed")
+    shoot("16-removed")
 
     print("\n== a place of my own", flush=True)
     go_to(HALFWAY, "19-halfway")
