@@ -15,6 +15,7 @@ import 'package:skitogether/ui/route/route_tools.dart';
 import 'package:skitogether/ui/strings.dart';
 import 'package:skitogether/ui/together/lift_sheet.dart';
 import 'package:skitogether/ui/together/piste_sheet.dart';
+import 'package:skitogether/ui/together/quick_stats.dart';
 
 import 'harness.dart';
 import 'painted_panorama.dart';
@@ -34,10 +35,11 @@ void main() {
     FakePisteMaps? maps,
     bool loaded = true,
     bool dark = false,
+    double textScale = 1,
   }) async {
     final fake = maps ?? FakePisteMaps();
     if (loaded) fake.ready();
-    await tester.openApp(dark: dark, prepare: (w) => w.pisteMaps = fake);
+    await tester.openApp(dark: dark, textScale: textScale, prepare: (w) => w.pisteMaps = fake);
     await tester.tap(find.byTooltip(S.pisteMap));
     await tester.settle();
     return fake;
@@ -334,6 +336,46 @@ void main() {
     expect(find.text(S.pisteMapNew), findsNWidgets(2));
     expect(find.text(S.pisteMapRough), findsNothing);
   });
+
+  for (final textScale in [1.0, 1.3]) {
+    testWidgets('its note pushes no button under the header, text $textScale', (tester) async {
+      await open(tester, maps: FakePisteMaps(unprepared: true), textScale: textScale);
+      expect(find.text(S.pisteMapNew), findsOneWidget);
+      final header = tester.getRect(find.byType(QuickStats)).bottom;
+      for (final label in [S.normalMap, S.locateMe]) {
+        expect(tester.getRect(find.byTooltip(label)).top, greaterThanOrEqualTo(header));
+      }
+      final credits = tester.getRect(find.textContaining('Bergbahnen Testberg'));
+      expect(credits.top, greaterThan(tester.getRect(find.byTooltip(S.locateMe)).bottom));
+      await tester.shoot('piste_map_note_${(textScale * 10).round()}');
+    });
+  }
+
+  for (final (size, textScale) in [
+    (phone, 1.0),
+    (phone, 1.3),
+    (smallPhone, 1.0),
+    (smallPhone, 1.3),
+  ]) {
+    testWidgets('no connection is said beside five buttons, $size, text $textScale', (
+      tester,
+    ) async {
+      final world = await tester.openApp(
+        size: size,
+        textScale: textScale,
+        prepare: (w) => w.pisteMaps = FakePisteMaps()..ready(),
+      );
+      final view = world.services.mapData.view as ValueNotifier<MapDataView>;
+      view.value = MapDataView(status: MapDataStatus.offline, map: demoSkiMap);
+      await tester.settle();
+      final header = tester.getRect(find.byType(QuickStats)).bottom;
+      for (final label in [S.search, S.layers, S.pisteMap, S.fitAll, S.locateMe]) {
+        expect(tester.getRect(find.byTooltip(label)).top, greaterThanOrEqualTo(header));
+      }
+      expect(tester.getRect(find.text(S.mapOffline)).top, greaterThanOrEqualTo(header));
+      await tester.shoot('no_connection_${size.width.round()}_${(textScale * 10).round()}');
+    });
+  }
 
   testWidgets('elsewhere the normal map comes back, and it can be removed', (tester) async {
     final maps = await open(tester);
