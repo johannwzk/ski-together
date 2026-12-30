@@ -23,6 +23,11 @@ void main() {
     await tester.tapText(entry);
   }
 
+  Future<void> edit(WidgetTester tester, String entry) async {
+    await menu(tester, S.edit);
+    await tester.tapText(entry);
+  }
+
   SessionSummary day(DemoSessions all) =>
       all.sessions.value.singleWhere((s) => s.name == 'Fresh snow');
 
@@ -33,8 +38,10 @@ void main() {
       final before = day(sessions);
       await tester.tap(find.byTooltip(S.more));
       await tester.settle();
-      expect(find.text(S.joinTitle), findsNothing, reason: 'the only one of its date');
       await tester.shoot('edit-menu-$suffix');
+      await tester.tapText(S.edit);
+      expect(find.text(S.joinTitle), findsNothing, reason: 'the only one of its date');
+      await tester.shoot('edit-choice-$suffix');
       await tester.tapText(S.cutTitle);
       expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
 
@@ -56,11 +63,11 @@ void main() {
       await tester.tapText(S.undo);
       expect(day(sessions).end, before.end);
 
-      await menu(tester, S.cutTitle);
+      await edit(tester, S.cutTitle);
       await tester.dragFrom(Offset(bar.right - 50, bar.center.dy), const Offset(-90, 0));
       await tester.settle();
       await tester.tapText(S.save);
-      await menu(tester, S.cutTitle);
+      await edit(tester, S.cutTitle);
       await tester.tapText(S.cutWhole);
       await tester.tapText(S.save);
       expect((day(sessions).start, day(sessions).end), (before.start, before.end));
@@ -69,7 +76,7 @@ void main() {
     testWidgets('splits a day at its break and joins it again, $suffix', (tester) async {
       final sessions = await openDay(tester, dark: dark);
       final before = day(sessions);
-      await menu(tester, S.splitTitle);
+      await edit(tester, S.splitTitle);
       await tester.shoot('edit-split-$suffix');
       await tester.tapText(S.splitSave);
       final parts = sessions.sessions.value.where((s) => s.name == 'Fresh snow').toList();
@@ -78,7 +85,7 @@ void main() {
       await tester.shoot('edit-split-done-$suffix');
 
       await tester.tapText('Fresh snow');
-      await menu(tester, S.joinTitle);
+      await edit(tester, S.joinTitle);
       await tester.shoot('edit-join-$suffix');
       await tester.tap(find.byType(ListTile).hitTestable().last);
       await tester.settle();
@@ -100,7 +107,7 @@ void main() {
 
   testWidgets('large text fits', (tester) async {
     await openDay(tester, text: 1.6);
-    await menu(tester, S.cutTitle);
+    await edit(tester, S.cutTitle);
     await tester.shoot('edit-cut-large');
     expect(tester.takeException(), isNull);
   });

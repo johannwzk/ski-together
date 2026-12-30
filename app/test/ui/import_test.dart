@@ -20,7 +20,7 @@ void main() {
       undo: () async {},
     );
     await tester.tapText(S.tabHistory);
-    await tester.tap(find.byTooltip(S.importGpx));
+    await tester.tap(find.byTooltip(S.importDays));
     await tester.settle();
     expect(find.text(S.importReading), findsOneWidget);
     return result;

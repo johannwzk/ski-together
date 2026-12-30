@@ -42,7 +42,7 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
     await tester.tapText(S.messages[MessageKind.goingOn]!);
     // Help is never kept waiting, nor closed by the answer.
-    await tester.tapText(S.iNeedHelp);
+    await tester.tapText(S.helpTitle);
     answer.complete();
     await tester.settle();
     expect(find.byType(HelpPage), findsOneWidget);
@@ -74,7 +74,7 @@ void main() {
   testWidgets('from the messages to the help', (tester) async {
     await tester.openApp();
     await _openMessages(tester);
-    await tester.tapText(S.iNeedHelp);
+    await tester.tapText(S.helpTitle);
     expect(find.byType(HelpPage), findsOneWidget);
   });
 }

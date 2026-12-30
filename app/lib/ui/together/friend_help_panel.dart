@@ -55,6 +55,8 @@ class _FriendHelpPanelState extends State<FriendHelpPanel> with MyTimes {
     final since = widget.member.help!.at;
     final place = helpPlace(widget.member);
     if (place != null) unawaited(askMyTimes([place.geo]));
+    final old = place == null || uiNow().difference(place.time) > oldAfter;
+    final coming = onMyWay(view.others.where((m) => m.id != widget.member.id), since);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -94,9 +96,9 @@ class _FriendHelpPanelState extends State<FriendHelpPanel> with MyTimes {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 16,
             children: [
-              OnTheWay(view.others.where((m) => m.id != widget.member.id), since: since),
-              _where(context, place),
-              EmergencyCalls(at: place?.geo ?? me),
+              if (coming.isNotEmpty) OnTheWay(coming),
+              _where(context, place, old: old),
+              EmergencyCalls(at: old ? null : place.geo),
             ],
           ),
         ),
@@ -104,10 +106,13 @@ class _FriendHelpPanelState extends State<FriendHelpPanel> with MyTimes {
     );
   }
 
-  Widget _where(BuildContext context, ({GeoPoint geo, double? accuracy, DateTime time})? place) {
+  Widget _where(
+    BuildContext context,
+    ({GeoPoint geo, double? accuracy, DateTime time})? place, {
+    required bool old,
+  }) {
     final text = Theme.of(context).textTheme;
     if (place == null) return Text(S.helpWhereUnknown, style: text.bodyLarge);
-    final old = uiNow().difference(place.time) > oldAfter;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

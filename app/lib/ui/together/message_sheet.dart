@@ -57,7 +57,7 @@ class _MessageSheetState extends State<MessageSheet> {
         const Divider(height: 20),
         _Line(
           Icons.sos_rounded,
-          S.iNeedHelp,
+          S.helpTitle,
           color: danger,
           onTap: () {
             Navigator.pop(context);
