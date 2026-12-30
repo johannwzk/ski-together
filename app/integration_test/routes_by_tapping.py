@@ -33,14 +33,15 @@ def go_to(place, name):
         tap("Go to my position")
         time.sleep(6)
         at, middle = nearest(RED)
-        there = bool(at) and math.dist(at, middle) < 90
+        there = bool(at) and math.dist(at, middle) < 130
     shoot(name)
     needs("the map shows where I am", there, f"after {time.time() - begin:.0f} s, {at}, middle {middle}")
 
 
 def nearest(colour):
     """The spot of this colour closest to the middle of the map's free part, and that middle.
-    The map puts me there; my dot itself is not drawn on every emulator."""
+    The map puts me there, or further left where the buttons take two columns;
+    my dot itself is not drawn on every emulator."""
     dp = int(re.findall(r"\d+", adb("shell", "wm", "density"))[-1]) / 160
     _, lowest = find("Go to my position")
     raw = subprocess.run(["adb", "exec-out", "screencap"], capture_output=True).stdout
@@ -63,9 +64,10 @@ def line_at_me(colour):
     return at
 
 
-def press(at, millis=60):
+def press(at, long=False):
     x, y = map(str, at)
-    adb("shell", "input", "swipe", x, y, x, y, str(millis))
+    # A short swipe can last long enough on a slow emulator to count as a long press.
+    adb("shell", "input", *(["swipe", x, y, x, y, "900"] if long else ["tap", x, y]))
     time.sleep(3)
 
 
@@ -142,7 +144,7 @@ try:
     tap("^Undo$", 4)
     check("a tap on the cross removes it", removed)
     check("and it can be brought back", goal() == second)
-    press(line_at_me(YELLOW), 900)
+    press(line_at_me(YELLOW), long=True)
     shoot("14-long-press")
     check("a long press only asks", goal() == second)
     tap("^Remove route$")
@@ -153,7 +155,7 @@ try:
     time.sleep(6)
     go_to(HALFWAY, "19-halfway")
     x, y = line_at_me(RED)
-    press((x + 150, y), 900)
+    press((x + 150, y), long=True)
     shoot("20-any-place")
     tap("^Save this place$")
     shoot("21-name")
