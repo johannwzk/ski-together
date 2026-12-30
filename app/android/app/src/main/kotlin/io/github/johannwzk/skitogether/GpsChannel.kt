@@ -17,7 +17,8 @@ import io.flutter.plugin.common.EventChannel
 
 /**
  * Sends the fixes of the GPS chip to Dart, once a second and unfiltered, with
- * the height above sea level instead of the raw one above the ellipsoid.
+ * the height above sea level instead of the raw one above the ellipsoid. Asked
+ * for "fused", it sends where Android thinks the phone is, also indoors.
  */
 class GpsChannel(private val context: Context, messenger: BinaryMessenger) :
     EventChannel.StreamHandler {
@@ -32,7 +33,7 @@ class GpsChannel(private val context: Context, messenger: BinaryMessenger) :
     override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
         listening?.stop()
         listening = null
-        val next = Listening(events)
+        val next = Listening(events, fused = arguments == "fused")
         try {
             next.start()
             listening = next
@@ -53,7 +54,7 @@ class GpsChannel(private val context: Context, messenger: BinaryMessenger) :
         channel.setStreamHandler(null)
     }
 
-    private inner class Listening(private val events: EventChannel.EventSink) :
+    private inner class Listening(private val events: EventChannel.EventSink, private val fused: Boolean) :
         LocationListener, OnNmeaMessageListener {
         private val manager = context.getSystemService(LocationManager::class.java)
 
@@ -72,12 +73,14 @@ class GpsChannel(private val context: Context, messenger: BinaryMessenger) :
         fun start() {
             if (converter == null) manager.addNmeaListener(this, handler)
             if (Build.VERSION.SDK_INT >= 31) {
-                val request = LocationRequest.Builder(1000)
+                val request = LocationRequest.Builder(if (fused) 2000 else 1000)
                     .setQuality(LocationRequest.QUALITY_HIGH_ACCURACY)
                     .setMinUpdateIntervalMillis(500)
                     .build()
-                manager.requestLocationUpdates(
-                    LocationManager.GPS_PROVIDER, request, { handler.post(it) }, this)
+                val provider =
+                    if (fused && manager.hasProvider(LocationManager.FUSED_PROVIDER)) LocationManager.FUSED_PROVIDER
+                    else LocationManager.GPS_PROVIDER
+                manager.requestLocationUpdates(provider, request, { handler.post(it) }, this)
             } else {
                 manager.requestLocationUpdates(
                     LocationManager.GPS_PROVIDER, 1000, 0f, this, thread.looper)
