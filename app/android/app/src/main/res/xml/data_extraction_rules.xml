@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only what is named here ever leaves the phone. The key to a group and all else about it
+     lies in ski-phone.db, which must never be named. Android 12 and newer; for older ones see
+     backup_rules.xml. -->
+<data-extraction-rules>
+    <!-- Android saves nothing of an app with more than 25 MB, so not the database itself:
+         saved/ has the days in small files, see saved_days.dart. -->
+    <cloud-backup>
+        <include domain="file" path="saved/" />
+    </cloud-backup>
+    <!-- From phone to phone there is no such limit, and the photos come along. -->
+    <device-transfer>
+        <include domain="file" path="ski.db" />
+        <include domain="file" path="ski.db-wal" />
+    </device-transfer>
+</data-extraction-rules>

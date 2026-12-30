@@ -11,7 +11,8 @@ shows your group where everyone is, when they will reach the top and where to me
 - **My day:** speed, distance, vertical, slope steepness, runs, lifts and breaks.
 - **History:** every day stays on your phone. Cut, split or join days, add a note and photos,
   send friends a picture of the day. GPX import and export.
-- **Backup:** all days in one file, kept where you like.
+- **Backup:** all days with their photos in one file, kept where you like. Android's own backup brings
+  the days to your next phone as well, without photos and without your group.
 - **Your server, or none:** tracking works fully offline. Groups run on a small server
   anyone can host.
 

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show gzip;
 import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
@@ -9,10 +10,13 @@ import 'package:ski_core/ski_core.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import 'json_codec.dart';
+import 'packed_track.dart';
 import 'same_recording.dart';
 
+part 'database_apart.dart';
 part 'database_edits.dart';
 part 'database_notes.dart';
+part 'database_packed.dart';
 
 /// [replaced] sessions were deleted or gave way to others, and only wait for the undo of that.
 enum SessionState { recording, paused, finished, replaced }
@@ -61,24 +65,34 @@ class SessionRow {
 /// own connection. SQLite's WAL mode lets one read while the other writes, and
 /// the file, not any isolate's memory, says whether a recording is running.
 class AppDb {
-  AppDb._(this._db, this.path);
+  AppDb._(this._db, this.path, {required this._hasPhone});
 
   final Database _db;
   final String path;
 
+  /// Whether what belongs to this phone alone lies in a file of its own, see [KeptApart].
+  final bool _hasPhone;
+
   static Future<String> defaultPath() async =>
       p.join((await getApplicationSupportDirectory()).path, 'ski.db');
 
-  /// Opens [path], creating it when needed.
-  static AppDb open(String path) {
+  /// Opens [path], creating it when needed. A [copy] is a backup: days, settings and routes
+  /// in one file.
+  static AppDb open(String path, {bool copy = false}) {
     final db = sqlite3.open(path);
     db.execute('PRAGMA busy_timeout = 10000');
     db.execute('PRAGMA journal_mode = WAL');
     // FULL: a written batch survives even an empty battery. With one small
     // write every few seconds this costs nothing noticeable.
     db.execute('PRAGMA synchronous = FULL');
-    final self = AppDb._(db, path);
+    if (!copy) {
+      db.execute('ATTACH ? AS phone', [KeptApart.pathFor(path)]);
+      db.execute('PRAGMA phone.journal_mode = WAL');
+      db.execute('PRAGMA phone.synchronous = FULL');
+    }
+    final self = AppDb._(db, path, hasPhone: !copy);
     self._migrate();
+    if (!copy) self._keepApart();
     return self;
   }
 
@@ -144,6 +158,7 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
     });
   }
 
+  /// Both files are locked, so what is read inside is still true when it is written.
   T transaction<T>(T Function() body) {
     _db.execute('BEGIN IMMEDIATE');
     try {
@@ -158,14 +173,17 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
 
   // -------------------------------------------------------------- key/value
 
+  /// What the days need goes with them. Everything else stays on this phone.
+  String _kv(String key) => _hasPhone && !_goesWithDays.contains(key) ? 'phone.kv' : 'main.kv';
+
   Object? getJson(String key) {
-    final rows = _db.select('SELECT v FROM kv WHERE k = ?', [key]);
+    final rows = _db.select('SELECT v FROM ${_kv(key)} WHERE k = ?', [key]);
     return rows.isEmpty ? null : jsonDecode(rows.first['v'] as String);
   }
 
   void putJson(String key, Object? value) => value == null
-      ? _db.execute('DELETE FROM kv WHERE k = ?', [key])
-      : _db.execute('INSERT OR REPLACE INTO kv VALUES(?, ?)', [key, jsonEncode(value)]);
+      ? _db.execute('DELETE FROM ${_kv(key)} WHERE k = ?', [key])
+      : _db.execute('INSERT OR REPLACE INTO ${_kv(key)} VALUES(?, ?)', [key, jsonEncode(value)]);
 
   // --------------------------------------------------------------- sessions
 
@@ -558,10 +576,10 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
   static const _sessionData =
       'name, start, end, state, imported, detection, edited, area, stats, segments, paces, note';
 
-  /// Copies all finished sessions, and the settings called [values], to a new database at [path].
+  /// Copies all finished sessions to a new database at [path], and the [values] beside them.
   /// Nothing else gets there, above all no key to a group. Returns the number of sessions.
-  int copyDaysTo(String path, {required List<String> values}) {
-    AppDb.open(path).close();
+  int copyDaysTo(String path, {required Map<String, Object?> values}) {
+    AppDb.open(path, copy: true).close();
     return _attached(path, () {
       // One file, that needs no others beside it.
       _db.execute('PRAGMA other.journal_mode = DELETE');
@@ -579,8 +597,8 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
             'FROM main.$table WHERE session IN (SELECT key FROM other.sessions)',
           );
         }
-        for (final k in values) {
-          _db.execute('INSERT INTO other.kv SELECT k, v FROM main.kv WHERE k = ?', [k]);
+        for (final MapEntry(:key, :value) in values.entries) {
+          _db.execute('INSERT INTO other.kv VALUES(?, ?)', [key, jsonEncode(value)]);
         }
         _db.execute('COMMIT');
         return count;

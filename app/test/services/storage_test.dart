@@ -128,7 +128,7 @@ void main() {
     });
   });
 
-  // Version 1 is 0.1.0 and 0.2.0, version 2 is 0.2.1.
+  // Version 1 is 0.1.0 and 0.2.0, version 2 is 0.2.1 and 0.3.0.
   for (final version in [1, 2]) {
     test('a database of version $version is brought up to date and loses nothing', () {
       final path = '${dir.path}/old.db';
@@ -144,7 +144,7 @@ void main() {
           expect(now.points(row.key).last.speed, 8.5);
         }
         expect(now.openSession()!.name, 'Today');
-        expect(now.getJson('settings'), {'name': 'Mia'});
+        expect(readSettings(now).name, 'Mia');
         expect(now.recentRunPaces(), isEmpty);
         expect(now.photoIds(), isEmpty);
       }

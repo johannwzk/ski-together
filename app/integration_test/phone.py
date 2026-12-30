@@ -142,3 +142,17 @@ class Phone:
         """As a tap on a link in a chat: Android decides which app opens it."""
         print(shell(f"am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d '{link}'"), flush=True)
         time.sleep(4)
+
+    def get_ready(self):
+        """Android's own questions before the first recording; they differ between versions."""
+        for _ in range(16):
+            seen = " | ".join(self.screen())
+            if re.search("Pause", seen):
+                return
+            self.shoot("getting-ready")
+            if re.search("Location permission", seen):
+                self.tap("(?i)allow all the time", 2, needed=False)
+                self.back()
+            elif not any(self.tap(p, 0, needed=False) for p in ("(?i)^while using the app$", "(?i)^allow$", "^Continue$", "^Start$")):
+                time.sleep(2)
+        self.expect("Pause", "not recording")

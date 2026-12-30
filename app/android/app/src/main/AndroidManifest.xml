@@ -20,7 +20,10 @@
         android:label="Ski Together"
         android:name=".SkiApplication"
         android:icon="@mipmap/ic_launcher"
-        android:networkSecurityConfig="@xml/network">
+        android:networkSecurityConfig="@xml/network"
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules">
         <activity
             android:name=".MainActivity"
             android:exported="true"

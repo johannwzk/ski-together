@@ -49,7 +49,7 @@ class TextsIt extends Texts {
   String get backupNever => 'Ancora nessun backup';
   String backupSaved(String date) => 'Ultimo backup: $date';
   String get backupText =>
-      'Tutte le giornate, le impostazioni e i percorsi in un solo file. Salvalo dove vuoi. Il ripristino non cancella mai una giornata.';
+      'Tutte le giornate con le foto, le impostazioni e i percorsi in un solo file. Salvalo dove vuoi. Il ripristino non cancella mai una giornata.';
   String get backupSave => 'Salva backup';
   String get backupRestore => 'Ripristina backup';
   String get gpxSaveAll => 'Salva tutte le giornate in GPX';
@@ -225,7 +225,7 @@ class TextsIt extends Texts {
   // history
   String get historyEmptyTitle => 'Ancora nessuna giornata';
   String get historyEmptyText =>
-      'Le giornate che registri restano qui, solo su questo telefono. Vieni da un’altra app o da un altro telefono? Salva lì le tue giornate in GPX o come backup e portale con te.';
+      'Le giornate che registri restano qui, su questo telefono. Vieni da un’altra app o da un altro telefono? Salva lì le tue giornate in GPX o come backup e portale con te.';
   String get importDays => 'Importa giornate';
   String season(int startYear) => 'Stagione $startYear/${(startYear + 1) % 100}';
   String get allSeasons => 'Tutte';
@@ -633,7 +633,7 @@ class TextsIt extends Texts {
   // about
   String get aboutTitle => 'Informazioni';
   String get aboutText =>
-      'Ski Together è gratuita, open source e senza pubblicità. Le tue giornate restano su questo telefono. Solo un gruppo a cui ti unisci vede dove sei, e il suo server conserva soltanto la tua ultima posizione.';
+      'Ski Together è gratuita, open source e senza pubblicità. Le tue giornate restano su questo telefono e nel suo backup. Solo un gruppo a cui ti unisci vede dove sei, e il suo server conserva soltanto la tua ultima posizione.';
   String get aboutData => 'Dati della mappa';
   String get aboutLicenses => 'Licenze open source';
   List<(String, String, String)> get dataSources => const [
@@ -667,8 +667,7 @@ class TextsIt extends Texts {
     RecordingIssue.locationServiceOff: 'La posizione è disattivata',
   };
   Map<RecordingIssue, String> get askTexts => const {
-    RecordingIssue.locationPermission:
-        'Resta su questo telefono. Solo un gruppo a cui ti unisci vede dove sei.',
+    RecordingIssue.locationPermission: 'La vedi solo tu, e un gruppo se ti unisci a uno.',
     RecordingIssue.preciseLocation: 'Quella approssimativa sbaglia di un chilometro o più, così la tua giornata non si può registrare.',
     RecordingIssue.locationServiceOff: 'Attivala su questo telefono per registrare.',
   };
@@ -695,7 +694,7 @@ class TextsIt extends Texts {
   List<(String, String)> get how => const [
     (
       'Che cosa viene registrato',
-      'Da Avvia a Stop il telefono salva dove sei, circa una volta al secondo. Da qui l’app ricava discese, impianti e pause e li abbina alla mappa delle piste. Tutto resta su questo telefono finché non lo condividi o lo elimini.',
+      'Da Avvia a Stop il telefono salva dove sei, circa una volta al secondo. Da qui l’app ricava discese, impianti e pause e li abbina alla mappa delle piste. Tutto resta su questo telefono finché non lo condividi o lo elimini. Se il backup di Android è attivo, porta le tue giornate sul prossimo telefono, ma non le foto né il gruppo.',
     ),
     (
       'Chi ti vede',

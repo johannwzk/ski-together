@@ -18,7 +18,7 @@ class HelpBand extends StatelessWidget {
       final c = context.colors;
       final text = Theme.of(context).textTheme;
       final style = text.titleMedium!.copyWith(color: c.surface);
-      return Material(
+      final band = Material(
         color: c.danger,
         child: InkWell(
           onTap: () => openHelp(context),
@@ -44,6 +44,8 @@ class HelpBand extends StatelessWidget {
           ),
         ),
       );
+      // Otherwise a screen reader takes it for as large as the page.
+      return Semantics(container: true, button: true, child: band);
     },
   );
 }

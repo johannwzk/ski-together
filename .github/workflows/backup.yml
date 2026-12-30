@@ -1,22 +1,18 @@
 name: Backup
-# Updates the last release, saves a backup, clears the app and brings the days back,
-# through Android's own dialogs. Keeps pictures.
+# What happens to the days, on emulators: updates from older releases that are in a group, a
+# backup in a file, Android's own backup, and cutting, splitting and joining. Keeps pictures.
 on:
   workflow_dispatch:
   push: { branches: ["backup-check-*"] }
 permissions: { contents: read }
 jobs:
-  backup:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 40
     strategy:
-      fail-fast: false
-      matrix:
-        include:
-          # As released. The emulator's OpenGL draws no names or icons on maps
-          # (maplibre-native #3648), and its Vulkan does not run on Android 16.
-          - { api: 36, renderer: opengl }
-          - { api: 34, renderer: vulkan }
+      # As released. The emulator's OpenGL draws no names or icons on maps
+      # (maplibre-native #3648), and its Vulkan does not run on Android 16.
+      matrix: { renderer: [opengl, vulkan] }
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
@@ -26,33 +22,56 @@ jobs:
         with: { channel: stable, flutter-version: 3.50.4, cache: true }
       - uses: gradle/actions/setup-gradle@v4
       - uses: ./.github/actions/ndk
+      - name: Build the server
+        working-directory: server
+        run: mkdir ../../built && dart pub get && dart compile exe bin/server.dart -o ../../built/ski-server
+      - name: Build this version and two releases
+        # All with the debug key of this machine, or Android would refuse the updates.
+        run: |
+          for version in HEAD v0.2.1 v0.3.0; do
+            git worktree add --detach ../$version $version
+            (
+              cd ../$version/app
+              echo "maplibre_gl.renderer=${{ matrix.renderer }}" >> android/gradle.properties
+              flutter build apk --release --target-platform android-x64
+            )
+            mv ../$version/app/build/app/outputs/flutter-apk/app-release.apk ../built/$version.apk
+            git worktree remove --force ../$version
+          done
+          mv ../built .
+      - uses: actions/upload-artifact@v4
+        with: { name: "apps-${{ matrix.renderer }}", path: built, retention-days: 3 }
+  phone:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [36, 34]
+        check:
+          - { name: file, run: "backup.py built/v0.3.0.apk built/HEAD.apk built/ski-server pictures" }
+          - { name: update, run: "update_private.py built/ski-server pictures built/HEAD.apk built/v0.2.1.apk built/v0.3.0.apk" }
+          - { name: android, run: "android_backup.py built/HEAD.apk built/ski-server pictures" }
+          - { name: edit, run: "edit_day.py built/HEAD.apk pictures" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: "apps-${{ matrix.api == 36 && 'opengl' || 'vulkan' }}", path: built }
       - name: Allow hardware acceleration
         run: |
+          chmod +x built/ski-server
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Build the server
-        working-directory: server
-        run: dart pub get && dart compile exe bin/server.dart -o ../ski-server
-      - name: Build the last release and this one
-        # Both with the debug key of this machine, or Android would refuse the update.
-        run: |
-          git worktree add ../last v0.3.0
-          for app in "$PWD/../last/app" "$PWD/app"; do
-            cd "$app"
-            echo "maplibre_gl.renderer=${{ matrix.renderer }}" >> android/gradle.properties
-            flutter build apk --release --target-platform android-x64
-          done
-          cp ../../last/app/build/app/outputs/flutter-apk/app-release.apk ../last.apk
-      - name: Save, clear and restore
-        uses: reactivecircus/android-emulator-runner@v2
+      - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
           arch: x86_64
           target: google_apis
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
-          script: python3 app/integration_test/backup.py last.apk app/build/app/outputs/flutter-apk/app-release.apk ./ski-server pictures
+          script: python3 app/integration_test/${{ matrix.check.run }}
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "backup-${{ matrix.api }}-${{ matrix.renderer }}", path: pictures, if-no-files-found: ignore }
+        with: { name: "backup-${{ matrix.check.name }}-${{ matrix.api }}", path: pictures, if-no-files-found: ignore }

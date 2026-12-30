@@ -106,7 +106,7 @@ class BigButton extends StatelessWidget {
         : quiet
         ? (c.surface, c.ink)
         : (c.ink, c.surface);
-    return Material(
+    final button = Material(
       color: fill,
       elevation: 3,
       shadowColor: Colors.black54,
@@ -141,5 +141,7 @@ class BigButton extends StatelessWidget {
         ),
       ),
     );
+    // Otherwise a screen reader reads it as one with the texts around it.
+    return Semantics(container: true, button: true, child: button);
   }
 }

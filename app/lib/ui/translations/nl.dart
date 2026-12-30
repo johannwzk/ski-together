@@ -49,7 +49,7 @@ class TextsNl extends Texts {
   String get backupNever => 'Nog geen back-up';
   String backupSaved(String date) => 'Laatste back-up: $date';
   String get backupText =>
-      'Al je dagen, instellingen en routes in één bestand. Bewaar het waar je wilt. Bij het terugzetten gaat nooit een dag verloren.';
+      'Al je dagen met foto’s, instellingen en routes in één bestand. Bewaar het waar je wilt. Bij het terugzetten gaat nooit een dag verloren.';
   String get backupSave => 'Back-up opslaan';
   String get backupRestore => 'Back-up terugzetten';
   String get gpxSaveAll => 'Alle dagen opslaan als GPX';
@@ -222,7 +222,7 @@ class TextsNl extends Texts {
   // history
   String get historyEmptyTitle => 'Nog geen skidagen';
   String get historyEmptyText =>
-      'Dagen die je opneemt blijven hier, alleen op deze telefoon. Kom je van een andere app of telefoon? Sla je dagen daar op als GPX of als back-up en neem ze mee.';
+      'Dagen die je opneemt blijven hier, op deze telefoon. Kom je van een andere app of telefoon? Sla je dagen daar op als GPX of als back-up en neem ze mee.';
   String get importDays => 'Dagen importeren';
   String season(int startYear) => 'Seizoen $startYear/${(startYear + 1) % 100}';
   String get allSeasons => 'Alle';
@@ -613,7 +613,7 @@ class TextsNl extends Texts {
   // about
   String get aboutTitle => 'Over de app';
   String get aboutText =>
-      'Ski Together is gratis, open source en zonder reclame. Je dagen blijven op deze telefoon. Alleen een groep waar je aan meedoet ziet waar je bent, en de server daarvan bewaart niets behalve je laatste locatie.';
+      'Ski Together is gratis, open source en zonder reclame. Je dagen blijven op deze telefoon en in de eigen back-up ervan. Alleen een groep waar je aan meedoet ziet waar je bent, en de server daarvan bewaart niets behalve je laatste locatie.';
   String get aboutData => 'Kaartgegevens';
   String get aboutLicenses => 'Open-sourcelicenties';
   List<(String, String, String)> get dataSources => const [
@@ -648,7 +648,7 @@ class TextsNl extends Texts {
   };
   Map<RecordingIssue, String> get askTexts => const {
     RecordingIssue.locationPermission:
-        'Die blijft op deze telefoon. Alleen een groep waar je aan meedoet ziet waar je bent.',
+        'Alleen jij ziet die, en een groep als je aan een groep meedoet.',
     RecordingIssue.preciseLocation:
         'De globale zit er een kilometer of meer naast, zo kan je dag niet worden opgenomen.',
     RecordingIssue.locationServiceOff: 'Zet locatie aan op deze telefoon om op te nemen.',
@@ -676,7 +676,7 @@ class TextsNl extends Texts {
   List<(String, String)> get how => const [
     (
       'Wat wordt opgenomen',
-      'Van Start tot Stop bewaart je telefoon ongeveer elke seconde waar je bent. Daaruit haalt de app afdalingen, liften en pauzes en koppelt ze aan de skikaart. Alles blijft op deze telefoon tot je het deelt of verwijdert.',
+      'Van Start tot Stop bewaart je telefoon ongeveer elke seconde waar je bent. Daaruit haalt de app afdalingen, liften en pauzes en koppelt ze aan de skikaart. Alles blijft op deze telefoon tot je het deelt of verwijdert. Staat de back-up van Android aan, dan brengt die je dagen naar je volgende telefoon, maar geen foto’s en geen groep.',
     ),
     (
       'Wie je ziet',

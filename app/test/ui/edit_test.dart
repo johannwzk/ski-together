@@ -95,6 +95,18 @@ void main() {
     });
   }
 
+  testWidgets('the buttons for the minutes stay under the finger', (tester) async {
+    await openDay(tester);
+    await edit(tester, S.cutTitle);
+    final later = find.byTooltip('${S.cutStart}: ${S.minuteLater}');
+    final place = tester.getCenter(later);
+    expect(find.text(S.cutWhole).hitTestable(), findsNothing);
+    await tester.tapAt(place);
+    await tester.settle();
+    expect(find.text(S.cutWhole).hitTestable(), findsOneWidget);
+    expect(tester.getCenter(later), place);
+  });
+
   testWidgets('deletes a day at once, and undo brings it back', (tester) async {
     final sessions = await openDay(tester);
     final count = sessions.sessions.value.length;

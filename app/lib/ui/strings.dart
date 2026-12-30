@@ -174,7 +174,7 @@ class Texts {
   // history
   String get historyEmptyTitle => 'No days yet';
   String get historyEmptyText =>
-      'Days you record are kept here, only on this phone. Coming from another app or phone? Save your days there as GPX or as a backup and bring them along.';
+      'Days you record are kept here, on this phone. Coming from another app or phone? Save your days there as GPX or as a backup and bring them along.';
   String get importDays => 'Import days';
   String season(int startYear) => 'Season $startYear/${(startYear + 1) % 100}';
   String get allSeasons => 'All';
@@ -575,7 +575,7 @@ class Texts {
   // about
   String get aboutTitle => 'About';
   String get aboutText =>
-      'Ski Together is free, open source and without ads. Your days stay on this phone. Only a group you join sees where you are, and its server keeps nothing but your newest position.';
+      'Ski Together is free, open source and without ads. Your days stay on this phone and in its own backup. Only a group you join sees where you are, and its server keeps nothing but your newest position.';
   String get aboutData => 'Map data';
   String get aboutLicenses => 'Open-source licences';
   List<(String, String, String)> get dataSources => const [
@@ -609,8 +609,7 @@ class Texts {
     RecordingIssue.locationServiceOff: 'Location is switched off',
   };
   Map<RecordingIssue, String> get askTexts => const {
-    RecordingIssue.locationPermission:
-        'It stays on this phone. Only a group you join sees where you are.',
+    RecordingIssue.locationPermission: 'Only you see it, and a group if you join one.',
     RecordingIssue.preciseLocation:
         'The rough one is off by a kilometre or more, so your day cannot be recorded.',
     RecordingIssue.locationServiceOff: 'Turn it on for this phone to record.',
@@ -636,7 +635,7 @@ class Texts {
   List<(String, String)> get how => const [
     (
       'What is recorded',
-      'From Start to Stop, your phone stores where you are, about once a second. From that the app finds runs, lifts and breaks, and matches them to the ski map. Everything stays on this phone until you share or delete it.',
+      'From Start to Stop, your phone stores where you are, about once a second. From that the app finds runs, lifts and breaks, and matches them to the ski map. Everything stays on this phone until you share or delete it. If Android’s own backup is switched on, it brings your days to your next phone, but no photos and no group.',
     ),
     (
       'Who sees you',
@@ -723,7 +722,7 @@ class Texts {
   String get backupNever => 'No backup yet';
   String backupSaved(String date) => 'Last backup: $date';
   String get backupText =>
-      'All days, your settings and routes in one file. Keep it wherever you like. Restoring never removes a day.';
+      'All days with their photos, your settings and routes in one file. Keep it wherever you like. Restoring never removes a day.';
   String get backupSave => 'Save backup';
   String get backupRestore => 'Restore backup';
   String get gpxSaveAll => 'Save all days as GPX';

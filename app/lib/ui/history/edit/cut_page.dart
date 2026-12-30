@@ -239,14 +239,22 @@ class _CutPageState extends State<CutPage> {
         style: Theme.of(context).textTheme.bodyMedium!.copyWith(color: context.colors.soft),
       ),
       const SizedBox(height: 14),
-      if (!widget.split && !_isWhole) ...[
-        OutlinedButton(
-          onPressed: () => setState(() {
-            _handles = [_first, _last];
-            _held = null;
-            _draw();
-          }),
-          child: Text(S.cutWhole),
+      if (!widget.split) ...[
+        // Its place is always kept: otherwise the buttons above would move away under the finger
+        // with the first tap, and the second would hit something else.
+        Visibility(
+          visible: !_isWhole,
+          maintainSize: true,
+          maintainAnimation: true,
+          maintainState: true,
+          child: OutlinedButton(
+            onPressed: () => setState(() {
+              _handles = [_first, _last];
+              _held = null;
+              _draw();
+            }),
+            child: Text(S.cutWhole),
+          ),
         ),
         const SizedBox(height: 10),
       ],

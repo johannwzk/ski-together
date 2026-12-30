@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- For Android 8, which cannot tell a new phone beside it from the cloud. See
+     data_extraction_rules.xml. -->
+<full-backup-content>
+    <include domain="file" path="saved/" />
+</full-backup-content>

@@ -9,6 +9,7 @@ import 'data/analysis.dart';
 import 'data/backup.dart';
 import 'data/database.dart';
 import 'data/route_store.dart';
+import 'data/saved_days.dart';
 import 'data/session_store.dart';
 import 'data/settings_store.dart';
 import 'group/copied_invite.dart';
@@ -31,6 +32,7 @@ Future<AppServices> createServices() async {
   final db = AppDb.open(await AppDb.defaultPath());
   final client = phoneClient();
   final maps = MapRepository(dir: await MapRepository.defaultDir(), client: client);
+  takeOverSettings(db);
   final settings = DbSettingsStore(db);
   final routes = DbRouteStore(db);
   rememberPhoneLanguage(db);
@@ -92,6 +94,11 @@ Future<AppServices> createServices() async {
     }),
   );
 
+  final saved = SavedDays(db);
+  for (final changing in [sessions.sessions, settings.settings, routes.book]) {
+    changing.addListener(saved.changed);
+  }
+
   AppLifecycleListener(
     onResume: () {
       group.setForeground(true);
@@ -99,6 +106,7 @@ Future<AppServices> createServices() async {
     },
     onHide: () {
       group.setForeground(false);
+      unawaited(saved.save());
       // Android forgets alarms when an app is force-stopped, sometimes only
       // seconds after it was opened again.
       skiTimes?.refresh();
@@ -124,6 +132,7 @@ Future<AppServices> createServices() async {
   await recorder.init();
   // Also computes sessions again that lacked map data or ended with a kill.
   unawaited(sessions.refresh());
+  unawaited(saved.restore(sessions.refresh).whenComplete(saved.save));
 
   return AppServices(
     recorder: recorder,

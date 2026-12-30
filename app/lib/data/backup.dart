@@ -93,7 +93,14 @@ void writeBackup(String dbPath, String file) {
   final copy = '$file.db';
   final db = AppDb.open(dbPath);
   try {
-    db.copyDaysTo(copy, values: const [_settings, _routes]);
+    db.copyDaysTo(
+      copy,
+      values: {
+        // The person keeps this file, so their name may come along.
+        if (db.getJson(_settings) case final Json j) _settings: {...j, ...?personOf(db)},
+        if (db.getJson(_routes) case final Json j) _routes: j,
+      },
+    );
   } finally {
     db.close();
   }

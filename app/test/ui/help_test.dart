@@ -116,6 +116,25 @@ void main() {
     expect(world.group.myHelp.value, isNotNull);
   });
 
+  testWidgets('a screen reader finds the band as a button of its own', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final world = await tester.openApp(onMap: false);
+    world.group.myHelp.value = MyHelp(
+      at: demoNow,
+      place: world.recorder.live.value.last!.geo,
+      sentAt: demoNow,
+    );
+    await tester.settle();
+    for (final tab in [S.tabDay, S.tabTogether]) {
+      await tester.tapText(tab);
+      final band = tester.getSemantics(find.text(S.youCalledForHelp).hitTestable());
+      expect(band.label, S.youCalledForHelp);
+      expect(band.rect.height, lessThan(120));
+      expect(band.flagsCollection.isButton, isTrue);
+    }
+    semantics.dispose();
+  });
+
   testWidgets('it says so while the call has not got through', (tester) async {
     final world = await tester.openApp(onMap: false);
     world.group.myHelp.value = MyHelp(at: demoNow, place: world.recorder.live.value.last!.geo);

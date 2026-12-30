@@ -8,10 +8,11 @@ import 'json_codec.dart';
 const _key = 'settings';
 
 /// Settings live in the database so that the recorder's isolate reads them too.
-AppSettings readSettings(AppDb db) => switch (db.getJson(_key)) {
-  final Json j => settingsFromJson(j),
-  _ => const AppSettings(),
-};
+AppSettings readSettings(AppDb db) =>
+    settingsFromJson({...?db.getJson(_key) as Json?, ...?personOf(db)});
+
+/// Those of the settings that say who somebody is in a group, or what this phone allows.
+Json? personOf(AppDb db) => db.getJson(KeptApart.person) as Json?;
 
 AppSettings settingsFromJson(Json j) {
   const d = AppSettings();
@@ -52,7 +53,7 @@ class DbSettingsStore implements SettingsStore {
 
   @override
   Future<void> update(AppSettings s) async {
-    _db.putJson(_key, {
+    final all = {
       'name': s.name,
       'color': s.color,
       'maxDifficulty': s.maxDifficulty.name,
@@ -68,6 +69,11 @@ class DbSettingsStore implements SettingsStore {
       'keepScreenOn': s.keepScreenOn,
       'onboardingDone': s.onboardingDone,
       'refused': [for (final i in s.refused) i.name],
+    };
+    final (:person, :rest) = KeptApart.splitSettings(all);
+    _db.transaction(() {
+      _db.putJson(KeptApart.person, person);
+      _db.putJson(_key, rest);
     });
     _settings.value = s;
   }

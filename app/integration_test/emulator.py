@@ -290,9 +290,9 @@ def flight_mode(on):
     adb("shell", "cmd", "connectivity", "airplane-mode", "enable" if on else "disable")
 
 
-def stored(query):
-    """One value from the app's database."""
-    row = rows("ski.db", query)
+def stored(query, file="ski.db"):
+    """One value from the app's database. What does not belong to the days is in ski-phone.db."""
+    row = rows(file, query)
     return row[0][0] if row else None
 
 
