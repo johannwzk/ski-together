@@ -153,6 +153,9 @@ class DemoRecorder implements RecorderController {
     const LiveSnapshot(status: RecorderStatus.idle),
   );
 
+  @override
+  final ValueNotifier<bool> runs = ValueNotifier(true);
+
   int get _index => math.min(_startIndex + _world.elapsed, _trip.points.length - 1);
 
   void _publish() {

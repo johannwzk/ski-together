@@ -143,10 +143,6 @@ class TextsFr extends Texts {
   String get stopTitle => 'Terminer cette journée ?';
   String get stopText =>
       'Elle est enregistrée dans l’historique. Tu peux redémarrer à tout moment.';
-  String get stopHelpText =>
-      'Tes amis voient toujours ton appel et où tu es maintenant. Ils ne voient pas où tu vas ensuite.';
-  String get stopHelpNotSentText =>
-      'Ton appel à l’aide n’est pas encore envoyé. Si tu termines la journée, il n’arrivera peut-être jamais.';
   String get stopConfirm => 'Terminer et enregistrer';
   String get stopKeep => 'Continuer l’enregistrement';
   String get recording => 'Enregistrement';
@@ -783,6 +779,15 @@ class TextsFr extends Texts {
   String get noticeHelpOverChannel => 'Fin d’un appel à l’aide';
   String get noticeHelpLost => 'Tes amis ne voient plus ton appel à l’aide';
   String get noticeHelpLostText => 'Appelle le 112 si tu as encore besoin d’aide.';
+  // While nothing is recorded, the one notification of my own call for help.
+  String get noticeMyHelpNotSent => 'Ton appel à l’aide : pas encore envoyé';
+  String get noticeMyHelpNotSentText => 'Tes amis le sauront dès que tu auras du réseau.';
+  String noticeMyHelpSent(String time) => 'Ton appel à l’aide : envoyé à $time';
+  String get noticeMyHelpSentText => 'Touche ici quand tout va bien de nouveau.';
+  String get noticeMyHelpOver => 'Ton appel à l’aide est terminé : pas encore envoyé';
+  String get noticeMyHelpInterrupted => 'Ton appel à l’aide a été interrompu';
+  String get noticeMyHelpInterruptedText =>
+      'Ton téléphone a arrêté l’appli. Touche ici pour que ton appel continue.';
   String get noticeMemberTap => 'Touche ici pour voir où';
   String get noticeSkiTimeStarted => 'Enregistrement démarré';
   String noticeSkiTimeStartedText(String from, String to) =>
@@ -860,6 +865,8 @@ class TextsFr extends Texts {
   String get helpNoAnswer => 'Pas encore de réponse. Si c’est urgent, appelle le 112.';
   String get helpNoPlaceSent =>
       'Ton téléphone ne sait pas encore où tu es. Garde cette page ouverte jusqu’à ce qu’il le sache.';
+  String get helpNoPlaceYet =>
+      'Ton téléphone ne sait pas encore où tu es. Tes amis le verront dès qu’il le saura.';
   String get helpMoveKeepOpen =>
       'Si tu te déplaces, tes amis ne le voient que tant que cette page est ouverte.';
   String get helpLost => 'Tes amis ne voient plus ton appel';

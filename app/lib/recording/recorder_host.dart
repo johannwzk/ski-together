@@ -9,8 +9,9 @@ import 'recorder_service.dart';
 abstract class RecorderHost {
   Future<bool> get running;
 
-  /// Returns false when the system refused.
-  Future<bool> start({required bool paused});
+  /// With [onlyHelp] for my call for help while nothing is recorded. Returns false
+  /// when the system refused.
+  Future<bool> start({bool paused = false, bool onlyHelp = false});
   Future<void> restart();
   Future<void> stop();
   void send(String message);
@@ -49,8 +50,8 @@ class ForegroundServiceHost implements RecorderHost {
   Future<bool> get running => FlutterForegroundTask.isRunningService;
 
   @override
-  Future<bool> start({required bool paused}) async {
-    final options = _options(paused: paused);
+  Future<bool> start({bool paused = false, bool onlyHelp = false}) async {
+    final options = _options(paused: paused, onlyHelp: onlyHelp);
     final result = await FlutterForegroundTask.startService(
       serviceId: options.serviceId,
       serviceTypes: options.serviceTypes,
@@ -64,20 +65,24 @@ class ForegroundServiceHost implements RecorderHost {
   }
 
   /// With which Android can start the recorder while the app is closed.
-  Map<String, Object?> startArguments() => _options(paused: false).toJson(Platform.current);
+  Map<String, Object?> startArguments() => _options().toJson(Platform.current);
 
-  ServiceStartOptions _options({required bool paused}) => ServiceStartOptions(
+  ServiceStartOptions _options({bool paused = false, bool onlyHelp = false}) => ServiceStartOptions(
     serviceId: 7350,
     serviceTypes: [ForegroundServiceTypes.location],
     androidNotificationOptions: _androidNotice,
     iosNotificationOptions: _iosNotice,
     foregroundTaskOptions: _task,
-    notificationContentTitle: paused ? S.noticePaused : S.noticeNoGps,
-    notificationContentText: S.noticeStart,
+    notificationContentTitle: onlyHelp
+        ? S.noticeMyHelpNotSent
+        : paused
+        ? S.noticePaused
+        : S.noticeNoGps,
+    notificationContentText: onlyHelp ? S.noticeMyHelpNotSentText : S.noticeStart,
     notificationIcon: const NotificationIcon(
       metaDataName: 'io.github.johannwzk.skitogether.NOTIFICATION_ICON',
     ),
-    notificationButtons: [RecorderTask.button(paused: paused)],
+    notificationButtons: [if (!onlyHelp) RecorderTask.button(paused: paused)],
     callback: recorderEntryPoint,
   );
 

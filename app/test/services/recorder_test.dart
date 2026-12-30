@@ -247,6 +247,35 @@ void main() {
     expect(gps.on, isFalse);
   });
 
+  test('a look without a recording ends with a good fix, or without one', () {
+    final r = recorder()..sync();
+    final seen = <TrackPoint>[];
+    r.peek(seen.add, seconds: 60);
+    gps.emit(fix(1, accuracy: 400));
+    expect((gps.on, seen.length), (true, 0));
+    gps.emit(fix(2));
+    expect((gps.on, seen.length), (false, 1));
+
+    r.peek(seen.add, seconds: 60);
+    run(r, 3, 59, fixes: false);
+    expect(gps.on, isTrue);
+    run(r, 62, 1, fixes: false);
+    expect((gps.on, seen.length), (false, 1));
+    expect(r.status, RecorderStatus.idle);
+  });
+
+  test('a recording takes the GPS over from a look', () {
+    final r = recorder()..sync();
+    final seen = <TrackPoint>[];
+    r.peek(seen.add, seconds: 60);
+    final s = start(r);
+    run(r, 0, 100);
+    expect((gps.on, seen.length), (true, 0));
+    expect(db.points(s.key).length, greaterThanOrEqualTo(97));
+    r.peek(seen.add);
+    expect(gps.starts, 2);
+  });
+
   group('a forgotten stop', () {
     DateTime local(int day, int hour, [int minute = 0]) =>
         DateTime(2026, 1, day, hour, minute).toUtc();

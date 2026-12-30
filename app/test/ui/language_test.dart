@@ -224,22 +224,12 @@ void main() {
         await tester.scrollTo(text);
         expect(tester.cutTexts, isEmpty);
       }
-      await tester.closeSheet();
-      await tester.tapText(S.tabDay);
-      for (final call in [
-        MyHelp(at: demoNow, place: place),
-        MyHelp(at: demoNow, place: place, sentAt: demoNow),
-      ]) {
-        help.value = call;
-        await tester.settle();
-        await tester.tapText(S.stop);
-        expect(tester.cutTexts, isEmpty);
-        await tester.tapText(S.stopKeep);
-      }
-
-      await world.recorder.stop();
+      help.value = MyHelp(at: demoNow, sentAt: demoNow);
       await tester.settle();
-      await tester.tapText(S.youCalledForHelp);
+      await tester.scrollTo(S.helpNoPlaceYet);
+      expect(tester.cutTexts, isEmpty);
+
+      world.recorder.runs.value = false;
       for (final (call, text) in [
         (MyHelp(at: demoNow, place: place), S.helpNotSentKeepOpen),
         (MyHelp(at: demoNow, place: place, sentAt: demoNow), S.helpMoveKeepOpen),

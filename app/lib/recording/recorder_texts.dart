@@ -29,6 +29,8 @@ Map<String, String> noticeTexts() => {
   'interrupted.title': S.noticeInterrupted,
   'interrupted.text': S.noticeInterruptedText,
   'interrupted.channel': S.noticeInterruptedChannel,
+  'helpInterrupted.title': S.noticeMyHelpInterrupted,
+  'helpInterrupted.text': S.noticeMyHelpInterruptedText,
   'paused.title': S.noticeStillPaused,
   'paused.text': S.noticeStillPausedText,
   'paused.channel': S.noticeStillPausedChannel,

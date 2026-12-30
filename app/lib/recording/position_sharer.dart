@@ -105,6 +105,13 @@ class PositionSharer {
     unawaited(_send(m, last, activity));
   }
 
+  /// Sends [p] although nothing is recorded, because I have called for help.
+  void share(TrackPoint p) {
+    final m = _membership;
+    if (m == null || m.sharingPaused || m.token == _rejectedToken || _sending) return;
+    unawaited(_send(m, p, const Activity(kind: ActivityKind.unknown)));
+  }
+
   bool _setOff(TrackPoint p) {
     if (_fastFixes >= _setOffFixes) return true;
     final from = _lastSent;

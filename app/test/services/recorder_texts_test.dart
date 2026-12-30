@@ -46,6 +46,16 @@ void main() {
     expect(notificationText(day, Units.metric), contains('3 Abfahrten · 12,3\u00A0km'));
   });
 
+  test('says whether my call for help is sent', () {
+    MyHelp call({DateTime? sentAt, bool ended = false}) =>
+        MyHelp(at: t0, sentAt: sentAt, ended: ended);
+    final sent = DateTime(2026, 1, 10, 14, 5);
+    String title(MyHelp call) => helpNoticeText(call, Units.metric).$1;
+    expect(title(call()), 'Your call for help: not sent yet');
+    expect(title(call(sentAt: sent)), 'Your call for help: sent at 14:05');
+    expect(title(call(sentAt: sent, ended: true)), 'Your call for help is over: not sent yet');
+  });
+
   test('Android gets the texts of every notice it shows', () {
     final kotlin = File(
       'android/app/src/main/kotlin/io/github/johannwzk/skitogether/RecorderNotices.kt',

@@ -354,23 +354,31 @@ class Recorder {
     return skied;
   }
 
+  /// A short look at the GPS while it is not recording, until the first good fix,
+  /// which is not stored. Recording ends it: the GPS has room for one listener only.
+  void peek(void Function(TrackPoint fix) onFix, {int seconds = _peekTicks}) {
+    if (_status == RecorderStatus.recording || _peek != null) return;
+    _peekUntil = _ticks + seconds;
+    _peek = source.fixes().listen(
+      (p) {
+        if ((p.accuracy ?? 0) > 50) return;
+        _endPeek();
+        onFix(p);
+      },
+      onError: (_) {},
+      cancelOnError: false,
+    );
+  }
+
   void _peekWhilePaused() {
-    if (_peek != null) {
-      if (_ticks >= _peekUntil) _endPeek();
-      return;
-    }
-    if (_ticks < _nextPeek) return;
+    if (_peek != null || _ticks < _nextPeek) return;
     final since = _pausedSince;
     if (since == null || now().difference(since) < _peekAfter) return;
     _nextPeek = _ticks + _peekEveryTicks;
-    _peekUntil = _ticks + _peekTicks;
-    // Neither stored nor shared.
-    _peek = source.fixes().listen(_onPeek, onError: (_) {}, cancelOnError: false);
+    peek(_onPeek);
   }
 
   void _onPeek(TrackPoint p) {
-    if ((p.accuracy ?? 0) > 50) return;
-    _endPeek();
     final from = _pausedPlace ??= p.geo;
     if (distanceM(from, p.geo) < _movedOnM) return;
     _pausedPlace = p.geo;
@@ -403,6 +411,7 @@ class Recorder {
       }
     }
     if (_ticks % 30 == 0) _keepAlive();
+    if (_peek != null && _ticks >= _peekUntil) _endPeek();
     if (_status == RecorderStatus.recording) {
       if (++_silentTicks >= _silenceLimit) {
         _restarts++;

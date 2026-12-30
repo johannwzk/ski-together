@@ -31,6 +31,10 @@ class RecorderNotices implements GroupNotices {
   /// the app was stopped.
   void setTexts() => _call('texts', noticeTexts());
 
+  /// Whether the recorder runs only for my call for help. Kept, for the notice that
+  /// the phone has stopped it.
+  void setOnlyHelp(bool only) => _call('texts', {'onlyHelp': only ? 'yes' : ''});
+
   void clearPaused() => _call('clearPaused');
 
   /// Recording started by itself.

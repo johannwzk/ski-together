@@ -6,6 +6,7 @@ import 'package:ski_core/ski_core.dart';
 
 import '../app_api.dart';
 import '../data/database.dart';
+import '../group/help_outbox.dart';
 import 'live_message.dart';
 import 'permissions.dart';
 import 'position_source.dart';
@@ -38,12 +39,16 @@ class RecorderClient with WidgetsBindingObserver implements RecorderController {
   static DateTime _utcNow() => DateTime.now().toUtc();
 
   final _live = ValueNotifier(const LiveSnapshot(status: RecorderStatus.idle));
+  final _runs = ValueNotifier(false);
   Timer? _heartbeat;
   DateTime? _lastMessage;
   bool _checking = false;
 
   @override
   ValueListenable<LiveSnapshot> get live => _live;
+
+  @override
+  ValueListenable<bool> get runs => _runs;
 
   /// Connects to a running recording, or continues one that was cut short.
   Future<void> init() async {
@@ -78,7 +83,10 @@ class RecorderClient with WidgetsBindingObserver implements RecorderController {
       final open = db.openSession();
       if (open == null) {
         final live = _live.value;
-        if (live.status == RecorderStatus.idle) return await _startSkiTime();
+        if (live.status == RecorderStatus.idle) {
+          await _startSkiTime();
+          return await _startForHelp();
+        }
         if (live.saveFailed && await host.running) {
           // Stopped, but it still has points that it could not store so far.
           host.send(RecorderMessage.watch);
@@ -109,8 +117,25 @@ class RecorderClient with WidgetsBindingObserver implements RecorderController {
         host.send(RecorderMessage.full);
       }
     } finally {
+      _runs.value = await host.running;
       _checking = false;
     }
+  }
+
+  /// Without a recording my call for help needs the service all the same, which ends
+  /// by itself once the call is over.
+  Future<void> _startForHelp() async {
+    if (db.openSession() != null || !HelpOutbox.isOut(db, now())) return;
+    if (await host.running) return host.send(RecorderMessage.watch);
+    // Android ends an app whose location service starts without the permission.
+    if (await permissions.blocker() == RecordingIssue.locationPermission) return;
+    await host.start(onlyHelp: true);
+  }
+
+  /// My call for help changed.
+  void notifyHelp() {
+    // From the background the service may not start, and it already runs.
+    if (_heartbeat != null) unawaited(_check());
   }
 
   /// Usually the phone has started the recorder already. This is for the times it

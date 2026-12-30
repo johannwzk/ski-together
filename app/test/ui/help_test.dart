@@ -148,10 +148,11 @@ void main() {
     await tester.shoot('help-not-sent');
   });
 
-  testWidgets('without a recording only the open app sends the call, and it says so', (
+  testWidgets('only the open app sends the call while the phone lets no service run', (
     tester,
   ) async {
     final world = await tester.openApp(onMap: false, recording: false);
+    world.recorder.runs.value = false;
     world.group.myHelp.value = MyHelp(at: demoNow, place: const GeoPoint(47.1, 11.2));
     await tester.settle();
     await tester.tapText(S.youCalledForHelp);
@@ -163,11 +164,8 @@ void main() {
     expect(find.text(S.helpNotSentText), findsNothing);
     await tester.shoot('help-not-sent-keep-open');
 
-    // The recorder goes on trying, also while it is paused.
-    await world.recorder.start();
-    await tester.settle();
-    expect(find.text(S.helpNotSentText), findsOneWidget);
-    await world.recorder.pause();
+    // Once the service is up it goes on trying, also without a recording.
+    world.recorder.runs.value = true;
     await tester.settle();
     expect(find.text(S.helpNotSentText), findsOneWidget);
     expect(find.text(S.helpNotSentKeepOpen), findsNothing);
@@ -183,18 +181,17 @@ void main() {
     expect(find.text(S.helpNoAnswer), findsOneWidget);
     expect(find.text(S.helpMoveKeepOpen), findsNothing);
 
-    await world.group.setSharingPaused(true);
-    await tester.settle();
-    expect(find.text(S.helpMoveKeepOpen), findsOneWidget);
-    await world.group.setSharingPaused(false);
-    await tester.settle();
-    expect(find.text(S.helpMoveKeepOpen), findsNothing);
-
-    for (final stopSharing in [world.recorder.pause, world.recorder.stop]) {
-      await stopSharing();
+    for (final change in [
+      () => world.group.setSharingPaused(true),
+      world.recorder.pause,
+      world.recorder.stop,
+    ]) {
+      await change();
       await tester.settle();
-      expect(find.text(S.helpMoveKeepOpen), findsOneWidget);
+      expect(find.text(S.helpMoveKeepOpen), findsNothing);
     }
+    world.recorder.runs.value = false;
+    await tester.settle();
     await tester.scrollTo(S.helpMoveKeepOpen);
     await tester.shoot('help-sent-keep-open');
 
@@ -202,6 +199,9 @@ void main() {
     await tester.settle();
     expect(find.text(S.helpNoPlaceSent), findsOneWidget);
     expect(find.text(S.helpMoveKeepOpen), findsNothing);
+    world.recorder.runs.value = true;
+    await tester.settle();
+    expect(find.text(S.helpNoPlaceYet), findsOneWidget);
   });
 
   testWidgets('a call that friends no longer see says so until it is closed', (tester) async {
@@ -219,25 +219,6 @@ void main() {
     await tester.tapText(S.close);
     expect(world.group.myHelp.value, isNull);
     expect(find.text(S.helpLost), findsNothing);
-  });
-
-  testWidgets('Stop warns while a call for help is out', (tester) async {
-    final world = await tester.openApp(onMap: false);
-    final help = world.group.myHelp;
-    for (final (call, warning) in [
-      (MyHelp(at: demoNow), S.stopHelpNotSentText),
-      (MyHelp(at: demoNow, sentAt: demoNow), S.stopHelpText),
-      (MyHelp(at: demoNow, sentAt: demoNow, ended: true), S.stopText),
-      (MyHelp(at: demoNow, sentAt: demoNow, lost: true), S.stopText),
-    ]) {
-      help.value = call;
-      await tester.settle();
-      await tester.tapText(S.stop);
-      expect(find.text(warning), findsOneWidget);
-      if (warning == S.stopHelpText) await tester.shoot('stop-help');
-      await tester.tapText(S.stopKeep);
-      expect(world.recorder.live.value.status, RecorderStatus.recording);
-    }
   });
 
   testWidgets('a friend who needs help comes first, and hears that I am coming', (tester) async {
