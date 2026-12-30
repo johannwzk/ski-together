@@ -12,9 +12,10 @@ import 'meeting.dart';
 
 /// The agreed place: who needs how long, and a way to take it back.
 class MeetPointSheet extends StatefulWidget {
-  const MeetPointSheet({super.key, required this.me});
+  const MeetPointSheet({super.key, required this.me, required this.actions});
 
   final GeoPoint? me;
+  final Widget actions;
 
   @override
   State<MeetPointSheet> createState() => _MeetPointSheetState();
@@ -51,8 +52,8 @@ class _MeetPointSheetState extends State<MeetPointSheet> {
       PlaceArrivals(view: _view, times: _arrivals),
       const SizedBox(height: 22),
       ErrorNote(_error),
-      FilledButton(onPressed: () => Navigator.pop(context), child: Text(S.close)),
-      const SizedBox(height: 10),
+      widget.actions,
+      const SizedBox(height: 12),
       OutlinedButton(onPressed: _clear, child: Text(S.meetClear)),
     ],
   );

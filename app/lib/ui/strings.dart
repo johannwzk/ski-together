@@ -274,11 +274,15 @@ class Texts {
     FindKind.toilets: 'Toilets',
     FindKind.lift: 'Lifts',
     FindKind.piste: 'Pistes',
+    FindKind.own: 'My place',
   };
-  String get layers => 'Map colours';
+  String get layers => 'Map view';
   String get colorPistes => 'Colour pistes by';
   String get byDifficulty => 'Difficulty';
   String get fadeHarder => 'Fade pistes too hard for me';
+
+  /// A switch: ski routes, drawn as dashed lines, are on the map.
+  String get showSkiRoutes => 'Ski routes';
   String get bySteepness => 'Steepness';
   String get steepnessNote => 'Steepness of the piste, not avalanche danger.';
   Map<SteepnessColors, String> get steepnessColors => const {
@@ -345,7 +349,6 @@ class Texts {
   String get meetHere => 'Meet here';
   String get meetTitle => 'Good places to meet';
   String get meetNote => 'Times are estimates for the pistes each person skis.';
-  String get meetNeedsGroup => 'Create or join a group first to set a meeting point.';
   String get meetSearching => 'Looking for places everybody can reach';
   String liftTop(String lift) => 'Top of $lift';
   String liftBottom(String lift) => 'Bottom of $lift';
@@ -554,6 +557,12 @@ class Texts {
   String pisteNumbers(List<String> refs) => 'Pistes ${refs.join(', ')}';
   String pisteNumber(String ref) => 'Piste $ref';
   String get unnamedPiste => 'Piste without a name';
+
+  /// [pistes] as "5 / 7", empty when they have no names.
+  String junction(String pistes) => pistes.isEmpty ? 'Junction' : 'Junction $pistes';
+
+  /// For a place without a name.
+  String get spot => 'Place on the map';
   String get steepnessAlong => 'Steepness from top to bottom';
   String get noProfile => 'No height data for this one.';
 

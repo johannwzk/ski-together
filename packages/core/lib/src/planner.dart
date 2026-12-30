@@ -8,7 +8,6 @@ import 'protocol.dart';
 import 'queue.dart';
 import 'router.dart';
 import 'ski_map.dart';
-import 'spatial.dart';
 
 /// Where a route begins: at the station of [lift], on [piste], or just at [place].
 class RouteStart {
@@ -200,26 +199,6 @@ class RoutePlan {
   }
 }
 
-/// A lift or piste one can take next.
-class RouteOption {
-  RouteOption._({this.lift, this.piste, this.down = false, required this._ride});
-
-  final Lift? lift;
-  final Piste? piste;
-
-  /// Riding [lift] down.
-  final bool down;
-  final _Ride _ride;
-
-  String get featureId => lift?.id ?? piste!.id;
-
-  /// The whole ride, for a piste down to its natural end.
-  late final List<GeoPoint> line = [for (final part in _ride.parts) ...part.line];
-
-  /// See [RouteStep.leadsOn].
-  bool get leadsOn => _ride.leadsOn;
-}
-
 /// Puts routes together lift by lift and piste by piste.
 ///
 /// Choosing a piste means skiing it to its natural end. Choosing something that
@@ -243,7 +222,6 @@ class RoutePlanner {
   // How far to look for the next step, in seconds. Skiing counts 2.5 times, so
   // that walking a few metres is better than skiing somewhere first.
   static const _liftGap = 300.0;
-  static const _pisteGap = 120.0;
 
   /// The station or piste closest to a tap, null when there is none within [maxM].
   RouteStart? startNear(GeoPoint tap, {double maxM = 150}) {
@@ -312,88 +290,6 @@ class RoutePlanner {
           RoutePart(line: [from, access.place], fixedSeconds: access.walkSeconds),
       ];
 
-  /// Everything one can take from the end of the plan or on the way there.
-  List<RouteOption> options(RoutePlan plan) {
-    for (final reach in const [1.0, 4.0]) {
-      final found = _options(plan, reach);
-      if (found.isNotEmpty) return found;
-    }
-    return const [];
-  }
-
-  List<RouteOption> _options(RoutePlan plan, double reach) {
-    final flood = _nearby(plan, reach);
-    final last = plan.steps.lastOrNull;
-    final found = <(double, RouteOption)>[];
-    final pistes = <int>{};
-    for (final node in flood.nodes) {
-      if (node < 2 * _net.map.lifts.length) {
-        final lift = _net.map.lifts[node >> 1];
-        final down = node.isOdd;
-        if (down && (!lift.twoWay || lift == last?.lift)) continue;
-        // Hardly anybody rides down when there is snow.
-        final cost = flood.costTo(node) + (down ? 1000 : 0);
-        found.add((cost, RouteOption._(lift: lift, down: down, ride: _rideLift(node >> 1, down: down))));
-      } else if (flood.gapTo(node) <= _pisteGap * reach) {
-        pistes.add(_net.pisteOf(node)!);
-      }
-      pistes.addAll(_net.areasAt(node).where(_isBare));
-    }
-    for (final stretch in plan._stand == null ? last!._ride.stretches : const <_Stretch>[]) {
-      pistes.remove(stretch.piste);
-    }
-
-    final skiing = <(double, RouteOption)>[];
-    for (final p in pistes) {
-      final entry = _entry(flood, p);
-      if (entry == null) continue;
-      final option = RouteOption._(piste: _net.map.pistes[p], ride: _follow(p, entry));
-      skiing.add((flood.costTo(entry), option));
-    }
-    final useful = _useful([for (final (_, option) in skiing) option], last?.piste);
-    found.addAll(skiing.where((s) => useful.contains(s.$2)));
-    found.sort((a, b) => a.$1.compareTo(b.$1));
-    return [for (final (_, option) in found) option];
-  }
-
-  /// [pistes] without the scraps every map has: links of a few metres, and more
-  /// than one drawing of the same piste.
-  Set<RouteOption> _useful(List<RouteOption> pistes, Piste? last) {
-    bool isScrap(RouteOption option) {
-      final names = _namesOf(option.piste!);
-      final sameName = [
-        for (final other in pistes)
-          if (other != option && _namesOf(other.piste!).any(names.contains)) other,
-      ];
-      if (option.piste!.isArea) {
-        return names.isEmpty
-            ? pistes.any((other) => !other.piste!.isArea)
-            : option._ride.metres < 100 ||
-                sameName.any((other) => !other.piste!.isArea) ||
-                (last != null && _namesOf(last).any(names.contains));
-      }
-      // A later piece of a piste that can be skied from further up.
-      final first = option._ride.stretches.first.piste;
-      if (sameName.any((o) => o._ride.stretches.skip(1).any((s) => s.piste == first))) return true;
-      // Short links are filled in when somebody wants to go beyond.
-      if (!option.leadsOn) return false;
-      final metres = option._ride.metres;
-      if (names.isEmpty) return metres < 300;
-      final isNamesake = last != null && _namesOf(last).any(names.contains) ||
-          sameName.any((other) => other._ride.metres > metres);
-      return metres < (isNamesake ? 200 : 80);
-    }
-
-    return {
-      for (final option in pistes)
-        if (!isScrap(option)) option,
-    };
-  }
-
-  /// Where several pistes share the snow, the map lists the names of all.
-  static Set<String> _namesOf(Piste piste) =>
-      {...?piste.label?.split(',').map((name) => name.trim())};
-
   /// [plan] with the lift or piste [featureId] added. It may be anywhere; the way
   /// there is filled in. [near] is where the map was tapped: that part of a piste
   /// is then included. Null when nothing leads there.
@@ -445,7 +341,7 @@ class RoutePlanner {
     final wanted = _sameAs(piste);
     for (final passTap in [if (near != null) true, false]) {
       for (final flood in [
-        () => _nearby(plan, 1, leaveAt: leaveAt),
+        () => _nearby(plan, leaveAt: leaveAt),
         () => _everywhere(plan, wanted, keepLimit: true, leaveAt: leaveAt),
         () => _everywhere(plan, wanted, keepLimit: false, leaveAt: leaveAt),
       ]) {
@@ -502,7 +398,7 @@ class RoutePlanner {
       }
     }
     for (final flood in [
-      () => _nearby(plan, 1, leaveAt: leaveAt),
+      () => _nearby(plan, leaveAt: leaveAt),
       () => _everywhere(plan, wanted, keepLimit: true, leaveAt: leaveAt),
       () => _everywhere(plan, wanted, keepLimit: false, leaveAt: leaveAt),
     ]) {
@@ -742,7 +638,7 @@ class RoutePlanner {
   }
 
   /// What is so close that no sign would mention the way there.
-  _Flood _nearby(RoutePlan plan, double reach, {GeoPoint? leaveAt}) => _Flood(
+  _Flood _nearby(RoutePlan plan, {GeoPoint? leaveAt}) => _Flood(
         this,
         _sources(plan, leaveAt),
         (_, edge) => switch (edge.kind) {
@@ -750,7 +646,7 @@ class RoutePlanner {
           NetEdgeKind.ski => edge.seconds * 2.5,
           NetEdgeKind.lift => null,
         },
-        maxGap: _liftGap * reach,
+        maxGap: _liftGap,
       );
 
   _Flood _everywhere(RoutePlan plan, bool Function(int piste) wanted,
@@ -953,28 +849,6 @@ class RoutePlanner {
         leadsOn: ends.any((end) => _net.leadsToLift[end]),
         metres: lineLengthM(whole.line));
   }
-
-  final _bare = <int, bool>{};
-
-  /// Whether [area] is all the map has of a piste. Most areas are drawn around a
-  /// line, and it is the line that has the name.
-  bool _isBare(int area) => _bare[area] ??= () {
-        final ring = _net.map.pistes[area].line;
-        final across = lineLengthM(ring) / 2;
-        final pistes = {
-          for (final node in _net.nodesOfArea(area))
-            ?_net.pisteOf(node),
-        };
-        for (final p in pistes) {
-          final line = _net.map.pistes[p].line;
-          var inside = 0.0;
-          for (var i = 0; i + 1 < line.length; i++) {
-            if (insideRing(line[i], ring)) inside += distanceM(line[i], line[i + 1]);
-          }
-          if (inside > across * 0.3) return false;
-        }
-        return true;
-      }();
 }
 
 /// A place to leave a ride.
@@ -1167,7 +1041,6 @@ class _Flood {
     final queue = CostQueue();
     void reach(int node, double cost, double gap, int from, NetEdge? edge, _Exit exit) {
       if (cost >= _cost[node]) return;
-      if (_cost[node].isInfinite) nodes.add(node);
       _cost[node] = cost;
       _gap[node] = gap;
       _from[node] = from;
@@ -1191,7 +1064,6 @@ class _Flood {
   }
 
   final RoutePlanner _planner;
-  final nodes = <int>[];
   late final _count = _planner._net.nodeCount;
   late final _cost = Float64List(_count)..fillRange(0, _count, double.infinity);
   late final _gap = Float64List(_count);
@@ -1200,7 +1072,6 @@ class _Flood {
   late final _exit = List<_Exit?>.filled(_count, null);
 
   double costTo(int node) => _cost[node];
-  double gapTo(int node) => _cost[node].isFinite ? _gap[node] : double.infinity;
 
   (_Exit, List<RoutePart>) wayTo(int node) {
     final steps = <RoutePart>[];

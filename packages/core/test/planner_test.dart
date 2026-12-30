@@ -25,8 +25,6 @@ final _map = mapOf(lifts: [
 
 String _name(RouteStep s) => s.label;
 List<String> _names(RoutePlan plan) => plan.steps.map(_name).toList();
-Set<String> _options(RoutePlanner planner, RoutePlan plan) =>
-    planner.options(plan).map((o) => o.featureId).toSet();
 
 void main() {
   final router = SkiRouter(_map, rideSeconds: (_) => 300);
@@ -51,29 +49,15 @@ void main() {
 
     test('may be any place', () {
       final plan = planner.begin(RouteStart(at(60, 60)));
-      expect(_options(planner, plan), contains('west'));
       expect(planner.add(plan, 'west')!.steps.single.way, isNotEmpty);
     });
   });
 
-  group('options', () {
-    test('are what starts where one stands', () {
-      expect(_options(planner, planOf([])), {'west'});
-      expect(_options(planner, planOf(['west'])), {'west-run', 'traverse', 'lost'});
-    });
-
-    test('include what turns off on the way down', () {
-      expect(_options(planner, planOf(['west', 'west-run'])), {'west', 'shortcut'});
-    });
-
-    test('say when nothing leads on', () {
-      final top = planOf(['west']);
-      expect({for (final o in planner.options(top)) o.featureId: o.leadsOn},
-          {'west-run': true, 'traverse': true, 'lost': false});
-      final lost = planner.add(top, 'lost')!;
-      expect(lost.steps.last.leadsOn, isFalse);
-      expect(planner.options(lost), isEmpty);
-    });
+  test('a step says when nothing leads on', () {
+    bool leadsOn(String piste) => planOf(['west', piste]).steps.last.leadsOn;
+    expect(leadsOn('west-run'), isTrue);
+    expect(leadsOn('traverse'), isTrue);
+    expect(leadsOn('lost'), isFalse);
   });
 
   test('a piste is skied to its end, or left where the next one turns off', () {
@@ -292,16 +276,16 @@ void main() {
         jsonDecode(File('test/fixtures/see.json').readAsStringSync()) as Map<String, Object?>);
     final planner = RoutePlanner(SkiRouter(map), const SkierProfile());
 
-    test('every lift offers something that can be taken', () {
+    test('from the top of every lift a piste leads down without detours', () {
       for (final lift in map.lifts) {
         final top = planner.add(planner.begin(planner.startNear(lift.bottom)!), lift.id)!;
-        final options = planner.options(top);
-        expect(options, isNotEmpty, reason: lift.name);
-        for (final option in options) {
-          final plan = planner.add(top, option.featureId);
-          expect(plan?.steps, hasLength(2), reason: '${lift.name}, ${option.featureId}');
-          expect(plan!.steps.last.filledIn, isEmpty, reason: '${lift.name}, ${option.featureId}');
-        }
+        final direct = [
+          for (final piste in map.pistes)
+            if (planner.add(top, piste.id)?.steps.last case final step?
+                when step.leadsOn && step.filledIn.isEmpty)
+              piste.id,
+        ];
+        expect(direct, isNotEmpty, reason: lift.name);
       }
     });
 

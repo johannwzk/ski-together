@@ -44,7 +44,7 @@ class PisteMapSurface extends StatefulWidget {
   final void Function(MapHit? hit)? onTap;
 
   /// Null when nobody can say which place that is.
-  final void Function(GeoPoint? at)? onLongPress;
+  final void Function(GeoPoint? at, double reachM)? onLongPress;
   final VoidCallback? onPanned;
 
   @override
@@ -271,12 +271,34 @@ class PisteMapSurfaceState extends State<PisteMapSurface>
       final pin = camera.project(meet.at, _size) - const Offset(0, 22);
       if ((pin - at).distance < fingerPx * 1.3) return const MapHit(meet: true);
     }
+    T? nearest<T>(Iterable<(T, PicturePoint)> all, double reachPx) {
+      T? found;
+      for (final (what, place) in all) {
+        final d = (camera.project(place, _size) - at).distance;
+        if (d < reachPx) (found, reachPx) = (what, d);
+      }
+      return found;
+    }
+
+    final own = nearest(widget.scene.ownPlaces.map((p) => (p.$1, p.$2.at)), fingerPx);
+    if (own != null) return MapHit(own: own);
+    if (showsJunctions(camera)) {
+      final junction = nearest(widget.scene.junctions, fingerPx * 0.8);
+      if (junction != null) return MapHit(junction: junction);
+    }
     return _lineAt(camera.unproject(at, _size), fingerPx / camera.widthPx);
   }
 
   /// Far out a finger would cover half of the slopes, so it reaches less far there.
-  List<PictureTouch> _touched(PicturePoint at, double reach) =>
-      widget.placer?.touch(at, withinWidths: math.min(reach, 0.02)) ?? const [];
+  List<PictureTouch> _touched(PicturePoint at, double reach) => [
+    ...?widget.placer?.touch(at, withinWidths: math.min(reach, 0.02)).where(_isShown),
+  ];
+
+  /// Ski routes can be taken off the map.
+  bool _isShown(PictureTouch touch) {
+    final map = widget.scene.scene.skiMap;
+    return map.liftById.containsKey(touch.id) || map.pisteById.containsKey(touch.id);
+  }
 
   MapHit? _lineAt(PicturePoint at, double reach) {
     final map = widget.scene.scene.skiMap;
@@ -284,16 +306,18 @@ class PisteMapSurfaceState extends State<PisteMapSurface>
     if (touched.isEmpty) return null;
     final lift = touched.where((t) => map.liftById.containsKey(t.id)).firstOrNull;
     if (lift != null && lift.distanceWidths <= touched.first.distanceWidths + reach * 0.25) {
-      return MapHit(lift: map.liftById[lift.id]);
+      return MapHit(lift: map.liftById[lift.id], at: lift.geo);
     }
-    return MapHit(piste: map.pisteById[touched.first.id]);
+    return MapHit(piste: map.pisteById[touched.first.id], at: touched.first.geo);
   }
 
   void _longPress(LongPressStartDetails details) {
     final camera = _camera.value;
     if (camera == null) return;
     final at = camera.unproject(details.localPosition, _size);
-    widget.onLongPress?.call(_touched(at, fingerPx / camera.widthPx).firstOrNull?.geo);
+    final touched = _touched(at, fingerPx / camera.widthPx).firstOrNull;
+    // It is exactly on a lift or piste, and the route on the same one is only a little beside.
+    widget.onLongPress?.call(touched?.geo, PanoramaPlacer.onLineM / 2);
   }
 
   @override

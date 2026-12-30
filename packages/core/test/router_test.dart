@@ -1,5 +1,4 @@
 import 'package:ski_core/ski_core.dart';
-import 'package:ski_core/src/spatial.dart';
 import 'package:test/test.dart';
 
 import 'synthetic_map.dart';

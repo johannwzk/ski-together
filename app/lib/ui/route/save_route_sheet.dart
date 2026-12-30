@@ -6,7 +6,6 @@ import '../clock.dart';
 import '../common/busy_button.dart';
 import '../common/labeled.dart';
 import '../common/sheets.dart';
-import '../format.dart';
 import '../services.dart';
 import '../strings.dart';
 import 'route_strings.dart';
@@ -17,12 +16,12 @@ const _maxSaved = 30;
 /// Gives the route a name and a time, keeps it on the phone and shares it.
 /// Closes with true when that is done.
 class SaveRouteSheet extends StatefulWidget {
-  const SaveRouteSheet({super.key, required this.plan, this.name, this.startedAt});
+  const SaveRouteSheet({super.key, required this.plan, required this.name, this.startedAt});
 
   final RoutePlan plan;
 
-  /// Of the route this one was made from.
-  final String? name;
+  /// Until another one is typed.
+  final String name;
 
   /// When the route is changed on the way: that is no new start.
   final DateTime? startedAt;
@@ -34,7 +33,7 @@ class SaveRouteSheet extends StatefulWidget {
 enum _Start { now, morning, other }
 
 class _SaveRouteSheetState extends State<SaveRouteSheet> {
-  late final _name = TextEditingController(text: widget.name ?? _suggestion());
+  late final _name = TextEditingController(text: widget.name);
   late _Start _start;
   late DateTime _other;
   String? _error;
@@ -54,16 +53,6 @@ class _SaveRouteSheetState extends State<SaveRouteSheet> {
   void dispose() {
     _name.dispose();
     super.dispose();
-  }
-
-  String _suggestion() {
-    final lifts = [
-      for (final step in widget.plan.steps)
-        if (step.lift case final lift?) liftTitle(lift),
-    ];
-    if (lifts.isEmpty) return RouteS.nameDefault;
-    final name = lifts.first == lifts.last ? lifts.first : '${lifts.first} – ${lifts.last}';
-    return name.length > 40 ? RouteS.nameDefault : name;
   }
 
   static DateTime _next(TimeOfDay time) {
@@ -132,7 +121,9 @@ class _SaveRouteSheetState extends State<SaveRouteSheet> {
     }
     final others = services.routes.book.value.saved.where((r) => r.name != route.name);
     await services.routes.update(
-      RouteBook(saved: [route, ...others.take(_maxSaved - 1)], following: share ? null : route),
+      services.routes.book.value
+          .keep([route, ...others.take(_maxSaved - 1)])
+          .follow(share ? null : route),
     );
     messenger
       ..hideCurrentSnackBar()

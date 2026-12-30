@@ -153,7 +153,7 @@ class BackupExtras {
   final Json? settings;
   final Json? routes;
 
-  /// Adds the planned routes and, on a phone with its [firstDays], takes over the settings.
+  /// Adds the planned routes, the own places and, on a phone with its [firstDays], takes over the settings.
   /// Returns what undoes that.
   Future<void> Function() takeOver(
     SettingsStore settingsStore,
@@ -176,26 +176,38 @@ class BackupExtras {
       settingsStore.update(now);
     }
 
-    final known = {for (final r in routeStore.book.value.saved) _id(r)};
+    final kept = routes == null ? const RouteBook() : RouteBook.fromJson(routes!);
+    final book = routeStore.book.value;
+    final known = {for (final r in book.saved) _id(r)};
     final added = [
-      if (routes case final j?)
-        for (final r in RouteBook.fromJson(j).saved)
-          if (known.add(_id(r))) r,
+      for (final r in kept.saved)
+        if (known.add(_id(r))) r,
     ];
-    void keep(List<SharedRoute> saved) =>
-        routeStore.update(RouteBook(saved: saved, following: routeStore.book.value.following));
-    if (added.isNotEmpty) {
-      keep([...routeStore.book.value.saved, ...added]..sort((a, b) => b.setAt.compareTo(a.setAt)));
+    final places = kept.places.toSet().difference(book.places.toSet());
+    if (added.isNotEmpty || places.isNotEmpty) {
+      routeStore.update(
+        book.keep([...book.saved, ...added]..sort((a, b) => b.setAt.compareTo(a.setAt))).mark([
+          ...book.places,
+          ...places,
+        ]),
+      );
     }
 
     return () async {
       if (identical(settingsStore.settings.value, now)) await settingsStore.update(before);
-      if (added.isEmpty) return;
-      final gone = added.map(_id).toSet();
-      keep([
-        for (final r in routeStore.book.value.saved)
-          if (!gone.contains(_id(r))) r,
-      ]);
+      if (added.isEmpty && places.isEmpty) return;
+      final gone = added.map(_id).toSet(), book = routeStore.book.value;
+      await routeStore.update(
+        book
+            .keep([
+              for (final r in book.saved)
+                if (!gone.contains(_id(r))) r,
+            ])
+            .mark([
+              for (final p in book.places)
+                if (!places.contains(p)) p,
+            ]),
+      );
     };
   }
 

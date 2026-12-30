@@ -1,10 +1,16 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 import 'package:skitogether/app_api.dart';
 import 'package:skitogether/ui/demo/demo_map.dart';
+import 'package:skitogether/ui/map/map_hit.dart';
+import 'package:skitogether/ui/map/map_scene.dart';
+import 'package:skitogether/ui/pistemap/picture_scene.dart';
 import 'package:skitogether/ui/pistemap/piste_map_sheet.dart';
 import 'package:skitogether/ui/pistemap/piste_map_surface.dart';
+import 'package:skitogether/ui/route/route_strings.dart';
 import 'package:skitogether/ui/route/route_tools.dart';
 import 'package:skitogether/ui/strings.dart';
 import 'package:skitogether/ui/together/lift_sheet.dart';
@@ -37,10 +43,22 @@ void main() {
     return fake;
   }
 
+  test('the invented panorama can be written to a file like any other', () {
+    final map = paintedPanorama();
+    final read = Panorama.fromJson((jsonDecode(jsonEncode(map)) as Map).cast());
+    expect(read.lines, hasLength(map.lines.length));
+  });
+
   testWidgets('without a piste map there is no button for one', (tester) async {
     await tester.openApp();
     expect(find.byTooltip(S.pisteMap), findsNothing);
     expect(find.byTooltip(S.layers), findsOneWidget);
+  });
+
+  testWidgets('piste maps are looked for before the map has moved', (tester) async {
+    final fake = FakePisteMaps();
+    final world = await tester.openApp(prepare: (w) => w.pisteMaps = fake);
+    expect(fake.looked.first, world.services.recorder.live.value.last!.geo);
   });
 
   testWidgets('one tap asks, one loads it, then it is there', (tester) async {
@@ -227,6 +245,77 @@ void main() {
     await tester.shoot('piste_map_route');
   });
 
+  testWidgets('a tap on a piste leads to that very point, along the painted pistes', (
+    tester,
+  ) async {
+    final fake = FakePisteMaps()..ready();
+    final world = await tester.openApp(prepare: (w) => w.pisteMaps = fake);
+    await tester.tap(find.byTooltip(S.pisteMap));
+    await tester.settle();
+    final piste = demoSkiMap.pisteById['w378888575']!;
+    MapHit? touch(GeoPoint p) => state(tester).hitAt(state(tester).whereIs(painted(p)));
+    // Other pistes, and people, are near some of its points.
+    final middle = piste.line.firstWhere((p) => touch(p)?.piste == piste);
+    final hit = touch(middle)!;
+    expect(distanceM(hit.at!, middle), lessThan(30));
+    state(tester).widget.onTap!(hit);
+    await tester.settle();
+    expect(state(tester).widget.scene.spots, hasLength(1));
+    await tester.shoot('piste_map_piste');
+    await tester.tapText(RouteS.here);
+    final end = world.services.routes.book.value.following!.stops.last;
+    expect(end.featureId, piste.id);
+    expect(distanceM(end.geo, middle), lessThan(40));
+    final scene = state(tester).widget.scene;
+    expect(scene.courses.where((c) => c.track != null && c.parts.isNotEmpty), isNotEmpty);
+    expect(scene.spots.single.at.distanceTo(painted(middle)), lessThan(0.01));
+    await tester.shoot('piste_map_route_here');
+  });
+
+  testWidgets('junctions are dots to tap where the painted pistes meet too', (tester) async {
+    await open(tester);
+    final all = state(tester).widget.scene.scene.junctions;
+    final shown = state(tester).widget.scene.junctions;
+    expect(shown, isNotEmpty);
+    for (final (junction, at) in shown) {
+      expect(at.distanceTo(painted(junction.at)), lessThan(0.01));
+    }
+    final (junction, at) = shown.firstWhere(
+      (j) => state(tester).hitAt(state(tester).whereIs(j.$2))?.junction == j.$1,
+    );
+    state(tester).widget.onTap!(state(tester).hitAt(state(tester).whereIs(at)));
+    await tester.settle();
+    expect(find.text(S.junction(junction.label)), findsOneWidget);
+    expect(find.text(RouteS.here), findsOneWidget);
+    await tester.shoot('piste_map_junction');
+
+    // One whose pistes are not on the picture has no certain place there.
+    final gone = {for (final p in junction.pistes) p.id};
+    final maker = PictureSceneMaker(PanoramaPlacer(paintedPanorama(without: gone), demoSkiMap));
+    final scene = maker.make(MapScene(skiMap: demoSkiMap, junctions: all));
+    expect(scene.junctions.map((j) => j.$1), isNot(contains(junction)));
+  });
+
+  testWidgets('a place of my own is saved with a long press and stays there', (tester) async {
+    final fake = FakePisteMaps()..ready();
+    final world = await tester.openApp(prepare: (w) => w.pisteMaps = fake);
+    await tester.tap(find.byTooltip(S.pisteMap));
+    await tester.settle();
+    await tester.tap(find.byTooltip(S.fitAll));
+    await tester.settle();
+    await tester.longPressAt(whereIs(tester, onLift));
+    await tester.settle();
+    await tester.tapText(RouteS.savePlace);
+    await tester.enterText(find.byType(TextField), 'Sunny bench');
+    await tester.tapText(RouteS.save);
+    final own = world.services.routes.book.value.places.single;
+    final (shown, at) = state(tester).widget.scene.ownPlaces.single;
+    expect(shown, own);
+    expect(at.at.distanceTo(painted(onLift)), lessThan(0.02));
+    expect(state(tester).hitAt(state(tester).whereIs(at.at))?.own, own);
+    await tester.shoot('piste_map_own');
+  });
+
   testWidgets('a new picture is shown without anything on it', (tester) async {
     await open(tester, maps: FakePisteMaps(unprepared: true));
     expect(surface, findsOneWidget);
@@ -259,7 +348,12 @@ void main() {
     await open(tester);
     await tester.tap(find.byTooltip(S.fitAll));
     await tester.settle();
-    await tester.longPressAt(tester.getTopLeft(surface) + const Offset(110, 300));
+    // Above the panel and left of the buttons.
+    final nothing = [
+      for (var y = 130.0; y < 320; y += 10)
+        for (var x = 20.0; x < 220; x += 10) Offset(x, y),
+    ].firstWhere((o) => state(tester).hitAt(o) == null);
+    await tester.longPressAt(tester.getTopLeft(surface) + nothing);
     await tester.settle();
     expect(find.text(S.pisteMapHold), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));

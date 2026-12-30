@@ -13,6 +13,7 @@ String meetTitle(String label) {
   if (_crossing.firstMatch(label) case final m?) {
     return S.pistesMeet(_pisteTitle(m[1]!), _pisteTitle(m[2]!));
   }
+  if (_junction.firstMatch(label) case final m?) return S.junction(m[1]!);
   return _pisteTitle(label);
 }
 
@@ -22,10 +23,13 @@ const sentTexts = Texts();
 final _plain = {
   sentTexts.meetPoint: () => S.meetPoint,
   sentTexts.unnamedPiste: () => S.unnamedPiste,
+  sentTexts.spot: () => S.spot,
+  sentTexts.junction(''): () => S.junction(''),
   for (final kind in PlaceKind.values) sentTexts.placeKinds[kind]!: () => S.placeKinds[kind]!,
 };
 final _topOf = RegExp('^${sentTexts.liftTop('(.+)')}\$');
 final _bottomOf = RegExp('^${sentTexts.liftBottom('(.+)')}\$');
+final _junction = RegExp('^${sentTexts.junction('(.+)')}\$');
 final _crossing = RegExp(r'^Where (.+) meets (.+)$');
 final _numbered = RegExp(r'^[Pp]iste (\d.*)$');
 

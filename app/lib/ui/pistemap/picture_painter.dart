@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
 import '../map/map_icons.dart';
+import '../map/place_sign.dart';
 import '../theme/colors.dart';
+import '../together/meet_title.dart';
 import 'picture_camera.dart';
 import 'picture_scene.dart';
 import 'picture_tiles.dart';
@@ -57,6 +59,9 @@ class TilePainter extends CustomPainter {
       old.tiles != tiles || old.camera != camera || old.pixelRatio != pixelRatio;
 }
 
+/// Further out there would be more dots than picture.
+bool showsJunctions(PictureCamera camera) => camera.widthPx >= 1300;
+
 /// Everything on top of it. The picture is colourful: all that is drawn here has a white and
 /// a dark rim.
 class PicturePainter extends CustomPainter {
@@ -100,6 +105,30 @@ class PicturePainter extends CustomPainter {
       if (p.on == null) _about(canvas, at(p), p.errorWidths * camera.widthPx, color);
     }
 
+    if (showsJunctions(camera)) {
+      for (final (_, place) in scene.junctions) {
+        final centre = camera.project(place, size);
+        canvas
+          ..drawCircle(centre, 5.5, Paint()..color = _ink)
+          ..drawCircle(centre, 4, Paint()..color = Colors.white);
+      }
+    }
+    for (final (own, place) in scene.ownPlaces) {
+      final centre = at(place);
+      about(place, SkiColors.go);
+      _at(
+        canvas,
+        centre - placeSignSize.center(Offset.zero),
+        (canvas) => paintOwnPlaceSign(canvas, dark: dark),
+      );
+      _label(canvas, centre + const Offset(0, 16), meetTitle(own.label));
+    }
+    for (final spot in scene.spots) {
+      about(spot, SkiColors.go);
+      canvas
+        ..drawCircle(at(spot), 13, Paint()..color = _ink)
+        ..drawCircle(at(spot), 9, Paint()..color = SkiColors.go);
+    }
     if (scene.marked case final marked?) {
       about(marked, SkiColors.go);
       _ring(canvas, at(marked));

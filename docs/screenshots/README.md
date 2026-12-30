@@ -12,8 +12,8 @@ the map; the first row shows the real map style. To take them all again:
 | <img src="together-light.webp" width="240" alt="together, light"> | <img src="together-dark.webp" width="240" alt="together, dark"> |
 | <img src="place-light.webp" width="240" alt="place, light"> | <img src="place-dark.webp" width="240" alt="place, dark"> |
 | <img src="suggestions-light.webp" width="240" alt="suggestions, light"> | <img src="suggestions-dark.webp" width="240" alt="suggestions, dark"> |
-| <img src="route-light.webp" width="240" alt="route, light"> | <img src="route-dark.webp" width="240" alt="route, dark"> |
-| <img src="way-light.webp" width="240" alt="route to a lift, light"> | <img src="way-dark.webp" width="240" alt="route to a lift, dark"> |
+| <img src="route-light.webp" width="240" alt="making a route by tapping, light"> | <img src="route-dark.webp" width="240" alt="making a route by tapping, dark"> |
+| <img src="route-page-light.webp" width="240" alt="page of a route, light"> | <img src="route-page-dark.webp" width="240" alt="page of a route, dark"> |
 | <img src="lift-light.webp" width="240" alt="lift, light"> | <img src="lift-dark.webp" width="240" alt="lift, dark"> |
 | <img src="piste-light.webp" width="240" alt="piste, light"> | <img src="piste-dark.webp" width="240" alt="piste, dark"> |
 | <img src="day-light.webp" width="240" alt="day, light"> | <img src="day-dark.webp" width="240" alt="day, dark"> |

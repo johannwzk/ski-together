@@ -7,10 +7,13 @@ import 'set_meet.dart';
 
 /// "Meet here" for a place that is shown in a sheet.
 class MeetButton extends StatefulWidget {
-  const MeetButton({super.key, required this.at, required this.label});
+  const MeetButton({super.key, required this.at, required this.label, this.quiet = false});
 
   final GeoPoint at;
   final String Function() label;
+
+  /// Next to something larger.
+  final bool quiet;
 
   @override
   State<MeetButton> createState() => _MeetButtonState();
@@ -29,7 +32,7 @@ class _MeetButtonState extends State<MeetButton> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       ErrorNote(_error),
-      BusyButton(label: S.meetHere, onPressed: _set),
+      BusyButton(label: S.meetHere, onPressed: _set, quiet: widget.quiet),
     ],
   );
 }

@@ -105,8 +105,9 @@ class PisteMode extends ChangeNotifier {
   PanoramaPlacer? placerFor(SkiMap map) => _makerFor(map)?.placer;
 
   /// Empty on a picture that nobody has prepared yet.
-  PictureScene sceneOf(MapScene scene) =>
-      _makerFor(scene.skiMap)?.make(scene) ?? PictureScene.empty;
+  /// [map] also has the pistes that [scene] leaves out: people may be on them.
+  PictureScene sceneOf(MapScene scene, SkiMap map) =>
+      _makerFor(map)?.make(scene) ?? PictureScene.empty;
 
   @override
   void dispose() {

@@ -758,18 +758,6 @@ class SkiNetwork {
   /// Nodes from which people get into or out of [area].
   Iterable<int> nodesOfArea(int area) => _areaNodes[area] ?? const [];
 
-  late final Map<int, List<int>> _areasOfNode = () {
-    final areas = <int, List<int>>{};
-    _areaNodes.forEach((area, nodes) {
-      for (final node in nodes) {
-        (areas[node] ??= []).add(area);
-      }
-    });
-    return areas;
-  }();
-
-  Iterable<int> areasAt(int node) => _areasOfNode[node] ?? const [];
-
   /// Seconds to ski across [area] between two of its nodes, null when it goes up.
   double? crossSeconds(int area, int from, int to) =>
       _cross(area, _nodePlace[from], _nodePlace[to]);

@@ -8,7 +8,7 @@ import 'package:skitogether/ui/strings.dart';
 import 'package:skitogether/ui/together/lift_sheet.dart';
 import 'package:skitogether/ui/together/map_buttons.dart';
 import 'package:skitogether/ui/together/piste_sheet.dart';
-import 'package:skitogether/ui/together/place_sheet.dart';
+import 'package:skitogether/ui/together/spot_sheet.dart';
 import 'package:skitogether/ui/together/search_page.dart';
 
 import 'harness.dart';
@@ -59,7 +59,7 @@ void main() {
     await tester.tapText(S.findKinds[FindKind.toilets]!);
     await tester.tap(find.byType(FindMark).first);
     await tester.settle();
-    expect(find.byType(PlaceSheet), findsOneWidget);
+    expect(find.byType(SpotSheet), findsOneWidget);
     final toilets = demoSkiMap.places.firstWhere((p) => p.kind == PlaceKind.toilets);
     final sheet = tester.getTopLeft(find.byType(BottomSheet)).dy;
     expect(map(tester).whereIs(toilets.point).dy, inInclusiveRange(100, sheet));

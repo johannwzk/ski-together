@@ -14,6 +14,7 @@ import '../format.dart';
 import '../help/help_band.dart';
 import '../map/map_hit.dart';
 import '../map/map_scene.dart';
+import '../map/place_sign.dart';
 import '../map/ski_map_view.dart';
 import '../pistemap/picture_scene.dart';
 import '../pistemap/piste_map_notes.dart';
@@ -22,10 +23,17 @@ import '../pistemap/piste_map_surface.dart';
 import '../pistemap/piste_mode.dart';
 import '../recording/issues.dart';
 import '../recording/recording_notes.dart';
+import '../route/goal_actions.dart';
+import '../route/pick_band.dart';
+import '../route/remove_route.dart';
+import '../route/route_goal.dart';
+import '../route/route_picker.dart';
+import '../route/route_strings.dart';
+import '../route/route_tools.dart';
 import '../route/route_watch.dart';
-import '../route/way_page.dart';
 import '../services.dart';
 import '../settings/about_page.dart';
+import '../settings/hardest_piste.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
 import '../theme/theme.dart';
@@ -34,14 +42,17 @@ import 'layers_sheet.dart';
 import 'lift_sheet.dart';
 import 'live_track.dart';
 import 'map_buttons.dart';
+import 'meet_button.dart';
 import 'meet_here_sheet.dart';
 import 'meet_point_sheet.dart';
 import 'meet_title.dart';
+import 'meeting.dart';
 import 'panel.dart';
 import 'piste_sheet.dart';
-import 'place_sheet.dart';
 import 'quick_stats.dart';
+import 'save_place_sheet.dart';
 import 'search_page.dart';
+import 'spot_sheet.dart';
 
 /// The map with everybody on it, and the panel below.
 class TogetherTab extends StatefulWidget {
@@ -73,8 +84,19 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
   var _coloring = PisteColoring.difficulty;
   List<List<GeoPoint>> _highlight = const [];
 
-  /// The hut that [_highlight] is a ring around.
-  GeoPoint? _marked;
+  /// The place that [_highlight] is a ring around.
+  GeoPoint? _ringed;
+
+  /// The point a finger has just picked.
+  GeoPoint? _spot;
+  int _marks = 0;
+
+  /// Whether taps are making a route.
+  bool _picks = false;
+
+  /// Where pistes meet, and the map they were worked out for.
+  List<Junction> _junctions = const [];
+  SkiMap? _junctionsOf;
 
   /// Where the map looks.
   GeoPoint? _center;
@@ -116,6 +138,11 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     _track = LiveTrack(_services.recorder);
     _route = RouteWatch(_services, widget.issues);
     _pisteMode = PisteMode(maps: _services.pisteMaps, recorder: _services.recorder, map: _map);
+    _route.picker
+      ..locate = _myPosition
+      ..addListener(_onPicker);
+    _map.camera.addListener(_loadJunctions);
+    _services.mapData.view.addListener(_loadJunctions);
     _status = _services.recorder.live.value.status;
     _located = widget.issues.locationAllowed;
     _withMe = _status != RecorderStatus.idle;
@@ -131,6 +158,11 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     _services.group.showMember.addListener(_onShowMember);
     _onShowMember();
     if (_ownPosition case final at?) unawaited(_services.mapData.ensureAround(at));
+    // The map only says where it is once it has moved.
+    if (!identical(_initialFit, _alps)) {
+      final at = _ownPosition ?? _initialFit.first;
+      scheduleMicrotask(() => _services.pisteMaps.lookAt(at));
+    }
   }
 
   @override
@@ -140,6 +172,8 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
       widget.issues.removeListener(_onIssues);
       _services.group.showMeet.removeListener(_onShowMeet);
       _services.group.showMember.removeListener(_onShowMember);
+      _map.camera.removeListener(_loadJunctions);
+      _services.mapData.view.removeListener(_loadJunctions);
       _track.dispose();
       _route.dispose();
       _pisteMode.dispose();
@@ -182,6 +216,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
         _panel.animateTo(_rest, duration: const Duration(milliseconds: 220), curve: Curves.easeOut),
       );
     }
+    if (_picks) return _showRouteAhead();
     _showFollowed(again: true);
   }
 
@@ -292,7 +327,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
   bool get _inFront => ModalRoute.of(context)?.isCurrent ?? true;
 
   void _keepMeInView(GeoPoint me) {
-    if (_withMe && _onScreen && _inFront) _map.keepInView(me, padding: _freePart());
+    if (_withMe && !_picks && _onScreen && _inFront) _map.keepInView(me, padding: _freePart());
   }
 
   /// The panel also tells of a new size in the middle of a build, when nothing may be redrawn.
@@ -335,9 +370,11 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     _goAlong = _withMe = false;
   }
 
+  Future<GeoPoint?> _myPosition() async => _ownPosition ?? await _map.myLocation();
+
   Future<void> _locate() async {
     _leaveMap();
-    final at = _pisteMode.me ?? _ownPosition ?? await _map.myLocation();
+    final at = _pisteMode.me ?? await _myPosition();
     if (!mounted) return;
     if (at != null) {
       _withMe = true;
@@ -372,7 +409,9 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
   Future<void> _switchMap() async {
     if (_pisteMode.on) return _showNormalMap();
     if (_pisteMode.view.picture == null && !await PisteMapSheet.open(context)) return;
-    if (mounted) _pisteMode.on = true;
+    if (!mounted) return;
+    _pisteMode.on = true;
+    unawaited(_loadJunctions());
   }
 
   void _showNormalMap() {
@@ -393,39 +432,253 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
   Future<void> _onTap(MapHit? hit) async {
     _touched = true;
     if (_highlight.isNotEmpty) setState(_unmark);
-    if (hit == null) return;
-    if (hit.person case final person?) return _follow(person.id);
-    if (hit.meet) return _openMeet();
-    if (hit.place case final place?) {
-      return showSkiSheet<void>(context, (_) => _placeSheet(place), dimmed: false);
-    }
-    final line = hit.lift?.line ?? hit.piste!.line;
-    setState(() => _highlight = [line]);
-    await showSkiSheet<void>(
-      context,
-      (_) => switch (hit.lift) {
-        final lift? => _liftSheet(lift),
-        _ => PisteSheet(
-          piste: hit.piste!,
-          onRoute: () => _wayTo(WayGoal.piste(pisteTitle(hit.piste!), [hit.piste!])),
-        ),
-      },
-      dimmed: false,
+    if (hit?.person case final person?) return _follow(person.id);
+    final picks = _route.picker.picking != null;
+    if (hit == null) return picks ? showMessage(context, RouteS.nothingHere) : null;
+    if (hit.meet && !picks) return _openMeet();
+    final goal = _goalOf(hit);
+    if (picks) return _pick(goal);
+    final at = goal.points.first.at;
+    await _marked(
+      () => _showSheet(_sheetOf(hit, goal), (padding) {
+        _map.keepInView(hit.at ?? at, padding: padding);
+      }),
+      line: hit.lift?.line ?? hit.piste?.line,
+      at: hit.lift == null ? at : null,
     );
-    if (mounted) setState(_unmark);
   }
 
   void _unmark() {
     _highlight = const [];
-    _marked = null;
+    _ringed = null;
   }
 
-  Widget _placeSheet(SkiPlace place) =>
-      PlaceSheet(place: place, me: _ownPosition, onRoute: () => _wayTo(WayGoal.place(place)));
+  /// Tells [show] how much of the map stays free next to the sheet, for what it is about.
+  Future<void> _showSheet(Widget sheet, void Function(EdgeInsets padding) show) {
+    const handleAndRim = 100.0;
+    final screen = MediaQuery.sizeOf(context).height;
+    final highest = screen * 0.58, belowMap = screen - _height;
+    return showSkiSheet<void>(
+      context,
+      maxHeight: highest,
+      (_) => HeightReporter(
+        onHeight: (height) {
+          if (!mounted) return;
+          final covered = math.min(height + handleAndRim, highest) - belowMap;
+          final buttons = _behindButtons;
+          show(
+            EdgeInsets.fromLTRB(
+              28,
+              _topRoom + 10,
+              28 + buttons.right,
+              math.max(covered, _height * _rest + buttons.bottom),
+            ),
+          );
+        },
+        child: sheet,
+      ),
+      dimmed: false,
+    );
+  }
 
-  Widget _liftSheet(Lift lift) => LiftSheet(lift: lift, onRoute: () => _wayTo(WayGoal.lift(lift)));
+  RouteGoal _goalOf(MapHit hit) => switch (hit) {
+    MapHit(:final place?) => RouteGoal.place(place),
+    MapHit(:final own?) => _ownGoal(own),
+    MapHit(:final junction?) => RouteGoal.junction(junction),
+    MapHit(:final lift?) => RouteGoal.lift(lift),
+    MapHit(:final piste?) => RouteGoal.pisteAt(piste, hit.at!),
+    _ => _meetGoal(_services.group.view.value.group!.meet!),
+  };
 
-  Future<void> _wayTo(WayGoal goal) => WayPage.open(context, _route, goal);
+  RouteGoal _ownGoal(OwnPlace own) => RouteGoal.spot(own.at, own.label);
+
+  RouteGoal _meetGoal(MeetPoint meet) => RouteGoal.spot(meet.geo, meet.label);
+
+  Widget _sheetOf(MapHit hit, RouteGoal goal) => switch (hit) {
+    MapHit(:final place?) => _placeSheet(place),
+    MapHit(:final own?) => _ownSheet(own),
+    MapHit(:final junction?) => SpotSheet.junction(
+      junction,
+      me: _ownPosition,
+      actions: _actions(goal, meet: _meetButton(goal)),
+    ),
+    MapHit(:final lift?) => _liftSheet(lift, at: hit.at),
+    _ => PisteSheet(
+      piste: hit.piste!,
+      actions: _actions(goal, meet: _meetAnywhere(goal.points.first.at)),
+    ),
+  };
+
+  Widget _placeSheet(SkiPlace place) {
+    final goal = RouteGoal.place(place);
+    return SpotSheet.place(
+      place,
+      me: _ownPosition,
+      actions: _actions(goal, meet: place.kind == PlaceKind.toilets ? null : _meetButton(goal)),
+    );
+  }
+
+  Widget _ownSheet(OwnPlace own) {
+    final goal = _ownGoal(own);
+    return SpotSheet(
+      title: goal.name,
+      icon: ownPlaceIcon,
+      text: S.findKinds[FindKind.own],
+      at: own.at,
+      me: _ownPosition,
+      actions: _actions(
+        goal,
+        meet: _meetButton(goal),
+        mark: (
+          label: RouteS.deletePlace,
+          icon: Icons.delete_outline_rounded,
+          onPressed: () => _deletePlace(own),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _savePlace(GeoPoint at, String label) => _marked(() async {
+    final typed = await showSkiSheet<String>(context, (_) => SavePlaceSheet(suggested: label));
+    if (typed == null) return;
+    final routes = _services.routes, book = routes.book.value;
+    await routes.update(book.mark([OwnPlace(at, typed), ...book.places]));
+  }, at: at);
+
+  Future<void> _deletePlace(OwnPlace own) async {
+    final routes = _services.routes, book = routes.book.value;
+    await routes.update(book.mark([...book.places]..remove(own)));
+    if (!mounted) return;
+    showMessage(
+      context,
+      RouteS.placeDeleted,
+      undo: () => routes.update(routes.book.value.mark(book.places)),
+    );
+  }
+
+  /// People meet at a station, not halfway up.
+  Widget _liftSheet(Lift lift, {GeoPoint? at}) {
+    const stationM = 120.0;
+    final name = liftTitle(lift, texts: sentTexts);
+    final station = at == null
+        ? null
+        : [
+            (lift.top, sentTexts.liftTop(name)),
+            (lift.bottom, sentTexts.liftBottom(name)),
+          ].where((end) => distanceM(end.$1, at) < stationM).firstOrNull;
+    return LiftSheet(
+      lift: lift,
+      actions: _actions(
+        RouteGoal.lift(lift),
+        meet: station == null ? null : _meetButton(RouteGoal.spot(station.$1, station.$2)),
+      ),
+    );
+  }
+
+  Widget _actions(RouteGoal goal, {Widget? meet, PlaceMark? mark}) => GoalActions(
+    onRoute: () => _routeTo(goal),
+    onAdd: _route.route == null || (_route.forecast?.isDone ?? false)
+        ? null
+        : () => _routeTo(goal, more: true),
+    meet: meet,
+    mark: mark,
+  );
+
+  /// "Meet here" for a place with a name of its own.
+  Widget? _meetButton(RouteGoal goal) {
+    final MapPoint(:at, :label) = goal.points.first;
+    return _services.group.view.value.inGroup
+        ? MeetButton(at: at, label: () => label, quiet: true)
+        : null;
+  }
+
+  /// The same where a name may have to be typed.
+  Widget? _meetAnywhere(GeoPoint at) => _services.group.view.value.inGroup
+      ? OutlinedButton(
+          onPressed: () {
+            Navigator.pop(context);
+            unawaited(showSkiSheet<void>(context, (_) => MeetHereSheet(at: at, me: _ownPosition)));
+          },
+          child: FittedBox(child: Text(S.meetHere)),
+        )
+      : null;
+
+  /// Marks what [work] is about until that is done.
+  Future<void> _marked(Future<void> Function() work, {List<GeoPoint>? line, GeoPoint? at}) async {
+    final marks = ++_marks;
+    setState(() {
+      _highlight = [?line];
+      _ringed = null;
+      _spot = at;
+    });
+    await work();
+    // Something else is marked by now.
+    if (!mounted || marks != _marks) return;
+    setState(() {
+      _unmark();
+      _spot = null;
+    });
+  }
+
+  /// Uses a tap for the route that is being made.
+  Future<void> _pick(RouteGoal goal) => _marked(() async {
+    final picker = _route.picker;
+    final before = picker.made;
+    final problem = await picker.pick(goal);
+    if (!mounted) return;
+    if (problem != null) return showMessage(context, problem);
+    if (picker.picking == null && !identical(picker.made, before)) _showRoute();
+  }, at: goal.points.first.at);
+
+  /// Makes a route to [goal], or lengthens the one that is shown.
+  Future<void> _routeTo(RouteGoal goal, {bool more = false}) async {
+    if (!more) await askHardestPiste(context);
+    if (!mounted) return;
+    final book = _services.routes.book, picker = _route.picker;
+    final before = book.value.following, replaces = _route.route != null;
+    final problem = await (more ? picker.add(goal) : picker.routeTo(goal));
+    if (!mounted) return;
+    if (problem != null) return showMessage(context, problem);
+    // It asks where to start.
+    if (picker.picking != null) return;
+    _showRoute();
+    if (replaces) {
+      showMessage(
+        context,
+        more ? RouteS.added : RouteS.replaced,
+        undo: () => _services.routes.update(book.value.follow(before)),
+      );
+    }
+  }
+
+  /// All of the route that was just made.
+  void _showRoute() {
+    _touched = true;
+    final parts = _route.picker.made!.parts;
+    _map.fit([for (final part in parts) ...part.line], padding: _mapPadding());
+  }
+
+  /// While taps make a route nothing else moves the map or covers it.
+  void _onPicker() {
+    final picks = _route.picker.picking != null;
+    if (picks == _picks) return;
+    _picks = picks;
+    if (!picks) return;
+    if (_followed != null) {
+      _follow(null);
+    } else {
+      _settling = true;
+      unawaited(_settle(null));
+    }
+  }
+
+  /// What one more stop is added to.
+  void _showRouteAhead() {
+    final track = _route.track;
+    if (_route.picker.picking != Picking.stop || track == null) return;
+    _touched = true;
+    _map.fit(track.lineFrom(_route.forecast?.metres ?? 0), padding: _mapPadding());
+  }
 
   /// Shows on the map what was looked for, and what there is to know about it.
   Future<void> _search() async {
@@ -436,44 +689,37 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
       ),
     );
     if (find == null || !mounted) return;
+    if (_picks) return _pick(_foundGoal(find));
     _leaveMap();
-    final place = find.place;
-    final lines = place == null ? find.lines : [_ringAround(place.point)];
+    final at = find.at;
+    final lines = at == null ? find.lines : [_ringAround(at)];
     if (!_isOnPicture(find)) _showNormalMap();
     // It stays marked until the next tap, so that it can still be found without the sheet.
     setState(() {
       _highlight = lines;
-      _marked = place?.point;
+      _ringed = at;
     });
-    const handleAndRim = 100.0;
-    final highest = MediaQuery.sizeOf(context).height * 0.58;
-    await showSkiSheet<void>(
-      context,
-      maxHeight: highest,
-      (_) => HeightReporter(
-        onHeight: (height) => _showAbove(math.min(height + handleAndRim, highest), lines),
-        child: switch (find) {
-          Find(:final place?) => _placeSheet(place),
-          Find(:final lift?) => _liftSheet(lift),
-          _ => PisteSheet(
-            piste: find.piste!,
-            find: find,
-            onRoute: () => _wayTo(WayGoal.piste(findTitle(find), find.sections)),
-          ),
-        },
+    final sheet = switch (find) {
+      Find(:final place?) => _placeSheet(place),
+      Find(:final own?) => _ownSheet(own),
+      Find(:final lift?) => _liftSheet(lift),
+      _ => PisteSheet(
+        piste: find.piste!,
+        find: find,
+        actions: _actions(RouteGoal.pisteStart(findTitle(find), find.sections)),
       ),
-      dimmed: false,
-    );
+    };
+    await _showSheet(sheet, (padding) {
+      _map.fit([for (final line in lines) ...line], padding: padding);
+    });
   }
 
-  /// Fits [lines] into what an open sheet of this [height] leaves of the map.
-  void _showAbove(double height, List<List<GeoPoint>> lines) {
-    if (!mounted) return;
-    final belowMap = MediaQuery.sizeOf(context).height - _height;
-    _map.fit([
-      for (final line in lines) ...line,
-    ], padding: EdgeInsets.fromLTRB(48, 130, 48, math.max(0, height - belowMap)));
-  }
+  RouteGoal _foundGoal(Find find) => switch (find) {
+    Find(:final place?) => RouteGoal.place(place),
+    Find(:final own?) => _ownGoal(own),
+    Find(:final lift?) => RouteGoal.lift(lift),
+    _ => RouteGoal.pisteStart(findTitle(find), find.sections),
+  };
 
   /// Marks a place, which has no line of its own.
   static List<GeoPoint> _ringAround(GeoPoint p) {
@@ -488,11 +734,81 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     ];
   }
 
-  Future<void> _onLongPress(GeoPoint? at) async {
+  Future<void> _onLongPress(GeoPoint? at, double reachM) async {
     if (at == null) return showMessage(context, S.pisteMapHold);
-    if (!_services.group.view.value.inGroup) return showMessage(context, S.meetNeedsGroup);
-    setState(_unmark);
-    await showSkiSheet<void>(context, (_) => MeetHereSheet(at: at, me: _ownPosition));
+    // A route is thin, and whoever holds it wants nothing else.
+    if (_route.isAt(at, reachM * 1.6)) {
+      await askToRemoveRoute(context, _route);
+      return;
+    }
+    final own = _services.routes.book.value.places
+        .where((p) => distanceM(p.at, at) < reachM)
+        .firstOrNull;
+    if (own != null) return _onTap(MapHit(own: own));
+    final label = _nameOf(at) ?? sentTexts.spot;
+    final goal = RouteGoal.spot(at, label);
+    if (_route.picker.picking != null) return _pick(goal);
+    await _marked(
+      () => _showSheet(
+        SpotSheet(
+          title: goal.name,
+          icon: Icons.place_rounded,
+          at: at,
+          me: _ownPosition,
+          actions: _actions(
+            goal,
+            meet: _meetAnywhere(at),
+            mark: (
+              label: RouteS.savePlace,
+              icon: ownPlaceIcon,
+              onPressed: () => _savePlace(at, label),
+            ),
+          ),
+        ),
+        (padding) => _map.keepInView(at, padding: padding),
+      ),
+      at: at,
+    );
+  }
+
+  /// What people call the place, in English for the others.
+  String? _nameOf(GeoPoint at) => placeName(
+    _services.mapData.view.value.map,
+    at,
+    (piste) => pisteTitle(piste, texts: sentTexts),
+    top: sentTexts.liftTop,
+    bottom: sentTexts.liftBottom,
+  );
+
+  /// Only once the map is near enough to show them, as it takes a moment.
+  Future<void> _loadJunctions() async {
+    final map = _services.mapData.view.value.map;
+    final near = (_map.camera.value?.zoom ?? 0) >= junctionsMinZoom || _pisteMode.on;
+    if (!near || identical(map, _junctionsOf)) return;
+    _junctionsOf = map;
+    final tools = await RouteTools.of(_services);
+    if (mounted && identical(map, _junctionsOf)) {
+      setState(() => _junctions = tools.router.mapJunctions);
+    }
+  }
+
+  List<Junction> _shownJunctions = const [];
+  (List<Junction>, SkiMap)? _shownOf;
+
+  /// Without those that are only about pistes taken off the map.
+  List<Junction> _junctionsOn(SkiMap shown) {
+    final of = (_junctions, shown);
+    if (of == _shownOf) return _shownJunctions;
+    _shownOf = of;
+    return _shownJunctions = [
+      for (final junction in _junctions)
+        if ([
+              for (final piste in junction.pistes)
+                if (shown.pisteById.containsKey(piste.id)) piste,
+            ]
+            case final pistes when pistes.length > 1)
+          pistes.length == junction.pistes.length ? junction : Junction(junction.at, pistes),
+    ];
   }
 
   /// The shell leads here first; see [ShellState].
@@ -520,7 +836,13 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     if (meet == null) return;
     _leaveMap();
     _map.moveTo(meet.geo);
-    unawaited(showSkiSheet<void>(context, (_) => MeetPointSheet(me: _ownPosition), dimmed: false));
+    unawaited(
+      showSkiSheet<void>(
+        context,
+        (_) => MeetPointSheet(me: _ownPosition, actions: _actions(_meetGoal(meet))),
+        dimmed: false,
+      ),
+    );
   }
 
   /// The friends, whoever is watched on top and also where they probably are.
@@ -584,20 +906,38 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     _lines = [...of.$1, ...of.$2];
   }
 
-  /// Room for the panel at rest and the numbers on top.
-  EdgeInsets _mapPadding() => EdgeInsets.fromLTRB(56, 160, 108, _height * _rest + 40);
+  /// Room for the numbers on top, the panel at rest and the buttons.
+  EdgeInsets _mapPadding() {
+    final buttons = _behindButtons;
+    return EdgeInsets.fromLTRB(
+      56,
+      _topRoom + 40,
+      40 + buttons.right,
+      _height * _rest + 40 + buttons.bottom,
+    );
+  }
+
+  EdgeInsets get _behindButtons => MapButtons.covers(_buttonRoom, _buttons.length);
+
+  double get _buttonRoom => _height * (1 - _rest) - _topRoom - 14;
 
   /// What the numbers on top, the panel at rest and the buttons leave free.
-  EdgeInsets _freePart() => EdgeInsets.fromLTRB(0, _headerRoom, 70, _height * _rest);
+  EdgeInsets _freePart() => EdgeInsets.fromLTRB(0, _topRoom, 70, _height * _rest);
 
   /// About what the numbers on top need.
   static const _headerRoom = 120.0;
 
+  /// The band is only there while taps make a route.
+  double _bandHeight = 0;
+  double get _topRoom => _headerRoom + _bandHeight;
+
   double _height = 0;
 
   /// On a low screen the panel leaves enough of the map for two buttons.
-  double get _rest =>
-      (_restHeight / _height).clamp(0.2, (1 - (_headerRoom + 170) / _height).clamp(0.2, 0.55));
+  double get _rest => (_restHeight / _height).clamp(
+    _picks ? 0.1 : 0.2,
+    (1 - (_headerRoom + 170) / _height).clamp(0.2, 0.55),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -622,6 +962,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
       _services.recorder.live,
       _services.group.view,
       _services.mapData.view,
+      _services.routes.book,
       _track,
       _route,
       _pisteMode,
@@ -633,12 +974,16 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
       final mapData = _services.mapData.view.value;
       final meet = view.group?.meet;
       _mergeLines();
+      final shown = context.shownMap(mapData.map);
       final followed = _followedMember;
       final forecast = followed == null || followed.help != null
           ? null
           : forecastOf(followed, _services.mapData);
       MapScene scene({required List<TrackLine> track, required GeoPoint? me}) => MapScene(
-        skiMap: mapData.map,
+        skiMap: shown,
+        junctions: _junctionsOn(shown),
+        spots: [..._route.goals, ?_spot],
+        ownPlaces: _services.routes.book.value.places,
         coloring: _coloring,
         steepness: settings.steepness,
         hardest: context.hardestShown,
@@ -651,18 +996,19 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
         highlight: _highlight.isNotEmpty
             ? _highlight
             : [if (forecast != null && forecast.ahead.isNotEmpty) forecast.ahead],
-        marked: _marked,
+        marked: _ringed,
       );
       final picture = _pisteMode.on ? _pisteMode.view.picture : null;
       // My own track would cover the numbers of the pistes.
       final pictureScene = picture == null
           ? null
-          : _pisteMode.sceneOf(scene(track: _route.lines, me: _pisteMode.me));
+          : _pisteMode.sceneOf(scene(track: _route.lines, me: _pisteMode.me), mapData.map);
       return PopScope(
         canPop: !TickerMode.valuesOf(context).enabled,
         onPopInvokedWithResult: (popped, _) {
           // Behind another tab this is none of the map's business.
           if (popped || !TickerMode.valuesOf(context).enabled) return;
+          if (_route.picker.picking != null) return _route.picker.done();
           followed == null ? widget.onBack() : _follow(null);
         },
         child: Stack(
@@ -706,6 +1052,10 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
                 else
                   _StatusBarStrip(issues: widget.issues),
                 const HelpBand(),
+                HeightReporter(
+                  onHeight: (height) => setState(() => _bandHeight = height),
+                  child: const PickBand(),
+                ),
                 RecordingNotes(issues: widget.issues, live: live),
                 Expanded(child: _aboveThePanel(context, mapData, pictureScene)),
               ],
@@ -723,6 +1073,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
                 onStart: _onStart,
                 me: _ownPosition,
                 followed: followed,
+                aside: _picks,
                 onFollow: _follow,
                 onMeet: _openMeet,
               ),
@@ -737,6 +1088,20 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     final picked = await showSkiSheet<PisteColoring>(context, (_) => LayersSheet(value: _coloring));
     if (picked != null) setState(() => _coloring = picked);
   }
+
+  List<({IconData icon, String label, VoidCallback onPressed})> get _buttons => [
+    (icon: Icons.search_rounded, label: S.search, onPressed: _search),
+    if (_pisteMode.on)
+      (icon: Icons.map_outlined, label: S.normalMap, onPressed: _switchMap)
+    else ...[
+      (icon: Icons.layers_outlined, label: S.layers, onPressed: _chooseLayers),
+      if (_pisteMode.view.here != null)
+        (icon: Icons.landscape_outlined, label: S.pisteMap, onPressed: _switchMap),
+    ],
+    if (_services.group.view.value.others.isNotEmpty)
+      (icon: Icons.groups_outlined, label: S.fitAll, onPressed: _fitAll),
+    (icon: Icons.my_location_rounded, label: S.locateMe, onPressed: _locate),
+  ];
 
   /// Buttons and map credits ride on the panel until it is half open, then give way.
   Widget _aboveThePanel(BuildContext context, MapDataView mapData, PictureScene? picture) =>
@@ -765,23 +1130,11 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
             );
           },
           child: MapButtons(
-            height: box.maxHeight * (1 - _rest) - _headerRoom - 14,
+            height: _buttonRoom,
             notes: picture == null
                 ? _MapNotes(mapData: mapData)
                 : PisteMapNotes(view: _pisteMode.view, scene: picture),
-            buttons: [
-              (icon: Icons.search_rounded, label: S.search, onPressed: _search),
-              if (picture != null)
-                (icon: Icons.map_outlined, label: S.normalMap, onPressed: _switchMap)
-              else ...[
-                (icon: Icons.layers_outlined, label: S.layers, onPressed: _chooseLayers),
-                if (_pisteMode.view.here != null)
-                  (icon: Icons.landscape_outlined, label: S.pisteMap, onPressed: _switchMap),
-              ],
-              if (_services.group.view.value.others.isNotEmpty)
-                (icon: Icons.groups_outlined, label: S.fitAll, onPressed: _fitAll),
-              (icon: Icons.my_location_rounded, label: S.locateMe, onPressed: _locate),
-            ],
+            buttons: _buttons,
           ),
         ),
       );

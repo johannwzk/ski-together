@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
 import '../map/map_scene.dart';
-import '../map/map_tag.dart';
 import '../map/ski_map_view.dart';
 import '../services.dart';
 import '../strings.dart';
@@ -23,9 +22,7 @@ class RouteMap extends StatelessWidget {
     this.friends = true,
     this.pin,
     this.pinLabel = '',
-    this.tags = const [],
     this.highlight,
-    this.onTapAt,
     this.onPanned,
   });
 
@@ -40,9 +37,7 @@ class RouteMap extends StatelessWidget {
   final bool friends;
   final GeoPoint? pin;
   final String pinLabel;
-  final List<MapTag> tags;
   final List<GeoPoint>? highlight;
-  final void Function(GeoPoint at, double reachM)? onTapAt;
   final VoidCallback? onPanned;
 
   @override
@@ -63,11 +58,10 @@ class RouteMap extends StatelessWidget {
               initialFit: initialFit,
               padding: padding,
               nativeLocation: !demo && watch.issues.locationAllowed,
-              onTapAt: onTapAt,
               onPanned: onPanned,
               onMoved: services.mapData.ensureAround,
               scene: MapScene(
-                skiMap: services.mapData.view.value.map,
+                skiMap: context.shownMap(services.mapData.view.value.map),
                 hardest: context.hardestShown,
                 track: lines,
                 people: [
@@ -87,7 +81,6 @@ class RouteMap extends StatelessWidget {
                 meColor: context.settings.color,
                 meet: pin,
                 meetLabel: pinLabel,
-                tags: tags,
                 highlight: [?highlight],
               ),
             ),

@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/rendering.dart';
@@ -7,12 +6,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 import 'package:skitogether/app_api.dart';
 import 'package:skitogether/ui/language.dart';
+import 'package:skitogether/ui/map/ski_map_view.dart';
 import 'package:skitogether/ui/route/route_strings.dart';
-import 'package:skitogether/ui/route/route_watch.dart';
-import 'package:skitogether/ui/route/way_page.dart';
 import 'package:skitogether/ui/strings.dart';
 import 'package:skitogether/ui/together/meet_title.dart';
-import 'package:skitogether/ui/together/panel.dart';
 import 'package:skitogether/ui/together/search_page.dart';
 
 import 'harness.dart';
@@ -235,15 +232,12 @@ void main() {
         prepare: (w) => w.offlineMap.fail(storageFull: true),
       );
       expect(tester.cutTexts, isEmpty);
-      for (final far in const [GeoPoint(48, 12)]) {
-        final context = tester.element(find.byType(TogetherPanel));
-        final hut = SkiPlace(id: 'hut', kind: PlaceKind.hut, name: 'Hut', point: far);
-        unawaited(WayPage.open(context, RouteScope.of(context, listen: false), WayGoal.place(hut)));
-        await tester.settle();
-        expect(find.text(S.noWay(OutOfReach.goalOffMap)), findsOneWidget);
-        expect(tester.cutTexts, isEmpty);
-        await tester.closeSheet();
-      }
+      tester.widget<SkiMapView>(find.byType(SkiMapView)).onLongPress!(const GeoPoint(48, 12), 20);
+      await tester.settle();
+      expect(tester.cutTexts, isEmpty);
+      await tester.tapText(RouteS.here);
+      expect(find.text(S.noWay(OutOfReach.goalOffMap)), findsOneWidget);
+      expect(tester.cutTexts, isEmpty);
       (world.services.mapData.view as ValueNotifier<MapDataView>).value = MapDataView(
         status: MapDataStatus.offline,
         map: SkiMap(areas: const [], lifts: const [], pistes: const []),

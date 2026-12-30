@@ -30,16 +30,15 @@ PicturePoint painted(GeoPoint p) {
 
 PictureLine _pair(String id, List<GeoPoint> line) {
   final length = lineLengthM(line);
+  final marks = [(t: 0.0, at: painted(line.first))];
   var along = 0.0;
-  return PictureLine(
-    id: id,
-    lengthM: length,
-    marks: [
-      for (final (i, p) in line.indexed)
-        if (i == 0 || distanceM(line[i - 1], p) > 0)
-          (t: (along += i == 0 ? 0 : distanceM(line[i - 1], p)) / length, at: painted(p)),
-    ],
-  );
+  for (var i = 1; i < line.length; i++) {
+    along += distanceM(line[i - 1], line[i]);
+    // The file tells thousandths apart.
+    final t = i == line.length - 1 ? 1.0 : along / length;
+    if (t - marks.last.t >= 0.002 && (t == 1 || t < 0.998)) marks.add((t: t, at: painted(line[i])));
+  }
+  return PictureLine(id: id, lengthM: length, marks: marks);
 }
 
 /// All lifts and pistes of the demo's map, but not those [without].
@@ -126,6 +125,7 @@ class FakePisteMaps implements PisteMapController {
   @override
   final ValueNotifier<PisteMapView> view = ValueNotifier(const PisteMapView());
   final calls = <String>[];
+  final looked = <GeoPoint>[];
 
   void progress(double share, {bool preparing = false}) =>
       view.value = PisteMapView(here: _map, progress: share, preparing: preparing);
@@ -137,7 +137,7 @@ class FakePisteMaps implements PisteMapController {
   void leave() => view.value = const PisteMapView();
 
   @override
-  void lookAt(GeoPoint center) {}
+  void lookAt(GeoPoint center) => looked.add(center);
   @override
   Future<void> load() async {
     calls.add('load');

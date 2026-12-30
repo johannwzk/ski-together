@@ -111,11 +111,11 @@ class RoutePlanner {
   RoutePlanner(SkiRouter router, SkierProfile skier);
   RouteStart? startNear(GeoPoint tap, {double maxM = 150});  // station or piste; any place will do
   RoutePlan begin(RouteStart start);
-  List<RouteOption> options(RoutePlan plan);                 // what one can take next, nearest first
-  RoutePlan? add(RoutePlan plan, String featureId, {GeoPoint? near});  // any lift or piste
+  RoutePlan beginAt(MapPoint start);
+  RoutePlan? add(RoutePlan plan, String featureId, {GeoPoint? near, GeoPoint? until});  // any lift or piste
+  RoutePlan? addPoint(RoutePlan plan, MapPoint goal);        // to exactly this point
   RoutePlan? fromStops(List<RouteStop> stops);
 }
-class RouteOption { final Lift? lift; final Piste? piste; final bool down; List<GeoPoint> get line; bool get leadsOn; }
 class RoutePlan {                                            // never changes
   final RouteStart start; final List<RouteStep> steps; final RoutePlan? undo;
   int get liftCount; int get runCount; double secondsAt(double pace);

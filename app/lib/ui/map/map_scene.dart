@@ -9,7 +9,7 @@ import '../common/avatar.dart';
 import '../format.dart';
 import '../theme/colors.dart';
 import '../theme/map_colors.dart';
-import 'map_tag.dart';
+import '../together/meet_title.dart';
 import 'place_sign.dart';
 
 enum PisteColoring { difficulty, steepness }
@@ -75,9 +75,6 @@ class MapPerson {
   int get hashCode => Object.hash(id, name, color, at, old, guessed, note);
 }
 
-/// Not part of the map style: added with the first tag.
-const tagSource = 'tags';
-
 /// What a map shows on top of the landscape.
 @immutable
 class MapScene {
@@ -94,7 +91,9 @@ class MapScene {
     this.meetLabel = '',
     this.highlight = const [],
     this.marked,
-    this.tags = const [],
+    this.junctions = const [],
+    this.spots = const [],
+    this.ownPlaces = const [],
   });
 
   final SkiMap skiMap;
@@ -120,8 +119,12 @@ class MapScene {
   /// The hut or the like that [highlight] is a ring around, if it is one.
   final GeoPoint? marked;
 
-  /// On top of everything. Where two would cover each other, only one is drawn.
-  final List<MapTag> tags;
+  /// Where pistes meet, once they are known.
+  final List<Junction> junctions;
+
+  /// Places a finger has picked, and where the route shown goes to.
+  final List<GeoPoint> spots;
+  final List<OwnPlace> ownPlaces;
 
   /// GeoJSON for each source of the map style. Compare the [keys] first: only
   /// sources whose key changed have to be sent again.
@@ -147,6 +150,7 @@ class MapScene {
     'stations': () => _collection([
       for (final l in skiMap.lifts) ...[_point(l.bottom), _point(l.top)],
     ]),
+    'junctions': () => _collection([for (final j in junctions) _point(j.at)]),
     'huts': () => _collection([
       for (final p in skiMap.places)
         _point(p.point, {
@@ -154,6 +158,9 @@ class MapScene {
           'name': p.name ?? '',
           'toilets': p.kind == PlaceKind.toilets,
         }),
+    ]),
+    'own-places': () => _collection([
+      for (final p in ownPlaces) _point(p.at, {'name': meetTitle(p.label)}),
     ]),
     'track': () => _tracks(track),
     'people': () => _collection([
@@ -169,9 +176,7 @@ class MapScene {
     'highlight': () => _collection([
       for (final line in highlight) geoJsonLine(roundedLine(line).points, const {}),
     ]),
-    tagSource: () => _collection([
-      for (final (i, t) in tags.indexed) _point(t.at, {'icon': t.icon, 'order': i}),
-    ]),
+    'spot': () => _collection([for (final at in spots) _point(at)]),
   };
 
   Map<String, Object?> get keys => {
@@ -180,13 +185,15 @@ class MapScene {
     'piste-names': (skiMap, hardest),
     'lifts': skiMap,
     'stations': skiMap,
+    'junctions': _ListKey(junctions),
     'huts': skiMap,
+    'own-places': _ListKey(ownPlaces),
     'track': track,
     'people': _ListKey(people),
     'me': (me, meColor),
     'meet': (meet, meetLabel),
     'highlight': _ListKey(highlight),
-    tagSource: _ListKey(tags),
+    'spot': _ListKey(spots),
   };
 }
 

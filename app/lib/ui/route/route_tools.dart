@@ -75,5 +75,7 @@ class RouteTools {
 RouteTools _build(({SkiMap map, Map<String, int> rides, SkierProfile me}) input) {
   final (:map, :rides, :me) = input;
   final router = SkiRouter(map, rideSeconds: (lift) => rides[lift.id]!);
+  // For the dots on the map, as long as nobody waits for it here.
+  router.mapJunctions;
   return RouteTools._(map, router, RoutePlanner(router, me));
 }

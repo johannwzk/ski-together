@@ -13,6 +13,9 @@ class PictureScene {
     required this.people,
     required this.meet,
     required this.marked,
+    required this.spots,
+    required this.ownPlaces,
+    required this.junctions,
     required this.courses,
   });
 
@@ -22,6 +25,9 @@ class PictureScene {
     people: const [],
     meet: null,
     marked: null,
+    spots: const [],
+    ownPlaces: const [],
+    junctions: const [],
     courses: const [],
   );
 
@@ -32,6 +38,11 @@ class PictureScene {
 
   /// The hut or the like that was looked for.
   final PicturePlace? marked;
+
+  /// Places a finger has picked, and where the route goes to.
+  final List<PicturePlace> spots;
+  final List<(OwnPlace, PicturePlace)> ownPlaces;
+  final List<(Junction, PicturePoint)> junctions;
 
   /// Highlighted lifts and pistes first, those have no track; then the route.
   final List<PictureCourse> courses;
@@ -49,6 +60,7 @@ class PictureSceneMaker {
   final PanoramaPlacer placer;
 
   var _places = <GeoPoint, PicturePlace?>{};
+  (List<Junction>, List<(Junction, PicturePoint)>)? _junctions;
   var _courses = <(List<GeoPoint>, List<List<PicturePoint>>)>[];
 
   PictureScene make(MapScene scene) {
@@ -71,6 +83,12 @@ class PictureSceneMaker {
       ],
       meet: scene.meet == null ? null : place(scene.meet!),
       marked: scene.marked == null ? null : place(scene.marked!),
+      spots: [for (final p in scene.spots) ?place(p)],
+      ownPlaces: [
+        for (final p in scene.ownPlaces)
+          if (place(p.at) case final at?) (p, at),
+      ],
+      junctions: _junctionsOn(scene.junctions),
       courses: [
         if (scene.marked == null)
           for (final line in scene.highlight) (track: null, parts: course(line)),
@@ -80,5 +98,33 @@ class PictureSceneMaker {
     _places = places;
     _courses = courses;
     return made;
+  }
+
+  /// Further apart than this, the painted pistes do not meet where the real ones do.
+  static const _meetWidths = 0.006;
+
+  /// Only those that at least two of their pistes put at the same place.
+  List<(Junction, PicturePoint)> _junctionsOn(List<Junction> junctions) {
+    if (_junctions case (final known, final placed) when identical(known, junctions)) return placed;
+    final placed = [
+      for (final junction in junctions)
+        if (_meeting(junction) case final at?) (junction, at),
+    ];
+    _junctions = (junctions, placed);
+    return placed;
+  }
+
+  PicturePoint? _meeting(Junction junction) {
+    final ends = [
+      for (final piste in junction.pistes)
+        if (placer.place(junction.at, on: piste.id) case PicturePlace(:final at, :final on)
+            when on == piste.id)
+          at,
+    ];
+    if (ends.length < 2) return null;
+    final x = ends.fold(0.0, (sum, p) => sum + p.x) / ends.length;
+    final y = ends.fold(0.0, (sum, p) => sum + p.y) / ends.length;
+    final middle = PicturePoint(x, y);
+    return ends.every((p) => p.distanceTo(middle) < _meetWidths) ? middle : null;
   }
 }
