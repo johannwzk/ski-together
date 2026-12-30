@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app_api.dart';
+import '../common/bottom_bar.dart';
 import '../common/header_title.dart';
 import '../common/section.dart';
 import '../help/help_band.dart';
@@ -11,7 +12,6 @@ import '../recording/recording_notes.dart';
 import '../services.dart';
 import '../settings/settings_page.dart';
 import '../strings.dart';
-import '../theme/colors.dart';
 import 'dashboard.dart';
 import 'idle_day.dart';
 import 'segment_list.dart';
@@ -59,14 +59,7 @@ class DayTab extends StatelessWidget {
               ),
             ],
           ),
-          bottomNavigationBar: Container(
-            decoration: BoxDecoration(
-              color: context.colors.surface,
-              border: Border(top: BorderSide(color: context.colors.line)),
-            ),
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: RecordControls(issues: issues),
-          ),
+          bottomNavigationBar: BottomBar(child: RecordControls(issues: issues)),
         );
       },
     );

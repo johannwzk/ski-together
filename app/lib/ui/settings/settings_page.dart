@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../app_api.dart';
+import '../common/bottom_bar.dart';
 import '../common/labeled.dart';
 import '../common/name_field.dart';
 import '../common/scale_legend.dart';
@@ -82,6 +83,7 @@ class _SettingsPageState extends State<SettingsPage> {
     final s = context.settings;
     return Scaffold(
       appBar: AppBar(title: Text(S.settings)),
+      bottomNavigationBar: const DoneBar(),
       body: ListView(
         children: [
           Section(
