@@ -27,6 +27,8 @@ class _HoldButtonState extends State<HoldButton> with SingleTickerProviderStateM
     super.initState();
     _held = AnimationController(
       vsync: this,
+      // Flutter plays it 20 times as fast when animations are turned off.
+      animationBehavior: AnimationBehavior.preserve,
       duration: const Duration(milliseconds: 1500),
       reverseDuration: const Duration(milliseconds: 200),
     )..addStatusListener(_onStatus);

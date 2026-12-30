@@ -77,6 +77,19 @@ void main() {
     expect(find.text(S.youCalledForHelp), findsNothing);
   });
 
+  testWidgets('a short tap calls nobody, also with animations turned off', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+      disableAnimations: true,
+    );
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final world = await tester.openApp(onMap: false);
+    await _openHelp(tester);
+    await _hold(tester, const Duration(milliseconds: 700));
+    expect(world.group.myHelp.value, isNull);
+    await _hold(tester, const Duration(seconds: 2));
+    expect(world.group.myHelp.value, isNotNull);
+  });
+
   testWidgets('it says so while the call has not got through', (tester) async {
     final world = await tester.openApp(onMap: false);
     world.group.myHelp.value = MyHelp(at: demoNow, place: world.recorder.live.value.last!.geo);
