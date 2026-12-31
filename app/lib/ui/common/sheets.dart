@@ -8,10 +8,11 @@ Future<T?> showSkiSheet<T>(
   BuildContext context,
   WidgetBuilder builder, {
   bool dimmed = true,
+  double minHeight = 0,
   double maxHeight = double.infinity,
 }) => showModalBottomSheet<T>(
   context: context,
-  constraints: BoxConstraints(maxHeight: maxHeight),
+  constraints: BoxConstraints(minHeight: minHeight, maxHeight: maxHeight),
   barrierColor: dimmed ? null : Colors.transparent,
   elevation: dimmed ? null : 12,
   // Without the dimming, a dark sheet on the dark panel needs an edge.

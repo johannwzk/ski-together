@@ -1,11 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 import 'package:skitogether/ui/demo/demo_map.dart';
 import 'package:skitogether/ui/format.dart';
 import 'package:skitogether/ui/map/map_hit.dart';
 import 'package:skitogether/ui/map/map_scene.dart';
+import 'package:skitogether/ui/map/ski_map_view.dart';
 import 'package:skitogether/ui/strings.dart';
 import 'package:skitogether/ui/together/meeting.dart';
+import 'package:skitogether/ui/together/panel.dart';
 
 import 'harness.dart';
 import 'painted_map.dart';
@@ -45,6 +48,30 @@ void main() {
     await tester.tapText(S.meetHere);
     expect(world.group.view.value.group?.meet?.label, 'Versingalpe');
   });
+
+  for (final (inGroup, scale) in [(false, 1.0), (true, 1.0), (true, 1.3)]) {
+    testWidgets('a sheet covers the panel, in a group: $inGroup, text $scale', (tester) async {
+      await tester.openApp(inGroup: inGroup, textScale: scale);
+      final panel = find.descendant(
+        of: find.byType(TogetherPanel),
+        matching: find.byType(Material),
+      );
+      await tester.drag(find.text(S.pause), const Offset(0, -300));
+      await tester.settle();
+      double buttons() => tester
+          .widget<AnimatedOpacity>(
+            find.ancestor(of: find.byTooltip(S.search), matching: find.byType(AnimatedOpacity)),
+          )
+          .opacity;
+      tester.widget<SkiMapView>(find.byType(SkiMapView)).onTap!(MapHit(place: toilets));
+      await tester.settle();
+      final sheet = tester.getTopLeft(find.byType(BottomSheet));
+      expect(sheet.dy, lessThanOrEqualTo(tester.getTopLeft(panel.first).dy));
+      expect(buttons(), 0);
+      await tester.closeSheet();
+      expect(buttons(), 1);
+    });
+  }
 
   for (final (suffix, dark, scale) in [
     ('light', false, 1.0),
