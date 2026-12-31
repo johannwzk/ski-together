@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      matrix: { old: [v0.2.1, v0.3.0] }
+      matrix: { old: [v0.2.0, v0.3.0, v0.3.1] }
     env: { OLD: "${{ matrix.old }}" }
     steps:
       - uses: actions/checkout@v4
@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      matrix: { old: [v0.2.1, v0.3.0] }
+      matrix: { old: [v0.2.0, v0.3.0, v0.3.1] }
     steps:
       - uses: actions/checkout@v4
         with: { path: new }
@@ -55,7 +55,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     strategy:
-      matrix: { app: [new, v0.2.1, v0.3.0] }
+      matrix: { app: [new, v0.2.0, v0.3.0, v0.3.1] }
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0, ref: "${{ matrix.app != 'new' && matrix.app || '' }}" }
@@ -77,9 +77,21 @@ jobs:
         working-directory: app
         env: { ANDROID_KEYSTORE_PASSWORD: "${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" }
         run: |
+          name="${{ matrix.app != 'new' && matrix.app || '0.0.0-check' }}"
           flutter build apk --release --target-platform android-arm64,android-x64 \
-            --build-name "${{ matrix.app != 'new' && matrix.app || '0.0.0-check' }}" --build-number "$(git rev-list --count HEAD)"
+            --build-name "${name#v}" --build-number "$(git rev-list --count HEAD)"
           mv build/app/outputs/flutter-apk/app-release.apk "../${{ matrix.app }}.apk"
+      # A phone only updates when both are signed with the same key.
+      - name: Compare with the published apk
+        if: matrix.app != 'new'
+        run: |
+          gh release download "${{ matrix.app }}" --pattern ski-together.apk --output published.apk
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)
+          for apk in published.apk "${{ matrix.app }}.apk"; do
+            "$tools/apksigner" verify --print-certs "$apk" | grep "certificate SHA-256" > "$apk.key"
+            "$tools/aapt2" dump badging "$apk" | grep -o "versionCode='[0-9]*' versionName='[^']*'" | tee -a "$apk.key"
+          done
+          diff published.apk.key "${{ matrix.app }}.apk.key"
       - uses: actions/upload-artifact@v4
         with: { name: "${{ matrix.app }}-app", path: "${{ matrix.app }}.apk", retention-days: 3 }
   emulator:
@@ -90,12 +102,12 @@ jobs:
       fail-fast: false
       matrix:
         api: [34, 36]
-        old: [v0.2.1, v0.3.0]
+        old: [v0.2.0, v0.3.0, v0.3.1]
         check: [update, meeting_point]
         server: [old, new]
         # That one is in reception.yml.
         exclude: [{ check: meeting_point, server: new }]
-    env: { OLD: "${{ matrix.old }}" }
+    env: { OLD: "${{ matrix.old }}", SERVER_OF: "${{ matrix.server }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

@@ -334,7 +334,7 @@ def rows(file, query):
 def change(sql, file="ski.db"):
     """Changes the app's database and returns what the last query finds."""
     done = subprocess.run(["adb", "shell", "sqlite3", f"/data/data/{APP}/files/{file}"], input=sql.encode(),
-                          capture_output=True, timeout=30)
+                          capture_output=True, timeout=120)
     return (done.stdout + done.stderr).decode()
 
 

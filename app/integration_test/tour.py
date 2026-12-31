@@ -260,7 +260,15 @@ try:
         failed.append("the app crashed")
 finally:
     with open(f"{OUT}/logcat.txt", "w") as f:
-        f.write(adb("logcat", "-d"))
+        f.write(log := adb("logcat", "-d"))
+    # The emulator's GPS driver can block for good, with or without this app.
+    if "WATCHDOG KILLING SYSTEM PROCESS" in log:
+        failed.append("Android itself hung and restarted")
+    if failed:
+        # Tells what each thread waited for, also those of Android.
+        adb("root")
+        time.sleep(5)
+        adb("pull", "/data/anr", f"{OUT}/anr")
     server.kill()
 print("FAILED: " + "; ".join(failed) if failed else "All steps worked")
 sys.exit(bool(failed))

@@ -11,6 +11,7 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private var pdfTiles: PdfTiles? = null
+    private var gps: GpsChannel? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         leadToHelp(intent)
@@ -37,6 +38,7 @@ class MainActivity : FlutterActivity() {
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         NoticeChannel(applicationContext, messenger, recorder = false)
         pdfTiles = PdfTiles(applicationContext, messenger)
+        gps = GpsChannel(applicationContext, messenger)
         MethodChannel(messenger, "skitogether/settings").setMethodCallHandler { call, result ->
             if (call.method == "notifications") result.success(openNotificationSettings())
             else result.notImplemented()
@@ -50,6 +52,7 @@ class MainActivity : FlutterActivity() {
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         pdfTiles?.dispose()
+        gps?.dispose()
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
