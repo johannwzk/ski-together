@@ -36,12 +36,13 @@ class LanguageSheet extends StatelessWidget {
         Navigator.pop(context);
       },
     );
-    final phone = Language.ofPhone(WidgetsBinding.instance.platformDispatcher.locales);
+    // Android puts a chosen language in front of the phone's own.
+    final phone = chosen == null ? language.ownName : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SheetHeader(S.language),
-        option(null, S.languageOfPhone, phone.ownName),
+        option(null, S.languageOfPhone, phone),
         for (final l in Language.values) option(l, l.ownName),
       ],
     );

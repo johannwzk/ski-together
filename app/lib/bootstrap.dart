@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 
 import 'app_api.dart';
 import 'data/analysis.dart';
+import 'data/android_language.dart';
 import 'data/backup.dart';
 import 'data/database.dart';
 import 'data/route_store.dart';
@@ -89,8 +90,10 @@ Future<AppServices> createServices() async {
   // change on hearing of the same event.
   void refreshSkiTimes() => scheduleMicrotask(() => skiTimes?.refresh());
   settings.settings.addListener(refreshSkiTimes);
+  final androidLanguage = AndroidLanguage(db, settings);
   WidgetsBinding.instance.addObserver(
     _PhoneLanguage(() {
+      androidLanguage.sync();
       rememberPhoneLanguage(db);
       recorder.notifySync();
       refreshSkiTimes();
@@ -106,6 +109,7 @@ Future<AppServices> createServices() async {
     onResume: () {
       group.setForeground(true);
       skiTimes?.refresh();
+      androidLanguage.sync();
     },
     onHide: () {
       group.setForeground(false);
@@ -125,6 +129,7 @@ Future<AppServices> createServices() async {
     }
   }, onError: (_) {});
 
+  await androidLanguage.sync();
   await recorder.init();
   // Also computes sessions again that lacked map data or ended with a kill.
   unawaited(sessions.refresh());

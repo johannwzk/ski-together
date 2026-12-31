@@ -62,6 +62,7 @@ class MainActivity : FlutterActivity() {
         NoticeChannel(applicationContext, messenger, recorder = false)
         pdfTiles = PdfTiles(applicationContext, messenger)
         gps = GpsChannel(applicationContext, messenger)
+        LanguageChannel(applicationContext, messenger)
         MethodChannel(messenger, "skitogether/settings").setMethodCallHandler { call, result ->
             if (call.method == "notifications") result.success(openNotificationSettings())
             else result.notImplemented()

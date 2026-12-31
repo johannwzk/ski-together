@@ -28,7 +28,8 @@ use. Corrections by people who ski in the language are the best help there is.
   `app/lib/recording/recorder_texts.dart`.
 
 **A new language** is a copy of a file in `translations/` and a line in the enum
-`Language` in `app/lib/ui/language.dart`. The test then lists what is missing.
+`Language` in `app/lib/ui/language.dart`. The tests then list what is missing, also
+the line in `locales_config.xml`, from which Android's settings offer the languages.
 
 ## Look at it
 
