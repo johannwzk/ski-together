@@ -137,6 +137,9 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
 
   int _ticks = 0;
 
+  /// Sheets about something on the map that are open.
+  int _sheets = 0;
+
   /// How close the map looks at me once the phone knows where it is, while it waits for that.
   double? _seekZoom;
 
@@ -225,9 +228,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     }
     if (!mounted || id != _followed) return;
     if (_settling && _panel.isAttached) {
-      unawaited(
-        _panel.animateTo(_rest, duration: const Duration(milliseconds: 220), curve: Curves.easeOut),
-      );
+      unawaited(_panelToRest());
     }
     if (_picks) return _showRouteAhead();
     _showFollowed(again: true);
@@ -400,7 +401,8 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
       _withMe = true;
       if (_pisteMode.on && !_onPicture(at)) {
         final prepared = _pisteMode.view.picture?.panorama != null;
-        return showMessage(context, prepared ? S.pisteMapNotHere : S.pisteMapNew);
+        showMessage(context, prepared ? S.pisteMapNotHere : S.pisteMapNew);
+        await _showNormalMap();
       }
       _map.moveTo(at);
     } else {
@@ -434,11 +436,13 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     unawaited(_loadJunctions());
   }
 
-  void _showNormalMap() {
+  Future<void> _showNormalMap() async {
     if (!_pisteMode.on) return;
     _pisteMode.on = false;
+    // Until then the piste map is the one that moves.
+    await SchedulerBinding.instance.endOfFrame;
     // It has stayed where it was.
-    if (_withMe) {
+    if (mounted && _withMe) {
       if (_ownPosition case final me?) _map.keepInView(me, padding: _freePart());
     }
   }
@@ -478,10 +482,9 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     const handleAndRim = 100.0;
     final screen = MediaQuery.sizeOf(context).height;
     final highest = screen * 0.58, belowMap = screen - _height;
-    return showSkiSheet<void>(
-      context,
+    return _overThePanel(
       maxHeight: highest,
-      (_) => HeightReporter(
+      HeightReporter(
         onHeight: (height) {
           if (!mounted) return;
           final covered = math.min(height + handleAndRim, highest) - belowMap;
@@ -497,9 +500,27 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
         },
         child: sheet,
       ),
-      dimmed: false,
     );
   }
+
+  /// Covers the panel, so that there is one thing to read. The buttons go, since
+  /// a tap next to the sheet only closes it.
+  Future<void> _overThePanel(Widget sheet, {double maxHeight = double.infinity}) async {
+    if (_panel.isAttached && _panel.size > _rest) unawaited(_panelToRest());
+    final panel = MediaQuery.sizeOf(context).height - _height * (1 - _rest);
+    setState(() => _sheets++);
+    await showSkiSheet<void>(
+      context,
+      (_) => sheet,
+      dimmed: false,
+      minHeight: panel,
+      maxHeight: math.max(panel, maxHeight),
+    );
+    if (mounted) setState(() => _sheets--);
+  }
+
+  Future<void> _panelToRest() =>
+      _panel.animateTo(_rest, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
 
   RouteGoal _goalOf(MapHit hit) => switch (hit) {
     MapHit(:final place?) => RouteGoal.place(place),
@@ -727,7 +748,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     _leaveMap();
     final at = find.at;
     final lines = at == null ? find.lines : [_ringAround(at)];
-    if (!_isOnPicture(find)) _showNormalMap();
+    if (!_isOnPicture(find)) unawaited(_showNormalMap());
     // It stays marked until the next tap, so that it can still be found without the sheet.
     setState(() {
       _highlight = lines;
@@ -870,13 +891,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     if (meet == null) return;
     _leaveMap();
     _map.moveTo(meet.geo);
-    unawaited(
-      showSkiSheet<void>(
-        context,
-        (_) => MeetPointSheet(me: _ownPosition, actions: _actions(_meetGoal(meet))),
-        dimmed: false,
-      ),
-    );
+    unawaited(_overThePanel(MeetPointSheet(me: _ownPosition, actions: _actions(_meetGoal(meet)))));
   }
 
   /// The friends, whoever is watched on top and also where they probably are.
@@ -1158,7 +1173,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
           valueListenable: _covered,
           builder: (context, covered, child) {
             final share = covered ?? _rest;
-            final hidden = share > panelMiddle + 0.01;
+            final hidden = share > panelMiddle + 0.01 || _sheets > 0;
             return Stack(
               children: [
                 Align(

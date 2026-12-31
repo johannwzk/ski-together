@@ -60,7 +60,16 @@ class PisteMode extends ChangeNotifier {
     }
   }
 
-  void _onPhone() => _phone = _good(_map.phone.value) ?? _phone;
+  /// Asked again, Android first says what it last knew, which can be older than what is shown.
+  void _onPhone() {
+    final fix = _good(_map.phone.value);
+    if (fix == null) return;
+    final shown = _phone?.time;
+    final older = shown != null && fix.time.isBefore(shown);
+    // One from the future had a wrong time, and would stay for good.
+    final wrong = shown != null && shown.difference(uiNow()) > _oldAfter;
+    if (!older || wrong) _phone = fix;
+  }
 
   void _look() {
     final now = (_fix, meIsOld);

@@ -12,15 +12,38 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private var pdfTiles: PdfTiles? = null
     private var gps: GpsChannel? = null
+    private var isShown = false
 
+    /** The link that opened the app, until the screens have it. */
+    private var newLink: Uri? = null
+
+    /**
+     * Android may create this screen again at any time, and hands over the very first
+     * intent once more: its link was answered long ago, and later ones are missing.
+     */
     override fun onCreate(savedInstanceState: Bundle?) {
-        leadToHelp(intent)
+        if (savedInstanceState == null) leadToHelp(intent)
+        else intent.data = savedInstanceState.getString(NEW_LINK)?.let(Uri::parse)
+        newLink = intent.data
         super.onCreate(savedInstanceState)
     }
 
     override fun onNewIntent(intent: Intent) {
         leadToHelp(intent)
+        if (!isShown) intent.data?.let { newLink = it }
         super.onNewIntent(intent)
+    }
+
+    /** The screens ask for links before they draw anything, and keep an invite themselves. */
+    override fun onFlutterUiDisplayed() {
+        super.onFlutterUiDisplayed()
+        isShown = true
+        newLink = null
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        newLink?.let { outState.putString(NEW_LINK, it.toString()) }
     }
 
     /**
@@ -39,6 +62,7 @@ class MainActivity : FlutterActivity() {
         NoticeChannel(applicationContext, messenger, recorder = false)
         pdfTiles = PdfTiles(applicationContext, messenger)
         gps = GpsChannel(applicationContext, messenger)
+        LanguageChannel(applicationContext, messenger)
         MethodChannel(messenger, "skitogether/settings").setMethodCallHandler { call, result ->
             if (call.method == "notifications") result.success(openNotificationSettings())
             else result.notImplemented()
@@ -71,5 +95,9 @@ class MainActivity : FlutterActivity() {
         true
     } catch (_: ActivityNotFoundException) {
         false
+    }
+
+    private companion object {
+        const val NEW_LINK = "newLink"
     }
 }

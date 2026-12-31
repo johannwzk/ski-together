@@ -6,15 +6,16 @@ import 'package:flutter/widgets.dart';
 
 import 'app_api.dart';
 import 'data/analysis.dart';
+import 'data/android_language.dart';
 import 'data/backup.dart';
 import 'data/database.dart';
 import 'data/route_store.dart';
 import 'data/saved_days.dart';
 import 'data/session_store.dart';
 import 'data/settings_store.dart';
-import 'group/copied_invite.dart';
 import 'group/group_api.dart';
 import 'group/group_client.dart';
+import 'group/kept_invite.dart';
 import 'map/map_data_controller.dart';
 import 'map/map_repository.dart';
 import 'map/offline_map.dart';
@@ -89,8 +90,10 @@ Future<AppServices> createServices() async {
   // change on hearing of the same event.
   void refreshSkiTimes() => scheduleMicrotask(() => skiTimes?.refresh());
   settings.settings.addListener(refreshSkiTimes);
+  final androidLanguage = AndroidLanguage(db, settings);
   WidgetsBinding.instance.addObserver(
     _PhoneLanguage(() {
+      androidLanguage.sync();
       rememberPhoneLanguage(db);
       recorder.notifySync();
       refreshSkiTimes();
@@ -106,6 +109,7 @@ Future<AppServices> createServices() async {
     onResume: () {
       group.setForeground(true);
       skiTimes?.refresh();
+      androidLanguage.sync();
     },
     onHide: () {
       group.setForeground(false);
@@ -116,6 +120,7 @@ Future<AppServices> createServices() async {
     },
   );
   group.setForeground(true);
+  keepUntilAnswered(group.pendingInvite, db);
   AppLinks().uriLinkStream.listen((link) {
     if (link.scheme == 'skitogether' && link.host == 'day') {
       skiTimes?.showDay.value = true;
@@ -123,15 +128,8 @@ Future<AppServices> createServices() async {
       group.openLink(link);
     }
   }, onError: (_) {});
-  group.pendingInvite.addListener(() {
-    if (group.pendingInvite.value == null) copiedInviteAnswered(db);
-  });
-  unawaited(
-    copiedInvite(db).then((invite) {
-      if (invite != null && group.pendingInvite.value == null) group.openLink(invite.link);
-    }, onError: (_) {}),
-  );
 
+  await androidLanguage.sync();
   await recorder.init();
   // Also computes sessions again that lacked map data or ended with a kill.
   unawaited(sessions.refresh());

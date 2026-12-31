@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ski_core/ski_core.dart';
+import 'package:skitogether/ui/clock.dart';
 import 'package:skitogether/ui/demo/demo_map.dart';
 import 'package:skitogether/ui/demo/demo_services.dart' show DemoWorld;
 import 'package:skitogether/ui/pistemap/piste_map_surface.dart';
@@ -173,5 +174,76 @@ void main() {
     final exact = me();
     await then(before, accuracy: 900);
     expect(me(), exact);
+  });
+
+  group('standing still with the piste map open', () {
+    late DateTime clock;
+
+    Future<void> openPisteMap(WidgetTester tester) async {
+      await open(tester, maps: FakePisteMaps()..ready());
+      clock = demoNow;
+      uiNow = () => clock;
+      await tester.tap(find.byTooltip(S.pisteMap));
+      await tester.settle();
+    }
+
+    PisteMapSurface surface(WidgetTester tester) => tester.widget(find.byType(PisteMapSurface));
+
+    /// Android says every ten seconds for [minutes] where I am, and when it saw me there.
+    Future<void> repeat(WidgetTester tester, {int minutes = 5, DateTime? seen}) async {
+      for (var i = 0; i < minutes * 6; i++) {
+        clock = clock.add(const Duration(seconds: 10));
+        phonePlace.add(TrackPoint(time: seen ?? clock, lat: here.lat, lon: here.lon, accuracy: 8));
+        await tester.pump(const Duration(seconds: 10));
+      }
+    }
+
+    testWidgets('my place stays new as long as Android sees me there', (tester) async {
+      await openPisteMap(tester);
+      await repeat(tester);
+      expect(surface(tester).scene.me, isNotNull);
+      expect(surface(tester).meIsOld, isFalse);
+    });
+
+    testWidgets('it gets old when Android only repeats what it saw before', (tester) async {
+      await openPisteMap(tester);
+      final seen = clock;
+      await repeat(tester, minutes: 1, seen: seen);
+      expect(surface(tester).meIsOld, isFalse);
+      await repeat(tester, seen: seen);
+      expect(surface(tester).meIsOld, isTrue);
+      expect(surface(tester).scene.me, isNotNull);
+      await repeat(tester, minutes: 1);
+      expect(surface(tester).meIsOld, isFalse);
+    });
+
+    testWidgets('an older place never takes the place of a newer one', (tester) async {
+      await openPisteMap(tester);
+      await repeat(tester, minutes: 1);
+      final me = surface(tester).scene.scene.me;
+      expect(me, isNotNull);
+      // The phone was put away and taken out again: Android first says what it last knew.
+      phonePlace.add(
+        TrackPoint(
+          time: clock.subtract(const Duration(hours: 1)),
+          lat: before.lat,
+          lon: before.lon,
+          accuracy: 8,
+        ),
+      );
+      await tester.pump(const Duration(seconds: 3));
+      await tester.settle();
+      final shown = surface(tester);
+      expect((shown.scene.scene.me, shown.meIsOld), (me, false));
+    });
+
+    testWidgets('unless the newer one had a time from the future', (tester) async {
+      await openPisteMap(tester);
+      await repeat(tester, minutes: 1, seen: clock.add(const Duration(hours: 1)));
+      phonePlace.add(TrackPoint(time: clock, lat: before.lat, lon: before.lon, accuracy: 8));
+      await tester.pump(const Duration(seconds: 3));
+      await tester.settle();
+      expect(surface(tester).scene.scene.me?.lat, before.lat);
+    });
   });
 }
