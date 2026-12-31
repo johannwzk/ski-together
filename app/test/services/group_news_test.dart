@@ -117,6 +117,23 @@ void main() {
     expect(told(), isEmpty);
   });
 
+  test('yesterday’s meeting point is neither cancelled nor moved', () async {
+    group = state(meet: at('Gratli'));
+    saw(group);
+    clock = clock.add(const Duration(days: 1));
+    await pass(70);
+    group = state();
+    await pass(100);
+    expect(told().where((t) => t != '-'), isEmpty);
+
+    group = state(meet: at('Gratli'));
+    saw(group);
+    clock = clock.add(const Duration(days: 1));
+    group = state(meet: at('Medrig', lat: 47.1));
+    await pass(100);
+    expect(told().where((t) => t != '-'), ['Lena: meet at Medrig']);
+  });
+
   test('does not tell me what I set myself', () async {
     group = state(meet: at('Gratli', by: 'me'));
     await pass(100);

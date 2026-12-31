@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
 import '../../app_api.dart';
+import '../../group/group_notices.dart';
 import '../clock.dart';
 import '../common/height_reporter.dart';
 import '../common/screen_clock.dart';
@@ -300,7 +301,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     return [
       ?_ownPosition,
       for (final m in fresh.isEmpty ? others : fresh) m.position!.geo,
-      ?view.group?.meet?.geo,
+      ?currentMeet(view.group, uiNow())?.geo,
     ];
   }
 
@@ -893,7 +894,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
   }
 
   void _openMeet() {
-    final meet = _services.group.view.value.group?.meet;
+    final meet = currentMeet(_services.group.view.value.group, uiNow());
     if (meet == null) return;
     _leaveMap();
     _map.moveTo(meet.geo);
@@ -1027,7 +1028,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
       final live = _services.recorder.live.value;
       final view = _services.group.view.value;
       final mapData = _services.mapData.view.value;
-      final meet = view.group?.meet;
+      final meet = currentMeet(view.group, uiNow());
       _mergeLines();
       final shown = context.shownMap(mapData.map);
       final followed = _followedMember;
