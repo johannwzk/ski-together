@@ -44,10 +44,11 @@ def shoot(name):
 
 def nodes():
     # Without the old one, a reading that failed would pass for a new one.
-    adb("shell", "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml")
+    said = adb("shell", "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml 2>&1")
     try:
         seen = list(ET.fromstring(adb("exec-out", "cat", "/sdcard/ui.xml")).iter("node"))
     except ET.ParseError:
+        print("the screen cannot be read:", said.strip(), flush=True)
         return []
     # The emulator's own home screen sometimes hangs and its message covers the app.
     hung = [words(n) for n in seen if "isn't responding" in words(n)]
@@ -361,6 +362,37 @@ def become_root():
         time.sleep(3)
         if adb("shell", "id", "-u").strip() == "0":
             break
+
+
+def keep_log():
+    """Writes down the phone's whole log from now on: the phone forgets the beginning of a long check.
+    To be called after [become_root], which breaks the connection."""
+    global log, android
+    android = adb("shell", "pidof", "system_server")
+    with open(f"{OUT}/log.txt", "wb") as f:
+        log = subprocess.Popen(["adb", "logcat", "-b", "all"], stdout=f, stderr=subprocess.DEVNULL)
+
+
+def explain_failure():
+    """Keeps the log only of a run that failed, with what each thread waited for where something hung,
+    and tells if it was Android. To be called in a finally: it also counts what is being raised."""
+    log.kill()
+    if not failed and not sys.exc_info()[0]:
+        os.remove(f"{OUT}/log.txt")
+        return
+    adb("pull", "/data/anr", f"{OUT}/anr")
+    location = adb("shell", "dumpsys", "-t", "30", "location")
+    with open(f"{OUT}/location.txt", "w") as f:
+        f.write(location)
+    if adb("shell", "pidof", "system_server") != android:
+        hung = "ANDROID HUNG: it restarted itself during the check"
+    elif "DUMP TIMEOUT" in location:
+        hung = "ANDROID HUNG: its location service does not answer"
+    else:
+        return
+    failed.append(hung)
+    # GitHub shows this on the page of the run.
+    print(f"\n::error::{hung}. Read log.txt and anr before blaming the app.", flush=True)
 
 
 def notice(id, tag=None):

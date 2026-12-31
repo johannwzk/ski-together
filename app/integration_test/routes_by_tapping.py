@@ -78,6 +78,15 @@ def press(at, long=False):
     time.sleep(3)
 
 
+def close_keyboard():
+    up = "mInputShown=true" in adb("shell", "dumpsys", "input_method")
+    if up:
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        time.sleep(2)
+    print("the keyboard was", "closed" if up else "not up", flush=True)
+    return up
+
+
 def undo_button():
     """Where the message at the bottom has its button. Reading the screen takes seconds here and
     often misses the message, which goes after eight."""
@@ -126,6 +135,7 @@ def route_to(piste, place, name):
 server, jonas, code, lena = open_group(PHONE)
 try:
     become_root()
+    keep_log()
     # A frame can take a second here. A tap must not count as a long press meanwhile.
     adb("shell", "settings", "put", "secure", "long_press_timeout", "2000")
     install()
@@ -188,7 +198,9 @@ try:
     tap("^Together")
     go_to(BOTTOM, "22-new-start")
     tap("^Search")
-    check("the search shows it after a new start", bool(find("My place", 15)))
+    # With the keyboard up, Android sometimes does not let the screen be read.
+    seen = find("My place", 15) or close_keyboard() and find("My place", 15)
+    check("the search shows it after a new start", bool(seen))
     shoot("23-search")
     tap("My place")
     tap("^Route here$")
@@ -197,10 +209,7 @@ try:
     check("a route leads there", bool(goal()))
     check("no crash", f"Process: {APP}" not in adb("logcat", "-d", "-b", "crash"))
 finally:
-    with open(f"{OUT}/logcat.txt", "w") as f:
-        f.write(adb("logcat", "-d"))
-    with open(f"{OUT}/location.txt", "w") as f:
-        f.write(adb("shell", "dumpsys", "location"))
     server.kill()
+    explain_failure()
 print("\nFAILED: " + "; ".join(failed) if failed else "\nAll steps worked")
 sys.exit(bool(failed))
