@@ -9,6 +9,7 @@ import '../strings.dart';
 import 'arrivals.dart';
 import 'meet_title.dart';
 import 'meeting.dart';
+import 'my_place.dart';
 
 /// The agreed place: who needs how long, and a way to take it back.
 class MeetPointSheet extends StatefulWidget {
@@ -21,18 +22,28 @@ class MeetPointSheet extends StatefulWidget {
   State<MeetPointSheet> createState() => _MeetPointSheetState();
 }
 
-class _MeetPointSheetState extends State<MeetPointSheet> {
+class _MeetPointSheetState extends State<MeetPointSheet> with MyPlace {
   Future<PlaceTimes>? _arrivals;
   late GroupView _view;
   String? _error;
 
   @override
+  GeoPoint? get me => widget.me;
+
+  @override
+  void onMoved() => setState(_ask);
+
+  void _ask() {
+    final meeting = Meeting.of(context.services, myPlace, foundAt: foundAt);
+    _arrivals = meeting.arrivals(_view.group!.meet!.geo);
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_arrivals != null) return;
-    final services = context.services;
-    _view = services.group.view.value;
-    _arrivals = Meeting.of(services, widget.me).arrivals(_view.group!.meet!.geo);
+    _view = context.services.group.view.value;
+    _ask();
   }
 
   Future<void> _clear() async {
@@ -50,6 +61,7 @@ class _MeetPointSheetState extends State<MeetPointSheet> {
     children: [
       SheetHeader(meetTitle(_view.group!.meet!.label), text: S.meetTimes),
       PlaceArrivals(view: _view, times: _arrivals),
+      if (!(_view.me?.away ?? false)) myAge(context),
       const SizedBox(height: 22),
       ErrorNote(_error),
       widget.actions,

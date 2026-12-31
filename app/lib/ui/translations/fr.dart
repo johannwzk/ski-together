@@ -410,6 +410,8 @@ class TextsFr extends Texts {
   String pistesMeet(String one, String other) => 'Où ${_piste(one)} rejoint ${_piste(other)}';
   String get meetHereTitle => 'Se retrouver ici ?';
   String meetWithout(List<String> names) => 'Sans ${listOf(names)} : pas de position récente.';
+  @override
+  String myPlaceOld(String ago) => 'Ta position date d’$ago.';
   String get meetWho => 'Qui vient ?';
   String get meetTooFew => 'Choisis au moins deux personnes.';
   String meetHardPiste(

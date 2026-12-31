@@ -335,6 +335,8 @@ class TextsDe extends Texts {
   String pistesMeet(String one, String other) => 'Wo $one auf $other trifft';
   String get meetHereTitle => 'Hier treffen?';
   String meetWithout(List<String> names) => 'Ohne ${listOf(names)}: kein aktueller Standort.';
+  @override
+  String myPlaceOld(String ago) => 'Dein Standort wurde $ago bestimmt.';
   String get meetWho => 'Wer kommt?';
   String get meetTooFew => 'Wähle mindestens zwei Leute.';
   String meetHardPiste(

@@ -11,6 +11,7 @@ import '../settings/hardest_piste.dart';
 import '../strings.dart';
 import 'layers_sheet.dart';
 import 'meeting.dart';
+import 'my_place.dart';
 import 'set_meet.dart';
 import 'suggested_place.dart';
 
@@ -24,7 +25,7 @@ class SuggestionsSheet extends StatefulWidget {
   State<SuggestionsSheet> createState() => _SuggestionsSheetState();
 }
 
-class _SuggestionsSheetState extends State<SuggestionsSheet> {
+class _SuggestionsSheetState extends State<SuggestionsSheet> with MyPlace {
   /// Everybody with a usable position, also who sits out.
   late Meeting _everybody;
   late GroupView _view;
@@ -35,15 +36,27 @@ class _SuggestionsSheetState extends State<SuggestionsSheet> {
   /// Only places with something to eat or drink.
   var _huts = false;
   Future<List<MeetSuggestion>>? _found;
+
+  /// Counts what I asked for: another question clears the places of the one before.
+  var _question = 0;
   String? _error;
+
+  @override
+  GeoPoint? get me => widget.me;
+
+  /// The same question from somewhere else: the places stay until the better ones are there.
+  @override
+  void onMoved() => setState(() {
+    _locateAll();
+    _find();
+  });
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_found != null) return;
-    final services = context.services;
-    _view = services.group.view.value;
-    _everybody = Meeting.of(services, widget.me, withAway: true);
+    _view = context.services.group.view.value;
+    _locateAll();
     _coming = {
       for (final m in _members)
         if (_everybody.includes(m.id) && !m.away) m.id,
@@ -51,7 +64,15 @@ class _SuggestionsSheetState extends State<SuggestionsSheet> {
     _search();
   }
 
-  void _search() => _found = _everybody.only(_coming).suggestions(huts: _huts);
+  void _locateAll() =>
+      _everybody = Meeting.of(context.services, myPlace, withAway: true, foundAt: foundAt);
+
+  void _search() {
+    _question++;
+    _find();
+  }
+
+  void _find() => _found = _everybody.only(_coming).suggestions(huts: _huts);
 
   List<Member> get _members => _view.group?.members ?? const [];
 
@@ -83,7 +104,7 @@ class _SuggestionsSheetState extends State<SuggestionsSheet> {
     await showSkiSheet<void>(context, (_) => const HardestPisteSheet());
     if (!mounted || services.settings.settings.value.maxDifficulty == before) return;
     setState(() {
-      _everybody = Meeting.of(services, widget.me, withAway: true);
+      _locateAll();
       _search();
     });
   }
@@ -113,6 +134,7 @@ class _SuggestionsSheetState extends State<SuggestionsSheet> {
           padding: const EdgeInsets.only(top: 4),
           child: Text(S.meetWithout(_missing), style: Theme.of(context).textTheme.bodySmall),
         ),
+      if (_coming.contains(_view.myId)) myAge(context),
       // Above the places, where it is seen: it decides which ones are found.
       if (_coming.contains(_view.myId)) _YouSki(onTap: _changeHardest),
       const SizedBox(height: 8),
@@ -125,13 +147,13 @@ class _SuggestionsSheetState extends State<SuggestionsSheet> {
       if (_coming.length < 2)
         Text(S.meetTooFew, style: Theme.of(context).textTheme.bodyLarge)
       else
-        FutureBuilder(future: _found, builder: _places),
+        FutureBuilder(key: ValueKey(_question), future: _found, builder: _places),
     ],
   );
 
   Widget _places(BuildContext context, AsyncSnapshot<List<MeetSuggestion>> found) {
     final text = Theme.of(context).textTheme;
-    if (found.connectionState != ConnectionState.done) {
+    if (found.connectionState != ConnectionState.done && !found.hasData) {
       return Padding(
         padding: const EdgeInsets.all(28),
         child: Center(
