@@ -70,6 +70,9 @@ class RecorderTask extends TaskHandler {
   static const _helpEverySeconds = 10;
   static const _skiTimeEverySeconds = 30;
 
+  /// Until the parts of the map that did not load are asked for again.
+  static const _mapAgainSeconds = 120;
+
   late final AppDb _db;
   late final Recorder _recorder;
   late final PositionSharer _sharer;
@@ -348,9 +351,13 @@ class RecorderTask extends TaskHandler {
       if (await _maps.refresh(cells)) _recorder.setMap(await _maps.cachedCells(cells));
       final near = mapCellsAround(at, radiusM: 6000);
       if (await _maps.refreshHeights(near)) _recorder.setMap(await _maps.cachedCells(cells));
-      _mapCenter = at;
+      if (_maps.hasAll(cells)) {
+        _mapCenter = at;
+      } else {
+        _nextMapTry = _tick + _mapAgainSeconds;
+      }
     } catch (_) {
-      _nextMapTry = _tick + 120;
+      _nextMapTry = _tick + _mapAgainSeconds;
     } finally {
       _loadingMap = false;
     }
