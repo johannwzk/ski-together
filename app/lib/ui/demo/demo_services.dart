@@ -94,6 +94,7 @@ class DemoWorld {
 
   /// None in the demo, whose pictures would have to be somebody's.
   PisteMapController pisteMaps = const NoPisteMaps();
+  MapDataController mapData = DemoMapData();
   Timer? _timer;
 
   DateTime get now => start.add(Duration(seconds: elapsed));
@@ -102,7 +103,7 @@ class DemoWorld {
     recorder: recorder,
     sessions: sessions,
     group: group,
-    mapData: DemoMapData(),
+    mapData: mapData,
     settings: settings,
     routes: DemoRoutes(),
     backup: DemoBackup(),

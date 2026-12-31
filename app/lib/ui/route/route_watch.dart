@@ -213,9 +213,11 @@ class RouteWatch extends ChangeNotifier {
     _triedOn = map;
     _loading = true;
     final tools = await RouteTools.of(services);
-    if (_disposed || _keyOf(route) != _keyOf(_route) || !identical(map, _triedOn)) return;
-    _loading = false;
+    // The map may show another place by now, but a way that was found stays one.
+    if (_disposed || _keyOf(route) != _keyOf(_route) || _track != null) return;
     final plan = tools.planner.fromStops(route.stops);
+    if (plan == null && !identical(map, _triedOn)) return;
+    _loading = false;
     if (plan == null) {
       _lines = const [];
     } else {

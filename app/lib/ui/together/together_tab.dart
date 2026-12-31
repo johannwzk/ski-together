@@ -203,8 +203,12 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
   @override
   void onClock() {
     setState(() {});
-    // What could not be loaded without reception, also when the map is left as it is.
-    if (_lookedAt case final at?) _services.pisteMaps.lookAt(at);
+    // A day of long ago may have taken the place of this map, or reception was missing. Both
+    // ask for nothing while all is there, and once a minute at most.
+    if (_lookedAt case final at?) {
+      unawaited(_services.mapData.ensureAround(at));
+      _services.pisteMaps.lookAt(at);
+    }
     if (_ticks++ % 5 == 0) _showFollowed();
   }
 
