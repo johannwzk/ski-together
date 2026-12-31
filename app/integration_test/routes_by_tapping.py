@@ -50,7 +50,10 @@ def nearest(colour):
     """The spot of this colour closest to the middle of the map's free part, and that middle.
     The map puts me there, or further left where the buttons take two columns;
     my dot itself is not drawn on every emulator."""
-    _, lowest = find("Go to my position")
+    button = find("Go to my position")
+    if not button:
+        needs("the map is on the screen", False)
+    lowest = button[1]
     raw = subprocess.run(["adb", "exec-out", "screencap"], capture_output=True).stdout
     width, height = struct.unpack("<II", raw[:8])
     pixels = raw[len(raw) - width * height * 4:]
@@ -64,6 +67,35 @@ def nearest(colour):
             if all(abs(pixels[i + n] - colour[n]) < 8 for n in range(3)):
                 hits.append((x, y))
     return min(hits, key=lambda p: math.dist(p, middle), default=None), middle
+
+
+def restart_play_services():
+    """As when they update themselves. The emulator's GPS reports in a burst once or twice a second,
+    and Android hangs if they end just then: in 4 of 7 runs. So this waits for the longer pause."""
+    pid = adb("shell", "pidof", "com.google.android.gms.persistent").strip()
+    reports = subprocess.Popen(["adb", "shell", "timeout 20 logcat -v epoch -T 1 -s android.hardware.gnss-service.ranchu"],
+                               stdout=subprocess.PIPE, text=True, errors="replace")
+    bursts, last, chosen = [], 0, False
+    for line in reports.stdout:
+        if not re.match(r" *\d+\.\d+ ", line):
+            continue
+        now = float(line.split()[0])
+        if now - last > 0.06:
+            bursts.append(now)
+            chosen = long_pause_follows(bursts)
+        if chosen:
+            break
+        last = now
+    adb("shell", "kill", pid)
+    reports.kill()
+    print("Play services ended", "between two reports" if chosen else "at any moment", flush=True)
+
+
+def long_pause_follows(bursts):
+    """One a second, or two of which the second came soon after the first."""
+    second = lambda pause: 0.93 < pause < 1.07
+    pauses = [bursts[-1] - b for b in bursts[-3:-1]]
+    return bool(pauses) and (second(pauses[-1]) or second(pauses[0]) and pauses[-1] < 0.5)
 
 
 def line_at_me(colour):
@@ -161,8 +193,7 @@ try:
     first = route_to("Familien-Talabfahrt", HALFWAY, "1")
 
     print("\n== another piste instead", flush=True)
-    # As when they update themselves: the map has to find me again afterwards.
-    adb("shell", "pkill", "-f", "com.google.android.gms.persistent")
+    restart_play_services()  # the map has to find me again afterwards
     go_to(ANOTHER, "12-another")
     second = route_to("Talabfahrt", ANOTHER, "2")
     check("the new route takes the place of the old one without a question", second != first)
