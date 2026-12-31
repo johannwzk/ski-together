@@ -49,8 +49,10 @@ try:
     told(MESSAGE, "tells that Jonas has a break", say("onBreak", jonas), "^Jonas is having a break$", 50, his)
     told(MESSAGE, "tells where Lena wants us", say("comeToMe", lena, **AT), "^Lena: come to me$", 50, hers)
     print("text:", (notice(MESSAGE, hers) or "??")[1])
-    check("each person has one notice", bool(notice(MESSAGE, his)))
-    check("tells each once", (shown(MESSAGE, hers), shown(MESSAGE, his)) == (2, 1))
+    now = notice(MESSAGE, his)
+    check("each person has one notice", bool(now), now)
+    times = shown(MESSAGE, hers), shown(MESSAGE, his)
+    check("tells each once", times == (2, 1), times)
     tap_notice("Lena: come to me", "message")
     check("tapping it shows Lena", bool(find("Come to me", 10)))
 

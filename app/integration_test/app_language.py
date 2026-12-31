@@ -37,7 +37,7 @@ def app_speaks(what, language):
     phone.shoot(f"app-{language}")
 
 
-def choose_in_android(language):
+def choose_in_android(language, country):
     """On the page of Android's settings that lists the languages of this app."""
     phone.home()
     shell(f"am start -W -a android.settings.APP_LOCALE_SETTINGS -d package:{APP}")
@@ -49,6 +49,11 @@ def choose_in_android(language):
     for name in NAMES.values():
         phone.check(f"Android offers {name}", name in seen)
     phone.tap(f"^{NAMES[language]}")
+    # A second page asks for the country, and only that chooses the language.
+    time.sleep(2)
+    phone.shoot("android-countries")
+    phone.tap(country)
+    time.sleep(2)
     phone.home()
     phone.open_app()
 
@@ -72,7 +77,7 @@ try:
     app_speaks("as on the phone", "en")
     android_says("nothing chosen yet", "")
 
-    choose_in_android("de")
+    choose_in_android("de", "^(Deutschland|Germany)")
     app_speaks("chosen in Android's settings", "de")
 
     choose_in_app("de", NAMES["fr"])
