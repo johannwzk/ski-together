@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
+import 'package:skitogether/ui/clock.dart';
 import 'package:skitogether/ui/demo/demo_map.dart';
 import 'package:skitogether/ui/map/map_hit.dart';
 import 'package:skitogether/ui/map/ski_map_view.dart';
@@ -73,6 +74,39 @@ void main() {
       expect(find.byType(BottomSheet), findsNothing);
     });
   }
+
+  testWidgets('yesterday’s meeting point is over, one made in the evening is not', (tester) async {
+    final world = await tester.openApp();
+    final [first, second, ...] = demoSkiMap.places
+        .where((p) => p.kind != PlaceKind.toilets && p.name != null)
+        .toList();
+    GeoPoint? pin() => tester.widget<SkiMapView>(find.byType(SkiMapView)).scene.meet;
+    final tile = find.text(first.name!, skipOffstage: false);
+    await world.group.setMeet(first.point, first.name!);
+    await tester.settle();
+    expect(pin(), world.group.view.value.group!.meet!.geo);
+    expect(tile, findsWidgets);
+    expect(find.text(S.whereToMeet).hitTestable(), findsNothing);
+
+    final evening = DateTime(demoNow.year, demoNow.month, demoNow.day, 20);
+    uiNow = () => evening.add(const Duration(hours: 12));
+    await tester.pump(const Duration(seconds: 16));
+    await tester.settle();
+    expect(pin(), isNull);
+    expect(tile, findsNothing);
+    expect(find.text(S.whereToMeet).hitTestable(), findsOneWidget);
+
+    // It takes the place of none, so nobody is asked.
+    tester.widget<SkiMapView>(find.byType(SkiMapView)).onTap!(MapHit(place: second));
+    await tester.settle();
+    await tester.tapText(S.meetHere);
+    expect(world.group.view.value.group!.meet?.label, second.name);
+
+    world.elapsed += evening.difference(world.now).inSeconds;
+    await world.group.setMeet(first.point, first.name!);
+    await tester.settle();
+    expect(pin(), world.group.view.value.group!.meet!.geo);
+  });
 
   testWidgets('nobody meets at the toilets', (tester) async {
     await tester.openApp();

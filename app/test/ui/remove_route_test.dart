@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 import 'package:skitogether/app_api.dart';
+import 'package:skitogether/ui/clock.dart';
 import 'package:skitogether/ui/demo/demo_services.dart' show DemoWorld;
 import 'package:skitogether/ui/map/ski_map_view.dart';
 import 'package:skitogether/ui/route/route_strings.dart';
@@ -20,8 +21,8 @@ Future<List<RouteStop>> _stops(DemoWorld world) async {
   return tools.planner.add(plan, _medrig)!.toStops(startLabel: RouteS.start);
 }
 
-SharedRoute _route(List<RouteStop> stops) =>
-    SharedRoute(name: 'Lunch', stops: stops, byMemberId: '', setAt: demoNow);
+SharedRoute _route(List<RouteStop> stops, {DateTime? setAt}) =>
+    SharedRoute(name: 'Lunch', stops: stops, byMemberId: '', setAt: setAt ?? demoNow);
 
 void main() {
   setUpUi();
@@ -73,6 +74,45 @@ void main() {
       expect(find.byTooltip(RouteS.remove), findsOneWidget);
     });
   }
+
+  final evening = DateTime(demoNow.year, demoNow.month, demoNow.day, 20);
+  Future<void> nextMorning(WidgetTester tester) async {
+    uiNow = () => evening.add(const Duration(hours: 12));
+    await tester.pump(const Duration(seconds: 21));
+    await tester.settle();
+  }
+
+  testWidgets('an own route is gone the next morning, unless it was made in the evening', (
+    tester,
+  ) async {
+    final world = await tester.openApp(inGroup: false);
+    final routes = world.services.routes;
+    final stops = await _stops(world);
+    await routes.update(RouteBook(following: _route(stops)));
+    await tester.settle();
+    expect(cross, findsOneWidget);
+    await nextMorning(tester);
+    expect(cross, findsNothing);
+
+    await routes.update(RouteBook(following: _route(stops, setAt: evening)));
+    await tester.settle();
+    expect(cross, findsOneWidget);
+  });
+
+  testWidgets('so is the group’s route', (tester) async {
+    final world = await tester.openApp();
+    final stops = await _stops(world);
+    await world.services.group.setRoute('Lunch', stops);
+    await tester.settle();
+    expect(cross, findsOneWidget);
+    await nextMorning(tester);
+    expect(cross, findsNothing);
+
+    world.elapsed += evening.difference(world.now).inSeconds;
+    await world.services.group.setRoute('Lunch', stops);
+    await tester.settle();
+    expect(cross, findsOneWidget);
+  });
 
   testWidgets('a long press on the line or the strip asks first', (tester) async {
     final world = await tester.openApp(inGroup: false);

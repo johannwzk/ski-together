@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
 import '../../app_api.dart';
+import '../../group/group_notices.dart';
 import '../clock.dart';
 import '../common/height_reporter.dart';
 import '../common/screen_clock.dart';
@@ -107,7 +108,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
   List<Junction> _junctions = const [];
   SkiMap? _junctionsOf;
 
-  /// Where the map looks.
+  /// Where the map looks. It only says so once it has moved.
   GeoPoint? _center;
   bool _ready = false;
 
@@ -173,11 +174,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     _services.group.showMember.addListener(_onShowMember);
     _onShowMember();
     if (_ownPosition case final at?) unawaited(_services.mapData.ensureAround(at));
-    // The map only says where it is once it has moved.
-    if (!identical(_initialFit, _alps)) {
-      final at = _ownPosition ?? _initialFit.first;
-      scheduleMicrotask(() => _services.pisteMaps.lookAt(at));
-    }
+    if (_lookedAt case final at?) scheduleMicrotask(() => _services.pisteMaps.lookAt(at));
   }
 
   @override
@@ -207,6 +204,12 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
   @override
   void onClock() {
     setState(() {});
+    // A day of long ago may have taken the place of this map, or reception was missing. Both
+    // ask for nothing while all is there, and once a minute at most.
+    if (_lookedAt case final at?) {
+      unawaited(_services.mapData.ensureAround(at));
+      _services.pisteMaps.lookAt(at);
+    }
     if (_ticks++ % 5 == 0) _showFollowed();
   }
 
@@ -284,6 +287,10 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     ];
   }
 
+  /// Where the map looks, as far as that is known.
+  GeoPoint? get _lookedAt =>
+      _center ?? _ownPosition ?? (identical(_initialFit, _alps) ? null : _initialFit.first);
+
   GeoPoint? get _ownPosition => _services.recorder.live.value.last?.geo;
 
   /// Own position and everybody with a fresh one; old ones only if there is nobody else.
@@ -294,7 +301,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     return [
       ?_ownPosition,
       for (final m in fresh.isEmpty ? others : fresh) m.position!.geo,
-      ?view.group?.meet?.geo,
+      ?currentMeet(view.group, uiNow())?.geo,
     ];
   }
 
@@ -887,7 +894,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
   }
 
   void _openMeet() {
-    final meet = _services.group.view.value.group?.meet;
+    final meet = currentMeet(_services.group.view.value.group, uiNow());
     if (meet == null) return;
     _leaveMap();
     _map.moveTo(meet.geo);
@@ -1021,7 +1028,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
       final live = _services.recorder.live.value;
       final view = _services.group.view.value;
       final mapData = _services.mapData.view.value;
-      final meet = view.group?.meet;
+      final meet = currentMeet(view.group, uiNow());
       _mergeLines();
       final shown = context.shownMap(mapData.map);
       final followed = _followedMember;

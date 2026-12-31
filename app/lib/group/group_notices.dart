@@ -2,6 +2,7 @@ import 'package:ski_core/ski_core.dart';
 
 import '../ui/strings.dart';
 import '../ui/together/meet_title.dart';
+import 'for_today.dart';
 
 enum GroupNoticeKind {
   meet,
@@ -113,15 +114,16 @@ List<GroupChange> changesIn(
       );
     }
   }
-  final old = before.meet, meet = after.meet;
-  if (!sameMeet(old, meet)) {
+  // Yesterday's is over without anybody cancelling it.
+  final old = currentMeet(before, now), meet = currentMeet(after, now);
+  if (!sameMeet(old, meet) || !sameMeet(before.meet, after.meet)) {
     final byMe = meet?.byMemberId == myId;
     final tell = !quiet && !byMe;
     changes.add(
       GroupChange._(
-        over: old == null ? null : GroupNoticeKind.meet,
+        over: before.meet == null ? null : GroupNoticeKind.meet,
         place: tell ? meet?.geo : null,
-        notice: !tell
+        notice: !tell || sameMeet(old, meet)
             ? null
             : meet == null
             ? (_) => GroupNotice(
@@ -145,6 +147,12 @@ void clearNotices(GroupNotices on, GroupState group) {
   }
   if (group.meet != null) on.clear(GroupNoticeKind.meet);
 }
+
+/// The meeting point, unless it is yesterday's. The server never ends one.
+MeetPoint? currentMeet(GroupState? group, DateTime now) => switch (group?.meet) {
+  final meet? when isForToday(meet.at ?? meet.setAt, now) => meet,
+  _ => null,
+};
 
 /// The same place under the same name; setting it once more is no news.
 bool sameMeet(MeetPoint? a, MeetPoint? b) => a?.geo == b?.geo && a?.label == b?.label;

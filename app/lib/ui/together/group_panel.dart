@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
 import '../../app_api.dart';
+import '../../group/group_notices.dart';
+import '../clock.dart';
 import '../common/height_reporter.dart';
 import '../common/sheets.dart';
 import '../route/route_tile.dart';
@@ -97,7 +99,7 @@ class GroupPanel extends StatelessWidget {
     final status = context.services.recorder.live.value.status;
     final hidden = view.me?.paused ?? false;
     final admin = view.me?.admin ?? false;
-    final meet = view.group!.meet;
+    final meet = currentMeet(view.group, uiNow());
     FriendTile tile(Member m) => FriendTile(
       member: m,
       from: me,
