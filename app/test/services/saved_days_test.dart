@@ -1,17 +1,20 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
-import 'dart:typed_data';
 
+import 'package:archive/archive.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:ski_core/ski_core.dart';
 import 'package:skitogether/app_api.dart';
+import 'package:skitogether/data/backup.dart';
 import 'package:skitogether/data/database.dart';
 import 'package:skitogether/data/packed_track.dart';
 import 'package:skitogether/data/route_store.dart';
 import 'package:skitogether/data/saved_days.dart';
 import 'package:skitogether/data/settings_store.dart';
+import 'package:skitogether/group/kept_invite.dart';
 import 'package:skitogether/group/membership.dart';
 import 'package:sqlite3/sqlite3.dart' show SqlError, SqliteException, sqlite3;
 
@@ -326,6 +329,41 @@ void main() {
     final names = [for (final f in saved(fresh)) p.basename(f.path)]..sort();
     saveDays(fresh);
     expect([for (final f in saved(fresh)) p.basename(f.path)]..sort(), names);
+  });
+
+  test('an open invite gets into nothing that leaves the phone', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final invite = Invite(server: Uri.parse('https://ski.example'), code: 'QWER2345');
+    record(db, skiRun(300));
+    final pending = ValueNotifier<Invite?>(null);
+    keepUntilAnswered(pending, db..putJson('clipboardChecked', true));
+    pending.value = invite;
+    saveDays(db);
+    final backup = '${place('backup')}/backup.zip';
+    writeBackup(db.path, backup);
+
+    bool holds(List<int> bytes) => latin1.decode(bytes).contains(invite.code);
+    List<int> read(String path) => File(path).readAsBytesSync();
+    final phone = KeptApart.pathFor(db.path);
+    expect([phone, '$phone-wal'].any((f) => holds(read(f))), isTrue, reason: 'it is kept');
+    // What Android copies, see data_extraction_rules.xml.
+    for (final path in [db.path, '${db.path}-wal']) {
+      expect(holds(read(path)), isFalse, reason: path);
+    }
+    final folder = Directory(savedDaysFolder(db.path)).listSync().whereType<File>();
+    expect(folder, isNotEmpty);
+    for (final f in folder) {
+      final bytes = read(f.path);
+      expect(holds(f.path.endsWith('.json') ? bytes : gzip.decode(bytes)), isFalse, reason: f.path);
+    }
+    expect(holds(ZipDecoder().decodeBytes(read(backup)).single.content), isFalse);
+
+    for (final rules in ['backup_rules', 'data_extraction_rules']) {
+      final xml = File('android/app/src/main/res/xml/$rules.xml').readAsStringSync();
+      final paths = RegExp('path="([^"]*)"').allMatches(xml).map((m) => m[1]);
+      expect({'saved/', 'ski.db', 'ski.db-wal'}, containsAll(paths), reason: rules);
+      expect(paths, isNotEmpty);
+    }
   });
 
   test('the folder follows what happens to a day', () {
