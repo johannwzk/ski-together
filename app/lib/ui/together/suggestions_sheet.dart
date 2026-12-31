@@ -37,6 +37,8 @@ class _SuggestionsSheetState extends State<SuggestionsSheet> with MyPlace {
   var _huts = false;
   Future<List<MeetSuggestion>>? _found;
 
+  var _asked = false;
+
   /// Counts what I asked for: another question clears the places of the one before.
   var _question = 0;
   String? _error;
@@ -44,9 +46,9 @@ class _SuggestionsSheetState extends State<SuggestionsSheet> with MyPlace {
   @override
   GeoPoint? get me => widget.me;
 
-  /// The same question from somewhere else: the places stay until the better ones are there.
+  /// The same question with a better answer: the places stay until the better ones are there.
   @override
-  void onMoved() => setState(() {
+  void askAgain() => setState(() {
     _locateAll();
     _find();
   });
@@ -54,7 +56,8 @@ class _SuggestionsSheetState extends State<SuggestionsSheet> with MyPlace {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_found != null) return;
+    if (_asked) return;
+    _asked = true;
     _view = context.services.group.view.value;
     _locateAll();
     _coming = {
@@ -72,7 +75,7 @@ class _SuggestionsSheetState extends State<SuggestionsSheet> with MyPlace {
     _find();
   }
 
-  void _find() => _found = _everybody.only(_coming).suggestions(huts: _huts);
+  void _find() => _found = mapComing ? null : _everybody.only(_coming).suggestions(huts: _huts);
 
   List<Member> get _members => _view.group?.members ?? const [];
 

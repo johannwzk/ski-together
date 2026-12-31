@@ -26,10 +26,12 @@ class _TimesToState extends State<TimesTo> with MyPlace {
   GeoPoint? get me => widget.me;
 
   @override
-  void onMoved() => setState(_ask);
+  void askAgain() => setState(_ask);
 
   void _ask() {
-    _times = Meeting.of(context.services, myPlace, foundAt: foundAt).arrivals(widget.at);
+    _times = mapComing
+        ? null
+        : Meeting.of(context.services, myPlace, foundAt: foundAt).arrivals(widget.at);
   }
 
   @override

@@ -221,4 +221,35 @@ void main() {
       expect(looks(), help);
     });
   }
+
+  testWidgets('while the map is loading nobody reads that there is no way', (tester) async {
+    await open(tester, age: Duration.zero);
+    final data = world.services.mapData.view as ValueNotifier<MapDataView>;
+    final place = demoSkiMap.places.firstWhere(
+      (p) => p.kind != PlaceKind.toilets && p.name != null,
+    );
+    await world.group.setMeet(place.point, place.name!);
+    void show(MapDataStatus status, SkiMap map) =>
+        data.value = MapDataView(status: status, map: map);
+
+    show(MapDataStatus.loading, SkiMap.empty());
+    await tester.settle();
+    await tester.tapText(place.name!);
+    expect(find.text(S.meetTimes), findsOneWidget);
+    expect(find.byType(Arrivals), findsNothing);
+
+    show(MapDataStatus.loading, demoSkiMap);
+    await tester.settle();
+    expect(mine(tester).single, isNotNull);
+    await tester.closeSheet();
+
+    // Without a connection there is nothing to wait for.
+    show(MapDataStatus.loading, SkiMap.empty());
+    await tester.settle();
+    await tester.tapText(place.name!);
+    expect(find.byType(Arrivals), findsNothing);
+    show(MapDataStatus.offline, data.value.map);
+    await tester.settle();
+    expect(find.text(S.noRoute), findsWidgets);
+  });
 }

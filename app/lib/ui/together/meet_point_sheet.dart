@@ -31,11 +31,12 @@ class _MeetPointSheetState extends State<MeetPointSheet> with MyPlace {
   GeoPoint? get me => widget.me;
 
   @override
-  void onMoved() => setState(_ask);
+  void askAgain() => setState(_ask);
 
   void _ask() {
-    final meeting = Meeting.of(context.services, myPlace, foundAt: foundAt);
-    _arrivals = meeting.arrivals(_view.group!.meet!.geo);
+    _arrivals = mapComing
+        ? null
+        : Meeting.of(context.services, myPlace, foundAt: foundAt).arrivals(_view.group!.meet!.geo);
   }
 
   @override

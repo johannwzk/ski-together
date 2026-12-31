@@ -27,12 +27,12 @@ mixin MyTimes<T extends StatefulWidget> on MyPlace<T> {
       );
 
   @override
-  void onMoved() => setState(() => _asked = null);
+  void askAgain() => setState(() => _asked = null);
 
   /// Called on every build; asks again only when there is something new to learn.
   Future<void> askMyTimes(List<GeoPoint> places) async {
     lookIfOld();
-    if (_busy || myPlace == null) return;
+    if (_busy || mapComing || myPlace == null) return;
     final fresh = _asked != null && uiNow().difference(_asked!) < _askAgainAfter;
     if (fresh && places.every((p) => _known(p) != null)) return;
     _busy = true;

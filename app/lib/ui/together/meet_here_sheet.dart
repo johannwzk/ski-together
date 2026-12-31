@@ -24,41 +24,50 @@ class MeetHereSheet extends StatefulWidget {
 
 class _MeetHereSheetState extends State<MeetHereSheet> with MyPlace {
   final _name = TextEditingController();
-  late final String _suggested;
+  String? _suggested;
   Future<PlaceTimes>? _arrivals;
 
   @override
   GeoPoint? get me => widget.me;
 
   @override
-  void onMoved() => setState(_ask);
+  void askAgain() => setState(() {
+    if (_name.text == meetTitle(_suggested!)) _suggestName();
+    _ask();
+  });
 
   void _ask() {
-    _arrivals = Meeting.of(context.services, myPlace, foundAt: foundAt).arrivals(widget.at);
+    _arrivals = mapComing
+        ? null
+        : Meeting.of(context.services, myPlace, foundAt: foundAt).arrivals(widget.at);
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_arrivals != null) return;
-    final services = context.services;
-    _suggested =
+    if (_suggested != null) return;
+    _suggestName();
+    _ask();
+  }
+
+  void _suggestName() {
+    final suggested =
         placeName(
-          services.mapData.view.value.map,
+          context.services.mapData.view.value.map,
           widget.at,
           (piste) => pisteTitle(piste, texts: sentTexts),
           top: sentTexts.liftTop,
           bottom: sentTexts.liftBottom,
         ) ??
         sentTexts.meetPoint;
-    _name.text = meetTitle(_suggested);
-    _ask();
+    _suggested = suggested;
+    _name.text = meetTitle(suggested);
   }
 
   /// What others get, see [meetTitle].
   String get _label => switch (_name.text.trim()) {
     '' => sentTexts.meetPoint,
-    final name => name == meetTitle(_suggested) ? _suggested : name,
+    final name => name == meetTitle(_suggested!) ? _suggested! : name,
   };
 
   @override
