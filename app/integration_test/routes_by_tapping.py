@@ -69,35 +69,6 @@ def nearest(colour):
     return min(hits, key=lambda p: math.dist(p, middle), default=None), middle
 
 
-def restart_play_services():
-    """As when they update themselves. The emulator's GPS reports in a burst once or twice a second,
-    and Android hangs if they end just then: in 4 of 7 runs. So this waits for the longer pause."""
-    pid = adb("shell", "pidof", "com.google.android.gms.persistent").strip()
-    reports = subprocess.Popen(["adb", "shell", "timeout 20 logcat -v epoch -T 1 -s android.hardware.gnss-service.ranchu"],
-                               stdout=subprocess.PIPE, text=True, errors="replace")
-    bursts, last, chosen = [], 0, False
-    for line in reports.stdout:
-        if not re.match(r" *\d+\.\d+ ", line):
-            continue
-        now = float(line.split()[0])
-        if now - last > 0.06:
-            bursts.append(now)
-            chosen = long_pause_follows(bursts)
-        if chosen:
-            break
-        last = now
-    adb("shell", "kill", pid)
-    reports.kill()
-    print("Play services ended", "between two reports" if chosen else "at any moment", flush=True)
-
-
-def long_pause_follows(bursts):
-    """One a second, or two of which the second came soon after the first."""
-    second = lambda pause: 0.93 < pause < 1.07
-    pauses = [bursts[-1] - b for b in bursts[-3:-1]]
-    return bool(pauses) and (second(pauses[-1]) or second(pauses[0]) and pauses[-1] < 0.5)
-
-
 def line_at_me(colour):
     at, middle = nearest(colour)
     needs("the line is on the map", bool(at), f"{at}, middle {middle}")
@@ -193,7 +164,6 @@ try:
     first = route_to("Familien-Talabfahrt", HALFWAY, "1")
 
     print("\n== another piste instead", flush=True)
-    restart_play_services()  # the map has to find me again afterwards
     go_to(ANOTHER, "12-another")
     second = route_to("Talabfahrt", ANOTHER, "2")
     check("the new route takes the place of the old one without a question", second != first)
