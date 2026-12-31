@@ -3,6 +3,7 @@ import 'package:ski_core/ski_core.dart';
 
 import '../../app_api.dart';
 import 'friend_status.dart';
+import 'my_place.dart';
 
 /// Who gets to a place when, by member id.
 typedef PlaceTimes = ({
@@ -30,7 +31,14 @@ class Meeting {
 
   /// People with an old or hidden position are left out: any time for them
   /// would be made up. So is who sits out, unless [withAway] asks for them.
-  factory Meeting.of(AppServices services, GeoPoint? me, {bool withAway = false}) {
+  ///
+  /// The phone found [me] itself at [foundAt], see [MyPlace]; null when it was recorded.
+  factory Meeting.of(
+    AppServices services,
+    GeoPoint? me, {
+    bool withAway = false,
+    DateTime? foundAt,
+  }) {
     final mapData = services.mapData;
     final map = mapData.view.value.map;
     final view = services.group.view.value;
@@ -49,6 +57,16 @@ class Meeting {
           );
     }
 
+    // Without GPS the recorder does not notice that I have left the lift.
+    var riding = live.activity;
+    if (me != null && foundAt != null) {
+      final line = map.liftById[liftOf(riding)]?.line;
+      final away = line == null ? null : projectOnLine(me, line)?.distanceM;
+      if (away != null && away > _besideLiftM) {
+        riding = const Activity(kind: ActivityKind.unknown);
+      }
+    }
+
     return Meeting._(
       map,
       {for (final l in map.lifts) l.id: mapData.liftEstimate(l).seconds},
@@ -61,8 +79,8 @@ class Meeting {
               maxDifficulty: settings.maxDifficulty,
               speedFactor: services.sessions.pace,
             ),
-            onLiftId: liftOf(live.activity),
-            down: ridingDown(live.activity, me, live.last?.time),
+            onLiftId: liftOf(riding),
+            down: ridingDown(riding, me, foundAt ?? live.last?.time),
           ),
         for (final m in view.others)
           if (m.position case final p? when !m.paused && !isOld(p) && (withAway || !m.away))
@@ -77,6 +95,8 @@ class Meeting {
       view.myId ?? '',
     );
   }
+
+  static const _besideLiftM = 150;
 
   bool includes(String id) => _members.any((m) => m.id == id);
 

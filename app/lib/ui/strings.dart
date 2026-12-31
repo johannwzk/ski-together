@@ -357,6 +357,7 @@ class Texts {
   String pistesMeet(String one, String other) => 'Where ${_piste(one)} meets ${_piste(other)}';
   String get meetHereTitle => 'Meet at this place?';
   String meetWithout(List<String> names) => 'Without ${listOf(names)}: no current position.';
+  String myPlaceOld(String ago) => 'Your position is from $ago.';
   String get meetWho => 'Who is coming?';
   String get meetTooFew => 'Choose at least two people.';
   String meetHardPiste(

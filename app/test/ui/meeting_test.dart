@@ -84,15 +84,15 @@ Member _friend(
   ),
 );
 
-/// I ride the gondola down together with [friends].
-AppServices _services(List<Member> friends) {
+/// I ride the gondola together with [friends], after nine [minutes] down.
+AppServices _services(List<Member> friends, {int minutes = 9}) {
   final world = DemoWorld(now: demoNow, running: false);
   return AppServices(
     recorder: _Recorder(
       LiveSnapshot(
         status: RecorderStatus.recording,
         last: TrackPoint(time: demoNow, lat: _at.lat, lon: _at.lon),
-        activity: _riding(minutes: 9),
+        activity: _riding(minutes: minutes),
       ),
     ),
     sessions: world.sessions,
@@ -119,6 +119,20 @@ void main() {
     expect(times.seconds['down'], closeTo(60, 30));
     expect(times.seconds['up'], greaterThan(600));
     expect((await meeting.myTimes([_gondola.bottom])).values.single, times.seconds['me']);
+  });
+
+  test('the phone knows better than the recorder whether I am still on the lift', () async {
+    Future<double?> toBottom(GeoPoint me, {DateTime? foundAt}) async {
+      final meeting = Meeting.of(_services(const [], minutes: 1), me, foundAt: foundAt);
+      return (await meeting.arrivals(_gondola.bottom)).seconds['me'];
+    }
+
+    // Riding up, so all the way to the top first.
+    expect(await toBottom(_at, foundAt: demoNow), greaterThan(600));
+    // The recorder lost me on the lift, but I am in a hut near the bottom.
+    const hut = GeoPoint(47.0002, 10.003, 1000);
+    expect(await toBottom(hut), greaterThan(600));
+    expect(await toBottom(hut, foundAt: demoNow), lessThan(600));
   });
 
   test('nobody waits for who sits out or was last seen long ago', () {

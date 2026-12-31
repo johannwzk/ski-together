@@ -16,6 +16,7 @@ import 'friend_status.dart';
 import 'meet_here_sheet.dart';
 import 'meeting.dart';
 import 'member_sheet.dart';
+import 'my_place.dart';
 import 'my_times.dart';
 
 /// One friend in the panel: where they get to and when, and how long it takes
@@ -42,7 +43,7 @@ class FriendPanel extends StatefulWidget {
   State<FriendPanel> createState() => _FriendPanelState();
 }
 
-class _FriendPanelState extends State<FriendPanel> with MyTimes {
+class _FriendPanelState extends State<FriendPanel> with MyPlace, MyTimes {
   @override
   GeoPoint? get me => widget.me;
 
@@ -73,16 +74,22 @@ class _FriendPanelState extends State<FriendPanel> with MyTimes {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
-                child: _Target(
-                  now: now,
-                  place: target,
-                  mine: myTimeTo(target),
-                  theirs: f.arrival == null
-                      ? null
-                      : now.isDue
-                      ? Measure(S.alreadyThere)
-                      : context.fmt.minutesLeft(f.arrival!.difference(uiNow()), about: true),
-                  me: widget.me,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _Target(
+                      now: now,
+                      place: target,
+                      mine: myTimeTo(target),
+                      theirs: f.arrival == null
+                          ? null
+                          : now.isDue
+                          ? Measure(S.alreadyThere)
+                          : context.fmt.minutesLeft(f.arrival!.difference(uiNow()), about: true),
+                      me: myPlace,
+                    ),
+                    myAge(context),
+                  ],
                 ),
               ),
               Padding(

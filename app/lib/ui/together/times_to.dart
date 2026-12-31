@@ -6,6 +6,7 @@ import '../strings.dart';
 import 'arrivals.dart';
 import 'late_lifts.dart';
 import 'meeting.dart';
+import 'my_place.dart';
 
 /// How long it takes to get to a place: for everybody in the group, or for me.
 class TimesTo extends StatefulWidget {
@@ -18,19 +19,37 @@ class TimesTo extends StatefulWidget {
   State<TimesTo> createState() => _TimesToState();
 }
 
-class _TimesToState extends State<TimesTo> {
+class _TimesToState extends State<TimesTo> with MyPlace {
   Future<PlaceTimes>? _times;
+
+  @override
+  GeoPoint? get me => widget.me;
+
+  @override
+  void onMoved() => setState(_ask);
+
+  void _ask() {
+    _times = Meeting.of(context.services, myPlace, foundAt: foundAt).arrivals(widget.at);
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _times ??= Meeting.of(context.services, widget.me).arrivals(widget.at);
+    if (_times == null) _ask();
   }
 
   @override
   Widget build(BuildContext context) {
     final group = context.services.group.view.value;
-    if (group.inGroup) return PlaceArrivals(view: group, times: _times);
+    if (group.inGroup) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PlaceArrivals(view: group, times: _times),
+          if (!(group.me?.away ?? false)) myAge(context),
+        ],
+      );
+    }
     return FutureBuilder(
       future: _times,
       builder: (context, times) => switch (times.data) {
@@ -45,6 +64,7 @@ class _TimesToState extends State<TimesTo> {
               final s => S.placeAway(context.fmt.minutes(Duration(seconds: s.round()))),
             }, style: Theme.of(context).textTheme.titleMedium),
             if (times.needsLift.isNotEmpty) const LateLifts.mine(),
+            myAge(context),
           ],
         ),
       },

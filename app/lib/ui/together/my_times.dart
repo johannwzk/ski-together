@@ -6,11 +6,10 @@ import '../format.dart';
 import '../services.dart';
 import '../strings.dart';
 import 'meeting.dart';
+import 'my_place.dart';
 
 /// Works out how long it takes me to get to some places.
-mixin MyTimes<T extends StatefulWidget> on State<T> {
-  GeoPoint? get me;
-
+mixin MyTimes<T extends StatefulWidget> on MyPlace<T> {
   /// How long I need to the places asked for last; null for no way there.
   Map<GeoPoint, double?> _myTimes = const {};
   DateTime? _asked;
@@ -27,14 +26,23 @@ mixin MyTimes<T extends StatefulWidget> on State<T> {
         (best, p) => best == null || distanceM(p, place) < distanceM(best, place) ? p : best,
       );
 
+  @override
+  void onMoved() => setState(() => _asked = null);
+
   /// Called on every build; asks again only when there is something new to learn.
   Future<void> askMyTimes(List<GeoPoint> places) async {
-    if (_busy || me == null) return;
+    lookIfOld();
+    if (_busy || myPlace == null) return;
     final fresh = _asked != null && uiNow().difference(_asked!) < _askAgainAfter;
     if (fresh && places.every((p) => _known(p) != null)) return;
     _busy = true;
     _asked = uiNow();
-    final times = await Meeting.of(context.services, me, withAway: true).myTimes(places);
+    final times = await Meeting.of(
+      context.services,
+      myPlace,
+      withAway: true,
+      foundAt: foundAt,
+    ).myTimes(places);
     _busy = false;
     if (mounted) setState(() => _myTimes = times);
   }
@@ -42,7 +50,7 @@ mixin MyTimes<T extends StatefulWidget> on State<T> {
   /// "5 min" for me to a place; null while it is not known.
   Measure? myTimeTo(GeoPoint place) {
     final known = _known(place);
-    if (me == null || known == null) return null;
+    if (myPlace == null || known == null) return null;
     return switch (_myTimes[known]) {
       null => Measure.none,
       < 45 => Measure(S.alreadyThere),

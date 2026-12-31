@@ -18,6 +18,7 @@ import 'friend_header.dart';
 import 'friend_status.dart';
 import 'meeting.dart';
 import 'member_sheet.dart';
+import 'my_place.dart';
 import 'my_times.dart';
 import 'tell_errors.dart';
 
@@ -44,7 +45,7 @@ class FriendHelpPanel extends StatefulWidget {
   State<FriendHelpPanel> createState() => _FriendHelpPanelState();
 }
 
-class _FriendHelpPanelState extends State<FriendHelpPanel> with MyTimes {
+class _FriendHelpPanelState extends State<FriendHelpPanel> with MyPlace, MyTimes {
   @override
   GeoPoint? get me => widget.me;
 
@@ -85,7 +86,13 @@ class _FriendHelpPanelState extends State<FriendHelpPanel> with MyTimes {
               if (place != null)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
-                  child: _WayThere(to: place.geo, me: me, mine: myTimeTo(place.geo)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _WayThere(to: place.geo, me: myPlace, mine: myTimeTo(place.geo)),
+                      myAge(context),
+                    ],
+                  ),
                 ),
             ],
           ),

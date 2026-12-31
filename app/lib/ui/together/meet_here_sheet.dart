@@ -9,6 +9,7 @@ import 'arrivals.dart';
 import 'meet_button.dart';
 import 'meet_title.dart';
 import 'meeting.dart';
+import 'my_place.dart';
 
 /// After a long press on the map: name the place and set it for everybody.
 class MeetHereSheet extends StatefulWidget {
@@ -21,10 +22,20 @@ class MeetHereSheet extends StatefulWidget {
   State<MeetHereSheet> createState() => _MeetHereSheetState();
 }
 
-class _MeetHereSheetState extends State<MeetHereSheet> {
+class _MeetHereSheetState extends State<MeetHereSheet> with MyPlace {
   final _name = TextEditingController();
   late final String _suggested;
   Future<PlaceTimes>? _arrivals;
+
+  @override
+  GeoPoint? get me => widget.me;
+
+  @override
+  void onMoved() => setState(_ask);
+
+  void _ask() {
+    _arrivals = Meeting.of(context.services, myPlace, foundAt: foundAt).arrivals(widget.at);
+  }
 
   @override
   void didChangeDependencies() {
@@ -41,7 +52,7 @@ class _MeetHereSheetState extends State<MeetHereSheet> {
         ) ??
         sentTexts.meetPoint;
     _name.text = meetTitle(_suggested);
-    _arrivals = Meeting.of(services, widget.me).arrivals(widget.at);
+    _ask();
   }
 
   /// What others get, see [meetTitle].
@@ -69,6 +80,7 @@ class _MeetHereSheetState extends State<MeetHereSheet> {
       ),
       const SizedBox(height: 18),
       PlaceArrivals(view: context.services.group.view.value, times: _arrivals),
+      if (!(context.services.group.view.value.me?.away ?? false)) myAge(context),
       const SizedBox(height: 20),
       MeetButton(at: widget.at, label: () => _label),
     ],

@@ -387,6 +387,8 @@ class TextsNl extends Texts {
       'Waar ${_piste(one)} en ${_piste(other)} samenkomen';
   String get meetHereTitle => 'Hier afspreken?';
   String meetWithout(List<String> names) => 'Zonder ${listOf(names)}: geen actuele locatie.';
+  @override
+  String myPlaceOld(String ago) => 'Je locatie is van $ago.';
   String get meetWho => 'Wie komt er?';
   String get meetTooFew => 'Kies minstens twee mensen.';
   String meetHardPiste(
