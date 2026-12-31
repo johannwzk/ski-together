@@ -18,6 +18,7 @@ import 'package:skitogether/ui/together/piste_sheet.dart';
 import 'package:skitogether/ui/together/quick_stats.dart';
 
 import 'harness.dart';
+import 'painted_map.dart';
 import 'painted_panorama.dart';
 
 void main() {
@@ -325,17 +326,42 @@ void main() {
     final scene = state(tester).widget.scene;
     expect(scene.me, isNull);
     expect(scene.people, isEmpty);
-    await tester.tap(find.byTooltip(S.locateMe));
-    await tester.settle();
-    expect(find.text(S.pisteMapNew), findsNWidgets(2));
     await tester.shoot('piste_map_new');
-    await tester.pump(const Duration(seconds: 5));
-    await tester.settle();
     await tester.tap(find.textContaining('Bergbahnen Testberg'));
     await tester.settle();
     expect(find.text(S.pisteMapNew), findsNWidgets(2));
     expect(find.text(S.pisteMapRough), findsNothing);
   });
+
+  const farAway = GeoPoint(47.5, 11.1);
+  for (final (name, unprepared, at, message) in [
+    ('that is new', true, null, () => S.pisteMapNew),
+    ('of another place', false, farAway, () => S.pisteMapNotHere),
+  ]) {
+    testWidgets('on a piste map $name, my position leads to the normal map', (tester) async {
+      final fake = FakePisteMaps(unprepared: unprepared)..ready();
+      final world = await tester.openApp(prepare: (w) => w.pisteMaps = fake);
+      final live = world.recorder.live;
+      await tester.tap(find.byTooltip(S.pisteMap));
+      await tester.settle();
+      if (at != null) {
+        final last = live.value.last!;
+        live.value = LiveSnapshot(
+          status: live.value.status,
+          last: TrackPoint(time: last.time, lat: at.lat, lon: at.lon),
+        );
+      }
+      final me = live.value.last!.geo;
+      await tester.tap(find.byTooltip(S.locateMe));
+      await tester.settle();
+      expect(surface, findsNothing);
+      expect(find.text(message()), findsOneWidget);
+      final map = find.byType(PaintedMap);
+      final mine = tester.state<PaintedMapState>(map).whereIs(me);
+      expect((Offset.zero & tester.getSize(map)).contains(mine), isTrue);
+      await tester.shoot('piste_map_to_me_${unprepared ? 'new' : 'elsewhere'}');
+    });
+  }
 
   for (final textScale in [1.0, 1.3]) {
     testWidgets('its note pushes no button under the header, text $textScale', (tester) async {

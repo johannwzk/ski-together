@@ -401,7 +401,8 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
       _withMe = true;
       if (_pisteMode.on && !_onPicture(at)) {
         final prepared = _pisteMode.view.picture?.panorama != null;
-        return showMessage(context, prepared ? S.pisteMapNotHere : S.pisteMapNew);
+        showMessage(context, prepared ? S.pisteMapNotHere : S.pisteMapNew);
+        await _showNormalMap();
       }
       _map.moveTo(at);
     } else {
@@ -435,11 +436,13 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     unawaited(_loadJunctions());
   }
 
-  void _showNormalMap() {
+  Future<void> _showNormalMap() async {
     if (!_pisteMode.on) return;
     _pisteMode.on = false;
+    // Until then the piste map is the one that moves.
+    await SchedulerBinding.instance.endOfFrame;
     // It has stayed where it was.
-    if (_withMe) {
+    if (mounted && _withMe) {
       if (_ownPosition case final me?) _map.keepInView(me, padding: _freePart());
     }
   }
@@ -745,7 +748,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     _leaveMap();
     final at = find.at;
     final lines = at == null ? find.lines : [_ringAround(at)];
-    if (!_isOnPicture(find)) _showNormalMap();
+    if (!_isOnPicture(find)) unawaited(_showNormalMap());
     // It stays marked until the next tap, so that it can still be found without the sheet.
     setState(() {
       _highlight = lines;
