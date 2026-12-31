@@ -50,6 +50,7 @@ def minutes(title):
 server, _, code, _ = open_group(PHONE)
 try:
     become_root()
+    keep_log()
     install()
     for p in "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "ACCESS_BACKGROUND_LOCATION", "POST_NOTIFICATIONS":
         adb("shell", "pm", "grant", APP, "android.permission." + p)
@@ -105,6 +106,7 @@ try:
     check("everybody may see it on the lock screen", re.search(rf"id={SERVICE} .*?vis=PUBLIC", adb("shell", "dumpsys", "notification"), re.S))
 finally:
     server.kill()
+    explain_failure()
     print("\nsaid:", *said, sep="\n  ", flush=True)
     print("\nFAILED: " + "; ".join(failed) if failed else "\nall fine", flush=True)
 sys.exit(bool(failed))

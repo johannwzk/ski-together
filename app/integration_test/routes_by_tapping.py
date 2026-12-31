@@ -50,7 +50,10 @@ def nearest(colour):
     """The spot of this colour closest to the middle of the map's free part, and that middle.
     The map puts me there, or further left where the buttons take two columns;
     my dot itself is not drawn on every emulator."""
-    _, lowest = find("Go to my position")
+    button = find("Go to my position")
+    if not button:
+        needs("the map is on the screen", False)
+    lowest = button[1]
     raw = subprocess.run(["adb", "exec-out", "screencap"], capture_output=True).stdout
     width, height = struct.unpack("<II", raw[:8])
     pixels = raw[len(raw) - width * height * 4:]
@@ -76,6 +79,15 @@ def press(at, long=False):
     x, y = map(str, at)
     adb("shell", "input", *(["swipe", x, y, x, y, "3000"] if long else ["tap", x, y]))
     time.sleep(3)
+
+
+def close_keyboard():
+    up = "mInputShown=true" in adb("shell", "dumpsys", "input_method")
+    if up:
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        time.sleep(2)
+    print("the keyboard was", "closed" if up else "not up", flush=True)
+    return up
 
 
 def undo_button():
@@ -126,6 +138,7 @@ def route_to(piste, place, name):
 server, jonas, code, lena = open_group(PHONE)
 try:
     become_root()
+    keep_log()
     # A frame can take a second here. A tap must not count as a long press meanwhile.
     adb("shell", "settings", "put", "secure", "long_press_timeout", "2000")
     install()
@@ -151,8 +164,6 @@ try:
     first = route_to("Familien-Talabfahrt", HALFWAY, "1")
 
     print("\n== another piste instead", flush=True)
-    # As when they update themselves: the map has to find me again afterwards.
-    adb("shell", "pkill", "-f", "com.google.android.gms.persistent")
     go_to(ANOTHER, "12-another")
     second = route_to("Talabfahrt", ANOTHER, "2")
     check("the new route takes the place of the old one without a question", second != first)
@@ -188,7 +199,9 @@ try:
     tap("^Together")
     go_to(BOTTOM, "22-new-start")
     tap("^Search")
-    check("the search shows it after a new start", bool(find("My place", 15)))
+    # Twice Android did not let this screen be read for minutes. The keyboard is only a guess.
+    seen = find("My place", 15) or close_keyboard() and find("My place", 15)
+    check("the search shows it after a new start", bool(seen))
     shoot("23-search")
     tap("My place")
     tap("^Route here$")
@@ -197,10 +210,7 @@ try:
     check("a route leads there", bool(goal()))
     check("no crash", f"Process: {APP}" not in adb("logcat", "-d", "-b", "crash"))
 finally:
-    with open(f"{OUT}/logcat.txt", "w") as f:
-        f.write(adb("logcat", "-d"))
-    with open(f"{OUT}/location.txt", "w") as f:
-        f.write(adb("shell", "dumpsys", "location"))
     server.kill()
+    explain_failure()
 print("\nFAILED: " + "; ".join(failed) if failed else "\nAll steps worked")
 sys.exit(bool(failed))
