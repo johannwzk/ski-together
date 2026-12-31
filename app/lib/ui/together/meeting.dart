@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:ski_core/ski_core.dart';
 
 import '../../app_api.dart';
+import '../clock.dart';
 import 'friend_status.dart';
 
 /// Who gets to a place when, by member id.
@@ -28,14 +29,18 @@ class Meeting {
   @visibleForTesting
   static bool inBackground = true;
 
-  /// People with an old or hidden position are left out: any time for them
-  /// would be made up. So is who sits out, unless [withAway] asks for them.
+  /// People with an old or hidden position are left out, me too: any time for
+  /// them would be made up. So is who sits out, unless [withAway] asks for them.
   factory Meeting.of(AppServices services, GeoPoint? me, {bool withAway = false}) {
     final mapData = services.mapData;
     final map = mapData.view.value.map;
     final view = services.group.view.value;
     final settings = services.settings.settings.value;
     final live = services.recorder.live.value;
+    final meIsOld = switch (live.last?.time) {
+      final time? => uiNow().difference(time) > oldAfter,
+      null => false,
+    };
     String? liftOf(Activity? a) => a?.kind == ActivityKind.lift ? a!.featureId : null;
     bool ridingDown(Activity? a, GeoPoint at, DateTime? time) {
       final lift = map.liftById[liftOf(a)];
@@ -53,7 +58,7 @@ class Meeting {
       map,
       {for (final l in map.lifts) l.id: mapData.liftEstimate(l).seconds},
       [
-        if (me != null && (withAway || !(view.me?.away ?? false)))
+        if (me != null && !meIsOld && (withAway || !(view.me?.away ?? false)))
           MeetMember(
             id: view.myId ?? '',
             position: me,

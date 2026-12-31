@@ -84,14 +84,14 @@ Member _friend(
   ),
 );
 
-/// I ride the gondola down together with [friends].
-AppServices _services(List<Member> friends) {
+/// I ride the gondola down together with [friends]. My position is [age] old.
+AppServices _services(List<Member> friends, {Duration age = Duration.zero}) {
   final world = DemoWorld(now: demoNow, running: false);
   return AppServices(
     recorder: _Recorder(
       LiveSnapshot(
         status: RecorderStatus.recording,
-        last: TrackPoint(time: demoNow, lat: _at.lat, lon: _at.lon),
+        last: TrackPoint(time: demoNow.subtract(age), lat: _at.lat, lon: _at.lon),
         activity: _riding(minutes: 9),
       ),
     ),
@@ -135,5 +135,12 @@ void main() {
 
     expect(found(withAway: false), ['me', 'here']);
     expect(found(withAway: true), ['me', 'here', 'away']);
+  });
+
+  test('nor for me where I was long ago', () {
+    bool withMe(Duration age) =>
+        Meeting.of(_services([_friend('here')], age: age), _at).includes('me');
+    expect(withMe(const Duration(minutes: 2)), isTrue);
+    expect(withMe(const Duration(minutes: 4)), isFalse);
   });
 }
