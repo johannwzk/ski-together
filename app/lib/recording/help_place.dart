@@ -10,21 +10,12 @@ import 'recorder.dart';
 /// Tells the group now and then where I am while my call for help is out and it
 /// does not see my recording: there is none, it is paused, or it is not shared.
 class HelpPlace {
-  HelpPlace({
-    required this.db,
-    required this.recorder,
-    required this.sharer,
-    required this.help,
-    this.now = _utcNow,
-  });
+  HelpPlace({required this.db, required this.recorder, required this.sharer, required this.help});
 
   final AppDb db;
   final Recorder recorder;
   final PositionSharer sharer;
   final HelpOutbox help;
-  final DateTime Function() now;
-
-  static DateTime _utcNow() => DateTime.now().toUtc();
 
   /// Whoever has called moves little, and the battery has to last.
   static const _everySeconds = 120;
@@ -33,6 +24,7 @@ class HelpPlace {
   static const _lookSeconds = 60;
   static const _askSeconds = 5;
   static const _movedM = 30;
+  static const _tooOldSeconds = 60;
 
   /// In a gully or indoors looking half of the time only empties the battery.
   static const _patience = 5;
@@ -58,7 +50,7 @@ class HelpPlace {
     } else {
       if (!(StoredMembership.read(db)?.sharingPaused ?? false)) return;
       final last = recorder.last;
-      if (last == null || now().difference(last.time).abs() > const Duration(minutes: 1)) return;
+      if (last == null || (recorder.lastAge ?? _tooOldSeconds) >= _tooOldSeconds) return;
       _tell(last);
     }
     _next = _tick + (_misses < _patience ? _everySeconds : _seldomSeconds);

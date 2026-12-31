@@ -21,8 +21,24 @@ void main() {
   late int battery;
   late double lat;
 
+  /// How far the clock of the phone is from the time of the GPS.
+  late Duration wrong;
+
   /// Seconds after [t0] at which a position was sent.
   late List<int> sent;
+
+  void startRecorder() {
+    recorder = Recorder(db: db, source: gps, now: () => clock.add(wrong))..sync();
+    sharer = PositionSharer(
+      db: db,
+      recorder: recorder,
+      battery: () async => battery,
+      client: MockClient((request) async {
+        if (request.url.path == '/api/position') sent.add(clock.difference(t0).inSeconds);
+        return answer();
+      }),
+    );
+  }
 
   setUp(() {
     db = openDb('${tempDir().path}/ski.db');
@@ -31,6 +47,7 @@ void main() {
     sent = [];
     battery = 80;
     lat = 45;
+    wrong = Duration.zero;
     answer = () => http.Response('{}', 200);
     StoredMembership(
       server: Uri.parse('https://ski.example'),
@@ -45,25 +62,18 @@ void main() {
         members: const [],
       ),
     ).write(db);
-    recorder = Recorder(db: db, source: gps, now: () => clock);
-    sharer = PositionSharer(
-      db: db,
-      recorder: recorder,
-      battery: () async => battery,
-      client: MockClient((request) async {
-        if (request.url.path == '/api/position') sent.add(clock.difference(t0).inSeconds);
-        return answer();
-      }),
-    );
     db.createSession(name: 'Day', start: t0);
-    recorder.sync();
+    startRecorder();
   });
 
-  Future<void> pass(int seconds, {required double speed}) async {
+  /// Without a [speed] the GPS is silent.
+  Future<void> pass(int seconds, {required double? speed}) async {
     for (var i = 0; i < seconds; i++) {
       clock = clock.add(const Duration(seconds: 1));
-      lat -= speed / 111195;
-      gps.emit(TrackPoint(time: clock, lat: lat, lon: 1, speed: speed, accuracy: 5));
+      if (speed != null) {
+        lat -= speed / 111195;
+        gps.emit(TrackPoint(time: clock, lat: lat, lon: 1, speed: speed, accuracy: 5));
+      }
       recorder.tick();
       sharer.tick();
       await pumpEventQueue(times: 5);
@@ -81,6 +91,36 @@ void main() {
     expect(sent, isEmpty);
     await pass(5, speed: 8);
     expect(sent, isNotEmpty);
+  });
+
+  for (final minutes in [-60, -5, 5, 60]) {
+    test('friends see me also with a phone clock $minutes minutes off', () async {
+      wrong = Duration(minutes: minutes);
+      await pass(60, speed: 8);
+      expect(sent.length, inInclusiveRange(5, 7));
+    });
+  }
+
+  test('a stored place is not where I am, however new it looks', () async {
+    await pass(20, speed: 8);
+    recorder.dispose();
+    sent.clear();
+    startRecorder();
+    expect(recorder.last, isNotNull);
+    await pass(30, speed: null);
+    expect(sent, isEmpty);
+    await pass(2, speed: 8);
+    expect(sent, isNotEmpty);
+  });
+
+  test('a place from before a long silence of the GPS is not sent any more', () async {
+    await pass(20, speed: 8);
+    answer = () => http.Response('', 500);
+    await pass(10, speed: 8);
+    await pass(120, speed: null);
+    sent.clear();
+    await pass(60, speed: null);
+    expect(sent, isEmpty);
   });
 
   test('sends at once when setting off after a stop', () async {

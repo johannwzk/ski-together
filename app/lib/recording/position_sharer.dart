@@ -31,6 +31,7 @@ class PositionSharer {
 
   static const _movingSeconds = 10;
   static const _stillSeconds = 60;
+  static const _tooOldSeconds = 120;
 
   /// Setting off again after a stop: that far or that fast for some seconds.
   /// Slower than that is the queue at a lift.
@@ -93,7 +94,7 @@ class PositionSharer {
     }
     if (identical(last, _lastSent)) return;
     // Continuing yesterday's session: the stored point is not where I am now.
-    if (recorder.now().difference(last.time).abs() > const Duration(minutes: 2)) return;
+    if ((recorder.lastAge ?? _tooOldSeconds) >= _tooOldSeconds) return;
 
     final activity = recorder.activity;
     final early =
