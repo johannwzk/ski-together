@@ -12,9 +12,9 @@ import 'data/route_store.dart';
 import 'data/saved_days.dart';
 import 'data/session_store.dart';
 import 'data/settings_store.dart';
-import 'group/copied_invite.dart';
 import 'group/group_api.dart';
 import 'group/group_client.dart';
+import 'group/kept_invite.dart';
 import 'map/map_data_controller.dart';
 import 'map/map_repository.dart';
 import 'map/offline_map.dart';
@@ -116,6 +116,7 @@ Future<AppServices> createServices() async {
     },
   );
   group.setForeground(true);
+  keepUntilAnswered(group.pendingInvite, db);
   AppLinks().uriLinkStream.listen((link) {
     if (link.scheme == 'skitogether' && link.host == 'day') {
       skiTimes?.showDay.value = true;
@@ -123,14 +124,6 @@ Future<AppServices> createServices() async {
       group.openLink(link);
     }
   }, onError: (_) {});
-  group.pendingInvite.addListener(() {
-    if (group.pendingInvite.value == null) copiedInviteAnswered(db);
-  });
-  unawaited(
-    copiedInvite(db).then((invite) {
-      if (invite != null && group.pendingInvite.value == null) group.openLink(invite.link);
-    }, onError: (_) {}),
-  );
 
   await recorder.init();
   // Also computes sessions again that lacked map data or ended with a kill.

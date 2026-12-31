@@ -3,7 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 import 'package:skitogether/app_api.dart';
-import 'package:skitogether/group/copied_invite.dart';
+import 'package:skitogether/data/database.dart';
+import 'package:skitogether/group/kept_invite.dart';
 import 'package:skitogether/ui/common/sheets.dart';
 import 'package:skitogether/ui/services.dart';
 import 'package:skitogether/ui/shell.dart';
@@ -100,24 +101,41 @@ void main() {
     expect(joined, isFalse);
   });
 
-  testWidgets('a copied invite is asked for until it is answered', (tester) async {
-    var copied = _invite.link.toString();
+  testWidgets('an invite is asked for until it is answered, then never again', (tester) async {
+    String? copied;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (
       call,
     ) async {
       return switch (call.method) {
-        'Clipboard.hasStrings' => {'value': true},
-        'Clipboard.getData' => {'text': copied},
+        'Clipboard.hasStrings' => {'value': copied != null},
+        'Clipboard.getData' => copied == null ? null : {'text': copied},
         _ => null,
       };
     });
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    final db = openDb('${tempDir().path}/ski.db');
-    expect((await copiedInvite(db))?.code, _invite.code);
-    copied = 'something else';
-    expect((await copiedInvite(db))?.link, _invite.link);
-    copiedInviteAnswered(db);
+    // Every start of the app, also the one after Android has closed it.
+    Future<ValueNotifier<Invite?>> start(AppDb db) async {
+      final pending = ValueNotifier<Invite?>(null);
+      keepUntilAnswered(pending, db);
+      await tester.pump(const Duration(seconds: 5));
+      return pending;
+    }
+
+    final opened = openDb('${tempDir().path}/opened.db');
+    (await start(opened)).value = _invite;
+    final again = await start(opened);
+    expect(again.value?.link, _invite.link);
+    again.value = null;
     copied = _invite.link.toString();
-    expect(await copiedInvite(db), isNull);
+    expect((await start(opened)).value, isNull);
+
+    final installed = openDb('${tempDir().path}/installed.db');
+    expect((await start(installed)).value?.link, _invite.link);
+    copied = 'something else';
+    final later = await start(installed);
+    expect(later.value?.link, _invite.link);
+    later.value = null;
+    copied = _invite.link.toString();
+    expect((await start(installed)).value, isNull);
   });
 }

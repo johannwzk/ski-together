@@ -186,6 +186,17 @@ def on_the_map(group):
         phone.failed.append("the friend does not see my position")
 
 
+def closed_by_android():
+    """Android closes the app in the background, and shows it again as if nothing was."""
+    phone.home()
+    time.sleep(3)
+    shell(f"am kill {APP}")
+    time.sleep(2)
+    if shell(f"pidof {APP}").strip():
+        phone.failed.append("the app could not be closed as Android does it")
+    shell(f"am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n {APP}/.MainActivity")
+
+
 def with_app(first):
     print(shell(f"pm set-app-links --package {APP} 1 127.0.0.1; pm get-app-links {APP}"), flush=True)
 
@@ -223,6 +234,11 @@ def with_app(first):
     phone.shoot("closed-app")
     phone.tap("Not now")
     phone.shoot("not-now")
+    closed_by_android()
+    phone.expect("^History", "the app did not open again", 40)
+    if phone.find("Join .Sunday skiers", 8) is not None:
+        phone.failed.append("asked again after the answer")
+        phone.tap("^Not now$")
 
     phone.open_link(f"{HERE}/j/AAAAAAAA")
     phone.expect("not valid any more", "nothing said about an ended invite")
@@ -230,6 +246,8 @@ def with_app(first):
     phone.open_link(third.link)
     phone.expect("Join .Sunday skiers", "the ended invite hides the next one")
     phone.shoot("next-invite")
+    closed_by_android()
+    phone.expect("Join .Sunday skiers", "the invite is lost when Android closes the app", 40)
     phone.tap("^Not now$")
 
     # Links of other servers go through the page.
