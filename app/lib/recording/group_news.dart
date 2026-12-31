@@ -124,7 +124,8 @@ class GroupNews {
   Future<Duration?> _wayTo(GeoPoint place) async {
     final at = recorder.last;
     final map = recorder.map;
-    if (at == null || map.isEmpty || now().difference(at.time).abs() > _oldPosition) return null;
+    final age = recorder.lastAge;
+    if (at == null || map.isEmpty || age == null || age > _oldPosition.inSeconds) return null;
     final activity = recorder.activity;
     try {
       final seconds = await compute(_secondsTo, (

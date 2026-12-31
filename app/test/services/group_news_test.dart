@@ -117,6 +117,48 @@ void main() {
     expect(told(), isEmpty);
   });
 
+  test('the way there is told, also when the phone’s clock is wrong', () async {
+    final gps = FakeGps(), texts = _Texts();
+    final recorder = Recorder(db: db, source: gps, now: () => clock);
+    addTearDown(recorder.dispose);
+    const gondola = Lift(
+      id: 'g',
+      type: LiftType.gondola,
+      line: [GeoPoint(47, 10, 1000), GeoPoint(47.02, 10, 1500)],
+    );
+    db.createSession(name: 'Day', start: clock);
+    recorder
+      ..setMap(SkiMap(areas: const [], lifts: const [gondola], pistes: const []))
+      ..sync();
+    news = GroupNews(
+      db: db,
+      recorder: recorder,
+      now: () => clock,
+      watched: () => false,
+      notices: texts,
+      help: help,
+      client: MockClient((_) async => http.Response(jsonEncode(group.toJson()), 200)),
+    );
+    Future<String> textOf(String label) async {
+      group = state(meet: at(label, lat: 47.02));
+      final before = texts.said.length;
+      await pass(70);
+      for (var i = 0; i < 100 && texts.said.length == before; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+      return texts.said.last;
+    }
+
+    gps.emit(
+      TrackPoint(time: clock.subtract(const Duration(hours: 1)), lat: 47, lon: 10, ele: 1000),
+    );
+    expect(await textOf('Top'), contains('min for you'));
+    for (var i = 0; i < 601; i++) {
+      recorder.tick();
+    }
+    expect(await textOf('Summit'), isNot(contains('min for you')));
+  });
+
   test('yesterday’s meeting point is neither cancelled nor moved', () async {
     group = state(meet: at('Gratli'));
     saw(group);
@@ -337,4 +379,15 @@ void main() {
     expect(meetNotice(none, 'Lena').title, 'Lena set a meeting point');
     expect(meetNotice(meet, null, moved: true).title, 'Now meet at Gratli');
   });
+}
+
+/// Writes down what the notices say.
+class _Texts implements GroupNotices {
+  final List<String> said = [];
+
+  @override
+  void show(GroupNotice n) => said.add(n.text);
+
+  @override
+  void clear(GroupNoticeKind kind, {String? memberId}) {}
 }

@@ -521,7 +521,7 @@ class Recorder {
 
   void _storeRides(List<Segment> segments) {
     final s = _session;
-    if (s == null || _map.isEmpty || segments.length == _ridesFor) return;
+    if (s == null || _map.isEmpty || segments.isEmpty || segments.length == _ridesFor) return;
     _ridesFor = segments.length;
     // The newest segment may still be going on; the history adds it later.
     final done = segments.take(segments.length - 1).toList();

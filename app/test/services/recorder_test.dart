@@ -51,6 +51,19 @@ void main() {
     expect(other.points(s.key)[50].speed, 8);
   });
 
+  test('a map without a single fix is no trouble', () {
+    const lift = Lift(
+      id: 'g',
+      type: LiftType.gondola,
+      line: [GeoPoint(47, 10, 1000), GeoPoint(47.02, 10, 1500)],
+    );
+    final r = recorder();
+    start(r);
+    r.setMap(SkiMap(areas: const [], lifts: const [lift], pistes: const []));
+    run(r, 0, 130, fixes: false);
+    expect(r.status, RecorderStatus.recording);
+  });
+
   test('continues the same session after the process was killed', () {
     final killed = recorder();
     final s = start(killed);
