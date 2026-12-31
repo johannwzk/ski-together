@@ -384,6 +384,10 @@ def explain_failure():
     location = adb("shell", "dumpsys", "-t", "30", "location")
     with open(f"{OUT}/location.txt", "w") as f:
         f.write(location)
+    if not android or adb("get-state").strip() != "device":
+        failed.append("the connection to the emulator broke")
+        print("\n::error::the connection to the emulator broke, which says nothing about the app.", flush=True)
+        return
     if adb("shell", "pidof", "system_server") != android:
         hung = "ANDROID HUNG: it restarted itself during the check"
     elif "DUMP TIMEOUT" in location:
