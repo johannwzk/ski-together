@@ -9,12 +9,35 @@ import '../data/database.dart';
 const _checked = 'clipboardChecked';
 const _kept = 'copiedInvite';
 
+/// Who has not answered by then no longer wonders about it. A new tap on the link asks again.
+const _patience = Duration(days: 3);
+
 /// Keeps the invite that waits for an answer: people close the app before they give
 /// one, and Android does so by itself at any time.
-void keepUntilAnswered(ValueNotifier<Invite?> pending, AppDb db) {
-  final kept = db.getJson(_kept);
-  if (kept is String) pending.value = Invite.parse(kept);
-  pending.addListener(() => db.putJson(_kept, pending.value?.link.toString()));
+void keepUntilAnswered(
+  ValueNotifier<Invite?> pending,
+  AppDb db, {
+  DateTime Function() now = DateTime.now,
+}) {
+  void keep() {
+    final link = pending.value?.link.toString();
+    db.putJson(_kept, link == null ? null : {'link': link, 'since': now().millisecondsSinceEpoch});
+  }
+
+  switch (db.getJson(_kept)) {
+    case {'link': final String link, 'since': final int since}:
+      final asked = DateTime.fromMillisecondsSinceEpoch(since);
+      if (now().difference(asked) < _patience) {
+        pending.value = Invite.parse(link);
+      } else {
+        keep();
+      }
+    // Up to 0.4.0 without a time.
+    case final String link:
+      pending.value = Invite.parse(link);
+      keep();
+  }
+  pending.addListener(keep);
   unawaited(
     _copiedInvite(db).then((copied) {
       if (copied != null) pending.value ??= copied;
