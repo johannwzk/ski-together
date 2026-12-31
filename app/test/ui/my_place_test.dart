@@ -9,6 +9,9 @@ import 'package:skitogether/ui/demo/demo_map.dart';
 import 'package:skitogether/ui/demo/demo_services.dart' show DemoWorld;
 import 'package:skitogether/ui/map/map_hit.dart';
 import 'package:skitogether/ui/map/ski_map_view.dart';
+import 'package:skitogether/ui/route/route_strings.dart';
+import 'package:skitogether/ui/route/route_tools.dart';
+import 'package:skitogether/ui/route/way_view.dart';
 import 'package:skitogether/ui/strings.dart';
 import 'package:skitogether/ui/together/arrivals.dart';
 import 'package:skitogether/ui/together/suggested_place.dart';
@@ -221,6 +224,50 @@ void main() {
       expect(looks(), help);
     });
   }
+
+  testWidgets('the way back to the group does the same', (tester) async {
+    await open(tester);
+    final tools = await RouteTools.of(world.services);
+    final lift = tools.map.liftById['w51842448']!;
+    var plan = tools.planner.begin(RouteStart(lift.bottom, lift: lift));
+    for (final id in [lift.id, 'w378888575', 'w302156628', 'w378888575']) {
+      plan = tools.planner.add(plan, id) ?? plan;
+    }
+    await world.group.setRoute(
+      'Lap',
+      plan.toStops(startLabel: RouteS.start),
+      startAt: demoNow.subtract(const Duration(minutes: 30)),
+    );
+    await world.group.setAway(true);
+    await tester.settle();
+    await tester.tap(find.textContaining('Lap, until').hitTestable());
+    await tester.settle();
+
+    final data = world.services.mapData.view as ValueNotifier<MapDataView>;
+    final full = data.value;
+    data.value = MapDataView(status: MapDataStatus.loading, map: SkiMap.empty());
+    await tester.tapText(RouteS.backToGroup);
+    expect(find.text(RouteS.loading), findsOneWidget);
+    expect(find.text(RouteS.noWayBack), findsNothing);
+    data.value = full;
+    await tester.settle();
+
+    List<String> way() => [
+      for (final n in tester.widgetList<WayNumber>(find.byType(WayNumber))) n.value,
+      for (final leg in tester.widget<WayLegs>(find.byType(WayLegs)).way.legs)
+        '${leg.lift?.id ?? leg.piste?.id}',
+    ];
+    expect(looks(), isTrue);
+    expect(age.hitTestable(), findsOneWidget);
+    final old = way();
+    await tester.shoot('my-place-back-old');
+    phoneSays.add(fix(elsewhere()));
+    await tester.settle();
+    expect(age, findsNothing);
+    expect(way(), isNot(old));
+    expect(looks(), isFalse);
+    await tester.shoot('my-place-back-new');
+  });
 
   testWidgets('while the map is loading nobody reads that there is no way', (tester) async {
     await open(tester, age: Duration.zero);

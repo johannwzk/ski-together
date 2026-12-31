@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
@@ -10,6 +12,7 @@ import '../services.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
 import '../together/late_lifts.dart';
+import '../together/my_place.dart';
 import 'route_lines.dart';
 import 'route_mark.dart';
 import 'route_strings.dart';
@@ -32,7 +35,7 @@ class BackPage extends StatefulWidget {
   State<BackPage> createState() => _BackPageState();
 }
 
-class _BackPageState extends State<BackPage> with ScreenClock {
+class _BackPageState extends State<BackPage> with ScreenClock, MyPlace {
   final _map = SkiMapController();
   CatchUp? _found;
   bool _needsLift = false;
@@ -44,14 +47,23 @@ class _BackPageState extends State<BackPage> with ScreenClock {
   Duration get every => const Duration(seconds: 25);
 
   @override
+  GeoPoint? get me => context.services.recorder.live.value.last?.geo;
+
+  @override
+  void askAgain() => unawaited(onClock());
+
+  @override
   Future<void> onClock() async {
+    lookIfOld();
+    if (mapComing) return;
     final watch = widget.watch, services = context.services;
     final live = services.recorder.live.value;
-    final track = watch.track, at = live.last?.geo;
+    final track = watch.track, at = myPlace;
     if (track == null || at == null) return setState(() => _searched = true);
     final tools = await RouteTools.of(services);
     if (!mounted) return;
-    final riding = RouteTools.ridingNow(live, services.mapData);
+    // Not any more, if the phone has found me somewhere since.
+    final riding = foundAt != null ? null : RouteTools.ridingNow(live, services.mapData);
     final reach = tools.router.reachFrom(
       at,
       RouteTools.skierOf(services),
@@ -76,8 +88,7 @@ class _BackPageState extends State<BackPage> with ScreenClock {
   }
 
   void _fit() {
-    final me = context.services.recorder.live.value.last?.geo;
-    final points = [?me, ?_found?.place, for (final line in _lines) ...line.points];
+    final points = [?myPlace, ?_found?.place, for (final line in _lines) ...line.points];
     if (points.isNotEmpty) _map.fit(points, padding: WayView.padding);
   }
 
@@ -129,13 +140,19 @@ class _BackPageState extends State<BackPage> with ScreenClock {
     final text = Theme.of(context).textTheme;
     final found = _found, fmt = context.fmt;
     if (found == null) {
-      return Text(
-        !_searched
-            ? RouteS.loading
-            : context.services.recorder.live.value.last == null
-            ? S.noPosition
-            : RouteS.noWayBack,
-        style: text.titleMedium,
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            !_searched
+                ? RouteS.loading
+                : myPlace == null
+                ? S.noPosition
+                : RouteS.noWayBack,
+            style: text.titleMedium,
+          ),
+          myAge(context),
+        ],
       );
     }
     return Column(
@@ -154,6 +171,7 @@ class _BackPageState extends State<BackPage> with ScreenClock {
             if (found.groupArrival case final at?) WayNumber(RouteS.theGroup, fmt.time(at)),
           ],
         ),
+        myAge(context),
         if (_needsLift) const LateLifts.mine(),
         WayLegs(way: found.way),
       ],
