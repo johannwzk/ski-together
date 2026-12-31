@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:ski_core/ski_core.dart';
 
 import '../../app_api.dart';
+import '../../group/for_today.dart';
 import '../clock.dart';
 import '../map/map_scene.dart';
 import '../recording/issues.dart';
@@ -20,7 +21,7 @@ class RouteWatch extends ChangeNotifier {
   RouteWatch(this.services, this.issues) {
     _sources.addListener(_update);
     services.recorder.live.addListener(_onLive);
-    _clock = Timer.periodic(const Duration(seconds: 20), (_) => notifyListeners());
+    _clock = Timer.periodic(const Duration(seconds: 20), (_) => _update());
     _update();
   }
 
@@ -157,7 +158,7 @@ class RouteWatch extends ChangeNotifier {
 
   SharedRoute? _active() {
     Duration age(SharedRoute route) => uiNow().difference(route.startAt ?? route.setAt);
-    bool isCurrent(SharedRoute route) => age(route) < const Duration(hours: 18);
+    bool isCurrent(SharedRoute route) => isForToday(route.startAt ?? route.setAt, uiNow());
     // One for tomorrow does not hide the one skied today.
     int later(SharedRoute route) => age(route) < const Duration(hours: -2) ? 1 : 0;
     final RouteBook(:following, :hidden) = services.routes.book.value;
