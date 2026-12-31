@@ -3,7 +3,7 @@ moving like a skier, and a group with two friends on a local server.
 
 All are called with: <apk> <server binary> <folder for pictures>
 """
-import asyncio, json, os, random, re, sqlite3, subprocess, sys, tempfile, threading, time, urllib.request
+import asyncio, atexit, json, os, random, re, sqlite3, subprocess, sys, tempfile, threading, time, urllib.request
 import xml.etree.ElementTree as ET
 
 APK, SERVER, OUT = sys.argv[1:4]
@@ -397,6 +397,20 @@ def explain_failure():
     failed.append(hung)
     # GitHub shows this on the page of the run.
     print(f"\n::error::{hung}. Read log.txt and anr before blaming the app.", flush=True)
+
+
+def name_a_freeze():
+    """Says at the end of a check that failed if Android had restarted itself, for the checks that keep
+    only logcat.txt."""
+    if not failed or not os.path.exists(f"{OUT}/logcat.txt"):
+        return
+    with open(f"{OUT}/logcat.txt", errors="replace") as f:
+        if "WATCHDOG KILLING SYSTEM PROCESS" in f.read():
+            print("\n::error::ANDROID HUNG: it restarted itself during the check. "
+                  "Read logcat.txt before blaming the app.", flush=True)
+
+
+atexit.register(name_a_freeze)
 
 
 def notice(id, tag=None):

@@ -213,6 +213,10 @@ try:
     adb("install", "-r", APK, check=True)
     print("version", installed(), flush=True)
     check("the others see me again without opening the app", seen_since(begin + 5, 90))
+    # The points are written every 3 s, and the others may see me before the first of them.
+    end = time.time() + 15
+    while points() <= n and time.time() < end:
+        time.sleep(1)
     check("nothing recorded is lost", points() > n, f"{n}, then {points()}")
     time.sleep(10)
     note = notice(7350)
