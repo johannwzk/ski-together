@@ -59,6 +59,9 @@ class KeptPisteMaps implements PisteMapController {
   GeoPoint? _center;
   DateTime? _asked;
 
+  /// Whether what is known about the one looked at could not be had.
+  bool _missing = false;
+
   /// The one looked at; `_here` follows as soon as it was read.
   String? _wanted;
   Panorama? _here;
@@ -93,7 +96,9 @@ class KeptPisteMaps implements PisteMapController {
 
   Future<void> _look() async {
     final asked = _asked;
-    if (asked == null || now().difference(asked) > const Duration(minutes: 10)) {
+    // After a failure soon again, but not with every move of the map.
+    final wait = Duration(minutes: _list.isEmpty || _missing ? 1 : 10);
+    if (asked == null || now().difference(asked) > wait) {
       _asked = now();
       if (_list.isEmpty) _list = await maps.pisteMaps(refresh: false);
       await _choose(refresh: false);
@@ -110,6 +115,7 @@ class KeptPisteMaps implements PisteMapController {
     if (id == _wanted && !refresh && (id == null || _here?.id == id)) return;
     _wanted = id;
     if (id == null) {
+      _missing = false;
       _here = null;
       _kept = null;
       _problem = null;
@@ -117,6 +123,7 @@ class KeptPisteMaps implements PisteMapController {
     }
     final here = await maps.pisteMap(id, refresh: refresh);
     if (id != _wanted) return;
+    _missing = here == null;
     if (_here?.id != id) _problem = null;
     _setHere(here);
     // A download may have ended meanwhile.

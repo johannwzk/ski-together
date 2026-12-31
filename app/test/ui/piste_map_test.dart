@@ -436,4 +436,13 @@ void main() {
     await tester.settle();
     expect(find.byType(BottomSheet), findsOneWidget);
   });
+
+  testWidgets('a map that is left as it is asks again for what is missing', (tester) async {
+    final fake = FakePisteMaps();
+    await tester.openApp(prepare: (w) => w.pisteMaps = fake);
+    final before = fake.looked.length;
+    await tester.pump(const Duration(seconds: 16));
+    expect(fake.looked.length, greaterThan(before));
+    expect(fake.looked.last, fake.looked[before - 1]);
+  });
 }

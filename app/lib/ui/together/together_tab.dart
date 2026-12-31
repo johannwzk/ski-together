@@ -107,7 +107,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
   List<Junction> _junctions = const [];
   SkiMap? _junctionsOf;
 
-  /// Where the map looks.
+  /// Where the map looks. It only says so once it has moved.
   GeoPoint? _center;
   bool _ready = false;
 
@@ -173,11 +173,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     _services.group.showMember.addListener(_onShowMember);
     _onShowMember();
     if (_ownPosition case final at?) unawaited(_services.mapData.ensureAround(at));
-    // The map only says where it is once it has moved.
-    if (!identical(_initialFit, _alps)) {
-      final at = _ownPosition ?? _initialFit.first;
-      scheduleMicrotask(() => _services.pisteMaps.lookAt(at));
-    }
+    if (_lookedAt case final at?) scheduleMicrotask(() => _services.pisteMaps.lookAt(at));
   }
 
   @override
@@ -207,6 +203,8 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
   @override
   void onClock() {
     setState(() {});
+    // What could not be loaded without reception, also when the map is left as it is.
+    if (_lookedAt case final at?) _services.pisteMaps.lookAt(at);
     if (_ticks++ % 5 == 0) _showFollowed();
   }
 
@@ -283,6 +281,10 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
         if (area == null || l.areaIds.contains(area)) ...[l.bottom, l.top],
     ];
   }
+
+  /// Where the map looks, as far as that is known.
+  GeoPoint? get _lookedAt =>
+      _center ?? _ownPosition ?? (identical(_initialFit, _alps) ? null : _initialFit.first);
 
   GeoPoint? get _ownPosition => _services.recorder.live.value.last?.geo;
 

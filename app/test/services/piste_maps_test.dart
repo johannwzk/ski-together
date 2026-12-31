@@ -33,6 +33,9 @@ class _Web extends http.BaseClient {
   bool offline = false;
   int status = 200;
 
+  /// The answer of the data workflow's page about a single piste map.
+  int details = 200;
+
   /// What the data workflow's page answers for the list instead.
   (int, String)? list;
 
@@ -66,6 +69,9 @@ class _Web extends http.BaseClient {
     if (request.url.host != 'testberg.example') {
       if (list case (final status, final body)? when request.url.path.endsWith('index.json')) {
         return http.StreamedResponse(Stream.value(utf8.encode(body)), status);
+      }
+      if (details != 200 && !request.url.path.endsWith('index.json')) {
+        return http.StreamedResponse(const Stream.empty(), details);
       }
       final json = switch (request.url.pathSegments.last) {
         'index.json' => encodePanoramaList([
@@ -216,6 +222,51 @@ void main() {
       expect(Directory(p.join(dir.path, 'plans')).existsSync(), isFalse);
     });
   }
+
+  Future<void> pass(Duration time) async {
+    now = now.add(time);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+  }
+
+  test('what could not be loaded is asked for again after a minute, not at once', () async {
+    web.offline = true;
+    final maps = open()..lookAt(_here);
+    await pass(const Duration(seconds: 30));
+    web.offline = false;
+    maps.lookAt(_here);
+    await pass(const Duration(seconds: 40));
+    expect(web.asked, isEmpty);
+    maps.lookAt(_here);
+    await until(() => maps.view.value.here != null);
+  });
+
+  test('so are the details of one that is on the list', () async {
+    web.details = 500;
+    final maps = open()..lookAt(_here);
+    await pass(const Duration(seconds: 30));
+    expect(web.asked, hasLength(2));
+    expect(maps.view.value.here, isNull);
+    web.details = 200;
+    maps.lookAt(_here);
+    await pass(const Duration(seconds: 40));
+    expect(web.asked, hasLength(2));
+    maps.lookAt(_here);
+    await until(() => maps.view.value.here != null);
+
+    await pass(const Duration(minutes: 5));
+    maps.lookAt(_here);
+    await pass(Duration.zero);
+    expect(web.asked, hasLength(3), reason: 'nothing is missing any more');
+  });
+
+  test('the next area does not have to wait for a newer list', () async {
+    final maps = open()..lookAt(_farAway);
+    await pass(const Duration(minutes: 2));
+    maps.lookAt(_here);
+    await pass(Duration.zero);
+    maps.lookAt(_here);
+    await until(() => maps.view.value.here != null);
+  });
 
   test('a map that was published or withdrawn is there or gone within an hour or two', () async {
     web.list = (200, '{"v":1,"maps":[]}');
