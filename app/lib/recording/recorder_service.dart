@@ -99,6 +99,7 @@ class RecorderTask extends TaskHandler {
   KeptHelp? _keptHelp;
   GeoPoint? _mapCenter;
   bool _loadingMap = false;
+  bool _heightsMissing = false;
   int _nextMapTry = 0;
   Units _units = Units.metric;
   bool _ready = false;
@@ -339,8 +340,32 @@ class RecorderTask extends TaskHandler {
   void _followMap() {
     final at = _recorder.last?.geo;
     if (at == null || _loadingMap || _tick < _nextMapTry) return;
-    if (_mapCenter != null && distanceM(_mapCenter!, at) < 4000) return;
+    if (_mapCenter case final center? when distanceM(center, at) < 4000) {
+      if (_heightsMissing) unawaited(_loadHeights(center));
+      return;
+    }
     unawaited(_loadMap(at));
+  }
+
+  /// Bad reception may bring the lifts and pistes but not the heights.
+  Future<void> _loadHeights(GeoPoint center) async {
+    _loadingMap = true;
+    try {
+      await _addHeights(center);
+    } catch (_) {
+      // Tried again, as when nothing arrived.
+    } finally {
+      if (_heightsMissing) _nextMapTry = _tick + _mapAgainSeconds;
+      _loadingMap = false;
+    }
+  }
+
+  Future<void> _addHeights(GeoPoint center) async {
+    final near = mapCellsAround(center, radiusM: 6000);
+    if (await _maps.refreshHeights(near)) {
+      _recorder.setMap(await _maps.cachedCells(mapCellsAround(center)));
+    }
+    _heightsMissing = !_maps.hasHeights(near);
   }
 
   Future<void> _loadMap(GeoPoint at) async {
@@ -349,13 +374,10 @@ class RecorderTask extends TaskHandler {
     try {
       _recorder.setMap(await _maps.cachedCells(cells));
       if (await _maps.refresh(cells)) _recorder.setMap(await _maps.cachedCells(cells));
-      final near = mapCellsAround(at, radiusM: 6000);
-      if (await _maps.refreshHeights(near)) _recorder.setMap(await _maps.cachedCells(cells));
-      if (_maps.hasAll(cells)) {
-        _mapCenter = at;
-      } else {
-        _nextMapTry = _tick + _mapAgainSeconds;
-      }
+      await _addHeights(at);
+      final complete = _maps.hasAll(cells);
+      if (complete) _mapCenter = at;
+      if (!complete || _heightsMissing) _nextMapTry = _tick + _mapAgainSeconds;
     } catch (_) {
       _nextMapTry = _tick + _mapAgainSeconds;
     } finally {
