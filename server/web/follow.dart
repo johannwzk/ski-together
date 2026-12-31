@@ -254,7 +254,7 @@ class Follower {
     _part(_drawChip);
     if (_map case final map?) {
       _part(() => _drawMap(map, group, callers, now));
-      _part(() => _drawRoute(map, group.route));
+      _part(() => _drawRoute(map, group.routeToday(now)));
     }
   }
 
@@ -273,7 +273,7 @@ class Follower {
   void _drawMap(FriendMap map, GroupState group, List<FriendView> callers, DateTime now) {
     map
       ..friends = [..._friends, ?_ownView(group)]
-      ..meet = group.meet;
+      ..meet = group.meetToday(now);
     for (final f in callers) {
       if (f.at != null && _shownCalls.add(f.member.help!.id) && f.member.id != _following) {
         _toggle(f.member.id);
@@ -326,8 +326,8 @@ class Follower {
     if (_loading) return;
     final places = [
       for (final m in group.members) ?m.position?.geo,
-      ?group.meet?.geo,
-      for (final s in group.route?.stops ?? const <RouteStop>[]) s.geo,
+      ?group.meetToday(serverNow())?.geo,
+      for (final s in group.routeToday(serverNow())?.stops ?? const <RouteStop>[]) s.geo,
     ];
     final missing = {for (final p in places) ...mapCellsAround(p, radiusM: _around)}
         .difference(_cells.keys.toSet());
@@ -414,7 +414,7 @@ class Follower {
 
   void _showEverybody({bool first = false}) {
     final points = [for (final f in _friends) ?f.at, ?_sharing.position?.geo];
-    if (points.isEmpty) points.addAll([?_group?.meet?.geo]);
+    if (points.isEmpty) points.addAll([?_group?.meetToday(serverNow())?.geo]);
     if (points.isEmpty) return;
     _toggle(null);
     _placed = true;
@@ -423,7 +423,7 @@ class Follower {
   }
 
   void _showMeet() {
-    final meet = _group?.meet;
+    final meet = _group?.meetToday(serverNow());
     if (meet == null) return;
     _toggle(null);
     _placed = true;
@@ -432,7 +432,7 @@ class Follower {
   }
 
   void _showRoute() {
-    final route = _group?.route;
+    final route = _group?.routeToday(serverNow());
     if (route == null) return;
     _toggle(null);
     _placed = true;

@@ -5,7 +5,6 @@ import 'package:flutter/widgets.dart';
 import 'package:ski_core/ski_core.dart';
 
 import '../../app_api.dart';
-import '../../group/for_today.dart';
 import '../clock.dart';
 import '../map/map_scene.dart';
 import '../recording/issues.dart';

@@ -2,7 +2,6 @@ import 'package:ski_core/ski_core.dart';
 
 import '../ui/strings.dart';
 import '../ui/together/meet_title.dart';
-import 'for_today.dart';
 
 enum GroupNoticeKind {
   meet,
@@ -148,11 +147,8 @@ void clearNotices(GroupNotices on, GroupState group) {
   if (group.meet != null) on.clear(GroupNoticeKind.meet);
 }
 
-/// The meeting point, unless it is yesterday's. The server never ends one.
-MeetPoint? currentMeet(GroupState? group, DateTime now) => switch (group?.meet) {
-  final meet? when isForToday(meet.at ?? meet.setAt, now) => meet,
-  _ => null,
-};
+/// The meeting point, unless it is yesterday's.
+MeetPoint? currentMeet(GroupState? group, DateTime now) => group?.meetToday(now);
 
 /// The same place under the same name; setting it once more is no news.
 bool sameMeet(MeetPoint? a, MeetPoint? b) => a?.geo == b?.geo && a?.label == b?.label;

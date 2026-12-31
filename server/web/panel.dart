@@ -110,7 +110,7 @@ class Panel {
   void update(GroupState group, String ownId, List<FriendView> friends, String? followed) {
     setText(_title, group.name);
     show(_list, true);
-    final meet = group.meet;
+    final now = serverNow(), meet = group.meetToday(now);
     show(_meet, meet != null);
     if (meet != null) {
       setText(_meetTitle, t.meetTitle(meet.label));
@@ -124,7 +124,7 @@ class Panel {
         ),
       );
     }
-    final route = group.route;
+    final route = group.routeToday(now);
     show(_route, route != null);
     if (route != null) {
       setText(_routeTitle, route.name.isEmpty ? t.route : route.name);

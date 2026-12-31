@@ -5,6 +5,7 @@
 library;
 
 export 'src/emergency.dart';
+export 'src/for_today.dart';
 export 'src/forecast.dart';
 export 'src/geo.dart';
 export 'src/gpx.dart';
