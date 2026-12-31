@@ -181,6 +181,32 @@ void main() {
       expect(repository(offline).hasAll(['10_20']), isTrue);
     });
 
+    test('with part of it missing, what came is used and only the rest asked again', () async {
+      final asked = <String>[];
+      var reception = false;
+      final maps = repository(
+        MockClient((r) async {
+          asked.add(r.url.path);
+          if (r.url.path.endsWith('/1_2.json') && !reception) throw const SocketException('offline');
+          // No pistes there.
+          if (r.url.path.endsWith('/1_3.json')) return http.Response('', 404);
+          return http.Response('{"v":1}', 200);
+        }),
+      );
+      final cells = ['1_1', '1_2', '1_3'];
+      expect(await maps.refresh(cells), isTrue);
+      expect(maps.hasAll(cells), isFalse);
+      expect(maps.hasAll(['1_1', '1_3']), isTrue);
+
+      asked.clear();
+      await expectLater(maps.refresh(cells), throwsA(isA<MapOffline>()));
+      expect(asked, ['/data/cells/1_2.json']);
+
+      reception = true;
+      expect(await maps.refresh(cells), isTrue);
+      expect(maps.hasAll(cells), isTrue);
+    });
+
     test('a login page does not replace the data', () async {
       final good = MockClient((_) async => http.Response('{"v":1}', 200));
       await repository(good).refresh(['1_1']);

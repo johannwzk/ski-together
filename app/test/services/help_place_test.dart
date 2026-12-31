@@ -19,6 +19,9 @@ GeoPoint north(double m) => GeoPoint(45 + m / 111195, 1);
 void main() {
   late AppDb db;
   late DateTime clock;
+
+  /// How far the clock of the phone is from the time of the GPS.
+  late Duration wrong;
   late FakeGps gps;
   late Recorder recorder;
   late HelpOutbox help;
@@ -49,10 +52,11 @@ void main() {
       if (r.url.path == '/api/position') shared.add((jsonDecode(r.body) as Map)['lat']);
       return http.Response('{}', 200);
     });
-    recorder = Recorder(db: db, source: gps, now: () => clock)..sync();
+    wrong = Duration.zero;
+    recorder = Recorder(db: db, source: gps, now: () => clock.add(wrong))..sync();
     help = HelpOutbox(db: db, client: client, now: () => clock);
     sharer = PositionSharer(db: db, recorder: recorder, client: client, battery: () async => 80);
-    place = HelpPlace(db: db, recorder: recorder, help: help, now: () => clock, sharer: sharer);
+    place = HelpPlace(db: db, recorder: recorder, help: help, sharer: sharer);
   });
 
   Future<void> pass(int seconds, {GeoPoint? at, double accuracy = 5}) async {
@@ -146,6 +150,21 @@ void main() {
     expect(db.points(session.key).length, paused);
     expect(shared, contains(north(90).lat));
     expect(help.read()!.place!.lat, north(90).lat);
+  });
+
+  test('the call says where I am also when the clock of the phone is wrong', () async {
+    wrong = const Duration(minutes: -5);
+    StoredMembership.read(db)!.copyWith(sharingPaused: true).write(db);
+    db.createSession(name: 'Day', start: t0);
+    recorder.sync();
+    help.call(north(0), 5);
+    await pass(10, at: north(100));
+    expect(help.read()!.place!.lat, north(100).lat);
+    // An old place does not correct the newer one of a new call.
+    await pass(60);
+    help.call(north(500), 5);
+    await pass(130);
+    expect(help.read()!.place!.lat, north(500).lat);
   });
 
   test('without sharing only the call says where I am', () async {

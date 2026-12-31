@@ -82,6 +82,7 @@ class Recorder {
   int _silentTicks = 0;
   int _restarts = 0;
   int? _lastGoodFixTick;
+  int? _lastTick;
   int _olderFixes = 0;
   Duration _clockShift = Duration.zero;
   double? _pressure;
@@ -102,6 +103,11 @@ class Recorder {
   RecorderStatus get status => _status;
   SessionRow? get session => _session;
   TrackPoint? get last => _points.lastOrNull;
+
+  /// The seconds since [last] came from the GPS. Null when it is a stored one, as in
+  /// a session that goes on. Its time does not tell: the phone's clock may be wrong.
+  int? get lastAge => _lastTick == null ? null : _ticks - _lastTick!;
+
   Activity get activity {
     if (_status != RecorderStatus.recording) return const Activity(kind: ActivityKind.unknown);
     final kind = _segmenter.activity;
@@ -185,6 +191,7 @@ class Recorder {
     _points
       ..clear()
       ..addAll(stored);
+    _lastTick = null;
     _stored = _points.length;
     _ownSeconds = db.ownLiftSeconds();
     _groupTimes = db.groupLiftTimes();
@@ -294,6 +301,7 @@ class Recorder {
     _gps?.cancel();
     _gps = null;
     _lastGoodFixTick = null;
+    _lastTick = null;
   }
 
   void _onFix(TrackPoint raw) {
@@ -324,6 +332,7 @@ class Recorder {
       pressure: raw.pressure ?? (_ticks - _pressureTick <= 10 ? _pressure : null),
     );
     _points.add(point);
+    _lastTick = _ticks;
     _segmenter.add(point);
     _noteMovement(point);
   }
