@@ -199,7 +199,7 @@ try:
     tap("^Together")
     go_to(BOTTOM, "22-new-start")
     tap("^Search")
-    # With the keyboard up, Android sometimes does not let the screen be read.
+    # Twice Android did not let this screen be read for minutes. The keyboard is only a guess.
     seen = find("My place", 15) or close_keyboard() and find("My place", 15)
     check("the search shows it after a new start", bool(seen))
     shoot("23-search")
