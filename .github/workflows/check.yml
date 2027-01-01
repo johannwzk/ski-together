@@ -1,6 +1,6 @@
 name: Check
 on:
-  push: { branches: [main] }
+  push: { branches: [ski-ui-check-19] }
   pull_request:
 concurrency: { group: "check-${{ github.ref }}", cancel-in-progress: true }
 permissions: { contents: read }
