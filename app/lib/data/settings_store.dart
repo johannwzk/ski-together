@@ -32,7 +32,14 @@ AppSettings settingsFromJson(Json j) {
     steepness: choice(SteepnessColors.values, j['steepness'], d.steepness),
     fadeHarder: j['fadeHarder'] as bool? ?? d.fadeHarder,
     showSkiRoutes: j['showSkiRoutes'] as bool? ?? d.showSkiRoutes,
-    simple: j['simple'] as bool? ?? d.simple,
+    // A part that is new in the app stays out of the simple mode, too.
+    hidden: j['simple'] == true
+        ? ShownPart.simple
+        : {
+            for (final name in j['hidden'] as List? ?? const [])
+              ?ShownPart.values.where((p) => p.name == name).firstOrNull,
+          },
+    slopeInPercent: j['slopeInPercent'] as bool? ?? d.slopeInPercent,
     lastServer: j['lastServer'] as String? ?? d.lastServer,
     shareLiftTimes: j['shareLiftTimes'] as bool? ?? d.shareLiftTimes,
     keepScreenOn: j['keepScreenOn'] as bool? ?? d.keepScreenOn,
@@ -68,7 +75,9 @@ class DbSettingsStore implements SettingsStore {
       'steepness': s.steepness.name,
       'fadeHarder': s.fadeHarder,
       'showSkiRoutes': s.showSkiRoutes,
-      'simple': s.simple,
+      'simple': setEquals(s.hidden, ShownPart.simple),
+      'hidden': [for (final p in s.hidden) p.name],
+      'slopeInPercent': s.slopeInPercent,
       'lastServer': s.lastServer,
       'shareLiftTimes': s.shareLiftTimes,
       'keepScreenOn': s.keepScreenOn,

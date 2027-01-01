@@ -380,6 +380,7 @@ class TextsNl extends Texts {
   String get whoIsHere => 'Wie is hier';
   String get meetTitle => 'Goede afspreekpunten';
   String get meetNote => 'De tijden zijn schattingen voor de pistes die iedereen skiet.';
+  String meetShortWay(int people) => 'Dichtbij voor $people van jullie';
   String get meetSearching => 'Plekken zoeken waar iedereen kan komen';
   String liftTop(String lift) => 'Bergstation $lift';
   String liftBottom(String lift) => 'Dalstation $lift';
@@ -581,12 +582,31 @@ class TextsNl extends Texts {
   @override
   String get simpleMode => 'Eenvoudige modus';
   @override
-  String get simpleModeText =>
-      'Alleen je topsnelheid en afstand. Al het andere wordt gewoon opgenomen.';
+  String get simpleModeText => 'De eenvoudige modus toont alleen je topsnelheid en afstand.';
   @override
-  String get simpleOffer => 'Te veel getallen? Eenvoudige modus';
+  String get showEverything => 'Alles';
   @override
-  String get simpleOn => 'De eenvoudige modus staat aan. Je zet hem uit in de instellingen.';
+  String get whatIsShown => 'Wat je ziet';
+  @override
+  String get chooseShown => 'Kies wat je ziet';
+  @override
+  String get shownOffer => 'Te veel getallen? Kies wat je ziet';
+  @override
+  String get shownHint => 'Houd je vinger op iets om het te verbergen';
+  @override
+  String get shownKept => 'Of kies hier. Alles wordt nog steeds opgenomen.';
+  @override
+  String hidePart(String part) => '‘$part’ verbergen';
+  @override
+  String partHidden(String part) => '‘$part’ is verborgen. Je zet het terug in de instellingen.';
+  @override
+  String get shownDescent => 'Hoogtemeters, afdalingen en liften';
+  @override
+  String get shownOnMap => 'Getallen boven de kaart';
+  @override
+  String get slopeInPercent => 'Helling in procent';
+  @override
+  String get slopeInPercentText => '45° is 100%';
   @override
   String pisteKind(Difficulty d, {required bool ungroomed}) => switch (d) {
     Difficulty.novice => 'groene piste',
@@ -970,6 +990,7 @@ class RouteTextsNl extends RouteTexts {
 
   // saving and sharing
   String get share => 'Delen met de groep';
+  String get shareTitle => 'Route delen';
   String get save => 'Opslaan';
   String get saveTitle => 'Route opslaan';
   String get onlyMe => 'Alleen voor mij';
@@ -981,6 +1002,12 @@ class RouteTextsNl extends RouteTexts {
   String tomorrow(String time) => 'Morgen $time';
   String get groupEndsBefore => 'De groep stopt eerder.';
   String get shared => 'Iedereen in de groep ziet de route nu.';
+  String get everybody => 'Iedereen';
+  String get onlyNear => 'Alleen wie bij je in de buurt is';
+  String who(List<String> names) =>
+      names.length <= 3 ? S.listOf(names) : '${names.length} personen';
+  String shareWith(String who) => 'Delen met $who';
+  String sharedWith(String who) => 'Gedeeld met $who.';
   String get saved => 'Route opgeslagen.';
   String get deleteTitle => 'Deze route verwijderen?';
   String get deleteKeep => 'Behouden';

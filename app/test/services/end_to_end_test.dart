@@ -173,6 +173,27 @@ void main() {
     await ben.group.setRoute('Tour', const [RouteStop(lat: 47, lon: 10, label: 'Hut')]);
     await anna.sees((v) => v.group!.route?.name == 'Tour');
 
+    // For some of the group only. A server up to 0.4.1 would give it to everybody, so it must
+    // not even get it.
+    final forSome = ben.view.group!.routesForSome;
+    if (given == null) expect(forSome, isTrue);
+    const mine = [RouteStop(lat: 47, lon: 10, label: 'Lift')];
+    final shared = ben.group.setRoute('Only mine', mine, people: {benId});
+    if (forSome) {
+      await shared;
+      await ben.sees((v) => v.group!.route?.name == 'Only mine');
+      expect(ben.view.group!.route!.people, {benId});
+    } else {
+      await expectLater(
+        shared,
+        throwsA(isA<GroupException>().having((e) => e.code, 'code', 'incompatible')),
+      );
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 1500));
+    expect(anna.view.group!.route!.name, 'Tour');
+    if (forSome) await ben.group.clearRoute();
+    await ben.sees((v) => v.group!.route?.name == 'Tour' && v.group!.route!.people == null);
+
     // Messages; servers up to 0.3.0 do not know them, and everything else works.
     final canMessage = ben.view.group!.canMessage;
     if (given == null) expect(canMessage, isTrue);

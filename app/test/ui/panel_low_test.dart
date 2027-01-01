@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:skitogether/app_api.dart';
 import 'package:skitogether/ui/app.dart';
 import 'package:skitogether/ui/map/map_hit.dart';
 import 'package:skitogether/ui/map/ski_map_view.dart';
@@ -70,6 +71,32 @@ void main() {
       world.group.endHelpOf('nora');
       await tester.settle();
       expectLow(tester);
+    });
+  }
+
+  for (final (look, hidden) in [
+    ('no_numbers', {ShownPart.onMap}),
+    ('simple', ShownPart.simple),
+  ]) {
+    testWidgets('pulled down it also works with less shown, $look', (tester) async {
+      final world = await tester.openApp(
+        prepare: (w) {
+          final settings = w.settings.settings;
+          settings.value = settings.value.copyWith(hidden: hidden);
+        },
+      );
+      await pullDown(tester);
+      expectLow(tester);
+      await tester.shoot('panel-low-$look');
+      for (final label in [S.search, S.layers, S.fitAll, S.locateMe]) {
+        expect(find.byTooltip(label).hitTestable(), findsOneWidget, reason: label);
+      }
+      world.group.needHelp('nora');
+      await tester.settle();
+      expect(inPanel(find.byType(FriendTile)), findsOneWidget);
+      await tester.tap(inPanel(find.byType(FriendTile)));
+      await tester.settle();
+      expect(inPanel(find.byTooltip(S.back)), findsOneWidget);
     });
   }
 

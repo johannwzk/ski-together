@@ -198,7 +198,8 @@ LivePosition? _known(LivePosition? own, DateTime now) =>
 /// Those of [others] who have said that they are on their way since [caller] called.
 List<Member> comingTo(Member caller, Iterable<Member> others, DateTime now) => [
   for (final m in others)
-    if (currentMessage(m, now) case final message?
+    // Also once the message itself is no longer shown.
+    if (m.message case final message?
         when m.id != caller.id &&
             message.kind == MessageKind.onMyWay &&
             !message.at.isBefore(caller.help!.at))

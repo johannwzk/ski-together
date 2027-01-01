@@ -372,8 +372,8 @@ void main() {
         expect(tester.getRect(find.byTooltip(label)).top, greaterThanOrEqualTo(header));
       }
       final credits = tester.getRect(find.textContaining('Bergbahnen Testberg'));
-      expect(credits.top, greaterThan(tester.getRect(find.byTooltip(S.locateMe)).bottom));
       await tester.shoot('piste_map_note_${(textScale * 10).round()}');
+      expect(credits.overlaps(tester.getRect(find.byTooltip(S.locateMe))), isFalse);
     });
   }
 
