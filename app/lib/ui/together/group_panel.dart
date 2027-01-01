@@ -107,8 +107,8 @@ class GroupPanel extends StatelessWidget {
       onTap: () => onFollow(m.id),
       onLongPress: admin ? () => showMember(context, m.id) : null,
     );
-    // Who needs help stands above all of this.
-    final tiles = friends.where((m) => m.help == null).map(tile).toList();
+    // Who may need help stands above all of this.
+    final tiles = friends.where((m) => !isInNeed(m, view.group)).map(tile).toList();
     final inNeed = friends.length - tiles.length;
     // Two things at first, so that the map keeps most of the room.
     final others = inNeed + (meet == null ? 0 : 1) + (RouteScope.of(context).route == null ? 0 : 1);

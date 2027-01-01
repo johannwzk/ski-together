@@ -64,6 +64,10 @@ bool isGuess(Forecast forecast) => switch (forecast.state) {
   _ => false,
 };
 
+/// They have called for help, or may have had an accident: seen first, wherever one looks.
+bool isInNeed(Member member, GroupState? group) =>
+    member.help != null || (group?.possibleAccident(member) ?? false);
+
 /// A friend at this moment, in words.
 class FriendNow {
   FriendNow(this.member, this.mapData, this.fmt, {this.group})

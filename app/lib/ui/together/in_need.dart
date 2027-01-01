@@ -5,7 +5,7 @@ import '../services.dart';
 import 'friend_tile.dart';
 import 'member_sheet.dart';
 
-/// Who needs help, right below the recording buttons, wherever the panel is.
+/// Who needs help or may need it, right below the recording buttons, wherever the panel is.
 class InNeed extends StatelessWidget {
   const InNeed({super.key, required this.members, required this.me, required this.onFollow});
 

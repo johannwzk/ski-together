@@ -327,6 +327,7 @@ class _Friend {
     GroupMessage? message,
     HelpCall? help,
     GeoPoint? standsAt,
+    bool possibleAccident = false,
   }) {
     final time = start.add(Duration(seconds: elapsed));
     final silent = cutOff == null ? lastSeen : cutOff + (lastSeen ?? Duration.zero);
@@ -369,6 +370,7 @@ class _Friend {
                       since: seen.subtract(p.time.difference(segment.start)),
                     )
                   : Activity(kind: ActivityKind.rest, since: start),
+              possibleAccident: possibleAccident,
             ),
     );
   }
@@ -513,12 +515,19 @@ class DemoGroup implements GroupController {
   };
   final Map<String, HelpCall> _helps = {};
   final Map<String, GeoPoint> _standing = {};
+  final Set<String> _knocked = {};
   final Map<String, int> _silentSince = {};
 
   /// Lets a friend wait somewhere, instead of going round.
   void standAt(String id, GeoPoint at) {
     _standing[id] = at;
     _publish();
+  }
+
+  /// A friend's phone had a hard knock, and they lie where they are.
+  void knock(String id) {
+    _knocked.add(id);
+    standAt(id, _placeOf(id)!);
   }
 
   GroupMessage? _message(String id) {
@@ -653,6 +662,7 @@ class DemoGroup implements GroupController {
               message: _message(f.id),
               help: _helps[f.id],
               standsAt: _standing[f.id],
+              possibleAccident: _knocked.contains(f.id),
             ),
         ],
       ),

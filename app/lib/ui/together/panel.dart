@@ -9,6 +9,7 @@ import '../services.dart';
 import '../theme/colors.dart';
 import 'friend_help_panel.dart';
 import 'friend_panel.dart';
+import 'friend_status.dart';
 import 'group_panel.dart';
 import 'in_need.dart';
 import 'no_group_panel.dart';
@@ -184,7 +185,7 @@ class _TogetherPanelState extends State<TogetherPanel> {
                         child: InNeed(
                           members: [
                             for (final m in view.others)
-                              if (m.help != null && m.id != widget.followed?.id) m,
+                              if (isInNeed(m, view.group) && m.id != widget.followed?.id) m,
                           ],
                           me: widget.me,
                           onFollow: widget.onFollow,

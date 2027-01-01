@@ -11,6 +11,7 @@ import 'package:skitogether/ui/together/map_buttons.dart';
 import 'package:skitogether/ui/together/panel.dart';
 
 import 'harness.dart';
+import 'painted_map.dart';
 
 void main() {
   setUpUi();
@@ -73,6 +74,25 @@ void main() {
       expectLow(tester);
     });
   }
+
+  testWidgets('a possible accident is seen on the map and all the way down', (tester) async {
+    final world = await tester.openApp();
+    await pullDown(tester);
+    world.group.knock('nora');
+    await tester.settle();
+    await tester.shoot('panel-low-accident');
+    final map = tester.state<PaintedMapState>(find.byType(PaintedMap));
+    expect(map.markers.standOut.single.name, 'Nora');
+    expect(inPanel(find.byType(FriendTile)), findsOneWidget);
+    expect(inPanel(find.text(S.possibleAccident)), findsOneWidget);
+
+    // Somebody looks after them.
+    final place = world.group.view.value.others.firstWhere((m) => m.id == 'nora').position!.geo;
+    world.group.standAt('jonas', place);
+    await tester.settle();
+    expect(map.markers.standOut, isEmpty);
+    expectLow(tester);
+  });
 
   for (final (look, hidden) in [
     ('no_numbers', {ShownPart.onMap}),

@@ -112,25 +112,31 @@ class PeopleWatch extends ValueNotifier<MapPeople> {
 
   /// The last one is drawn on top: who needs help, and whoever is followed.
   List<MapPerson> _people() {
-    final others = _services.group.view.value.others;
+    final view = _services.group.view.value, others = view.others;
     bool isShown(Member m) => m.help == null && !m.paused && m.position != null;
     final shown = [
       for (final m in others)
-        if (isShown(m) && m.id != _followed) _person(m),
-    ]..sort((a, b) => (a.old ? 0 : 1) - (b.old ? 0 : 1));
+        if (isShown(m) && m.id != _followed) _person(m, urgent: isInNeed(m, view.group)),
+    ]..sort((a, b) => _rank(a) - _rank(b));
     return [
       ...shown,
       for (final m in others)
         if (helpPlace(m)?.geo case final at?) _inNeed(m, at),
       for (final m in others)
-        if (isShown(m) && m.id == _followed) _person(m),
+        if (isShown(m) && m.id == _followed) _person(m, urgent: isInNeed(m, view.group)),
     ];
   }
+
+  int _rank(MapPerson person) => person.urgent
+      ? 2
+      : person.old
+      ? 0
+      : 1;
 
   Fmt get _fmt => Fmt(_services.settings.settings.value.units);
   _Mark _markOf(Member m) => _marks[m.id] ??= _Mark();
 
-  MapPerson _person(Member m) {
+  MapPerson _person(Member m, {required bool urgent}) {
     final p = m.position!, forecast = forecastOf(m, _services.mapData)!;
     final mark = _markOf(m);
     final left = forecast.arrival?.difference(uiNow()).inMilliseconds ?? 0;
@@ -163,6 +169,7 @@ class PeopleWatch extends ValueNotifier<MapPeople> {
       at: mark.motion.at,
       old: old,
       guessed: guessed,
+      urgent: urgent,
       watched: m.id == _followed,
       note: old ? ago : null,
       trail: guessed ? [p.geo, ...mark.motion.behind.skip(1)] : const [],
