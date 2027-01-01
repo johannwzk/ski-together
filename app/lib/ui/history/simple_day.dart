@@ -21,14 +21,16 @@ class SimpleDay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fmt = context.fmt;
+    final speed = context.shows(ShownPart.speed), distance = context.shows(ShownPart.distance);
     final details = ListView(
       children: [
-        Section(
-          child: StatRow([
-            Stat(S.maxSpeed, fmt.speed(day.stats.maxSpeed), size: 52),
-            Stat(S.skiDistance, fmt.far(day.stats.skiDistanceM), size: 52),
-          ]),
-        ),
+        if (speed || distance)
+          Section(
+            child: StatRow([
+              if (speed) Stat(S.maxSpeed, fmt.speed(day.stats.maxSpeed), size: 52),
+              if (distance) Stat(S.skiDistance, fmt.far(day.stats.skiDistanceM), size: 52),
+            ]),
+          ),
         DayNotes(day: day),
       ],
     );

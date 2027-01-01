@@ -93,6 +93,7 @@ void main() {
       num minutes,
       Map<String, double?> at, {
       Set<String> away = const {},
+      Set<String>? people,
     }) async {
       final now = demoNow.add(Duration(seconds: (minutes * 60).round()));
       uiNow = () => now;
@@ -122,7 +123,7 @@ void main() {
           name: state.name,
           inviteCode: state.inviteCode,
           expiresAt: state.expiresAt,
-          route: state.route,
+          route: state.route!.sharedWith(people),
           members: [
             for (final id in at.keys)
               Member(
@@ -190,6 +191,21 @@ void main() {
       await see(tester, 23, {'me': 5, 'a': 23});
       expect(watch.group!.memberIds, {'me'});
       expect(back, findsNothing);
+    });
+
+    testWidgets('among those who have the route', (tester) async {
+      await start(tester);
+      const both = {'me', 'a'};
+      await see(tester, 1, {'me': 0, 'a': 0, 'b': 0, 'c': 0}, people: both);
+      expect(watch.group!.memberIds, both);
+      // The others happen to ski the same way, faster. They are not who I ski with.
+      await see(tester, 15, {'me': 14, 'a': 15, 'b': 40, 'c': 41}, people: both);
+      expect(watch.group!.memberIds, both);
+      expect(back, findsNothing);
+      expect({
+        for (final row in watch.membersByRow.values)
+          for (final m in row) m.id,
+      }, both);
     });
 
     testWidgets('and late in the day hears that lifts close', (tester) async {

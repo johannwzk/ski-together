@@ -71,6 +71,20 @@ void main() {
     expect(said, findsNothing);
   });
 
+  testWidgets('moving on is gone after five minutes', (tester) async {
+    final world = await tester.openApp();
+    world.group.say('lena', MessageKind.goingOn);
+    await world.group.sendMessage(MessageKind.goingOn);
+    await tester.settle();
+    await tester.pullUpPanel();
+    final said = find.textContaining(S.messages[MessageKind.goingOn]!);
+    expect(said, findsWidgets);
+    uiNow = () => demoNow.add(const Duration(minutes: 6));
+    await tester.pump(const Duration(seconds: 16));
+    await tester.settle();
+    expect(said, findsNothing);
+  });
+
   testWidgets('from the messages to the help', (tester) async {
     await tester.openApp();
     await _openMessages(tester);

@@ -7,7 +7,6 @@ import '../common/measure_text.dart';
 import '../common/profile_chart.dart';
 import '../common/sheets.dart';
 import '../common/scale_legend.dart';
-import '../format.dart';
 import '../services.dart';
 import '../strings.dart';
 import '../theme/map_colors.dart';
@@ -121,5 +120,5 @@ class _Slope extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      Stat('$label, ${Fmt.percent(deg)}', context.fmt.slope(deg), size: 38);
+      Stat('$label, ${context.fmt.otherSlope(deg)}', context.fmt.slope(deg), size: 38);
 }

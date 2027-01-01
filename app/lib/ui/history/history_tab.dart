@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app_api.dart';
 import '../common/busy_button.dart';
+import '../common/hideable.dart';
 import '../common/measure_text.dart';
 import '../common/section.dart';
 import '../services.dart';
@@ -62,7 +63,8 @@ class _HistoryTabState extends State<HistoryTab> {
             onSeason: (s) => setState(() => _picked = s),
           ),
         ),
-        if (totals.runCount > 0 && !context.simple) BestsTile(season: season),
+        if (totals.runCount > 0 && context.shows(ShownPart.bests))
+          Hideable(ShownPart.bests, child: BestsTile(season: season)),
         for (final (i, m) in months.entries.indexed)
           MonthSection(
             key: ValueKey(m.key),
@@ -95,6 +97,7 @@ class _SeasonTotals extends StatelessWidget {
   Widget build(BuildContext context) {
     final fmt = context.fmt;
     final index = seasons.indexOf(season);
+    final speed = context.shows(ShownPart.speed), distance = context.shows(ShownPart.distance);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
       child: Column(
@@ -120,11 +123,11 @@ class _SeasonTotals extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          if (context.simple)
+          if (!context.shows(ShownPart.descent))
             StatRow([
               Stat(S.days, fmt.count(totals.dayCount), size: 42),
-              Stat(S.maxSpeed, fmt.speed(totals.maxSpeed), size: 42),
-              Stat(S.skiDistance, fmt.far(totals.skiDistanceM), size: 42),
+              if (speed) Stat(S.maxSpeed, fmt.speed(totals.maxSpeed), size: 42),
+              if (distance) Stat(S.skiDistance, fmt.far(totals.skiDistanceM), size: 42),
             ])
           else ...[
             Row(
@@ -135,9 +138,9 @@ class _SeasonTotals extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             StatRow([
-              Stat(S.skiDistance, fmt.far(totals.skiDistanceM)),
+              if (distance) Stat(S.skiDistance, fmt.far(totals.skiDistanceM)),
               Stat(S.runs, fmt.count(totals.runCount)),
-              Stat(S.maxSpeed, fmt.speed(totals.maxSpeed)),
+              if (speed) Stat(S.maxSpeed, fmt.speed(totals.maxSpeed)),
             ]),
           ],
         ],

@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
+import 'package:skitogether/app_api.dart';
 import 'package:skitogether/ui/common/measure_text.dart';
 import 'package:skitogether/ui/day/dashboard.dart';
+import 'package:skitogether/ui/day/shown_offer.dart';
 import 'package:skitogether/ui/day/simple_numbers.dart';
 import 'package:skitogether/ui/day/timeline_bar.dart';
 import 'package:skitogether/ui/demo/demo_services.dart';
@@ -31,7 +33,7 @@ void main() {
 
   void simple(DemoWorld world) {
     final settings = world.settings.settings;
-    settings.value = settings.value.copyWith(simple: true);
+    settings.value = settings.value.copyWith(hidden: ShownPart.simple);
   }
 
   /// Lets the day go on until the person is on a lift, or not.
@@ -60,7 +62,7 @@ void main() {
       expect(find.byType(MeasureText).hitTestable(), findsNWidgets(2));
       expect(find.byType(Dashboard), findsNothing);
       expect(find.byType(TimelineBar), findsNothing);
-      expect(find.text(S.simpleOffer), findsNothing);
+      expect(find.byType(ShownOffer), findsNothing);
       await tester.shoot('simple-day-$look');
 
       world.recorder.gpsOk = false;
@@ -148,8 +150,8 @@ void main() {
       await tester.settle();
       await tester.scrollTo(S.simpleMode);
       await tester.shoot('simple-settings-$look');
-      await tester.tapText(S.simpleMode);
-      expect(world.settings.settings.value.simple, isFalse);
+      await tester.tapText(S.showEverything);
+      expect(world.settings.settings.value.hidden, isEmpty);
       await tester.tapText(S.done);
       expect(find.byType(Dashboard), findsOneWidget, reason: 'everything is there again');
       expect(find.byType(SimpleNumbers), findsNothing);
@@ -157,17 +159,16 @@ void main() {
 
     testWidgets('it is offered below all the numbers, $look', (tester) async {
       final world = await tester.openApp(dark: dark, textScale: scale, size: size, onMap: false);
-      await tester.scrollTo(S.simpleOffer);
-      await tester.drag(find.text(S.simpleOffer).hitTestable(), const Offset(0, -400));
+      await tester.scrollTo(S.shownOffer);
+      await tester.drag(find.text(S.shownOffer).hitTestable(), const Offset(0, -400));
       await tester.settle();
       await tester.shoot('simple-offer-$look');
-      await tester.tapText(S.simpleOffer);
-      expect(find.byType(SimpleNumbers), findsOneWidget);
+      await tester.tapText(S.shownOffer);
+      await tester.tapText(S.simpleMode);
       expect(world.settings.settings.value.simple, isTrue);
       await tester.shoot('simple-on-$look');
-      await tester.tapText(S.undo);
-      expect(find.byType(Dashboard), findsOneWidget);
-      expect(world.settings.settings.value.simple, isFalse);
+      await tester.tapText(S.done);
+      expect(find.byType(SimpleNumbers), findsOneWidget);
     });
   }
 
@@ -205,5 +206,5 @@ void main() {
 
 void simpleOff(DemoWorld world) {
   final settings = world.settings.settings;
-  settings.value = settings.value.copyWith(simple: false);
+  settings.value = settings.value.copyWith(hidden: const {});
 }

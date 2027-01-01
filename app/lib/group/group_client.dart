@@ -531,12 +531,23 @@ class GroupClient implements GroupController {
       _change('DELETE', '/api/members/${_segment(memberId)}');
 
   @override
-  Future<void> setRoute(String name, List<RouteStop> stops, {DateTime? startAt}) =>
-      _change('PUT', '/api/route', {
-        'name': name,
-        'stops': [for (final s in stops) s.toJson()],
-        'startAt': ?startAt?.millisecondsSinceEpoch,
-      });
+  Future<void> setRoute(
+    String name,
+    List<RouteStop> stops, {
+    DateTime? startAt,
+    Set<String>? people,
+  }) async {
+    // Such a server would give it to everybody.
+    if (people != null && !(_view.value.group?.routesForSome ?? false)) {
+      throw const GroupException('incompatible');
+    }
+    await _change('PUT', '/api/route', {
+      'name': name,
+      'stops': [for (final s in stops) s.toJson()],
+      'startAt': ?startAt?.millisecondsSinceEpoch,
+      'for': ?people?.toList(),
+    });
+  }
 
   @override
   Future<void> clearRoute() => _change('DELETE', '/api/route');

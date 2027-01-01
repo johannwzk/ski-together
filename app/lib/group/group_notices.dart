@@ -102,7 +102,7 @@ List<GroupChange> changesIn(
     }
     if (was?.message?.id != x?.message?.id) {
       final message = x?.message;
-      final tell = message != null && !quiet && !message.isOver(now);
+      final tell = message != null && !quiet && !after.isOver(message, now);
       changes.add(
         GroupChange._(
           over: was?.message == null ? null : GroupNoticeKind.message,

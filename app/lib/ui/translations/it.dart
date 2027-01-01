@@ -398,6 +398,7 @@ class TextsIt extends Texts {
   String get meetHere => 'Troviamoci qui';
   String get meetTitle => 'Buoni punti d’incontro';
   String get meetNote => 'I tempi sono stime, per le piste che ciascuno scia.';
+  String meetShortWay(int people) => 'Poca strada per $people di voi';
   String get meetSearching => 'Cerco posti raggiungibili da tutti';
   String liftTop(String lift) => 'Stazione a monte $lift';
   String liftBottom(String lift) => 'Stazione a valle $lift';
@@ -609,12 +610,31 @@ class TextsIt extends Texts {
   @override
   String get simpleMode => 'Modalità semplice';
   @override
-  String get simpleModeText =>
-      'Solo velocità max e distanza. Tutto il resto viene comunque registrato.';
+  String get simpleModeText => 'La modalità semplice mostra solo velocità massima e distanza.';
   @override
-  String get simpleOffer => 'Troppi numeri? Modalità semplice';
+  String get showEverything => 'Tutto';
   @override
-  String get simpleOn => 'La modalità semplice è attiva. Puoi disattivarla nelle impostazioni.';
+  String get whatIsShown => 'Cosa viene mostrato';
+  @override
+  String get chooseShown => 'Scegli cosa mostrare';
+  @override
+  String get shownOffer => 'Troppi numeri? Scegli cosa mostrare';
+  @override
+  String get shownHint => 'Tieni il dito su un elemento per nasconderlo';
+  @override
+  String get shownKept => 'Oppure scegli qui. Tutto viene comunque registrato.';
+  @override
+  String hidePart(String part) => 'Nascondi «$part»';
+  @override
+  String partHidden(String part) => '«$part» è nascosto. Lo riattivi nelle impostazioni.';
+  @override
+  String get shownDescent => 'Dislivello, discese e impianti';
+  @override
+  String get shownOnMap => 'Numeri sopra la mappa';
+  @override
+  String get slopeInPercent => 'Pendenza in percentuale';
+  @override
+  String get slopeInPercentText => '45° sono il 100%';
   @override
   String pisteKind(Difficulty d, {required bool ungroomed}) => switch (d) {
     Difficulty.novice => 'pista verde',
@@ -1007,6 +1027,7 @@ class RouteTextsIt extends RouteTexts {
 
   // saving and sharing
   String get share => 'Condividi con il gruppo';
+  String get shareTitle => 'Condividi il percorso';
   String get save => 'Salva';
   String get saveTitle => 'Salva il percorso';
   String get onlyMe => 'Solo per me';
@@ -1018,6 +1039,11 @@ class RouteTextsIt extends RouteTexts {
   String tomorrow(String time) => 'Domani $time';
   String get groupEndsBefore => 'Il gruppo termina prima.';
   String get shared => 'Ora tutto il gruppo vede il percorso.';
+  String get everybody => 'Tutti';
+  String get onlyNear => 'Solo chi è vicino a te';
+  String who(List<String> names) => names.length <= 3 ? S.listOf(names) : '${names.length} persone';
+  String shareWith(String who) => 'Condividi con $who';
+  String sharedWith(String who) => 'Condiviso con $who.';
   String get saved => 'Percorso salvato.';
   String get deleteTitle => 'Eliminare questo percorso?';
   String get deleteKeep => 'Tieni';

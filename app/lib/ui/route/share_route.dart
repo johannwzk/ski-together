@@ -4,6 +4,7 @@ import '../../app_api.dart';
 import '../common/sheets.dart';
 import '../services.dart';
 import '../together/tell_errors.dart';
+import 'route_people.dart';
 import 'route_strings.dart';
 import 'route_watch.dart';
 
@@ -17,21 +18,25 @@ void tellChangedMine(BuildContext context, RouteWatch watch, {required VoidCallb
     ? showMessage(
         context,
         RouteS.changedMine,
-        action: SnackBarAction(label: RouteS.shareChanged, onPressed: () => shareChanged(context, watch)),
+        action: SnackBarAction(
+          label: RouteS.shareChanged,
+          onPressed: () => shareChanged(context, watch),
+        ),
       )
     : showMessage(context, RouteS.changedMine, undo: undo);
 
-/// Makes my route the one of the group, with the same name and start.
+/// Makes my route the one of the group, with the same name and start, for the same people.
 Future<void> shareChanged(BuildContext context, RouteWatch watch) async {
   final AppServices(:group, :routes) = context.services;
   final route = watch.route;
   if (route == null || !watch.isOwn) return;
+  final people = watch.people;
   final done = await tellErrors(
     context,
-    () => group.setRoute(route.name, route.stops, startAt: route.startAt),
+    () => group.setRoute(route.name, route.stops, startAt: route.startAt, people: people),
   );
   if (!done) return;
-  if (context.mounted) showMessage(context, RouteS.shared);
+  if (context.mounted) showMessage(context, sharedText(group.view.value, people));
   // Unless a tap has made another one meanwhile.
   if (identical(routes.book.value.following, route)) {
     await routes.update(routes.book.value.follow(null));

@@ -14,7 +14,7 @@ class ScaleLegend extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fmt = context.fmt, speed = identical(scale, speedScale);
-    double shown(double value) => speed ? fmt.speedValue(value) : value;
+    double shown(double value) => speed ? fmt.speedValue(value) : fmt.slopeValue(value);
     final first = shown(scale.at.first), last = shown(scale.at.last);
     final style = Theme.of(context).textTheme.labelMedium!;
     return Column(
@@ -26,13 +26,19 @@ class ScaleLegend extends StatelessWidget {
           builder: (context, box) {
             // Neither the values nor the unit at the end may touch.
             final room = MediaQuery.textScalerOf(context).scale(34);
+            // Percent get closer to each other the steeper it is.
+            double left(num v) => speed
+                ? (v - first) / (last - first) * box.maxWidth
+                : (fmt.slopeDeg(v) - scale.at.first) /
+                      (scale.at.last - scale.at.first) *
+                      box.maxWidth;
             final step = [
               10,
               20,
               30,
               50,
-            ].firstWhere((s) => s / (last - first) * box.maxWidth >= room, orElse: () => 50);
-            final end = speed ? last - (last - first) * room * 1.5 / box.maxWidth : last;
+            ].firstWhere((s) => left(last) - left(last - s) >= room, orElse: () => 50);
+            final end = speed ? last - (last - first) * room * 1.5 / box.maxWidth : last + 0.5;
             final ticks = [for (var v = (first / step).ceil() * step; v <= end; v += step) v];
             return SizedBox(
               height: MediaQuery.textScalerOf(context).scale(style.fontSize! * 1.35),
@@ -41,11 +47,11 @@ class ScaleLegend extends StatelessWidget {
                 children: [
                   for (final v in ticks)
                     Positioned(
-                      left: (v - first) / (last - first) * box.maxWidth,
+                      left: left(v),
                       child: FractionalTranslation(
                         translation: const Offset(-0.5, 0),
                         child: Text(
-                          speed ? '$v' : '$v°',
+                          speed ? '$v' : '$v${fmt.slopeUnit}',
                           style: style,
                           maxLines: 1,
                           softWrap: false,

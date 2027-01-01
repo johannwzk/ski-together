@@ -22,6 +22,7 @@ import 'issue_row.dart';
 import 'language_choice.dart';
 import 'offline_map_section.dart';
 import 'samsung.dart';
+import 'shown_page.dart';
 import 'ski_times_page.dart';
 
 class SettingsButton extends StatelessWidget {
@@ -107,14 +108,22 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           ),
           Section(
-            padding: const EdgeInsets.symmetric(vertical: 6),
+            padding: const EdgeInsets.fromLTRB(0, 16, 0, 6),
             child: Material(
               type: MaterialType.transparency,
-              child: SwitchListTile(
-                value: s.simple,
-                onChanged: (v) => _update((s) => s.copyWith(simple: v)),
-                title: Text(S.simpleMode),
-                subtitle: Text(S.simpleModeText),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: ChoiceLabel(S.whatIsShown, text: S.simpleModeText),
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16),
+                    child: ShownPreset(),
+                  ),
+                  _Link(S.chooseShown, () => _open(const ShownPage())),
+                ],
               ),
             ),
           ),
@@ -147,6 +156,14 @@ class _SettingsPageState extends State<SettingsPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: s.slopeInPercent,
+                    onChanged: (v) => _update((s) => s.copyWith(slopeInPercent: v)),
+                    title: Text(S.slopeInPercent),
+                    subtitle: Text(S.slopeInPercentText),
+                  ),
+                  const SizedBox(height: 14),
                   ChoiceLabel(S.steepnessColorsTitle, text: S.steepnessNote),
                   const SteepnessChooser(),
                 ],
