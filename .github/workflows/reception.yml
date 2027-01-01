@@ -6,7 +6,8 @@ name: Bad reception
 # and that links and notices lead to one start page;
 # and that routes are made and removed by tapping on the map;
 # and what the recording's notice says on a lift;
-# and that the app and Android's settings agree on its language.
+# and that the app and Android's settings agree on its language;
+# and that a battery saver which stops the GPS is told to everybody.
 on:
   workflow_dispatch:
 permissions: { contents: read }
@@ -39,6 +40,8 @@ jobs:
           - { api: 34, renderer: vulkan, check: routes_by_tapping }
           - { api: 36, renderer: opengl, check: app_language }
           - { api: 34, renderer: opengl, check: app_language }
+          - { api: 36, renderer: opengl, check: battery_saver }
+          - { api: 34, renderer: opengl, check: battery_saver }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
