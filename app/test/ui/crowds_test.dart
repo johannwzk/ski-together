@@ -165,7 +165,7 @@ void main() {
     }
 
     testWidgets('a tap goes near enough to see them one by one', (tester) async {
-      await gather(tester, apartM: 150, zoom: 12);
+      await gather(tester, apartM: 150, count: 4, zoom: 12);
       expect(map(tester).markers.crowds, hasLength(1));
       await tapCrowd(tester);
       expect(find.byType(CrowdSheet), findsNothing);
