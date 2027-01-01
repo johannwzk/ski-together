@@ -79,12 +79,15 @@ class _TogetherPanelState extends State<TogetherPanel> {
   final _stops = <double>[];
 
   /// Somebody else in the panel is read from the top, and so it makes way for the map.
+  /// Just as what comes back after the map had it all for itself.
   @override
   void didUpdateWidget(TogetherPanel old) {
     super.didUpdateWidget(old);
-    if (old.followed?.id == widget.followed?.id) return;
+    final other = old.followed?.id != widget.followed?.id;
+    final wentDown = old.rest != old.low && widget.rest == widget.low;
+    if (!other && !wentDown) return;
     // Until it is measured it may go all the way up, for a finger that is already moving it.
-    _content = 0;
+    if (other) _content = 0;
     // Not by a jump, which would end a swipe.
     final scroll = _scroll;
     if (scroll != null && scroll.hasClients && scroll.offset != 0) scroll.position.correctPixels(0);

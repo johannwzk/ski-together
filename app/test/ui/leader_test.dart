@@ -1,9 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ski_core/ski_core.dart';
-import 'package:skitogether/ui/common/avatar.dart';
+import 'package:skitogether/ui/common/crown.dart';
 import 'package:skitogether/ui/demo/demo_services.dart';
 import 'package:skitogether/ui/map/map_people.dart';
-import 'package:skitogether/ui/strings.dart';
 
 import 'harness.dart';
 import 'painted_map.dart';
@@ -23,10 +22,8 @@ void main() {
         prepare: (w) => w.group.setAdmin('jonas', true),
       );
       PaintedMapState map() => tester.state<PaintedMapState>(find.byType(PaintedMap));
-      MapPerson of(String id) => [
-        ...map().markers.single,
-        ...map().markers.standOut,
-      ].firstWhere((p) => p.id == id);
+      MapPerson of(String id) =>
+          [...map().markers.single, ...map().markers.standOut].firstWhere((p) => p.id == id);
       GeoPoint placeOf(String id) =>
           world.group.view.value.others.firstWhere((m) => m.id == id).position!.geo;
 
@@ -36,8 +33,12 @@ void main() {
       await tester.shoot('leader$look');
 
       // Also among others, and when they call for help.
-      world.group.standAt('nora', placeOf('jonas'));
+      final there = placeOf('jonas');
+      world.group
+        ..standAt('jonas', there)
+        ..standAt('nora', there);
       await tester.settle();
+      expect(map().markers.crowds.single.shown.first.leads, isTrue);
       await tester.shoot('leader_crowd$look');
       world.group.needHelp('jonas');
       await tester.settle();
@@ -48,7 +49,7 @@ void main() {
       await tester.pullUpPanel();
       await tester.shoot('leader_list$look');
       expect(
-        find.descendant(of: find.byType(Avatar), matching: find.bySemanticsLabel(S.admin)),
+        find.byWidgetPredicate((w) => w is CustomPaint && w.foregroundPainter is CrownPainter),
         findsWidgets,
       );
     });

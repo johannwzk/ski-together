@@ -233,8 +233,9 @@ class _MapPainter extends CustomPainter {
       label(project(p.at) + const Offset(0, 21), p.note ?? p.name);
     }
 
-    if (scene.me case final me?)
+    if (scene.me case final me?) {
       ring(me, 10, memberColor(scene.meColor), const Color(0xFFFFFFFF), 4);
+    }
     markers.single.forEach(person);
     for (final c in markers.crowds) {
       final corner = camera.project(c.at, size) - crowdSize(c.circles).bottomCenter(Offset.zero);

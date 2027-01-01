@@ -34,13 +34,19 @@ void main() {
   }
 
   /// Where the marker is from picture to picture, while the truth goes on with 5 m/s.
-  List<double> watch(List<GeoPoint> way, double fromM, {int pictures = 20, double speed = 5}) {
+  List<double> watch(
+    List<GeoPoint> way,
+    double fromM, {
+    int pictures = 20,
+    double speed = 5,
+    bool onLift = true,
+  }) {
     final seen = <double>[];
     var at = fromM;
     for (var i = 0; i < pictures; i++) {
       at += speed / 10;
       motion.pass(0.1);
-      ride(0, atM: at, way: way, speed: speed);
+      ride(0, atM: at, way: way, speed: speed, onLift: onLift);
       seen.add(metres(motion.at));
     }
     return seen;
@@ -88,7 +94,7 @@ void main() {
     ride(140, onLift: false);
     final way = ride(120, onLift: false, speed: 0);
     expect(motion.pace, greaterThan(0));
-    watch(way, 120, speed: 0);
+    watch(way, 120, speed: 0, onLift: false);
     expect(metres(motion.at), closeTo(120, 2));
   });
 

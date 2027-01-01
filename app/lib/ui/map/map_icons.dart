@@ -242,7 +242,7 @@ Future<Uint8List> crowdIcon(MapCrowd crowd, {required bool dark}) =>
     _png(crowdSize(crowd.circles), (canvas) => paintCrowd(canvas, crowd, dark: dark));
 
 /// From one circle to the next, which covers a little of it.
-const _step = 27.0;
+const _step = 31.0;
 const _signHeight = 41.0, _tip = 9.0, _above = 10.0;
 
 Size crowdSize(int circles) =>

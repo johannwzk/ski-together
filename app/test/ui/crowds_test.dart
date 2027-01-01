@@ -45,20 +45,20 @@ void main() {
 
   test('markers that would cover each other become one', () {
     expect(arrange([person('a', 0), person('b', 25), person('c', 80)]), 'ab c');
-    expect(arrange([person('a', 0), person('b', 35), person('c', 80)]), 'ab c');
+    expect(arrange([person('a', 0), person('b', 40), person('c', 90)]), 'ab c');
     expect(
-      CrowdKeeper().arrange(MapPeople(people: [person('a', 0), person('b', 35)]), onScreen).crowds,
+      CrowdKeeper().arrange(MapPeople(people: [person('a', 0), person('b', 40)]), onScreen).crowds,
       isEmpty,
     );
   });
 
   test('it takes more to part than to meet', () {
     final seen = <String>{};
-    for (final x in [35.0, 29.0, 31.0, 28.0, 33.0, 43.0]) {
+    for (final x in [38.0, 34.0, 37.0, 33.0, 39.0, 47.0]) {
       seen.add(arrange([person('a', 0), person('b', x)]));
     }
     expect(seen, {'a b', 'ab'});
-    expect(arrange([person('a', 0), person('b', 45)]), 'a b');
+    expect(arrange([person('a', 0), person('b', 49)]), 'a b');
     expect(arrange([person('a', 0), person('b', 40)]), 'a b');
   });
 
@@ -80,6 +80,13 @@ void main() {
     final markers = keeper.arrange(MapPeople(people: all), onScreen);
     expect(sorted(markers), 'ab');
     expect(markers.standOut.map((p) => p.id), ['c', 'd']);
+  });
+
+  test('nobody is hidden behind somebody who needs help', () {
+    final all = [person('a', 0), person('b', 2, urgent: true), person('c', 60)];
+    final markers = keeper.arrange(MapPeople(people: all), onScreen);
+    expect(sorted(markers), 'a c');
+    expect(markers.single.single.id, 'c');
   });
 
   test('a sign has three circles at most', () {

@@ -10,7 +10,14 @@ import 'friend_status.dart';
 
 /// One friend: who, doing what, and when they are done with it.
 class FriendTile extends StatelessWidget {
-  const FriendTile({super.key, required this.member, this.from, this.onTap, this.onLongPress});
+  const FriendTile({
+    super.key,
+    required this.member,
+    this.from,
+    this.onTap,
+    this.onLongPress,
+    this.inset = 20,
+  });
 
   final Member member;
 
@@ -18,6 +25,9 @@ class FriendTile extends StatelessWidget {
   final GeoPoint? from;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
+
+  /// Space at the sides, none where there is some already.
+  final double inset;
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +37,7 @@ class FriendTile extends StatelessWidget {
       onTap: now.forecast == null && !now.needsHelp ? null : onTap,
       onLongPress: onLongPress,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
+        padding: EdgeInsets.symmetric(horizontal: inset, vertical: 9),
         child: Row(
           children: [
             Avatar(member, faded: now.isFaded, size: 46),

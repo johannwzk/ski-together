@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ski_core/ski_core.dart';
+import 'package:skitogether/ui/clock.dart';
 import 'package:skitogether/ui/demo/demo_services.dart';
 import 'package:skitogether/ui/map/map_people.dart';
 import 'package:skitogether/ui/strings.dart';
@@ -15,13 +16,15 @@ void main() {
   late DemoWorld world;
   PaintedMapState map(WidgetTester tester) =>
       tester.state<PaintedMapState>(find.byType(PaintedMap, skipOffstage: false));
-  MapPerson lena(WidgetTester tester) => map(tester).markers.single
-      .followedBy(map(tester).markers.standOut)
-      .firstWhere((p) => p.id == 'lena');
+  MapPerson lena(WidgetTester tester) =>
+      map(tester).markers.single
+          .followedBy(map(tester).markers.standOut)
+          .firstWhere((p) => p.id == 'lena');
   GeoPoint told() => world.group.view.value.others.firstWhere((m) => m.id == 'lena').position!.geo;
 
   Future<void> open(WidgetTester tester, {bool dark = false, double textScale = 1}) async {
     world = await tester.openApp(inGroup: true, dark: dark, textScale: textScale);
+    uiNow = () => world.now;
     map(tester).moveTo(told(), 14.6);
     await tester.settle();
   }

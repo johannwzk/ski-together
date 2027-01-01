@@ -10,8 +10,8 @@ import 'map_people.dart';
 /// Where on the screen a place is, null when it is not on this map.
 typedef Projection = Offset? Function(GeoPoint at);
 
-/// People whose markers would cover each other, or one who stands on my own dot. Drawn as
-/// one sign above the place.
+/// People whose markers would cover each other, or one who stands where I am or somebody who
+/// stands out. Drawn as one sign above the place.
 @immutable
 class MapCrowd {
   const MapCrowd(this.people);
@@ -127,13 +127,13 @@ class Markers {
 /// while the map is zoomed or somebody moves.
 class CrowdKeeper {
   /// Logical pixels between the middles. Markers are 41 wide.
-  static const _joins = 30.0, _parts = 44.0;
+  static const _joins = 36.0, _parts = 48.0;
 
   /// The same between somebody and my own dot, which is smaller.
   static const _covers = 20.0, _uncovers = 30.0;
 
   List<Set<String>> _together = const [];
-  Set<String> _onMe = const {};
+  Set<String> _covered = const {};
 
   Markers arrange(MapPeople all, Projection project) {
     final places = {for (final p in all.people) p.id: ?project(p.at)};
@@ -151,19 +151,28 @@ class CrowdKeeper {
     _join(groups);
 
     final me = all.me == null ? null : project(all.me!);
-    bool isOnMe(_Group g) =>
-        me != null && (g.middle - me).distance < (g.ids.any(_onMe.contains) ? _uncovers : _covers);
-    final onMe = <String>{};
+    final standOut = [
+      for (final p in all.people)
+        if (p.standsOut) p,
+    ];
+    bool isCovered(_Group g) {
+      final before = g.ids.any(_covered.contains);
+      bool isNear(Offset? at, double least) => at != null && (g.middle - at).distance < least;
+      return isNear(me, before ? _uncovers : _covers) ||
+          standOut.any((p) => isNear(places[p.id], before ? _parts : _joins));
+    }
+
+    final covered = <String>{};
     final single = <MapPerson>[], crowds = <MapCrowd>[];
     for (final group in groups) {
       final people = [
         for (final p in all.people)
           if (group.ids.contains(p.id)) p,
       ];
-      if (group.ids.length == 1 && !isOnMe(group)) {
+      if (group.ids.length == 1 && !isCovered(group)) {
         single.add(people.single);
       } else {
-        if (group.ids.length == 1) onMe.addAll(group.ids);
+        if (group.ids.length == 1) covered.addAll(group.ids);
         crowds.add(MapCrowd(people..sort(_byName)));
       }
     }
@@ -171,15 +180,12 @@ class CrowdKeeper {
       for (final g in groups)
         if (g.ids.length > 1) g.ids,
     ];
-    _onMe = onMe;
+    _covered = covered;
     final order = {for (final (i, p) in all.people.indexed) p.id: i};
     return Markers(
       single: single..sort((a, b) => order[a.id]! - order[b.id]!),
       crowds: crowds,
-      standOut: [
-        for (final p in all.people)
-          if (p.standsOut) p,
-      ],
+      standOut: standOut,
     );
   }
 

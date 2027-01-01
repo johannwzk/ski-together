@@ -26,6 +26,7 @@ class CrowdSheet extends StatelessWidget {
             FriendTile(
               member: m,
               from: me,
+              inset: 0,
               onTap: () {
                 Navigator.pop(context);
                 onFollow(m.id);
