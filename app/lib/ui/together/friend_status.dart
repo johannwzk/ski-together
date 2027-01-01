@@ -156,6 +156,7 @@ class FriendNow {
   String _standing(Forecast f) {
     if (f.lift != null) return S.standingOnLift(liftTitle(f.lift!));
     if (f.piste != null) return S.stoppedOn(pisteTitle(f.piste!));
+    if (possibleAccident) return _seen;
     final since = member.position!.activity?.since;
     final long = since == null ? Duration.zero : uiNow().difference(since);
     return long.inMinutes < 1 ? S.takingBreak : S.takingBreakSince(fmt.minutes(long));
@@ -187,10 +188,12 @@ class FriendNow {
     return switch (_position!.activity?.kind) {
       ActivityKind.lift => name == null ? S.onALift : S.onLift(name),
       ActivityKind.run => name == null ? S.skiingOff : S.skiingOn(name),
-      ActivityKind.rest => S.takingBreak,
-      ActivityKind.unknown || null => S.seen(fmt.ago(_position!.time)),
+      ActivityKind.rest when !possibleAccident => S.takingBreak,
+      _ => _seen,
     };
   }
+
+  String get _seen => S.seen(fmt.ago(_position!.time));
 
   String? get _featureName {
     final activity = _position!.activity;

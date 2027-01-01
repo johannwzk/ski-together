@@ -1019,11 +1019,11 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     _lines = [...of.$1, ...of.$2];
   }
 
-  /// Room for the numbers on top, the panel at rest and the buttons.
+  /// Room for the numbers on top, the panel at rest and the buttons on both sides.
   EdgeInsets _mapPadding() {
     final buttons = _behindButtons;
     return EdgeInsets.fromLTRB(
-      56,
+      MapButton.smallest + 40,
       _topRoom + 40,
       40 + buttons.right,
       _height * _rest + 40 + buttons.bottom,

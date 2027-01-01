@@ -85,6 +85,7 @@ void main() {
     expect(map.markers.standOut.single.name, 'Nora');
     expect(inPanel(find.byType(FriendTile)), findsOneWidget);
     expect(inPanel(find.text(S.possibleAccident)), findsOneWidget);
+    expect(inPanel(find.textContaining(S.takingBreak)), findsNothing);
 
     // Somebody looks after them.
     final place = world.group.view.value.others.firstWhere((m) => m.id == 'nora').position!.geo;
