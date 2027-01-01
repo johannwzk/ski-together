@@ -164,4 +164,15 @@ void main() {
     expect((again.hidden, again.following), (demoNow, null));
     expect(again.showAll().hidden, isNull);
   });
+
+  test('an own route for the afternoon stays when the group’s is over', () {
+    final later = SharedRoute(
+      name: 'Afternoon',
+      stops: const [],
+      byMemberId: '',
+      setAt: demoNow.subtract(const Duration(hours: 1)),
+      startAt: demoNow.add(const Duration(hours: 3)),
+    );
+    expect(RouteBook(following: later).hide(_route(const [])).following, later);
+  });
 }

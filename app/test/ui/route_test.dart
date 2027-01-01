@@ -38,6 +38,19 @@ extension on WidgetTester {
   }
 }
 
+/// From [minute] after now on.
+Segment _segment(SegmentKind kind, num minute, [String? id]) => Segment(
+  kind: kind,
+  startIndex: 0,
+  endIndex: 1,
+  start: demoNow.add(Duration(seconds: (minute * 60).round())),
+  end: demoNow.add(Duration(seconds: (minute * 60).round() + 480)),
+  distanceM: 1000,
+  ascentM: 0,
+  descentM: 0,
+  featureId: id,
+);
+
 /// A map of one lift that takes ten minutes.
 class _OneLift extends Fake implements MapDataController {
   _OneLift(this._lift);
@@ -93,6 +106,7 @@ void main() {
     Map<String, double?> at, {
     Set<String> away = const {},
     Set<String>? people,
+    List<(String, num)> rode = const [],
   }) async {
     final now = demoNow.add(Duration(seconds: (minutes * 60).round()));
     uiNow = () => now;
@@ -113,6 +127,12 @@ void main() {
     live.value = LiveSnapshot(
       status: RecorderStatus.recording,
       last: TrackPoint(time: now, lat: mine.lat, lon: mine.lon),
+      segments: [
+        for (final (lift, minute) in rode) ...[
+          _segment(SegmentKind.lift, minute, lift),
+          _segment(SegmentKind.run, minute + 9),
+        ],
+      ],
     );
     group.value = GroupView(
       link: GroupLink.online,
@@ -233,6 +253,7 @@ void main() {
     final strip = find.textContaining('See am Mittag');
     final undo = find.widgetWithText(SnackBarAction, S.undo);
     const end = 1000.0;
+    const both = [(_medrig, 1), (_versing, 25), (_versing, 50)];
     double minutes(double part) => watch.track!.secondsTo(watch.track!.metres, 1) / 60 * part;
 
     testWidgets('the group’s from my map only, once', (tester) async {
@@ -241,7 +262,7 @@ void main() {
       await see(tester, 30, {'me': 29, 'a': 30, 'b': 28});
       await see(tester, minutes(0.8), {'me': minutes(0.8), 'a': minutes(0.8), 'b': 31});
       expect(strip, findsWidgets);
-      await see(tester, 90, {'me': end, 'a': end, 'b': end});
+      await see(tester, 90, {'me': end, 'a': end, 'b': end}, rode: both);
       expect(strip, findsNothing);
       expect(find.text(RouteS.done), findsOneWidget);
       expect(world.group.view.value.group!.route, isNotNull);
@@ -249,7 +270,7 @@ void main() {
 
       await tester.tap(undo);
       await tester.settle();
-      await see(tester, 91, {'me': end, 'a': end, 'b': end});
+      await see(tester, 91, {'me': end, 'a': end, 'b': end}, rode: both);
       expect(strip, findsWidgets);
     });
 
@@ -259,7 +280,7 @@ void main() {
       await see(tester, minutes(0.8), {'me': minutes(0.8), 'a': minutes(0.8)});
       await tester.tap(find.textContaining('See am Mittag, until').hitTestable());
       await tester.settle();
-      await see(tester, 90, {'me': end, 'a': end});
+      await see(tester, 90, {'me': end, 'a': end}, rode: both);
       expect(find.byType(RouteTile).hitTestable(), findsNothing);
       expect(strip, findsNothing);
       expect(undo, findsOneWidget);
@@ -286,9 +307,46 @@ void main() {
       await see(tester, 90, {'me': end});
       expect(routes.book.value.following, isNotNull);
 
-      await follow(demoNow.add(const Duration(minutes: 2)));
+      await see(tester, 91, {'me': end}, rode: both);
       expect(routes.book.value.following, isNull);
     });
+
+    for (final laps in [1, 3]) {
+      testWidgets('a round of $laps only after the last lift, however late', (tester) async {
+        await start(tester);
+        final routes = world.services.routes;
+        final tools = await RouteTools.of(world.services);
+        final lift = tools.map.liftById[_medrig]!;
+        var plan = tools.planner.begin(RouteStart(lift.bottom, lift: lift));
+        for (var i = 0; i < laps; i++) {
+          plan = tools.planner.add(plan, _medrig)!;
+        }
+        final stops = plan.toStops(startLabel: RouteS.start);
+        await routes.update(
+          RouteBook(
+            following: SharedRoute(
+              name: 'Round',
+              stops: [
+                ...stops,
+                RouteStop(lat: lift.bottom.lat, lon: lift.bottom.lon, label: 'Down again'),
+              ],
+              byMemberId: '',
+              setAt: demoNow.subtract(const Duration(hours: 1)),
+            ),
+            hidden: world.group.view.value.group!.route!.setAt,
+          ),
+        );
+        await tester.settle();
+        final ids = [for (final step in watch.track!.plan.steps) ?step.lift?.id];
+        expect(ids, List.filled(laps, _medrig));
+        for (var done = 0; done <= laps; done++) {
+          expect(routes.book.value.following, isNotNull, reason: '$done rides');
+          final rode = [for (var i = 0; i < done; i++) (_medrig, 30 + i * 20)];
+          await see(tester, 50 + 20 * done, {'me': 0}, rode: rode);
+        }
+        expect(routes.book.value.following, isNull);
+      });
+    }
 
     testWidgets('not when the others are there', (tester) async {
       await start(tester);

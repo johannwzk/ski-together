@@ -81,6 +81,10 @@ class RouteWatch extends ChangeNotifier {
   /// Called once when I have come to the end of the route.
   VoidCallback? onArrived;
 
+  /// Where the route ends, and whether it comes by there before.
+  GeoPoint _end = const GeoPoint(0, 0);
+  bool _passesEnd = false;
+
   /// Whether I came along the route and am at its end now.
   bool _isThere = false;
 
@@ -237,6 +241,9 @@ class RouteWatch extends ChangeNotifier {
     } else {
       final track = _track = RouteTrack(plan);
       _rows = routeRows(track);
+      _end = track.placeAt(track.metres);
+      final before = track.lineUntil(math.max(0, track.metres - 400));
+      _passesEnd = (projectOnLine(_end, before)?.distanceM ?? double.infinity) < 150;
       _goals = [
         for (final step in plan.steps)
           if (step.isPlace || step == plan.steps.last) step.end,
@@ -278,16 +285,39 @@ class RouteWatch extends ChangeNotifier {
         activity: live.activity,
       );
       final before = _mine, mine = _mine = track.locate(position, last: before, startAt: startAt);
-      // The app may have been closed on the way. Who is there long before they can be has only
-      // made a route that ends here.
-      bool hadTime() =>
-          last.time.difference(startAt).inSeconds > track.secondsTo(track.metres, _myPace) / 2;
-      _isThere =
-          mine.isDone &&
-          (_isThere || (before == null ? hadTime() : before.hasStarted && !before.isDone));
+      if (_passesEnd) {
+        _isThere = _hasRidden(live, route) && distanceM(last.geo, _end) < 120;
+      } else {
+        // The app may have been closed on the way. Who is there long before they can be has only
+        // made a route that ends here.
+        bool hadTime() =>
+            last.time.difference(startAt).inSeconds > track.secondsTo(track.metres, _myPace) / 2;
+        _isThere =
+            mine.isDone &&
+            (_isThere || (before == null ? hadTime() : before.hasStarted && !before.isDone));
+      }
       _tellArrived();
     }
     _draw();
+  }
+
+  /// Whether I have taken the last lift of the route as often as it does. A round tour or a lift
+  /// skied again and again comes by its end before that, which only the recording can tell apart.
+  bool _hasRidden(LiveSnapshot live, SharedRoute route) {
+    final lifts = [for (final step in _track!.plan.steps) ?step.lift?.id];
+    if (lifts.isEmpty) return false;
+    final since = route.startAt?.subtract(_early) ?? route.setAt;
+    var rides = 0;
+    String? before;
+    for (final (i, s) in live.segments.indexed) {
+      if (s.kind == SegmentKind.run) before = null;
+      if (s.kind != SegmentKind.lift || s.start.isBefore(since)) continue;
+      final isRiding = i == live.segments.length - 1 && live.activity.kind == ActivityKind.lift;
+      // A ride may come in two parts.
+      if (s.featureId == lifts.last && before != lifts.last && !isRiding) rides++;
+      before = s.featureId;
+    }
+    return rides >= lifts.where((id) => id == lifts.last).length;
   }
 
   /// Not while more stops are being added to the route.
