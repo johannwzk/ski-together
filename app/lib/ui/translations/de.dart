@@ -328,6 +328,7 @@ class TextsDe extends Texts {
   String get meetHere => 'Hier treffen';
   String get meetTitle => 'Gute Treffpunkte';
   String get meetNote => 'Die Zeiten sind geschätzt, für die Pisten, die alle jeweils fahren.';
+  String meetShortWay(int people) => 'Für $people von euch nur ein kurzer Weg';
   String get meetSearching => 'Suche Orte, die alle erreichen';
   String liftTop(String lift) => 'Bergstation $lift';
   String liftBottom(String lift) => 'Talstation $lift';
@@ -988,6 +989,7 @@ class RouteTextsDe extends RouteTexts {
 
   // saving and sharing
   String get share => 'Mit der Gruppe teilen';
+  String get shareTitle => 'Route teilen';
   String get save => 'Speichern';
   String get saveTitle => 'Route speichern';
   String get onlyMe => 'Nur für mich';
@@ -999,6 +1001,12 @@ class RouteTextsDe extends RouteTexts {
   String tomorrow(String time) => 'Morgen $time';
   String get groupEndsBefore => 'Die Gruppe endet vorher.';
   String get shared => 'Alle in der Gruppe sehen jetzt die Route.';
+  String get everybody => 'Alle';
+  String get onlyNear => 'Nur die in deiner Nähe';
+  String who(List<String> names) =>
+      names.length <= 3 ? S.listOf(names) : '${names.length} Personen';
+  String shareWith(String who) => 'Mit $who teilen';
+  String sharedWith(String who) => 'Geteilt mit $who.';
   String get saved => 'Route gespeichert.';
   String get deleteTitle => 'Diese Route löschen?';
   String get deleteKeep => 'Behalten';

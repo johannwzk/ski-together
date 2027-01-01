@@ -44,6 +44,9 @@ class _Member {
 
   /// Saved without the place.
   GroupMessage? message;
+
+  /// Where they stood last since the [message], or when they sent it.
+  GeoPoint? stoodAt;
   HelpCall? help;
 
   /// A call for help may arrive once more after it was taken back.
@@ -74,7 +77,9 @@ class _Group {
   DateTime expiresAt;
   final Map<String, _Member> members = {};
   MeetPoint? meet;
-  SharedRoute? route;
+
+  /// The oldest first. Each member's route is the newest one that is for them.
+  final List<SharedRoute> routes = [];
 
   /// Another number after anything a phone in a pocket has to know of.
   int news = 0;
@@ -86,6 +91,12 @@ class _Group {
     next.admin = true;
   }
 
+  SharedRoute? routeOf(String memberId) => routes.where((r) => r.isFor(memberId)).lastOrNull;
+
+  /// After a change of the members or routes. What nobody follows any more does not come back later.
+  void tidyRoutes() => routes.retainWhere({for (final id in members.keys) routeOf(id)}.contains);
+
+  /// The group without a route: that depends on who asks, see [viewFor].
   GroupState get view => GroupState(
     id: id,
     name: name,
@@ -93,9 +104,30 @@ class _Group {
     expiresAt: expiresAt,
     members: [for (final m in members.values) m.view],
     meet: meet,
-    route: route,
     canMessage: true,
+    routesForSome: true,
   );
+
+  GroupState viewFor(String memberId) => _viewWith(routeOf(memberId));
+
+  /// A route comes with the members who have it, unless all of them do.
+  GroupState _viewWith(SharedRoute? route) {
+    if (route == null) return view;
+    final people = {
+      for (final id in members.keys)
+        if (routeOf(id) == route) id,
+    };
+    return view.withRoute(route.sharedWith(people.length == members.length ? null : people));
+  }
+
+  /// What each member gets to see, once for all who see the same.
+  List<(Set<String>, GroupState)> get views {
+    final byRoute = <SharedRoute?, Set<String>>{};
+    for (final id in members.keys) {
+      byRoute.putIfAbsent(routeOf(id), () => {}).add(id);
+    }
+    return [for (final MapEntry(:key, :value) in byRoute.entries) (value, _viewWith(key))];
+  }
 }
 
 /// Who a request comes from.
@@ -103,6 +135,7 @@ class Caller {
   const Caller._(this._group, this._member);
   final _Group _group;
   final _Member _member;
+  GroupState get _view => _group.viewFor(memberId);
   String get groupId => _group.id;
   String get memberId => _member.id;
 }
@@ -127,6 +160,9 @@ class GroupRegistry {
 
   /// Whoever sat out yesterday takes part again today.
   static const awayLifetime = Duration(hours: 12);
+
+  /// How long a route for some of the group is kept after they set off.
+  static const routeLifetime = Duration(hours: 12);
 
   /// Without 0/O, 1/I/L so a code can be read out loud.
   static const _codeAlphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -199,9 +235,10 @@ class GroupRegistry {
     return caller;
   }
 
-  GroupState state(Caller c) => c._group.view;
+  GroupState state(Caller c) => c._view;
 
-  GroupState? stateOf(String groupId) => _groups[groupId]?.view;
+  /// The state of a group for each of its members. Those who see the same share one.
+  List<(Set<String>, GroupState)> statesOf(String groupId) => _groups[groupId]?.views ?? const [];
 
   GroupState updateMe(
     Caller c, {
@@ -219,7 +256,7 @@ class GroupRegistry {
     if (m.paused) m.position = null;
     if (away != null) _setAway(c._group, m, away);
     _changed(c._group);
-    return c._group.view;
+    return c._view;
   }
 
   void setPosition(Caller c, LivePosition p) {
@@ -230,20 +267,41 @@ class GroupRegistry {
     final time = p.time.isAfter(now) ? now : p.time;
     if (now.difference(time) > _lifetimeFor(m)) return;
     if (m.position != null && time.isBefore(m.position!.time)) return;
-    m.position = LivePosition(
-      lat: p.lat,
-      lon: p.lon,
-      time: time,
-      ele: p.ele,
-      speed: p.speed,
-      accuracy: p.accuracy,
-      battery: p.battery,
-      activity: p.activity,
-      pace: p.pace,
-    );
+    // Through JSON, so that nothing newer versions add is forgotten here.
+    final position = m.position = LivePosition.fromJson({
+      ...p.toJson(),
+      'time': time.millisecondsSinceEpoch,
+    });
     m.lastSeen = now;
-    onChanged(c._group.id);
+    if (_skiedOn(m, position)) {
+      m.message = null;
+      _news(c);
+    } else {
+      onChanged(c._group.id);
+    }
   }
+
+  /// Whether somebody who was waiting, for example, has clearly left. They have to have
+  /// stood first: who says it on the lift means the place where it ends.
+  static bool _skiedOn(_Member m, LivePosition p) {
+    if (!(m.message?.staying ?? false)) return false;
+    if (!_moves(p)) {
+      m.stoodAt = p.geo;
+      return false;
+    }
+    final from = m.stoodAt;
+    return from != null && distanceM(from, p.geo) > _clearlyAway + (p.accuracy ?? 0);
+  }
+
+  static const _clearlyAway = 150.0;
+
+  /// On a lift or a run, which a wandering GPS is not. Phones without the app, which send
+  /// no activity, have to be faster than on foot.
+  static bool _moves(LivePosition p) => switch (p.activity?.kind) {
+    ActivityKind.lift || ActivityKind.run => true,
+    ActivityKind.rest || ActivityKind.unknown => false,
+    null => (p.speed ?? 0) > 3,
+  };
 
   static Duration _lifetimeFor(_Member m) =>
       m.follower ? followerPositionLifetime : positionLifetime;
@@ -257,18 +315,18 @@ class GroupRegistry {
       setAt: _now(),
       at: at,
     );
-    return _news(c._group);
+    return _news(c);
   }
 
   GroupState clearMeet(Caller c) {
     c._group.meet = null;
-    return _news(c._group);
+    return _news(c);
   }
 
-  GroupState _news(_Group g) {
-    g.news = _newsNumber(g);
-    _changed(g);
-    return g.view;
+  GroupState _news(Caller c) {
+    c._group.news = _newsNumber(c._group);
+    _changed(c._group);
+    return c._view;
   }
 
   /// The time, so that it goes on growing after a restart.
@@ -285,21 +343,23 @@ class GroupRegistry {
 
   GroupState sendMessage(Caller c, MessageKind kind, GeoPoint? place) {
     final last = c._member.message;
-    if (last?.kind == kind && _now().difference(last!.at) < _sameMessage) return c._group.view;
+    if (last?.kind == kind && _now().difference(last!.at) < _sameMessage) return c._view;
     if (!_messages.allow(c.memberId)) throw _slowDown;
-    c._member.message = GroupMessage(id: _secret(6), kind: kind, at: _now(), place: place);
-    return _news(c._group);
+    final m = c._member, p = m.position;
+    m.message = GroupMessage(id: _secret(6), kind: kind, at: _now(), place: place);
+    m.stoodAt = p == null || _moves(p) ? null : p.geo;
+    return _news(c);
   }
 
   GroupState clearMessage(Caller c) {
     c._member.message = null;
-    return _news(c._group);
+    return _news(c);
   }
 
   /// The same [HelpCall.id] once more only changes the place.
   GroupState callForHelp(Caller c, HelpCall call) {
     final m = c._member, now = _now(), known = m.help;
-    if (m.lastHelpOver == call.id) return c._group.view;
+    if (m.lastHelpOver == call.id) return c._view;
     final again = known?.id == call.id;
     if (!again && !_helpCalls.allow(m.id)) throw _slowDown;
     m.help = HelpCall(
@@ -312,17 +372,17 @@ class GroupRegistry {
       place: call.place,
       accuracy: call.accuracy,
     );
-    if (!again) return _news(c._group);
+    if (!again) return _news(c);
     _changed(c._group);
-    return c._group.view;
+    return c._view;
   }
 
   GroupState endHelp(Caller c, String id) {
     final m = c._member;
     m.lastHelpOver = id;
-    if (m.help?.id != id) return c._group.view;
+    if (m.help?.id != id) return c._view;
     m.help = null;
-    return _news(c._group);
+    return _news(c);
   }
 
   void leave(Caller c) => _remove(c._group, c._member);
@@ -335,6 +395,7 @@ class GroupRegistry {
       _end(g);
     } else {
       g.ensureAdmin();
+      g.tidyRoutes();
       _changed(g);
     }
   }
@@ -357,7 +418,7 @@ class GroupRegistry {
     g.name = name ?? g.name;
     g.expiresAt = expiresAt ?? g.expiresAt;
     _changed(g);
-    return g.view;
+    return c._view;
   }
 
   void endGroup(Caller c) => _end(_managed(c));
@@ -368,7 +429,7 @@ class GroupRegistry {
     final g = _managed(c);
     _setAway(g, _memberOf(g, memberId), away);
     _changed(g);
-    return g.view;
+    return c._view;
   }
 
   /// The phone of somebody who is back looks at what they missed.
@@ -385,7 +446,7 @@ class GroupRegistry {
     }
     m.admin = admin;
     _changed(g);
-    return g.view;
+    return c._view;
   }
 
   /// Also changes the invite code, or the person could come straight back.
@@ -397,32 +458,48 @@ class GroupRegistry {
     g.code = _newCode();
     _byCode[g.code] = g;
     _remove(g, m);
-    return g.view;
+    return c._view;
   }
 
-  GroupState setRoute(Caller c, String name, List<RouteStop> stops, {DateTime? startAt}) {
+  /// Without [people] the route is for everybody, also for those who join later.
+  GroupState setRoute(
+    Caller c,
+    String name,
+    List<RouteStop> stops, {
+    DateTime? startAt,
+    Set<String>? people,
+  }) {
     final g = _managed(c);
     final now = _now();
     if (startAt != null &&
         (startAt.isBefore(now.subtract(const Duration(days: 1))) || startAt.isAfter(g.expiresAt))) {
       throw const ApiError(400, 'bad_request', 'startAt is not within the time of the group.');
     }
-    g.route = SharedRoute(
-      name: name,
-      stops: stops,
-      byMemberId: c._member.id,
-      setAt: now,
-      startAt: startAt,
+    final here = people?.intersection(g.members.keys.toSet());
+    if (here != null && here.isEmpty) {
+      throw const ApiError(404, 'not_found', 'None of them is in this group any more.');
+    }
+    g.routes.add(
+      SharedRoute(
+        name: name,
+        stops: stops,
+        byMemberId: c._member.id,
+        setAt: now,
+        startAt: startAt,
+        people: here?.length == g.members.length ? null : here,
+      ),
     );
+    g.tidyRoutes();
     _changed(g);
-    return g.view;
+    return c._view;
   }
 
+  /// Ends the route of the caller, for all who have it.
   GroupState clearRoute(Caller c) {
     final g = _managed(c);
-    g.route = null;
+    g.routes.remove(g.routeOf(c.memberId));
     _changed(g);
-    return g.view;
+    return c._view;
   }
 
   /// Deletes expired groups and old positions.
@@ -435,16 +512,22 @@ class GroupRegistry {
         _end(g);
         continue;
       }
-      var changed = false;
+      // One for some hides the one for everybody only on its own day.
+      final routes = g.routes.length;
+      g.routes.removeWhere(
+        (r) => r.people != null && now.difference(r.startAt ?? r.setAt) > routeLifetime,
+      );
+      var changed = g.routes.length != routes, news = false;
       for (final m in g.members.values) {
         final p = m.position;
         if (p != null && now.difference(p.time) > _lifetimeFor(m)) {
           m.position = null;
           changed = true;
         }
-        if (m.message?.isOver(now) ?? false) {
+        if (m.message case final message? when g.view.isOver(message, now)) {
           m.message = null;
-          changed = true;
+          // Or a phone in a pocket would go on showing it.
+          changed = news = true;
         }
         if (m.help case final help? when now.difference(help.at) > HelpCall.lifetime) {
           m.help = null;
@@ -456,6 +539,7 @@ class GroupRegistry {
           changed = true;
         }
       }
+      if (news) g.news = _newsNumber(g);
       if (changed) _changed(g);
     }
   }
@@ -470,7 +554,7 @@ class GroupRegistry {
           'code': g.code,
           'expiresAt': g.expiresAt.millisecondsSinceEpoch,
           'meet': g.meet?.toJson(),
-          'route': g.route?.toJson(),
+          'routes': [for (final r in g.routes) r.toJson()],
           'members': [
             for (final m in g.members.values)
               {
@@ -498,24 +582,26 @@ class GroupRegistry {
       );
       final meet = j['meet'];
       if (meet != null) g.meet = MeetPoint.fromJson((meet as Map).cast<String, Object?>());
-      final route = j['route'];
-      if (route != null) g.route = SharedRoute.fromJson((route as Map).cast<String, Object?>());
+      // Up to 0.4.1 there was one route for everybody.
+      for (final r in j['routes'] as List? ?? [?j['route']]) {
+        g.routes.add(SharedRoute.fromJson((r as Map).cast<String, Object?>()));
+      }
       for (final rawMember in j['members'] as List) {
         final mj = (rawMember as Map).cast<String, Object?>();
         final v = Member.fromJson(mj);
         _register(
           g,
           _Member(
-            id: v.id,
-            tokenHash: mj['tokenHash'] as String,
-            name: v.name,
-            color: v.color,
-            maxDifficulty: v.maxDifficulty,
-            paused: v.paused,
-            admin: v.admin,
-            follower: v.follower,
-            awaySince: v.awaySince,
-          )
+              id: v.id,
+              tokenHash: mj['tokenHash'] as String,
+              name: v.name,
+              color: v.color,
+              maxDifficulty: v.maxDifficulty,
+              paused: v.paused,
+              admin: v.admin,
+              follower: v.follower,
+              awaySince: v.awaySince,
+            )
             ..message = v.message
             ..help = v.help,
         );
@@ -557,7 +643,7 @@ class GroupRegistry {
     );
     _register(g, m);
     _changed(g);
-    return Membership(memberId: m.id, token: token, group: g.view);
+    return Membership(memberId: m.id, token: token, group: g.viewFor(m.id));
   }
 
   void _register(_Group g, _Member m) {

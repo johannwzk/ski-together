@@ -305,6 +305,33 @@ void main() {
     expect(told(), ['l help: Lena needs help']);
   });
 
+  test('who is on the way to me is told late too, other short messages are not', () async {
+    Future<void> after(int minutes, MessageKind kind, {required bool inNeed}) async {
+      final now = clock;
+      group = GroupState(
+        id: 'g',
+        name: 'Crew',
+        inviteCode: 'code',
+        expiresAt: t0.add(const Duration(hours: 9)),
+        members: [
+          Member(id: 'me', name: 'Alex', color: 1, help: inNeed ? call('1') : null),
+          Member(id: 'l', name: 'Lena', color: 2, message: message('$now', kind)),
+        ],
+      );
+      reception = false;
+      await pass(1);
+      clock = clock.add(Duration(minutes: minutes));
+      reception = true;
+      await pass(200);
+    }
+
+    await after(8, MessageKind.goingOn, inNeed: true);
+    await after(8, MessageKind.onMyWay, inNeed: false);
+    expect(told().where((t) => !t.endsWith('-')), isEmpty);
+    await after(8, MessageKind.onMyWay, inNeed: true);
+    expect(told().last, 'l message: Lena is on the way');
+  });
+
   test('my own message and call are not told', () async {
     group = GroupState(
       id: 'g',

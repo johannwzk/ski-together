@@ -120,11 +120,13 @@ enum MessageKind {
   onMyWay,
 }
 
-/// The newest thing a member told the group. The server drops it after [lifetime].
+/// The newest thing a member told the group. The server drops it after [lifetime], and
+/// what somebody says who stays where they are as soon as they ski on.
 class GroupMessage {
   const GroupMessage({required this.id, required this.kind, required this.at, this.place});
 
-  static const lifetime = Duration(minutes: 30);
+  /// An answer to a call for help counts for this long too, while the call lasts.
+  static const longest = Duration(minutes: 30);
 
   final String id;
   final MessageKind kind;
@@ -133,7 +135,15 @@ class GroupMessage {
   /// Where the person was, with [MessageKind.comeToMe].
   final GeoPoint? place;
 
-  /// Phones without reception keep it for longer than the server.
+  /// Whether the person stays where they are, so that it is over when they ski on.
+  bool get staying => switch (kind) {
+    MessageKind.waiting || MessageKind.onBreak || MessageKind.comeToMe => true,
+    MessageKind.goingOn || MessageKind.onMyWay => false,
+  };
+
+  Duration get lifetime => staying ? longest : const Duration(minutes: 5);
+
+  /// Phones without reception keep it for longer than the server, and so do older servers.
   bool isOver(DateTime now) => now.difference(at) > lifetime;
 
   Map<String, Object?> toJson() => {
@@ -148,12 +158,7 @@ class GroupMessage {
     final kind = MessageKind.values.asNameMap()[j['kind']];
     return kind == null
         ? null
-        : GroupMessage(
-            id: j['id'] as String,
-            kind: kind,
-            at: _t(j['at'])!,
-            place: _placeOf(j),
-          );
+        : GroupMessage(id: j['id'] as String, kind: kind, at: _t(j['at'])!, place: _placeOf(j));
   }
 }
 
@@ -192,8 +197,9 @@ class HelpCall {
 Map<String, Object?> _placeJson(GeoPoint? p) =>
     p == null ? const {} : {'lat': p.lat, 'lon': p.lon, 'ele': ?p.ele};
 
-GeoPoint? _placeOf(Map<String, Object?> j) =>
-    j['lat'] == null || j['lon'] == null ? null : GeoPoint(_d(j['lat'])!, _d(j['lon'])!, _d(j['ele']));
+GeoPoint? _placeOf(Map<String, Object?> j) => j['lat'] == null || j['lon'] == null
+    ? null
+    : GeoPoint(_d(j['lat'])!, _d(j['lon'])!, _d(j['ele']));
 
 class Member {
   const Member({
@@ -354,6 +360,7 @@ class SharedRoute {
     required this.byMemberId,
     required this.setAt,
     this.startAt,
+    this.people,
   });
 
   final String name;
@@ -367,12 +374,27 @@ class SharedRoute {
   /// When the group means to set off, null for right away.
   final DateTime? startAt;
 
+  /// The ids of the members whose route this is, null when it is everybody's.
+  final Set<String>? people;
+
+  bool isFor(String memberId) => people?.contains(memberId) ?? true;
+
+  SharedRoute sharedWith(Set<String>? people) => SharedRoute(
+    name: name,
+    stops: stops,
+    byMemberId: byMemberId,
+    setAt: setAt,
+    startAt: startAt,
+    people: people,
+  );
+
   Map<String, Object?> toJson() => {
     'name': name,
     'stops': [for (final s in stops) s.toJson()],
     'by': byMemberId,
     'setAt': setAt.millisecondsSinceEpoch,
     'startAt': ?startAt?.millisecondsSinceEpoch,
+    'for': ?people?.toList(),
   };
 
   static SharedRoute fromJson(Map<String, Object?> j) => SharedRoute(
@@ -383,6 +405,7 @@ class SharedRoute {
     byMemberId: j['by'] as String? ?? '',
     setAt: _t(j['setAt'])!,
     startAt: _t(j['startAt']),
+    people: (j['for'] as List?)?.whereType<String>().toSet(),
   );
 }
 
@@ -396,6 +419,7 @@ class GroupState {
     this.meet,
     this.route,
     this.canMessage = false,
+    this.routesForSome = false,
   });
 
   final String id;
@@ -404,12 +428,29 @@ class GroupState {
   final DateTime expiresAt;
   final List<Member> members;
   final MeetPoint? meet;
+
+  /// The route of the member this state is for. Others may have another one.
   final SharedRoute? route;
 
   /// Whether the server passes on a [GroupMessage] and a [HelpCall]. Up to 0.3.0 it does not.
   final bool canMessage;
 
-  GroupState withMeet(MeetPoint? meet) => GroupState(
+  /// Whether a route can be shared with some of the members. Up to 0.4.1 a server gives it to
+  /// everybody.
+  final bool routesForSome;
+
+  /// Like [GroupMessage.isOver], but whoever needs help sees for longer who is on the way.
+  bool isOver(GroupMessage message, DateTime now) =>
+      message.isOver(now) &&
+      (message.kind != MessageKind.onMyWay ||
+          now.difference(message.at) > GroupMessage.longest ||
+          !members.any((m) => m.help != null && !message.at.isBefore(m.help!.at)));
+
+  GroupState withMeet(MeetPoint? meet) => _with(meet, route);
+
+  GroupState withRoute(SharedRoute? route) => _with(meet, route);
+
+  GroupState _with(MeetPoint? meet, SharedRoute? route) => GroupState(
     id: id,
     name: name,
     inviteCode: inviteCode,
@@ -418,6 +459,7 @@ class GroupState {
     meet: meet,
     route: route,
     canMessage: canMessage,
+    routesForSome: routesForSome,
   );
 
   Map<String, Object?> toJson() => _clean({
@@ -429,6 +471,7 @@ class GroupState {
     'meet': meet?.toJson(),
     'route': route?.toJson(),
     'canMessage': canMessage ? true : null,
+    'routesForSome': routesForSome ? true : null,
   });
 
   static GroupState fromJson(Map<String, Object?> j) => GroupState(
@@ -444,6 +487,7 @@ class GroupState {
         ? null
         : SharedRoute.fromJson((j['route'] as Map).cast<String, Object?>()),
     canMessage: j['canMessage'] == true,
+    routesForSome: j['routesForSome'] == true,
   );
 }
 

@@ -8,8 +8,7 @@ void main() {
   late GroupRegistry groups;
   late Caller anna, ben;
 
-  Member member(Caller c) =>
-      groups.state(anna).members.singleWhere((m) => m.id == c.memberId);
+  Member member(Caller c) => groups.state(anna).members.singleWhere((m) => m.id == c.memberId);
   Matcher refused(int status) => throwsA(isA<ApiError>().having((e) => e.status, 'status', status));
 
   GroupRegistry registry() => GroupRegistry(maxGroups: 5, maxMembers: 5, now: () => now);
@@ -60,11 +59,117 @@ void main() {
     expect(member(ben).message!.id, isNot(first.id));
   });
 
-  test('messages go after half an hour', () {
-    groups.sendMessage(ben, MessageKind.waiting, null);
-    now = now.add(const Duration(minutes: 31));
+  test('what somebody does now goes after five minutes, the rest after half an hour', () {
+    for (final (kind, minutes) in [
+      (MessageKind.goingOn, 5),
+      (MessageKind.onMyWay, 5),
+      (MessageKind.waiting, 30),
+      (MessageKind.onBreak, 30),
+      (MessageKind.comeToMe, 30),
+    ]) {
+      now = now.add(const Duration(minutes: 10));
+      groups.sendMessage(ben, kind, null);
+      now = now.add(Duration(minutes: minutes));
+      groups.sweep();
+      expect(member(ben).message?.kind, kind);
+      final news = groups.newsOf(anna);
+      now = now.add(const Duration(seconds: 1));
+      groups.sweep();
+      expect(member(ben).message, isNull, reason: kind.name);
+      expect(groups.newsOf(anna), greaterThan(news), reason: 'phones in pockets take it away');
+    }
+  });
+
+  test('whoever needs help goes on seeing who is on the way', () {
+    groups.sendMessage(ben, MessageKind.onMyWay, null);
+    now = now.add(const Duration(minutes: 3));
+    groups.callForHelp(anna, HelpCall(id: 'h', at: now, place: here));
+    now = now.add(const Duration(minutes: 3));
+    groups.sweep();
+    expect(member(ben).message, isNull, reason: 'it was said before the call');
+
+    groups.sendMessage(ben, MessageKind.onMyWay, null);
+    now = now.add(const Duration(minutes: 20));
+    groups.sweep();
+    expect(member(ben).message?.kind, MessageKind.onMyWay);
+    groups.endHelp(anna, 'h');
     groups.sweep();
     expect(member(ben).message, isNull);
+  });
+
+  group('a message of somebody who stays', () {
+    /// Ben is [north] metres from the place, and doing [kind].
+    void benIs(ActivityKind? kind, double north, {double? speed, double? accuracy}) {
+      now = now.add(const Duration(seconds: 20));
+      groups.setPosition(
+        ben,
+        LivePosition(
+          lat: here.lat + north / 111195,
+          lon: here.lon,
+          time: now,
+          speed: speed,
+          accuracy: accuracy,
+          activity: kind == null ? null : Activity(kind: kind),
+        ),
+      );
+    }
+
+    test('goes when they ski on or take the lift', () {
+      for (final moving in [ActivityKind.run, ActivityKind.lift]) {
+        for (final kind in [MessageKind.waiting, MessageKind.onBreak, MessageKind.comeToMe]) {
+          now = now.add(const Duration(minutes: 10));
+          benIs(ActivityKind.rest, 0);
+          groups.sendMessage(ben, kind, null);
+          benIs(moving, 100);
+          expect(member(ben).message?.kind, kind, reason: 'a few metres to the others');
+          final news = groups.newsOf(anna);
+          benIs(moving, 200);
+          expect(member(ben).message, isNull);
+          expect(groups.newsOf(anna), greaterThan(news));
+        }
+      }
+    });
+
+    test('stays while the GPS wanders, and when they walk to the hut', () {
+      benIs(ActivityKind.rest, 0);
+      groups.sendMessage(ben, MessageKind.onBreak, null);
+      benIs(ActivityKind.rest, 400, accuracy: 300);
+      benIs(ActivityKind.unknown, -300);
+      benIs(ActivityKind.rest, 50);
+      benIs(ActivityKind.run, 250, accuracy: 100);
+      expect(member(ben).message?.kind, MessageKind.onBreak);
+    });
+
+    test('said on the way, it counts from where they stop', () {
+      benIs(ActivityKind.lift, 0);
+      groups.sendMessage(ben, MessageKind.waiting, null);
+      benIs(ActivityKind.lift, 800);
+      benIs(ActivityKind.run, 1000);
+      expect(member(ben).message?.kind, MessageKind.waiting);
+      benIs(ActivityKind.rest, 1100);
+      benIs(ActivityKind.run, 1000);
+      expect(member(ben).message?.kind, MessageKind.waiting);
+      benIs(ActivityKind.run, 800);
+      expect(member(ben).message, isNull);
+    });
+
+    test('goes too without the app, which sends no activity', () {
+      benIs(null, 0, speed: 0);
+      groups.sendMessage(ben, MessageKind.waiting, null);
+      benIs(null, 200, speed: 1.2);
+      expect(member(ben).message?.kind, MessageKind.waiting);
+      benIs(null, 500, speed: 9);
+      expect(member(ben).message, isNull);
+    });
+
+    test('moving on and on my way are not about a place', () {
+      for (final kind in [MessageKind.goingOn, MessageKind.onMyWay]) {
+        benIs(ActivityKind.rest, 0);
+        groups.sendMessage(ben, kind, null);
+        benIs(ActivityKind.run, 900);
+        expect(member(ben).message?.kind, kind);
+      }
+    });
   });
 
   test('nobody can flood the others, and help is never held up by messages', () {
