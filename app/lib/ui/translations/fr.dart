@@ -408,7 +408,7 @@ class TextsFr extends Texts {
   String get whereToMeet => 'Où se retrouver ?';
   String get meetHere => 'Se retrouver ici';
   @override
-  String get whoIsHere => 'Qui est là';
+  String get whoIsHere => 'À cet endroit';
   String get meetTitle => 'Bons points de rendez-vous';
   String get meetNote =>
       'Les durées sont des estimations, selon les pistes que chaque personne skie.';

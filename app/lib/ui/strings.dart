@@ -357,7 +357,7 @@ class Texts {
   String get meetHere => 'Meet here';
 
   /// Friends who stand so close that the map shows them as one.
-  String get whoIsHere => 'Who is here';
+  String get whoIsHere => 'At this place';
   String get meetTitle => 'Good places to meet';
   String get meetNote => 'Times are estimates for the pistes each person skis.';
   String meetShortWay(int people) => 'A short way for $people of you';

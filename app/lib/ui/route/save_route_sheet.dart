@@ -130,7 +130,7 @@ class _SaveRouteSheetState extends State<SaveRouteSheet> {
           route.name,
           route.stops,
           startAt: route.startAt,
-          people: _people,
+          people: canChoosePeople(group) ? _people : null,
         );
       } on GroupException catch (e) {
         if (mounted) setState(() => _error = S.groupError(e.code));
@@ -145,7 +145,13 @@ class _SaveRouteSheetState extends State<SaveRouteSheet> {
     );
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(share ? sharedText(group, _people) : RouteS.saved)));
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            share ? sharedText(group, canChoosePeople(group) ? _people : null) : RouteS.saved,
+          ),
+        ),
+      );
     if (mounted) navigator.pop(true);
   }
 
@@ -153,7 +159,10 @@ class _SaveRouteSheetState extends State<SaveRouteSheet> {
   Widget build(BuildContext context) {
     final group = context.services.group.view.value;
     final admin = group.inGroup && (group.me?.admin ?? false);
-    final others = othersIn(group, _people ?? const {});
+    // Whoever had a choice may no longer have it: the others have left.
+    final canChoose = canChoosePeople(group);
+    final people = canChoose ? _people : null;
+    final others = othersIn(group, people ?? const {});
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -199,18 +208,18 @@ class _SaveRouteSheetState extends State<SaveRouteSheet> {
             ),
           ),
         ],
-        if (canChoosePeople(group)) ...[
+        if (canChoose) ...[
           const SizedBox(height: 18),
-          RoutePeople(people: _people, onChanged: (people) => setState(() => _people = people)),
+          RoutePeople(people: people, onChanged: (people) => setState(() => _people = people)),
         ],
         const SizedBox(height: 22),
         ErrorNote(_error),
         if (admin) ...[
           BusyButton(
-            label: _people == null || others.isEmpty
+            label: people == null || others.isEmpty
                 ? RouteS.share
                 : RouteS.shareWith(RouteS.who(others)),
-            onPressed: _people != null && others.isEmpty ? null : () => _save(share: true),
+            onPressed: people != null && others.isEmpty ? null : () => _save(share: true),
           ),
           const SizedBox(height: 10),
           BusyButton(label: RouteS.onlyMe, quiet: true, onPressed: () => _save(share: false)),

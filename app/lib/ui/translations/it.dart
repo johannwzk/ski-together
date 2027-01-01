@@ -404,7 +404,7 @@ class TextsIt extends Texts {
   String get whereToMeet => 'Dove ci troviamo?';
   String get meetHere => 'Troviamoci qui';
   @override
-  String get whoIsHere => 'Chi è qui';
+  String get whoIsHere => 'In questo punto';
   String get meetTitle => 'Buoni punti d’incontro';
   String get meetNote => 'I tempi sono stime, per le piste che ciascuno scia.';
   String meetShortWay(int people) => 'Poca strada per $people di voi';

@@ -197,8 +197,7 @@ class Recorder {
     _ownSeconds = db.ownLiftSeconds();
     _groupTimes = db.groupLiftTimes();
     _ridesFor = -1;
-    _segmenter = LiveSegmenter(map: _map);
-    _points.forEach(_segmenter.add);
+    _segmenter = LiveSegmenter(map: _map)..addAll(_points);
   }
 
   SkiMap get map => _map;

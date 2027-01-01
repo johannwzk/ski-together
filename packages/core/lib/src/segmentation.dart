@@ -63,6 +63,9 @@ class LiveSegmenter {
   Map<(SegmentKind, int, int), Segment> _measured = {};
   var _activity = ActivityKind.unknown;
 
+  /// Nobody sees the [activity] of these points.
+  var _isCatchingUp = false;
+
   /// Sets or replaces the map; names of all segments are looked up again.
   set map(SkiMap? map) {
     if (identical(map, _map)) return;
@@ -80,6 +83,15 @@ class LiveSegmenter {
     _points.add(p);
     _segments = null;
     _filter.add(_points.length - 1, p);
+  }
+
+  /// Takes the points of a day that goes on. Quicker than one by one, with the same result.
+  void addAll(List<TrackPoint> points) {
+    final newest = points.length - 10;
+    for (var i = 0; i < points.length; i++) {
+      _isCatchingUp = i < newest;
+      add(points[i]);
+    }
   }
 
   /// All segments so far; the last one is still going on and the end of the
@@ -212,7 +224,7 @@ class LiveSegmenter {
       _Kind.lift => ActivityKind.lift,
       _Kind.still => ActivityKind.rest,
       _Kind.ride => ActivityKind.unknown,
-      _Kind.ski when _isRidingDown() => ActivityKind.lift,
+      _Kind.ski when !_isCatchingUp && _isRidingDown() => ActivityKind.lift,
       // Walking is no run, but slowing down does not end one either.
       _Kind.ski when _activity == ActivityKind.run || step.speed > 2 => ActivityKind.run,
       _Kind.ski => _activity == ActivityKind.lift ? ActivityKind.lift : ActivityKind.rest,
