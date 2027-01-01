@@ -144,6 +144,13 @@ void main() {
       expect(find.text(S.scanDenied), findsOneWidget);
       expect(camera.open, 0);
 
+      // Android's question goes away again. Whoever has just said no is not asked once more.
+      for (final state in [AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pumpAndSettle();
+      expect(camera.asked, 1);
+
       camera.allowed = true;
       for (final state in [AppLifecycleState.paused, AppLifecycleState.resumed]) {
         tester.binding.handleAppLifecycleStateChanged(state);
@@ -175,7 +182,7 @@ void main() {
 class _Camera extends CameraPlatform {
   bool allowed = true;
   bool? audio;
-  int open = 0;
+  int open = 0, asked = 0;
   var cameras = const [
     CameraDescription(name: 'back', lensDirection: CameraLensDirection.back, sensorOrientation: 90),
   ];
@@ -200,6 +207,7 @@ class _Camera extends CameraPlatform {
     MediaSettings mediaSettings,
   ) async {
     audio = mediaSettings.enableAudio;
+    asked++;
     if (!allowed) throw PlatformException(code: 'CameraAccessDenied');
     open++;
     return 1;

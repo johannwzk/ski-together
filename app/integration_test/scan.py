@@ -27,11 +27,12 @@ def api(method, path, body=None, token=None):
 if sys.argv[1] == "prepare":
     made = api("POST", "/api/groups", {"groupName": "Ski day", "memberName": "Jonas", "color": 0xF57C00,
                                        "expiresAt": int(time.time() + 86400) * 1000})
-    subprocess.run(["qrencode", "-s", "9", "-o", "code.png", f"{PHONE}/j/{made['group']['inviteCode']}"], check=True)
-    # The code on a table, a bit away and not quite straight.
+    subprocess.run(["qrencode", "-s", "7", "-o", "code.png", f"{PHONE}/j/{made['group']['inviteCode']}"], check=True)
+    # The code on a table, a bit away and not quite straight. Held upright, the emulator sees only
+    # a part of the picture, from 161 to 566 of its 1280 pixels.
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "color=0x706050:s=1280x720", "-i", "code.png",
                     "-filter_complex", "[1]format=rgba,rotate=0.15:c=none:ow=rotw(0.15):oh=roth(0.15)[c];"
-                                       "[0][c]overlay=(W-w)/2:(H-h)/2", "-frames:v", "1", sys.argv[2]], check=True)
+                                       "[0][c]overlay=363-w/2:(H-h)/2", "-frames:v", "1", sys.argv[2]], check=True)
     with open("token.txt", "w") as f:
         f.write(made["token"])
     sys.exit()

@@ -18,6 +18,7 @@ class ScanPage extends StatefulWidget {
 class _ScanPageState extends State<ScanPage> with WidgetsBindingObserver {
   CameraController? _camera;
   bool _denied = false;
+  bool _away = false;
   bool _reading = false;
   bool _found = false;
   bool _wrong = false;
@@ -37,16 +38,19 @@ class _ScanPageState extends State<ScanPage> with WidgetsBindingObserver {
   }
 
   /// Other apps get the camera while this one is away. Whoever allows it in the settings
-  /// meanwhile comes back to a working page.
+  /// meanwhile comes back to a working page. Android's own question whether the camera is allowed
+  /// is no such way back, or it would ask again right after a no.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused) {
+      _away = true;
       final camera = _camera;
       if (camera == null) return;
       setState(() => _camera = null);
       camera.dispose();
-    } else if (state == AppLifecycleState.resumed && _camera == null) {
-      _start();
+    } else if (state == AppLifecycleState.resumed && _away) {
+      _away = false;
+      if (_camera == null) _start();
     }
   }
 
