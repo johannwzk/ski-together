@@ -49,12 +49,13 @@ class Meeting {
       final lift = map.liftById[liftOf(a)];
       final since = a?.since;
       return lift != null &&
-          ridesDown(
-            lift,
-            at,
-            since == null ? null : time?.difference(since),
-            rideSeconds: mapData.liftEstimate(lift).seconds,
-          );
+          (a!.down ||
+              ridesDown(
+                lift,
+                at,
+                since == null ? null : time?.difference(since),
+                rideSeconds: mapData.liftEstimate(lift).seconds,
+              ));
     }
 
     // Without GPS the recorder does not notice that I have left the lift.

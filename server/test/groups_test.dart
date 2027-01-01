@@ -74,7 +74,7 @@ void main() {
       speed: 5,
       accuracy: 4,
       battery: 80,
-      activity: const Activity(kind: ActivityKind.lift, featureId: 'l1'),
+      activity: const Activity(kind: ActivityKind.lift, featureId: 'l1', down: true),
       pace: 1.3,
       batterySaver: true,
     );

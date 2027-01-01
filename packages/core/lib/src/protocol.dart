@@ -27,7 +27,13 @@ enum ActivityKind {
 }
 
 class Activity {
-  const Activity({required this.kind, this.featureId, this.featureName, this.since});
+  const Activity({
+    required this.kind,
+    this.featureId,
+    this.featureName,
+    this.since,
+    this.down = false,
+  });
 
   final ActivityKind kind;
 
@@ -36,11 +42,15 @@ class Activity {
   final String? featureName;
   final DateTime? since;
 
+  /// Riding the lift down. Older apps do not say so, see [ridesDown].
+  final bool down;
+
   Map<String, Object?> toJson() => _clean({
     'kind': kind.name,
     'featureId': featureId,
     'featureName': featureName,
     'since': since?.millisecondsSinceEpoch,
+    'down': down ? true : null,
   });
 
   static Activity fromJson(Map<String, Object?> j) => Activity(
@@ -48,6 +58,7 @@ class Activity {
     featureId: j['featureId'] as String?,
     featureName: j['featureName'] as String?,
     since: _t(j['since']),
+    down: j['down'] == true,
   );
 }
 

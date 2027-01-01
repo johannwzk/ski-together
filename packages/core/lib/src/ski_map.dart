@@ -20,6 +20,12 @@ enum LiftType {
   const LiftType(this.code);
   final String code;
 
+  /// Whether people can also ride down. Nobody does on a drag lift.
+  bool get carriesDown => switch (this) {
+    chairLift || gondola || cableCar || mixedLift || funicular || railway => true,
+    _ => false,
+  };
+
   static LiftType parse(String? code) =>
       values.firstWhere((t) => t.code == code, orElse: () => other);
 }

@@ -16,6 +16,7 @@ class RecordingNotice {
   Lift? _lift;
   DateTime? _onLiftAt;
   double _fraction = 0;
+  bool _down = false;
   int? _minutes;
 
   (String title, String text) look(
@@ -39,10 +40,14 @@ class RecordingNotice {
       final seconds = rideSeconds(lift);
       final progress = liftProgress(lift, at.geo, at.time, rideSeconds: seconds);
       if (!_isOver(activity.kind, at.time, progress?.fraction)) {
-        final down = ridesDown(lift, at.geo, _since(activity, at), rideSeconds: seconds);
+        // While it stands still, only what was known before tells.
+        if (activity.kind == ActivityKind.lift) {
+          _down =
+              activity.down || ridesDown(lift, at.geo, _since(activity, at), rideSeconds: seconds);
+        }
         _fraction = progress?.fraction ?? 0;
         // Counted from the last position, so it stands still when the lift does.
-        final left = down ? null : progress?.topAt.difference(at.time);
+        final left = _down ? null : progress?.topAt.difference(at.time);
         return _onLift(lift, left);
       }
       _lift = null;
