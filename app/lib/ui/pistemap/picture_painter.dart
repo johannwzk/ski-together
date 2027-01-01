@@ -64,6 +64,19 @@ class TilePainter extends CustomPainter {
 /// Further out there would be more dots than picture.
 bool showsJunctions(PictureCamera camera) => camera.widthPx >= 1300;
 
+/// The huts there is room for. Toilets only matter from close up.
+List<(SkiPlace, PicturePoint)> shownHuts(PictureScene scene, PictureCamera camera) {
+  final widthPx = camera.widthPx;
+  if (widthPx < 800) return const [];
+  final apart = placeSignSize.width / widthPx;
+  final shown = <(SkiPlace, PicturePoint)>[];
+  for (final hut in scene.huts) {
+    if (hut.$1.kind == PlaceKind.toilets && widthPx < 1900) continue;
+    if (shown.every((other) => other.$2.distanceTo(hut.$2) > apart)) shown.add(hut);
+  }
+  return shown;
+}
+
 /// The picture is colourful: all that is drawn on it has a white and a dark rim.
 const _ink = SkiColors.onGo;
 
@@ -113,6 +126,13 @@ class PicturePainter extends CustomPainter {
           ..drawCircle(centre, 5.5, Paint()..color = _ink)
           ..drawCircle(centre, 4, Paint()..color = Colors.white);
       }
+    }
+    for (final (hut, place) in shownHuts(scene, camera)) {
+      _at(
+        canvas,
+        camera.project(place, size) - placeSignSize.center(Offset.zero),
+        (canvas) => paintPlaceSign(canvas, hut.kind, dark: dark),
+      );
     }
     for (final (own, place) in scene.ownPlaces) {
       final centre = at(place);

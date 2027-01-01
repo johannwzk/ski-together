@@ -336,6 +336,8 @@ class PisteMapSurfaceState extends State<PisteMapSurface>
 
     final own = nearest(widget.scene.ownPlaces.map((p) => (p.$1, p.$2.at)), fingerPx);
     if (own != null) return MapHit(own: own);
+    final hut = nearest(shownHuts(widget.scene, camera), fingerPx * 0.8);
+    if (hut != null) return MapHit(place: hut);
     if (showsJunctions(camera)) {
       final junction = nearest(widget.scene.junctions, fingerPx * 0.8);
       if (junction != null) return MapHit(junction: junction);
@@ -415,8 +417,8 @@ class PisteMapSurfaceState extends State<PisteMapSurface>
                       ..onLongPressStart = _longPress
                       ..gestureSettings = settings,
                   ),
-              ScaleGestureRecognizer: GestureRecognizerFactoryWithHandlers<ScaleGestureRecognizer>(
-                ScaleGestureRecognizer.new,
+              _PinchRecognizer: GestureRecognizerFactoryWithHandlers<_PinchRecognizer>(
+                _PinchRecognizer.new,
                 (r) => r
                   ..onStart = _start
                   ..onUpdate = _update
@@ -463,5 +465,15 @@ class PisteMapSurfaceState extends State<PisteMapSurface>
         },
       ),
     );
+  }
+}
+
+/// With a second finger down it is about the picture, before the pages around it take the first
+/// one that moves sideways.
+class _PinchRecognizer extends ScaleGestureRecognizer {
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    super.addAllowedPointer(event);
+    if (pointerCount > 1) resolve(GestureDisposition.accepted);
   }
 }

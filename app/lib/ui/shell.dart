@@ -44,6 +44,9 @@ class ShellState extends State<Shell> {
   /// The panel with the friends is all the way down.
   late bool _mapOnly = _services.settings.settings.value.panelLow;
 
+  /// How many touch the pages. Two zoom the map, and one of them often starts on the panel.
+  int _fingers = 0;
+
   /// Whether no page or sheet lies on top.
   bool _open = true;
 
@@ -90,6 +93,14 @@ class ShellState extends State<Shell> {
     _mapOnly = mapOnly;
     _tellWatched();
   }
+
+  void _onFinger(int change) {
+    final zoomed = _zooms;
+    _fingers += change;
+    if (_zooms != zoomed) setState(() {});
+  }
+
+  bool get _zooms => _fingers > 1 && _tab == _together;
 
   void _setTab(int tab) {
     setState(() => _tab = tab);
@@ -159,19 +170,25 @@ class ShellState extends State<Shell> {
       if (!popped && _tab != _together) _show(_day);
     },
     child: Scaffold(
-      body: PageView(
-        controller: _pages,
-        onPageChanged: _onPage,
-        // Has the pages next door ready, so that a swipe never shows an empty one.
-        allowImplicitScrolling: true,
-        children: [
-          for (final (i, tab) in [
-            TogetherTab(issues: widget.issues, onBack: () => _show(_day), onMapOnly: _onMapOnly),
-            DayTab(issues: widget.issues),
-            const HistoryTab(),
-          ].indexed)
-            _Page(active: i == _tab, child: tab),
-        ],
+      body: Listener(
+        onPointerDown: (_) => _onFinger(1),
+        onPointerUp: (_) => _onFinger(-1),
+        onPointerCancel: (_) => _onFinger(-1),
+        child: PageView(
+          controller: _pages,
+          onPageChanged: _onPage,
+          physics: _zooms ? const NeverScrollableScrollPhysics() : null,
+          // Has the pages next door ready, so that a swipe never shows an empty one.
+          allowImplicitScrolling: true,
+          children: [
+            for (final (i, tab) in [
+              TogetherTab(issues: widget.issues, onBack: () => _show(_day), onMapOnly: _onMapOnly),
+              DayTab(issues: widget.issues),
+              const HistoryTab(),
+            ].indexed)
+              _Page(active: i == _tab, child: tab),
+          ],
+        ),
       ),
       // The bar moves the pages too: on the map it is the easiest place to swipe.
       bottomNavigationBar: GestureDetector(

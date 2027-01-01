@@ -14,6 +14,7 @@ class PictureScene {
     required this.marked,
     required this.spots,
     required this.ownPlaces,
+    required this.huts,
     required this.junctions,
     required this.courses,
   });
@@ -25,6 +26,7 @@ class PictureScene {
     marked: null,
     spots: const [],
     ownPlaces: const [],
+    huts: const [],
     junctions: const [],
     courses: const [],
   );
@@ -39,6 +41,9 @@ class PictureScene {
   /// Places a finger has picked, and where the route goes to.
   final List<PicturePlace> spots;
   final List<(OwnPlace, PicturePlace)> ownPlaces;
+
+  /// Huts and the like, those that matter most first.
+  final List<(SkiPlace, PicturePoint)> huts;
   final List<(Junction, PicturePoint)> junctions;
 
   /// Highlighted lifts and pistes first, those have no track; then the route.
@@ -52,6 +57,7 @@ class PictureSceneMaker {
   final PanoramaPlacer placer;
 
   var _places = <GeoPoint, PicturePlace?>{};
+  (List<SkiPlace>, List<(SkiPlace, PicturePoint)>)? _huts;
   (List<Junction>, List<(Junction, PicturePoint)>)? _junctions;
   var _courses = <(List<GeoPoint>, List<List<PicturePoint>>)>[];
 
@@ -76,6 +82,7 @@ class PictureSceneMaker {
         for (final p in scene.ownPlaces)
           if (place(p.at) case final at?) (p, at),
       ],
+      huts: _hutsOn(scene.skiMap.places),
       junctions: _junctionsOn(scene.junctions),
       courses: [
         if (scene.marked == null)
@@ -86,6 +93,19 @@ class PictureSceneMaker {
     _places = places;
     _courses = courses;
     return made;
+  }
+
+  /// A sign that is further off than this would point at something else.
+  static const _hutWidths = 0.015;
+
+  List<(SkiPlace, PicturePoint)> _hutsOn(List<SkiPlace> huts) {
+    if (_huts case (final known, final placed) when identical(known, huts)) return placed;
+    final placed = [
+      for (final hut in huts)
+        if (placer.place(hut.point) case final at? when at.errorWidths <= _hutWidths) (hut, at.at),
+    ]..sort((a, b) => a.$1.kind.index.compareTo(b.$1.kind.index));
+    _huts = (huts, placed);
+    return placed;
   }
 
   /// Further apart than this, the painted pistes do not meet where the real ones do.

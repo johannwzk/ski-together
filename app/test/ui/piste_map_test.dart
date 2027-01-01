@@ -13,6 +13,7 @@ import 'package:skitogether/ui/pistemap/piste_map_sheet.dart';
 import 'package:skitogether/ui/pistemap/piste_map_surface.dart';
 import 'package:skitogether/ui/route/route_strings.dart';
 import 'package:skitogether/ui/route/route_tools.dart';
+import 'package:skitogether/ui/recording/record_controls.dart';
 import 'package:skitogether/ui/strings.dart';
 import 'package:skitogether/ui/together/lift_sheet.dart';
 import 'package:skitogether/ui/together/piste_sheet.dart';
@@ -297,6 +298,49 @@ void main() {
     final maker = PictureSceneMaker(PanoramaPlacer(paintedPanorama(without: gone), demoSkiMap));
     final scene = maker.make(MapScene(skiMap: demoSkiMap, junctions: all));
     expect(scene.junctions.map((j) => j.$1), isNot(contains(junction)));
+  });
+
+  testWidgets('a hut is a sign to tap', (tester) async {
+    await open(tester);
+    final (hut, at) = state(tester).widget.scene.huts
+        .firstWhere((h) => state(tester).hitAt(state(tester).whereIs(h.$2))?.place == h.$1);
+    expect(at.distanceTo(painted(hut.point)), lessThan(0.015));
+    await tester.shoot('piste_map_huts');
+    state(tester).widget.onTap!(state(tester).hitAt(state(tester).whereIs(at)));
+    await tester.settle();
+    expect(find.text(hut.name!), findsWidgets);
+    expect(find.text(RouteS.here), findsOneWidget);
+  });
+
+  testWidgets('two fingers zoom and never turn the page', (tester) async {
+    await open(tester);
+    await tester.tap(find.byTooltip(S.fitAll));
+    await tester.settle();
+    final page = tester.getTopLeft(surface);
+    double wide() => (whereIs(tester, lift.top) - whereIs(tester, lift.bottom)).distance;
+    for (final (from, to) in [
+      // Both on the picture, and one of them on the panel.
+      (const Offset(150, 330), const Offset(260, 330)),
+      (
+        Offset(200, tester.getCenter(find.byType(BigButton).hitTestable().first).dy),
+        const Offset(260, 330),
+      ),
+    ]) {
+      final before = wide();
+      final one = await tester.startGesture(from, pointer: 7);
+      final two = await tester.startGesture(to, pointer: 8);
+      await tester.pump();
+      for (var i = 0; i < 10; i++) {
+        await one.moveBy(const Offset(-12, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(tester.getTopLeft(surface), page);
+      }
+      await one.up();
+      await two.up();
+      await tester.settle();
+      expect(tester.getTopLeft(surface), page);
+      if (from.dy == 330) expect(wide(), greaterThan(before * 1.3));
+    }
   });
 
   testWidgets('a place of my own is saved with a long press and stays there', (tester) async {
