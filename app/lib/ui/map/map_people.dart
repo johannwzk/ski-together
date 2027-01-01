@@ -14,6 +14,7 @@ class MapPerson {
     this.old = false,
     this.guessed = false,
     this.urgent = false,
+    this.leads = false,
     this.watched = false,
     this.note,
     this.trail = const [],
@@ -33,6 +34,9 @@ class MapPerson {
 
   /// They need help, or may: marked in red, and never hidden among others.
   final bool urgent;
+
+  /// Leads the group, and wears a crown.
+  final bool leads;
 
   /// Chosen by a tap, so that the map shows them alone.
   final bool watched;
@@ -54,6 +58,7 @@ class MapPerson {
     'person-${initialsOf(name)}-${color.toRadixString(16)}',
     if (guessed) 'guessed' else if (old) 'old',
     if (urgent) 'urgent',
+    if (leads) 'leads',
   ].join('-');
 
   @override
@@ -66,6 +71,7 @@ class MapPerson {
       other.old == old &&
       other.guessed == guessed &&
       other.urgent == urgent &&
+      other.leads == leads &&
       other.watched == watched &&
       other.note == note &&
       other.seen == seen &&

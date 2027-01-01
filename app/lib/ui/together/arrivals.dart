@@ -72,7 +72,7 @@ class _Arrival extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Avatar(name: member.name, color: member.color, size: 34),
+        Avatar(member, size: 34),
         const SizedBox(width: 8),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,

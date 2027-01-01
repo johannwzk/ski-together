@@ -135,7 +135,7 @@ class _Person extends StatelessWidget {
       contentPadding: EdgeInsets.zero,
       minTileHeight: 56,
       onTap: onTap,
-      leading: Avatar(name: member.name, color: member.color, faded: member.away, size: 38),
+      leading: Avatar(member, faded: member.away, size: 38),
       title: Text(me ? S.you : member.name),
       subtitle: role == null ? null : Text(role),
       trailing: onTap == null ? null : Icon(Icons.more_vert_rounded, color: context.colors.soft),

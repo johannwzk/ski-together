@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
 import '../common/avatar.dart';
+import '../common/crown.dart';
 import '../theme/colors.dart';
 import 'crowds.dart';
 import 'map_people.dart';
@@ -204,6 +205,7 @@ void _paintCircle(Canvas canvas, Offset centre, MapPerson person, {required bool
   canvas.drawCircle(centre, _circle, Paint()..color = own);
   if (rim) canvas.drawCircle(centre, _circle - 3.5, Paint()..color = fill);
   _paintText(canvas, centre, initialsOf(person.name), color: rim ? _ink(dark: dark) : inkOn(own));
+  if (person.leads) paintCrown(canvas, centre - const Offset(0, _circle - 3), 10);
 }
 
 void _paintText(
