@@ -729,6 +729,7 @@ class AppSettings {
     this.shareLiftTimes = true,
     this.keepScreenOn = false,
     this.onboardingDone = false,
+    this.panelLow = false,
     this.refused = const {},
   });
 
@@ -767,6 +768,9 @@ class AppSettings {
   final bool keepScreenOn;
   final bool onboardingDone;
 
+  /// The panel over the map was left all the way down.
+  final bool panelLow;
+
   /// What somebody chose not to allow. Still shown, but small.
   final Set<RecordingIssue> refused;
 
@@ -787,6 +791,7 @@ class AppSettings {
     bool? shareLiftTimes,
     bool? keepScreenOn,
     bool? onboardingDone,
+    bool? panelLow,
     Set<RecordingIssue>? refused,
   }) => AppSettings(
     name: name ?? this.name,
@@ -805,6 +810,7 @@ class AppSettings {
     shareLiftTimes: shareLiftTimes ?? this.shareLiftTimes,
     keepScreenOn: keepScreenOn ?? this.keepScreenOn,
     onboardingDone: onboardingDone ?? this.onboardingDone,
+    panelLow: panelLow ?? this.panelLow,
     refused: refused ?? this.refused,
   );
 }

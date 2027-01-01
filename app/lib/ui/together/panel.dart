@@ -2,6 +2,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
+import '../../app_api.dart';
 import '../common/height_reporter.dart';
 import '../recording/issues.dart';
 import '../recording/record_controls.dart';
@@ -10,37 +11,45 @@ import '../theme/colors.dart';
 import 'friend_help_panel.dart';
 import 'friend_panel.dart';
 import 'group_panel.dart';
+import 'in_need.dart';
 import 'no_group_panel.dart';
 
-const panelMiddle = 0.55;
 const _panelMax = 0.88;
 
-/// Pulled up from the bottom of the map. The recording buttons stay on top of
-/// it, wherever it is. At rest it is just as high as what matters most: the
-/// buttons, the group and the first friends, never cut through the middle.
-/// Pulled up it ends with its content, so that the map stays in sight.
+/// Pulled up from the bottom of the map, with three places to stop at. All the way down only
+/// the recording buttons are left, and whoever needs help. In the middle it is just as high as
+/// what matters most: the group and the first friends, never cut through. Pulled up it ends
+/// with its content, so that the map stays in sight.
 class TogetherPanel extends StatefulWidget {
   const TogetherPanel({
     super.key,
     required this.controller,
+    required this.low,
+    required this.middle,
     required this.rest,
-    required this.onRestHeight,
+    required this.onHeights,
+    required this.onRaise,
     required this.issues,
     required this.onStart,
     required this.me,
     required this.followed,
-    required this.aside,
     required this.onFollow,
     required this.onMeet,
   });
 
   final DraggableScrollableController controller;
 
-  /// Share of the height it takes at rest.
+  /// The shares of the height at its two lower stops.
+  final double low, middle;
+
+  /// The one of them where it is without a finger.
   final double rest;
 
-  /// How high it should be at rest.
-  final ValueChanged<double> onRestHeight;
+  /// How high it should be at these stops.
+  final void Function(double low, double middle) onHeights;
+
+  /// The handle was tapped with the panel all the way down.
+  final VoidCallback onRaise;
   final RecordingIssues issues;
   final VoidCallback onStart;
   final GeoPoint? me;
@@ -48,8 +57,6 @@ class TogetherPanel extends StatefulWidget {
   /// The friend being watched, who then has the panel to themself.
   final Member? followed;
 
-  /// The map is being tapped on. At rest the panel then leaves it all but the buttons.
-  final bool aside;
   final void Function(String? id) onFollow;
   final VoidCallback onMeet;
 
@@ -59,71 +66,56 @@ class TogetherPanel extends StatefulWidget {
 
 class _TogetherPanelState extends State<TogetherPanel> {
   double _buttons = 0;
+  double _inNeed = 0;
   double _first = 0;
   double _content = 0;
 
-  /// The height at rest that the map has made room for.
-  double _told = 0;
+  /// The heights that the map has made room for.
+  double _toldLow = 0, _toldMiddle = 0;
 
   ScrollController? _scroll;
-  bool _touched = false;
-  (double rest, double full)? _ends;
-  List<double> _stops = [];
 
-  /// Where the panel stops on its way to [full]. A new list makes the sheet go
-  /// to the nearest stop, even out of the hand that is dragging it. So the list
-  /// only changes with the ends, and under a finger just its content does.
-  List<double> _stopsTo(double full) {
-    final ends = (widget.rest, full);
-    if (ends == _ends) return _stops;
-    _ends = ends;
-    // Not a second stop right beside the first or the last one.
-    final stops = [if (panelMiddle - widget.rest > 0.1 && full - panelMiddle > 0.1) panelMiddle];
-    if (!_touched) return _stops = stops;
-    return _stops
-      ..clear()
-      ..addAll(stops);
-  }
+  /// Where the panel stops between its ends. Always the same list: with a new one the sheet
+  /// goes to the nearest stop, even out of the hand or the swipe that is moving it.
+  final _stops = <double>[];
 
   /// Somebody else in the panel is read from the top, and so it makes way for the map.
   @override
   void didUpdateWidget(TogetherPanel old) {
     super.didUpdateWidget(old);
-    if (old.followed?.id == widget.followed?.id && old.aside == widget.aside) return;
+    if (old.followed?.id == widget.followed?.id) return;
     SchedulerBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      if (old.aside != widget.aside) _measured();
       final scroll = _scroll;
-      if (scroll == null || !scroll.hasClients) return;
+      if (!mounted || scroll == null || !scroll.hasClients) return;
       // A jump also ends a swipe, so only if there is something to jump over.
       if (scroll.offset != 0) scroll.jumpTo(0);
     });
   }
 
-  void _measured({double? buttons, double? first}) {
+  void _measured({double? buttons, double? inNeed, double? first}) {
     _buttons = buttons ?? _buttons;
+    _inNeed = inNeed ?? _inNeed;
     _first = first ?? _first;
     if (_buttons == 0 || _first == 0) return;
-    final height = widget.aside ? _buttons : _buttons + _first;
     // A friend's text that wraps now and then must not move the buttons on the map each time.
     final line = MediaQuery.textScalerOf(context).scale(24);
-    if (height < _told && _told - height < line) return;
-    widget.onRestHeight(_told = height);
+    double room(double height, double told) =>
+        height < told && told - height < line ? told : height;
+    final low = room(_buttons + _inNeed, _toldLow);
+    final middle = room(_buttons + _inNeed + _first, _toldMiddle);
+    if (low == _toldLow && middle == _toldMiddle) return;
+    widget.onHeights(_toldLow = low, _toldMiddle = middle);
   }
 
   void _firstMeasured(double height) => _measured(first: height);
 
   /// Share of [height] at which everything in the panel can be seen.
   double _full(double height) =>
-      _content == 0 ? _panelMax : ((_buttons + _content) / height).clamp(widget.rest, _panelMax);
+      _content == 0 ? _panelMax : ((_buttons + _content) / height).clamp(widget.middle, _panelMax);
 
   @override
-  Widget build(BuildContext context) => Listener(
-    onPointerDown: (_) => _touched = true,
-    onPointerUp: (_) => _touched = false,
-    onPointerCancel: (_) => _touched = false,
-    child: LayoutBuilder(builder: (context, box) => _sheet(context, _full(box.maxHeight))),
-  );
+  Widget build(BuildContext context) =>
+      LayoutBuilder(builder: (context, box) => _sheet(context, _full(box.maxHeight)));
 
   Widget _sheet(BuildContext context, double full) {
     final c = context.colors;
@@ -131,10 +123,12 @@ class _TogetherPanelState extends State<TogetherPanel> {
     return DraggableScrollableSheet(
       controller: widget.controller,
       initialChildSize: widget.rest,
-      minChildSize: widget.rest,
+      minChildSize: widget.low,
       maxChildSize: full,
       snap: true,
-      snapSizes: _stopsTo(full),
+      snapSizes: _stops
+        ..clear()
+        ..add(widget.middle),
       builder: (context, scroll) {
         _scroll = scroll;
         return Material(
@@ -153,13 +147,20 @@ class _TogetherPanelState extends State<TogetherPanel> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Container(
-                          width: 44,
-                          height: 5,
-                          margin: const EdgeInsets.symmetric(vertical: 9),
-                          decoration: BoxDecoration(
-                            color: c.soft,
-                            borderRadius: BorderRadius.circular(3),
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          excludeFromSemantics: true,
+                          onTap: widget.rest == widget.low ? widget.onRaise : null,
+                          child: Center(
+                            child: Container(
+                              width: 44,
+                              height: 5,
+                              margin: const EdgeInsets.symmetric(vertical: 9),
+                              decoration: BoxDecoration(
+                                color: c.soft,
+                                borderRadius: BorderRadius.circular(3),
+                              ),
+                            ),
                           ),
                         ),
                         Padding(
@@ -174,38 +175,23 @@ class _TogetherPanelState extends State<TogetherPanel> {
               SliverToBoxAdapter(
                 child: HeightReporter(
                   onHeight: (height) => setState(() => _content = height),
-                  child: widget.followed?.help != null
-                      ? FriendHelpPanel(
-                          key: ValueKey(widget.followed!.id),
-                          member: widget.followed!,
-                          me: widget.me,
-                          admin: view.me?.admin ?? false,
-                          onBack: () => widget.onFollow(null),
-                          onFirstHeight: _firstMeasured,
-                        )
-                      : widget.followed != null
-                      ? FriendPanel(
-                          key: ValueKey(widget.followed!.id),
-                          member: widget.followed!,
-                          me: widget.me,
-                          admin: view.me?.admin ?? false,
-                          onBack: () => widget.onFollow(null),
-                          onFirstHeight: _firstMeasured,
-                        )
-                      : view.inGroup
-                      ? GroupPanel(
-                          view: view,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      HeightReporter(
+                        onHeight: (height) => _measured(inNeed: height),
+                        child: InNeed(
+                          members: [
+                            for (final m in view.others)
+                              if (m.help != null && m.id != widget.followed?.id) m,
+                          ],
                           me: widget.me,
                           onFollow: widget.onFollow,
-                          onMeet: widget.onMeet,
-                          onFirstHeight: _firstMeasured,
-                        )
-                      : NoGroupPanel(
-                          issues: widget.issues,
-                          lostGroup: view.lostGroup,
-                          lostGroupOver: view.lostGroupOver,
-                          onFirstHeight: _firstMeasured,
                         ),
+                      ),
+                      _panel(view),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -214,4 +200,36 @@ class _TogetherPanelState extends State<TogetherPanel> {
       },
     );
   }
+
+  Widget _panel(GroupView view) => switch (widget.followed) {
+    final followed? when followed.help != null => FriendHelpPanel(
+      key: ValueKey(followed.id),
+      member: followed,
+      me: widget.me,
+      admin: view.me?.admin ?? false,
+      onBack: () => widget.onFollow(null),
+      onFirstHeight: _firstMeasured,
+    ),
+    final followed? => FriendPanel(
+      key: ValueKey(followed.id),
+      member: followed,
+      me: widget.me,
+      admin: view.me?.admin ?? false,
+      onBack: () => widget.onFollow(null),
+      onFirstHeight: _firstMeasured,
+    ),
+    _ when view.inGroup => GroupPanel(
+      view: view,
+      me: widget.me,
+      onFollow: widget.onFollow,
+      onMeet: widget.onMeet,
+      onFirstHeight: _firstMeasured,
+    ),
+    _ => NoGroupPanel(
+      issues: widget.issues,
+      lostGroup: view.lostGroup,
+      lostGroupOver: view.lostGroupOver,
+      onFirstHeight: _firstMeasured,
+    ),
+  };
 }

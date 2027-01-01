@@ -85,16 +85,15 @@ void main() {
       await open(tester);
       await tester.pullUpPanel();
       await tester.shoot('friends-$suffix');
-      await tester.tap(find.byTooltip(S.inviteTitle));
-      await tester.settle();
-      await tester.shoot('invite-$suffix');
-      await tester.closeSheet();
       await tester.tap(find.byTooltip(S.more));
       await tester.settle();
       await tester.shoot('group-$suffix');
+      await tester.scrollTo(S.inviteTitle);
+      await tester.tapText(S.inviteTitle);
+      await tester.shoot('invite-$suffix');
       await tester.closeSheet();
-      await tester.scrollTo(S.whereToMeet);
-      await tester.tapText(S.whereToMeet);
+      await tester.closeSheet();
+      await tester.askWhereToMeet();
       await tester.shoot('suggestions-$suffix');
     });
 
@@ -146,8 +145,7 @@ void main() {
       await tester.shoot('sitting-out-rest-$suffix');
       await tester.pullUpPanel();
       await tester.shoot('sitting-out-$suffix');
-      await tester.scrollTo(S.whereToMeet);
-      await tester.tapText(S.whereToMeet);
+      await tester.askWhereToMeet();
       await tester.tapText(S.you);
       await tester.shoot('who-comes-$suffix');
       await tester.closeSheet();

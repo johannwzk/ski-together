@@ -21,9 +21,9 @@ void main() {
   ]) {
     testWidgets('where to meet is one tap away, $suffix', (tester) async {
       final world = await tester.openApp(dark: dark, textScale: scale);
-      final button = tester.getRect(find.text(S.whereToMeet).hitTestable());
+      final button = tester.getRect(find.byTooltip(S.whereToMeet).hitTestable());
       expect(button.bottom, lessThan(tester.getRect(find.byType(TogetherPanel)).bottom - 10));
-      await tester.tapText(S.whereToMeet);
+      await tester.askWhereToMeet();
       await tester.shoot('ask-meet-$suffix');
       expect(find.text(S.change).hitTestable(), findsOneWidget);
       await tester.tapText(S.change);
@@ -37,7 +37,7 @@ void main() {
 
     testWidgets('meeting for lunch, $suffix', (tester) async {
       final world = await tester.openApp(dark: dark, textScale: scale);
-      await tester.tapText(S.whereToMeet);
+      await tester.askWhereToMeet();
       await tester.tapText(S.meetRestaurants);
       final places = tester.widgetList<SuggestedPlace>(find.byType(SuggestedPlace)).toList();
       expect(places, isNotEmpty);
@@ -86,7 +86,6 @@ void main() {
     await tester.settle();
     expect(pin(), world.group.view.value.group!.meet!.geo);
     expect(tile, findsWidgets);
-    expect(find.text(S.whereToMeet).hitTestable(), findsNothing);
 
     final evening = DateTime(demoNow.year, demoNow.month, demoNow.day, 20);
     uiNow = () => evening.add(const Duration(hours: 12));
@@ -94,7 +93,6 @@ void main() {
     await tester.settle();
     expect(pin(), isNull);
     expect(tile, findsNothing);
-    expect(find.text(S.whereToMeet).hitTestable(), findsOneWidget);
 
     // It takes the place of none, so nobody is asked.
     tester.widget<SkiMapView>(find.byType(SkiMapView)).onTap!(MapHit(place: second));

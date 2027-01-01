@@ -125,8 +125,7 @@ void main() {
       await t.settle();
       await t.shoot('crowd-group-$look');
       await t.closeSheet();
-      await t.scrollTo(S.whereToMeet);
-      await t.tapText(S.whereToMeet);
+      await t.askWhereToMeet();
       await t.shoot('crowd-meet-$look');
     });
   }

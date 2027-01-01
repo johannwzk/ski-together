@@ -59,12 +59,20 @@ import 'spot_sheet.dart';
 
 /// The map with everybody on it, and the panel below.
 class TogetherTab extends StatefulWidget {
-  const TogetherTab({super.key, required this.issues, required this.onBack});
+  const TogetherTab({
+    super.key,
+    required this.issues,
+    required this.onBack,
+    required this.onMapOnly,
+  });
 
   final RecordingIssues issues;
 
   /// Android's back when nobody is being watched.
   final VoidCallback onBack;
+
+  /// Whether the panel is all the way down, where nobody reads what friends say.
+  final ValueChanged<bool> onMapOnly;
 
   @override
   State<TogetherTab> createState() => _TogetherTabState();
@@ -125,6 +133,12 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
   /// The panel is about to go to its rest, unless a finger moves it before.
   bool _settling = false;
 
+  /// It was a finger that moved the panel last, and whether it is still there.
+  bool _byHand = false, _finger = false;
+
+  /// The panel rests all the way down, not in the middle.
+  late bool _low;
+
   /// The map goes to my position once it is known.
   bool _seekMe = false;
   late RecorderStatus _status;
@@ -133,8 +147,8 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
   /// Share of the height the panel covers now.
   final _covered = ValueNotifier<double?>(null);
 
-  /// How high the panel wants to be at rest. The first value is a guess.
-  double _restHeight = 180;
+  /// How high the panel wants to be at its lower two stops. The first values are guesses.
+  double _lowHeight = 101, _middleHeight = 310;
 
   int _ticks = 0;
 
@@ -159,6 +173,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     _map.camera.addListener(_loadJunctions);
     _map.phone.addListener(_onPhone);
     _services.mapData.view.addListener(_loadJunctions);
+    _low = _services.settings.settings.value.panelLow;
     _status = _services.recorder.live.value.status;
     _located = widget.issues.locationAllowed;
     _withMe = _status != RecorderStatus.idle;
@@ -216,6 +231,8 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
   void _follow(String? id) {
     if (id == _followed) return _showFollowed(again: true);
     setState(() => _followed = id);
+    // Who taps on somebody wants to read about them, and then have the map back as it was.
+    _rests(low: id == null && _services.settings.settings.value.panelLow);
     if (id != null) _withMe = false;
     _seekZoom = null;
     _ticks = 1;
@@ -230,9 +247,8 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
       await SchedulerBinding.instance.endOfFrame;
     }
     if (!mounted || id != _followed) return;
-    if (_settling && _panel.isAttached) {
-      unawaited(_panelToRest());
-    }
+    if (_settling && _panel.isAttached) unawaited(_panelToRest());
+    _settling = false;
     if (_picks) return _showRouteAhead();
     _showFollowed(again: true);
   }
@@ -358,7 +374,9 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
   /// The panel also tells of a new size in the middle of a build, when nothing may be redrawn.
   void _onPanel() {
     void tell() {
-      if (mounted && _panel.isAttached) _covered.value = _panel.size;
+      if (!mounted || !_panel.isAttached) return;
+      _covered.value = _panel.size;
+      _onStop();
     }
 
     final scheduler = SchedulerBinding.instance;
@@ -367,6 +385,52 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     } else {
       tell();
     }
+  }
+
+  void _onFingerGone() {
+    _finger = false;
+    _onStop();
+  }
+
+  void _onStop() {
+    if (!_byHand || _finger || _picks || !_panel.isAttached) return;
+    const near = 0.004;
+    if (_panel.size <= _lowShare + near) _leaveAt(low: true);
+    if (_panel.size >= _middleShare - near) _leaveAt(low: false);
+  }
+
+  /// The panel stays where a finger has left it, also in the next days.
+  void _leaveAt({required bool low}) {
+    if (low == _low) return;
+    setState(() => _rests(low: low));
+    if (_followed != null) return;
+    final settings = _services.settings;
+    unawaited(settings.update(settings.settings.value.copyWith(panelLow: low)));
+  }
+
+  void _rests({required bool low}) {
+    _low = low;
+    widget.onMapOnly(low);
+  }
+
+  void _raisePanel() {
+    _leaveAt(low: false);
+    unawaited(_panelToRest());
+  }
+
+  void _onPanelHeights(double low, double middle) {
+    final rested = _panel.isAttached && !_finger && (_panel.size - _rest).abs() < 0.004;
+    setState(() {
+      _lowHeight = low;
+      _middleHeight = middle;
+    });
+    if (_settling) return;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_panel.isAttached || _finger || _settling) return;
+      if (rested) return _panel.jumpTo(_rest);
+      // On its way, and there is another height to go to.
+      if (!_byHand) unawaited(_panelToRest());
+    });
   }
 
   void _onIssues() {
@@ -526,8 +590,14 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     if (mounted) setState(() => _sheets--);
   }
 
-  Future<void> _panelToRest() =>
-      _panel.animateTo(_rest, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+  Future<void> _panelToRest() {
+    _byHand = false;
+    return _panel.animateTo(
+      _rest,
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOut,
+    );
+  }
 
   RouteGoal _goalOf(MapHit hit) => switch (hit) {
     MapHit(:final place?) => RouteGoal.place(place),
@@ -723,7 +793,11 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     final picks = _route.picker.picking != null;
     if (picks == _picks) return;
     _picks = picks;
-    if (!picks) return _tellChangedMine();
+    if (!picks) {
+      _settling = true;
+      unawaited(_settle(null));
+      return _tellChangedMine();
+    }
     _hadGroups = _route.route != null && !_route.isOwn;
     _ownBefore = _services.routes.book.value.following;
     if (_followed != null) {
@@ -975,7 +1049,9 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
 
   EdgeInsets get _behindButtons => MapButtons.covers(_buttonRoom, _buttons.length);
 
-  double get _buttonRoom => _height * (1 - _rest) - _topRoom - 14;
+  double get _buttonRoom => _roomAbove(_rest);
+
+  double _roomAbove(double share) => _height * (1 - share) - _topRoom - 14;
 
   /// What the numbers on top, the panel at rest and the buttons leave free.
   EdgeInsets _freePart() => EdgeInsets.fromLTRB(0, _topRoom, 70, _height * _rest);
@@ -989,11 +1065,16 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
 
   double _height = 0;
 
+  /// While the map is being tapped on, the panel leaves it all but the buttons.
+  double get _rest => _low || _picks ? _lowShare : _middleShare;
+
+  double get _lowShare => math.min(_shareOf(_lowHeight), _middleShare - 0.01);
+
+  double get _middleShare => _shareOf(_middleHeight);
+
   /// On a low screen the panel leaves enough of the map for two buttons.
-  double get _rest => (_restHeight / _height).clamp(
-    _picks ? 0.1 : 0.2,
-    (1 - (_headerRoom + 170) / _height).clamp(0.2, 0.55),
-  );
+  double _shareOf(double height) =>
+      (height / _height).clamp(0.1, (1 - (_headerRoom + 170) / _height).clamp(0.2, 0.55));
 
   @override
   Widget build(BuildContext context) {
@@ -1117,22 +1198,32 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
                 Expanded(child: _aboveThePanel(context, mapData, pictureScene)),
               ],
             ),
-            NotificationListener<ScrollStartNotification>(
-              onNotification: (start) {
-                if (start.dragDetails != null) _settling = false;
-                return false;
-              },
-              child: TogetherPanel(
-                controller: _panel,
-                rest: _rest,
-                onRestHeight: (height) => setState(() => _restHeight = height),
-                issues: widget.issues,
-                onStart: _onStart,
-                me: _ownPosition,
-                followed: followed,
-                aside: _picks,
-                onFollow: _follow,
-                onMeet: _openMeet,
+            Listener(
+              onPointerDown: (_) => _finger = true,
+              onPointerUp: (_) => _onFingerGone(),
+              onPointerCancel: (_) => _onFingerGone(),
+              child: NotificationListener<ScrollStartNotification>(
+                onNotification: (start) {
+                  if (start.dragDetails != null) {
+                    _settling = false;
+                    _byHand = true;
+                  }
+                  return false;
+                },
+                child: TogetherPanel(
+                  controller: _panel,
+                  low: _lowShare,
+                  middle: _middleShare,
+                  rest: _rest,
+                  onHeights: _onPanelHeights,
+                  onRaise: _raisePanel,
+                  issues: widget.issues,
+                  onStart: _onStart,
+                  me: _ownPosition,
+                  followed: followed,
+                  onFollow: _follow,
+                  onMeet: _openMeet,
+                ),
               ),
             ),
           ],
@@ -1173,14 +1264,16 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
         : MapCredits(S.pisteMapCredits(owner), onTap: () => PisteMapSheet.open(context));
   }
 
-  /// Buttons and map credits ride on the panel until it is half open, then give way.
+  /// Until here buttons and map credits ride on the panel, then they give way.
+  static const _buttonsUpTo = 0.55;
+
   Widget _aboveThePanel(BuildContext context, MapDataView mapData, PictureScene? picture) =>
       LayoutBuilder(
         builder: (context, box) => ValueListenableBuilder(
           valueListenable: _covered,
-          builder: (context, covered, child) {
+          builder: (context, covered, _) {
             final share = covered ?? _rest;
-            final hidden = share > panelMiddle + 0.01 || _sheets > 0;
+            final hidden = share > _buttonsUpTo + 0.01 || _sheets > 0;
             return Stack(
               children: [
                 Align(
@@ -1190,25 +1283,26 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
                 Positioned(
                   left: 0,
                   right: 0,
-                  bottom: math.min(share, panelMiddle) * _height,
+                  bottom: math.min(share, _buttonsUpTo) * _height,
                   child: IgnorePointer(
                     ignoring: hidden,
                     child: AnimatedOpacity(
                       opacity: hidden ? 0 : 1,
                       duration: const Duration(milliseconds: 150),
-                      child: child,
+                      child: MapButtons(
+                        height: _roomAbove(math.min(share, _middleShare)),
+                        note: picture == null
+                            ? _mapNote(mapData)
+                            : pisteMapNote(_pisteMode.view, picture),
+                        credits: picture == null ? _mapCredits : _pisteMapCredits,
+                        buttons: _buttons,
+                      ),
                     ),
                   ),
                 ),
               ],
             );
           },
-          child: MapButtons(
-            height: _buttonRoom,
-            note: picture == null ? _mapNote(mapData) : pisteMapNote(_pisteMode.view, picture),
-            credits: picture == null ? _mapCredits : _pisteMapCredits,
-            buttons: _buttons,
-          ),
         ),
       );
 }
