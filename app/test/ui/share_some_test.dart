@@ -63,7 +63,7 @@ void main() {
       (world.services.recorder.live as ValueNotifier<LiveSnapshot>).value = LiveSnapshot(
         status: RecorderStatus.recording,
         last: TrackPoint(time: demoNow, lat: lena.lat, lon: lena.lon),
-        activity: lena.activity,
+        activity: lena.activity!,
       );
       await tester.plan(world);
       for (final m in [S.you, 'Lena', 'Jonas', 'Nora', 'Mia']) {
@@ -92,7 +92,8 @@ void main() {
       await tester.tap(button('Share with Jonas'));
       await tester.settle();
       expect(world.group.lastShared!.people, {'me', 'jonas'});
-      expect(find.text('Shared with Jonas.'), findsOneWidget);
+      // On the page, and for a moment at the bottom.
+      expect(find.text('Shared with Jonas.'), findsNWidgets(2));
       await tester.shoot('some_4_shared_$name');
 
       // It says so later too, and where it can be ended.
