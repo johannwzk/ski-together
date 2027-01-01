@@ -15,6 +15,8 @@ import '../map/map_repository.dart';
 import '../ui/format.dart';
 import '../ui/language.dart';
 import '../ui/strings.dart';
+import 'accident_watch.dart';
+import 'battery_saver.dart';
 import 'blocked_positions.dart';
 import 'group_news.dart';
 import 'help_place.dart';
@@ -80,6 +82,8 @@ class RecorderTask extends TaskHandler {
   late final HelpOutbox _help;
   late final HelpPlace _helpPlace;
   late final MapRepository _maps;
+  late final BatterySaver _saver;
+  late final _accident = AccidentWatch(recorder: _recorder, sharing: () => _sharer.isSharing);
   final _encoder = LiveEncoder();
   final _client = phoneClient();
   late final _notices = RecorderNotices(onContinue: () => _recorder.resume());
@@ -114,11 +118,19 @@ class RecorderTask extends TaskHandler {
       onStatus: _onStatus,
       onNotice: _notices.showRecorder,
     );
+    _saver = BatterySaver(
+      db: _db,
+      recorder: _recorder,
+      onShow: _notices.showBatterySaver,
+      onClear: _notices.clearBatterySaver,
+    )..listen();
     _sharer = PositionSharer(
       db: _db,
       recorder: _recorder,
       client: _client,
       battery: () => Battery().batteryLevel,
+      batterySaver: () => _saver.stopsGps,
+      possibleAccident: () => _accident.possible,
       onSent: (news) => _news.onPositionSent(news),
     );
     _help = HelpOutbox(db: _db, client: _client);
@@ -183,6 +195,8 @@ class RecorderTask extends TaskHandler {
     _recorder.tick();
     final idle = _recorder.status == RecorderStatus.idle;
     if (idle && !_stayForHelp()) return;
+    _saver.tick();
+    _accident.tick();
     _sharer.tick();
     _helpPlace.tick();
     _news.tick();
@@ -230,6 +244,7 @@ class RecorderTask extends TaskHandler {
     _notices.clearPaused();
     if (status == RecorderStatus.idle) {
       _notices.clearSkiTime();
+      _notices.clearBatterySaver();
       unawaited(_barometer?.cancel());
       _barometer = null;
       if (!_callIsOut) return _stop();
@@ -247,7 +262,9 @@ class RecorderTask extends TaskHandler {
     if (_recorder.status == RecorderStatus.idle) return _notifyHelp();
     final live = _recorder.snapshot();
     final paused = live.status == RecorderStatus.paused;
-    final blocked = live.gpsOk || paused ? null : _blocked.issue;
+    final blocked = live.gpsOk || paused
+        ? null
+        : _blocked.issue ?? (_saver.stopsGps ? RecordingIssue.batterySaver : null);
     // Always asked, because it follows the ride.
     final fine = _notice.look(
       live,
@@ -426,6 +443,10 @@ class RecorderTask extends TaskHandler {
   Future<void> onDestroy(DateTime timestamp, bool isTimeout) async {
     _timer?.cancel();
     await _barometer?.cancel();
+    if (_ready) {
+      _saver.dispose();
+      _accident.dispose();
+    }
     _client.close();
     if (_ready) {
       _recorder.dispose();

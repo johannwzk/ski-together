@@ -66,11 +66,13 @@ bool isGuess(Forecast forecast) => switch (forecast.state) {
 
 /// A friend at this moment, in words.
 class FriendNow {
-  FriendNow(this.member, this.mapData, this.fmt) : forecast = forecastOf(member, mapData);
+  FriendNow(this.member, this.mapData, this.fmt, {this.group})
+    : forecast = forecastOf(member, mapData);
 
   final Member member;
   final MapDataController mapData;
   final Fmt fmt;
+  final GroupState? group;
   final Forecast? forecast;
 
   LivePosition? get _position => forecast == null ? null : member.position;
@@ -78,6 +80,9 @@ class FriendNow {
 
   /// They have called for help, which counts more than anything else.
   bool get needsHelp => member.help != null;
+
+  /// Their phone had a hard knock on the way down, and they have not moved since.
+  bool get possibleAccident => group?.possibleAccident(member) ?? false;
 
   /// Nobody can tell where they are now.
   bool get isLost =>
@@ -126,8 +131,12 @@ class FriendNow {
 
   /// Something about the phone that one should know, and whether it is urgent.
   ({String text, bool urgent})? get hint {
+    if (possibleAccident) return (text: S.possibleAccident, urgent: true);
     final p = _position;
     if (p == null || (!needsHelp && (member.away || isLost))) return null;
+    if (p.batterySaver && uiNow().difference(p.time) >= _silentAfter) {
+      return (text: S.lastSeenBatterySaver(fmt.ago(p.time)), urgent: false);
+    }
     final battery = p.battery;
     if (battery != null && battery <= lowBattery) {
       return (text: S.lowBattery(battery), urgent: true);
@@ -152,11 +161,20 @@ class FriendNow {
   String get _silent {
     final p = _position!;
     final ago = fmt.ago(p.time);
+    if (p.batterySaver) return S.lastSeenBatterySaver(ago);
     final battery = p.battery;
     // Most likely the reason for the silence.
     if (battery != null && battery <= lowBattery) return S.lastSeenBattery(ago, battery);
     final on = _featureName;
     return on == null ? S.lastSeen(ago) : S.lastSeenOn(ago, on);
+  }
+
+  /// What may be behind a knock, or behind a silence when their phone has given no reason.
+  String? get guess {
+    if (possibleAccident) return S.possibleAccidentText;
+    final p = _position;
+    if (p == null || !isLost || p.batterySaver || (p.battery ?? 100) <= lowBattery) return null;
+    return S.silentGuess;
   }
 
   /// Off the known lifts and pistes there is only what their phone says.

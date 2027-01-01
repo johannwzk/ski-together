@@ -27,7 +27,13 @@ enum ActivityKind {
 }
 
 class Activity {
-  const Activity({required this.kind, this.featureId, this.featureName, this.since});
+  const Activity({
+    required this.kind,
+    this.featureId,
+    this.featureName,
+    this.since,
+    this.down = false,
+  });
 
   final ActivityKind kind;
 
@@ -36,11 +42,15 @@ class Activity {
   final String? featureName;
   final DateTime? since;
 
+  /// Riding the lift down. Older apps do not say so, see [ridesDown].
+  final bool down;
+
   Map<String, Object?> toJson() => _clean({
     'kind': kind.name,
     'featureId': featureId,
     'featureName': featureName,
     'since': since?.millisecondsSinceEpoch,
+    'down': down ? true : null,
   });
 
   static Activity fromJson(Map<String, Object?> j) => Activity(
@@ -48,6 +58,7 @@ class Activity {
     featureId: j['featureId'] as String?,
     featureName: j['featureName'] as String?,
     since: _t(j['since']),
+    down: j['down'] == true,
   );
 }
 
@@ -63,6 +74,8 @@ class LivePosition {
     this.battery,
     this.activity,
     this.pace,
+    this.batterySaver = false,
+    this.possibleAccident = false,
   });
 
   final double lat;
@@ -80,6 +93,14 @@ class LivePosition {
   /// need it to work out when everyone arrives. Null when not known.
   final double? pace;
 
+  /// The battery saver of this phone stops the GPS together with the screen, so the next
+  /// position may be long in coming.
+  final bool batterySaver;
+
+  /// This person was riding, had a hard knock and has not moved since. Only a guess of the
+  /// phone, see [GroupState.possibleAccident].
+  final bool possibleAccident;
+
   GeoPoint get geo => GeoPoint(lat, lon, ele);
 
   Map<String, Object?> toJson() => _clean({
@@ -92,6 +113,8 @@ class LivePosition {
     'battery': battery,
     'activity': activity?.toJson(),
     'pace': pace,
+    'batterySaver': batterySaver ? true : null,
+    'possibleAccident': possibleAccident ? true : null,
   });
 
   static LivePosition fromJson(Map<String, Object?> j) => LivePosition(
@@ -106,6 +129,8 @@ class LivePosition {
         ? null
         : Activity.fromJson((j['activity'] as Map).cast<String, Object?>()),
     pace: _d(j['pace'])?.clamp(minPace, maxPace),
+    batterySaver: j['batterySaver'] == true,
+    possibleAccident: j['possibleAccident'] == true,
   );
 }
 
@@ -445,6 +470,24 @@ class GroupState {
       (message.kind != MessageKind.onMyWay ||
           now.difference(message.at) > GroupMessage.longest ||
           !members.any((m) => m.help != null && !message.at.isBefore(m.help!.at)));
+
+  /// Whether [member] may have had an accident, as far as their phone can tell. Not when
+  /// somebody stands with them or the group meets there: then there is a reason to stop, or
+  /// somebody is looking after them.
+  bool possibleAccident(Member member) {
+    final p = member.position;
+    if (p == null || !p.possibleAccident || member.help != null) return false;
+    bool isHere(GeoPoint other) => distanceM(p.geo, other) < 100;
+    if (meet case final meet? when isHere(meet.geo)) return false;
+    return !members.any((m) {
+      final q = m.position;
+      return m.id != member.id &&
+          q != null &&
+          isHere(q.geo) &&
+          (q.speed ?? 0) < 1 &&
+          p.time.difference(q.time).inMinutes < 3;
+    });
+  }
 
   GroupState withMeet(MeetPoint? meet) => _with(meet, route);
 

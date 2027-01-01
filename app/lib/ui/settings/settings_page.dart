@@ -179,6 +179,12 @@ class _SettingsPageState extends State<SettingsPage> {
                   const SkiTimesTile(),
                   const LanguageTile(),
                   SwitchListTile(
+                    value: s.joinShortBreaks,
+                    onChanged: (v) => _update((s) => s.copyWith(joinShortBreaks: v)),
+                    title: Text(S.joinShortBreaks),
+                    subtitle: Text(S.joinShortBreaksText),
+                  ),
+                  SwitchListTile(
                     value: s.keepScreenOn,
                     onChanged: (v) => _update((s) => s.copyWith(keepScreenOn: v)),
                     title: Text(S.keepScreenOn),

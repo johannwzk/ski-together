@@ -32,7 +32,12 @@ class FriendTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final now = FriendNow(member, context.services.mapData, context.fmt);
+    final now = FriendNow(
+      member,
+      context.services.mapData,
+      context.fmt,
+      group: context.services.group.view.value.group,
+    );
     return InkWell(
       onTap: now.forecast == null && !now.needsHelp ? null : onTap,
       onLongPress: onLongPress,
@@ -106,7 +111,7 @@ class FriendStatus extends StatelessWidget {
   );
 }
 
-/// Low battery, or how long nothing was heard.
+/// A possible accident, a low battery, or how long nothing was heard.
 class FriendHint extends StatelessWidget {
   const FriendHint(this.now, {super.key});
 

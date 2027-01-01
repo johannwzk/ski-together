@@ -80,7 +80,9 @@ enum class Notice(
     HELP(7358, "Call for help", "", "help", "Calls for help", true),
     HELP_OVER(7358, "Call for help is over", "", "helpOver", "Call for help is over", false),
     // About my own call.
-    HELP_LOST(7359, "Your friends no longer see your call for help", "", "help", "Calls for help", true);
+    HELP_LOST(7359, "Your friends no longer see your call for help", "", "help", "Calls for help", true),
+    BATTERY_SAVER(7360, "Battery saver is on", "With the screen off, nothing is recorded. Tap to switch it off.",
+        "batterySaver", "Battery saver", true);
 
     /**
      * [until] when it is of any use, [member] who it comes from, [at] when they said it;
@@ -116,6 +118,7 @@ enum class Notice(
             INTERRUPTED.id -> if (NoticeTexts.helpIsOut(context)) open.setData(HELP_LINK)
             HELP_LOST.id -> open.setData(HELP_LINK)
             MEET.id -> open.setData(Uri.parse("skitogether://meet"))
+            BATTERY_SAVER.id -> open.setData(BatterySaver.LINK)
             SKI_TIME.id, SKI_TIME_TAP.id -> open.setData(Uri.parse("skitogether://day"))
         }
         if (until != null && Build.VERSION.SDK_INT >= 26) {
@@ -128,7 +131,7 @@ enum class Notice(
         if (at != null) builder.setWhen(at)
         val shownText = text ?: own("text", this.text)
         // Otherwise a longer text stays cut when the notice is pulled down.
-        if (channel == HELP.channel || this == MEET) {
+        if (channel == HELP.channel || this == MEET || this == BATTERY_SAVER) {
             builder.setStyle(Notification.BigTextStyle().bigText(shownText))
         }
         builder.setSmallIcon(R.drawable.ic_recording)
@@ -203,6 +206,8 @@ class NoticeChannel(private val context: Context, messenger: BinaryMessenger, re
                     Notice.NOT_RECORDING.show(context, call.argument<String>("title"), call.argument<String>("text"))
                 "clearSkiTime" -> Notice.SKI_TIME.clear(context)
                 "clearPaused" -> Notice.STILL_PAUSED.clear(context)
+                "batterySaver" -> Notice.BATTERY_SAVER.show(context)
+                "clearBatterySaver" -> Notice.BATTERY_SAVER.clear(context)
                 else -> return@setMethodCallHandler result.notImplemented()
             }
             result.success(null)

@@ -48,6 +48,7 @@ Future<AppServices> createServices() async {
   final sessions = DbSessionStore(
     db: db,
     analyzer: SessionAnalyzer(db: db, maps: maps),
+    settings: settings.settings,
     onLiftRides: () => mapData.reloadLiftTimes(),
     onExtras: (extras, {required firstDays}) =>
         extras.takeOver(settings, routes, firstDays: firstDays),
@@ -56,6 +57,7 @@ Future<AppServices> createServices() async {
   recorder = RecorderClient(
     db: db,
     host: host,
+    settings: settings.settings,
     onSessionEnded: () {
       unawaited(sessions.refresh());
       skiTimes?.refresh();

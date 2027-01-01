@@ -163,7 +163,7 @@ class _Details extends StatelessWidget {
               SegmentKind.lift => [
                 StatRow([
                   Stat(S.time, fmt.exact(s.duration)),
-                  Stat(S.vertical, fmt.ele(s.ascentM)),
+                  Stat(S.vertical, fmt.ele(s.isRideDown ? s.descentM : s.ascentM)),
                   Stat(S.length, fmt.distance(s.distanceM)),
                 ]),
               ],

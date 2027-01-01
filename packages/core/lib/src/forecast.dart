@@ -217,7 +217,8 @@ Forecast? _onLift(_News news, SkiMap map, LiftRideEstimate Function(Lift) rideOf
 
   final estimate = rideOf(lift);
   final since = activity.since == null ? null : position.time.difference(activity.since!);
-  final down = ridesDown(lift, position.geo, since, rideSeconds: estimate.seconds);
+  final down =
+      activity.down || ridesDown(lift, position.geo, since, rideSeconds: estimate.seconds);
   final start = down ? 1 - place.fraction : place.fraction;
   final sinceS = since == null ? null : _seconds(since);
   final ride = _rideSeconds(estimate, start, sinceS, position.speed, place.lengthM);
