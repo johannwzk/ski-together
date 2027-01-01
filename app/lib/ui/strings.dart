@@ -105,6 +105,7 @@ class Texts {
     RecordingIssue.notificationPermission: 'Notifications are off',
     RecordingIssue.batteryOptimization: 'Battery saving may stop recording',
     RecordingIssue.backgroundLocation: 'Location is not allowed all the time',
+    RecordingIssue.batterySaver: 'Battery saver is on',
   };
   String get notAllAllowed => 'Not everything is allowed yet';
 
@@ -119,6 +120,8 @@ class Texts {
     RecordingIssue.batteryOptimization: 'With the screen off, part of your day may be missing.',
     RecordingIssue.backgroundLocation:
         'If your phone closes the app, recording does not continue by itself.',
+    RecordingIssue.batterySaver:
+        'With battery saver on and the screen off, nothing is recorded and friends do not see you.',
   };
 
   // live numbers
@@ -332,6 +335,8 @@ class Texts {
   String lastSeen(String ago) => 'Last seen $ago';
   String lastSeenOn(String ago, String on) => 'Last seen $ago on ${_piste(on)}';
   String lastSeenBattery(String ago, int percent) => 'Last seen $ago, battery was $percent\u00A0%';
+  String lastSeenBatterySaver(String ago) => 'Last seen $ago, battery saver is on';
+  String get silentGuess => 'Perhaps no reception, or their battery saver is on.';
   String away(String distance) => '$distance away';
   String lowBattery(int percent) => 'Battery $percent\u00A0%';
   String get youNotSharing => 'Press Start so your friends see you';
@@ -668,6 +673,7 @@ class Texts {
     RecordingIssue.batteryOptimization: 'No battery limits, to go on with the screen off',
     RecordingIssue.backgroundLocation:
         'Location all the time, to go on if your phone closes the app',
+    RecordingIssue.batterySaver: 'Battery saver off, to go on with the screen off',
   };
   String get allow => 'Allow';
 
@@ -743,6 +749,9 @@ class Texts {
   String get noticePaused => 'Recording paused';
   String get noticeNoGps => 'Recording, waiting for GPS';
   String get noticeNotRecording => 'Nothing is being recorded';
+  String get noticeBatterySaverText =>
+      'With the screen off, nothing is recorded and friends do not see you. Tap to switch it off.';
+  String get noticeBatterySaverChannel => 'Battery saver';
   String get noticeSaveFailed => 'Cannot save: free up storage';
   String get noticeStart => 'Your ski day is saved as you go';
   String noticeNumbers(String distance, String? maxSpeed) =>

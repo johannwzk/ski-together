@@ -115,6 +115,9 @@ class FriendNow {
   ({String text, bool urgent})? get hint {
     final p = _position;
     if (p == null || (!needsHelp && (member.away || isLost))) return null;
+    if (p.batterySaver && uiNow().difference(p.time) >= _silentAfter) {
+      return (text: S.lastSeenBatterySaver(fmt.ago(p.time)), urgent: false);
+    }
     final battery = p.battery;
     if (battery != null && battery <= lowBattery) {
       return (text: S.lowBattery(battery), urgent: true);
@@ -140,11 +143,19 @@ class FriendNow {
   String get _silent {
     final p = _position!;
     final ago = fmt.ago(p.time);
+    if (p.batterySaver) return S.lastSeenBatterySaver(ago);
     final battery = p.battery;
     // Most likely the reason for the silence.
     if (battery != null && battery <= lowBattery) return S.lastSeenBattery(ago, battery);
     final on = _featureName;
     return on == null ? S.lastSeen(ago) : S.lastSeenOn(ago, on);
+  }
+
+  /// What may be behind a silence, when their phone has given no reason.
+  String? get guess {
+    final p = _position;
+    if (p == null || !isLost || p.batterySaver || (p.battery ?? 100) <= lowBattery) return null;
+    return S.silentGuess;
   }
 
   /// Off the known lifts and pistes there is only what their phone says.

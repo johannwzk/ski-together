@@ -158,6 +158,7 @@ class TextsIt extends Texts {
     RecordingIssue.notificationPermission: 'Le notifiche sono disattivate',
     RecordingIssue.batteryOptimization: 'Il risparmio batteria può fermare la registrazione',
     RecordingIssue.backgroundLocation: 'La posizione non è sempre consentita',
+    RecordingIssue.batterySaver: 'Il risparmio energetico è attivo',
   };
   String get notAllAllowed => 'Manca ancora qualche autorizzazione';
   Map<RecordingIssue, String> get issueTexts => const {
@@ -172,6 +173,7 @@ class TextsIt extends Texts {
         'A schermo spento può mancare una parte della tua giornata.',
     RecordingIssue.backgroundLocation:
         'Se il telefono chiude l’app, la registrazione non riprende da sola.',
+    RecordingIssue.batterySaver: 'Con il risparmio energetico e lo schermo spento non viene registrato nulla e gli amici non ti vedono.',
   };
 
   // live numbers
@@ -380,6 +382,10 @@ class TextsIt extends Texts {
   String lastSeenOn(String ago, String on) => 'Ultima posizione $ago: $on';
   String lastSeenBattery(String ago, int percent) =>
       'Ultima posizione $ago, batteria al $percent\u00A0%';
+  @override
+  String lastSeenBatterySaver(String ago) => 'Ultima posizione $ago, risparmio energetico attivo';
+  @override
+  String get silentGuess => 'Forse non c’è campo, o il risparmio energetico è attivo.';
   String away(String distance) => 'a $distance';
   String lowBattery(int percent) => 'Batteria $percent\u00A0%';
   String get youNotSharing => 'Tocca Avvia per farti vedere dagli amici';
@@ -729,6 +735,8 @@ class TextsIt extends Texts {
         'Nessun limite di batteria, per continuare a schermo spento',
     RecordingIssue.backgroundLocation:
         'Posizione sempre, per continuare se il telefono chiude l’app',
+    RecordingIssue.batterySaver:
+        'Risparmio energetico disattivato, per continuare a schermo spento',
   };
   String get allow => 'Consenti';
 
@@ -821,6 +829,11 @@ class TextsIt extends Texts {
   String get noticePaused => 'Registrazione in pausa';
   String get noticeNoGps => 'Registrazione, in attesa del GPS';
   String get noticeNotRecording => 'Non viene registrato nulla';
+  @override
+  String get noticeBatterySaverText =>
+      'A schermo spento non viene registrato nulla e gli amici non ti vedono. Tocca per disattivarlo.';
+  @override
+  String get noticeBatterySaverChannel => 'Risparmio energetico';
   String get noticeSaveFailed => 'Impossibile salvare: libera memoria';
   String get noticeStart => 'La tua giornata di sci viene salvata man mano';
   String noticeToTheTop(int minutes) => 'In cima tra ~$minutes min';

@@ -26,6 +26,7 @@ class RecordingIssues extends ChangeNotifier {
   ];
 
   static const _useful = [
+    RecordingIssue.batterySaver,
     RecordingIssue.notificationPermission,
     RecordingIssue.batteryOptimization,
     RecordingIssue.backgroundLocation,

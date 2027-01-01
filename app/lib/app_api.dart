@@ -73,6 +73,9 @@ enum RecordingIssue {
   /// Location is allowed only "while using the app". Recording works, but
   /// Android will not let it continue by itself if the system ever kills it.
   backgroundLocation,
+
+  /// It is switched on, and on this phone it stops the GPS together with the screen.
+  batterySaver,
 }
 
 abstract class RecorderController {

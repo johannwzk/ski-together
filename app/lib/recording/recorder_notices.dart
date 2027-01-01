@@ -39,6 +39,10 @@ class RecorderNotices implements GroupNotices {
 
   void clearPaused() => _call('clearPaused');
 
+  void showBatterySaver() => _call('batterySaver');
+
+  void clearBatterySaver() => _call('clearBatterySaver');
+
   /// Recording started by itself.
   void showSkiTime(SkiTimes times) =>
       _call('skiTime', {'text': S.noticeSkiTimeStartedText(_clock(times.from), _clock(times.to))});

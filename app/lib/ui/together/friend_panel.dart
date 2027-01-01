@@ -181,7 +181,7 @@ class _Target extends StatelessWidget {
             if (theirs == null) Stat(S.distance, fmt.distance(distanceM(me!, place)), size: 40),
           ],
         ]),
-        if (_condition case final condition?) ...[
+        if (_condition ?? now.guess case final condition?) ...[
           const SizedBox(height: 8),
           Text(condition, style: text.bodySmall),
         ],

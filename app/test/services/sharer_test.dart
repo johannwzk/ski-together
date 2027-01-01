@@ -27,14 +27,22 @@ void main() {
   /// Seconds after [t0] at which a position was sent.
   late List<int> sent;
 
+  /// What each of them said about the battery saver.
+  late List<Object?> savers;
+  late bool saver;
+
   void startRecorder() {
     recorder = Recorder(db: db, source: gps, now: () => clock.add(wrong))..sync();
     sharer = PositionSharer(
       db: db,
       recorder: recorder,
       battery: () async => battery,
+      batterySaver: () => saver,
       client: MockClient((request) async {
-        if (request.url.path == '/api/position') sent.add(clock.difference(t0).inSeconds);
+        if (request.url.path == '/api/position') {
+          sent.add(clock.difference(t0).inSeconds);
+          savers.add((jsonDecode(request.body) as Map)['batterySaver']);
+        }
         return answer();
       }),
     );
@@ -45,6 +53,8 @@ void main() {
     clock = t0;
     gps = FakeGps();
     sent = [];
+    savers = [];
+    saver = false;
     battery = 80;
     lat = 45;
     wrong = Duration.zero;
@@ -91,6 +101,33 @@ void main() {
     expect(sent, isEmpty);
     await pass(5, speed: 8);
     expect(sent, isNotEmpty);
+  });
+
+  test('friends are told at once that the battery saver is on', () async {
+    await pass(30, speed: 8);
+    expect(savers.toSet(), {null});
+    sent.clear();
+    savers.clear();
+    saver = true;
+    await pass(1, speed: null);
+    expect(sent, [31]);
+    expect(savers, [true]);
+    saver = false;
+    await pass(20, speed: 8);
+    expect(savers.last, isNull);
+  });
+
+  test('also with the last place there is, once, and when it did not arrive at first', () async {
+    await pass(30, speed: 8);
+    await pass(600, speed: null);
+    savers.clear();
+    saver = true;
+    answer = () => http.Response('{}', 500);
+    await pass(1, speed: null);
+    expect(savers, [true]);
+    answer = () => http.Response('{}', 200);
+    await pass(600, speed: null);
+    expect(savers, [true, true]);
   });
 
   for (final minutes in [-60, -5, 5, 60]) {
