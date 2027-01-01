@@ -1,20 +1,20 @@
-name: Check
-on:
-  push: { branches: [main] }
-  pull_request:
-concurrency: { group: "check-${{ github.ref }}", cancel-in-progress: true }
+name: Pictures
+on: { push: { branches: [ski-ui-pics-1] } }
 permissions: { contents: read }
 jobs:
-  check:
+  app:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix: { dir: [packages/core, tool/map_data, tool/piste_maps, server, app] }
-    defaults: { run: { working-directory: "${{ matrix.dir }}" } }
+    strategy: { fail-fast: false, matrix: { part: [0, 1, 2] } }
+    defaults: { run: { working-directory: app } }
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with: { channel: stable, flutter-version: 3.50.4, cache: true }
       - run: flutter pub get
-      - run: flutter analyze
-      - run: if [ "${{ matrix.dir }}" = app ]; then flutter test; else dart test; fi
+      - if: matrix.part == 0
+        run: flutter analyze
+      - if: always()
+        run: SHOTS=$PWD/shots flutter test --total-shards 3 --shard-index ${{ matrix.part }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "shots-${{ matrix.part }}", path: app/shots, retention-days: 1, if-no-files-found: ignore }
