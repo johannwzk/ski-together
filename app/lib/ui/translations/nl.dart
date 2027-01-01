@@ -344,7 +344,6 @@ class TextsNl extends Texts {
   String get takingBreak => 'Houdt pauze';
   String takingBreakSince(String min) => 'Al $min pauze';
   String seen(String ago) => 'Laatst gezien $ago';
-  String get probablyHere => 'waarschijnlijk hier';
   String at(String name, String time) => '$name om $time';
   String since(String name, String time) => '$name sinds $time';
   String get distance => 'Afstand';
@@ -386,6 +385,8 @@ class TextsNl extends Texts {
   // meeting
   String get whereToMeet => 'Waar spreken we af?';
   String get meetHere => 'Hier afspreken';
+  @override
+  String get whoIsHere => 'Wie is hier';
   String get meetTitle => 'Goede afspreekpunten';
   String get meetNote => 'De tijden zijn schattingen voor de pistes die iedereen skiet.';
   String meetShortWay(int people) => 'Dichtbij voor $people van jullie';

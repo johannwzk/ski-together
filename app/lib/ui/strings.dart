@@ -316,7 +316,6 @@ class Texts {
   String get takingBreak => 'Taking a break';
   String takingBreakSince(String min) => 'Break for $min';
   String seen(String ago) => 'Seen $ago';
-  String get probablyHere => 'probably here';
   String at(String name, String time) => '$name at $time';
   String since(String name, String time) => '$name since $time';
   String get distance => 'Distance';
@@ -356,6 +355,9 @@ class Texts {
   // meeting
   String get whereToMeet => 'Where should we meet?';
   String get meetHere => 'Meet here';
+
+  /// Friends who stand so close that the map shows them as one.
+  String get whoIsHere => 'Who is here';
   String get meetTitle => 'Good places to meet';
   String get meetNote => 'Times are estimates for the pistes each person skis.';
   String meetShortWay(int people) => 'A short way for $people of you';

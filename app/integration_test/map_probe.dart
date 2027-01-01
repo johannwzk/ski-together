@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 import 'package:skitogether/ui/demo/demo_map.dart';
 import 'package:skitogether/ui/demo/demo_services.dart';
+import 'package:skitogether/ui/map/map_people.dart';
 import 'package:skitogether/ui/map/map_scene.dart';
 import 'package:skitogether/ui/map/map_style.dart';
 import 'package:skitogether/ui/map/ski_map_view.dart';
@@ -110,14 +111,24 @@ Widget _map(String style, {bool location = false}) => MapLibreMap(
 Widget _ours(bool located) => SkiMapView(
   scene: MapScene(
     skiMap: demoSkiMap,
-    people: const [
-      MapPerson(id: 'a', name: 'Jonas', color: 0xF57C00, at: GeoPoint(47.079, 10.4685)),
-      MapPerson(id: 'b', name: 'Lena', color: 0xD81B9A, at: GeoPoint(47.0765, 10.4722), old: true),
-    ],
     me: located ? null : const GeoPoint(47.0805, 10.4665),
     meet: const GeoPoint(47.0745, 10.475),
     meetLabel: '12:40',
   ),
   initialFit: const [GeoPoint(47.0824, 10.4638), GeoPoint(47.0734, 10.4767)],
+  people: const AlwaysStoppedAnimation(
+    MapPeople(
+      people: [
+        MapPerson(id: 'a', name: 'Jonas', color: 0xF57C00, at: GeoPoint(47.079, 10.4685)),
+        MapPerson(
+          id: 'b',
+          name: 'Lena',
+          color: 0xD81B9A,
+          at: GeoPoint(47.0765, 10.4722),
+          old: true,
+        ),
+      ],
+    ),
+  ),
   nativeLocation: located,
 );

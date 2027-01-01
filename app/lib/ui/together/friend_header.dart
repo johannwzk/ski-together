@@ -28,7 +28,7 @@ class FriendHeader extends StatelessWidget {
             icon: const Icon(Icons.arrow_back_rounded),
           ),
           const SizedBox(width: 4),
-          Avatar(name: member.name, color: member.color, faded: now.isFaded),
+          Avatar(member, faded: now.isFaded),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

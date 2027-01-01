@@ -45,6 +45,7 @@ AppSettings settingsFromJson(Json j) {
     shareLiftTimes: j['shareLiftTimes'] as bool? ?? d.shareLiftTimes,
     keepScreenOn: j['keepScreenOn'] as bool? ?? d.keepScreenOn,
     onboardingDone: j['onboardingDone'] as bool? ?? d.onboardingDone,
+    panelLow: j['panelLow'] as bool? ?? d.panelLow,
     refused: {
       for (final name in j['refused'] as List? ?? const [])
         ?RecordingIssue.values.where((i) => i.name == name).firstOrNull,
@@ -83,6 +84,7 @@ class DbSettingsStore implements SettingsStore {
       'shareLiftTimes': s.shareLiftTimes,
       'keepScreenOn': s.keepScreenOn,
       'onboardingDone': s.onboardingDone,
+      'panelLow': s.panelLow,
       'refused': [for (final i in s.refused) i.name],
     };
     final (:person, :rest) = KeptApart.splitSettings(all);

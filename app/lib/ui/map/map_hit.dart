@@ -1,5 +1,7 @@
 import 'package:ski_core/ski_core.dart';
 
+import 'crowds.dart';
+import 'map_people.dart';
 import 'map_scene.dart';
 import 'place_sign.dart';
 
@@ -8,6 +10,8 @@ import 'place_sign.dart';
 class MapHit {
   const MapHit({
     this.person,
+    this.crowd,
+    this.parts = false,
     this.place,
     this.own,
     this.junction,
@@ -18,6 +22,10 @@ class MapHit {
   });
 
   final MapPerson? person;
+  final MapCrowd? crowd;
+
+  /// Nearer by, the people of [crowd] are no longer in one place.
+  final bool parts;
   final SkiPlace? place;
   final OwnPlace? own;
   final Junction? junction;
@@ -27,17 +35,10 @@ class MapHit {
   final bool meet;
 }
 
-/// Finds what a tap at [at] meant. The smaller wins: people over own places, then
-/// huts, junctions, lifts and pistes. [reachM] is the size of a fingertip on the
-/// ground. What the map does not show at this [zoom] is not touched.
+/// Finds what a tap at [at] meant, unless it was a person, see [Markers.hitAt]. The smaller
+/// wins: own places, then huts, junctions, lifts and pistes. [reachM] is the size of a
+/// fingertip on the ground. What the map does not show at this [zoom] is not touched.
 MapHit? hitTest(MapScene scene, GeoPoint at, double reachM, {required double zoom}) {
-  MapPerson? person;
-  var best = reachM * 1.2;
-  for (final p in scene.people) {
-    final d = distanceM(p.at, at);
-    if (d < best) (person, best) = (p, d);
-  }
-  if (person != null) return MapHit(person: person);
   // The pin stands above its place, so it reaches further.
   if (scene.meet != null && distanceM(scene.meet!, at) < reachM * 1.8) {
     return const MapHit(meet: true);

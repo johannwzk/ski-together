@@ -41,6 +41,9 @@ class ShellState extends State<Shell> {
   bool _travelling = false;
   Drag? _drag;
 
+  /// The panel with the friends is all the way down.
+  late bool _mapOnly = _services.settings.settings.value.panelLow;
+
   /// Whether no page or sheet lies on top.
   bool _open = true;
 
@@ -80,8 +83,13 @@ class ShellState extends State<Shell> {
 
   void showGroup() => _show(_together);
 
-  /// Who sees the friends on the map needs no notifications about them.
-  void _tellWatched() => _services.group.watched.value = _open && _tab == _together;
+  /// Who sees what the friends say in the panel needs no notifications about it.
+  void _tellWatched() => _services.group.watched.value = _open && _tab == _together && !_mapOnly;
+
+  void _onMapOnly(bool mapOnly) {
+    _mapOnly = mapOnly;
+    _tellWatched();
+  }
 
   void _setTab(int tab) {
     setState(() => _tab = tab);
@@ -158,7 +166,7 @@ class ShellState extends State<Shell> {
         allowImplicitScrolling: true,
         children: [
           for (final (i, tab) in [
-            TogetherTab(issues: widget.issues, onBack: () => _show(_day)),
+            TogetherTab(issues: widget.issues, onBack: () => _show(_day), onMapOnly: _onMapOnly),
             DayTab(issues: widget.issues),
             const HistoryTab(),
           ].indexed)

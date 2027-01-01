@@ -366,7 +366,6 @@ class TextsFr extends Texts {
   String get takingBreak => 'En pause';
   String takingBreakSince(String min) => 'En pause depuis $min';
   String seen(String ago) => 'Dernière position $ago';
-  String get probablyHere => 'sans doute ici';
   String at(String name, String time) => '$name à $time';
   String since(String name, String time) => '$name depuis $time';
   String get distance => 'Distance';
@@ -408,6 +407,8 @@ class TextsFr extends Texts {
   // meeting
   String get whereToMeet => 'Où se retrouver ?';
   String get meetHere => 'Se retrouver ici';
+  @override
+  String get whoIsHere => 'Qui est là';
   String get meetTitle => 'Bons points de rendez-vous';
   String get meetNote =>
       'Les durées sont des estimations, selon les pistes que chaque personne skie.';

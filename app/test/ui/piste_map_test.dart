@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 import 'package:skitogether/app_api.dart';
 import 'package:skitogether/ui/demo/demo_map.dart';
+import 'package:skitogether/ui/map/crowds.dart';
 import 'package:skitogether/ui/map/map_hit.dart';
 import 'package:skitogether/ui/map/map_scene.dart';
 import 'package:skitogether/ui/pistemap/picture_scene.dart';
@@ -137,8 +138,7 @@ void main() {
       await open(tester, dark: dark);
       final scene = state(tester).widget.scene;
       expect(scene.me, isNotNull);
-      expect(scene.people, isNotEmpty);
-      expect(scene.misses, isFalse);
+      expect(state(tester).markers.single, isNotEmpty);
       expect(find.textContaining('Bergbahnen Testberg'), findsOneWidget);
       // I am where I can be seen.
       final me = state(tester).whereIs(scene.me!.at);
@@ -325,7 +325,7 @@ void main() {
     expect(find.text(S.pisteMapNew), findsOneWidget);
     final scene = state(tester).widget.scene;
     expect(scene.me, isNull);
-    expect(scene.people, isEmpty);
+    expect(state(tester).markers, const Markers());
     await tester.shoot('piste_map_new');
     await tester.tap(find.textContaining('Bergbahnen Testberg'));
     await tester.settle();
@@ -372,8 +372,8 @@ void main() {
         expect(tester.getRect(find.byTooltip(label)).top, greaterThanOrEqualTo(header));
       }
       final credits = tester.getRect(find.textContaining('Bergbahnen Testberg'));
-      expect(credits.top, greaterThan(tester.getRect(find.byTooltip(S.locateMe)).bottom));
       await tester.shoot('piste_map_note_${(textScale * 10).round()}');
+      expect(credits.overlaps(tester.getRect(find.byTooltip(S.locateMe))), isFalse);
     });
   }
 

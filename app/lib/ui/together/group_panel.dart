@@ -9,6 +9,7 @@ import '../clock.dart';
 import '../common/height_reporter.dart';
 import '../common/sheets.dart';
 import '../route/route_tile.dart';
+import '../route/route_watch.dart';
 import '../services.dart';
 import '../settings/hardest_piste.dart';
 import '../strings.dart';
@@ -106,13 +107,16 @@ class GroupPanel extends StatelessWidget {
       onTap: () => onFollow(m.id),
       onLongPress: admin ? () => showMember(context, m.id) : null,
     );
-    final inNeed = friends.where((m) => m.help != null).map(tile).toList();
-    final tiles = friends.where((m) => m.help == null).map(tile).toList();
-    final first = math.max(0, 2 - inNeed.length);
+    // Who may need help stands above all of this.
+    final tiles = friends.where((m) => !isInNeed(m, view.group)).map(tile).toList();
+    final inNeed = friends.length - tiles.length;
+    // Two things at first, so that the map keeps most of the room.
+    final others = inNeed + (meet == null ? 0 : 1) + (RouteScope.of(context).route == null ? 0 : 1);
+    final first = math.max(inNeed == 0 ? 1 : 0, 2 - others);
     final note = _note(context);
     // Has to be answered while there is reception, so it takes the place of the
     // note whenever that is free.
-    final mapOnTop = note == null && inNeed.isEmpty;
+    final mapOnTop = note == null && inNeed == 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -129,18 +133,11 @@ class GroupPanel extends StatelessWidget {
                     // Without a position in the group nobody would find me.
                     : () =>
                           showSkiSheet<void>(context, (_) => MessageSheet(me: hidden ? null : me)),
+                onMeet: friends.isEmpty ? null : () => _askWhereToMeet(context, me),
               ),
-              // Before all else, so that a small phone shows it too.
-              ...inNeed,
               ?note,
               if (mapOnTop) const OfflineMapRow(),
-              if (meet != null)
-                _MeetTile(meet: meet, view: view, from: me, onTap: onMeet)
-              else if (friends.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 6, 20, 8),
-                  child: _WhereToMeet(me: me),
-                ),
+              if (meet != null) _MeetTile(meet: meet, view: view, from: me, onTap: onMeet),
               const RouteTile(),
               ...tiles.take(first),
               if (friends.isEmpty) _Note(S.alone, icon: Icons.person_add_alt_outlined),
@@ -158,11 +155,14 @@ class GroupPanel extends StatelessWidget {
               child: Text(S.inviteTitle),
             ),
           )
-        // Seldom wanted once there is a place, so no longer on top.
-        else if (meet != null)
+        else
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-            child: _WhereToMeet(me: me),
+            child: OutlinedButton.icon(
+              onPressed: () => _askWhereToMeet(context, me),
+              icon: const Icon(Icons.flag_outlined),
+              label: Text(S.whereToMeet),
+            ),
           ),
         const Padding(padding: EdgeInsets.fromLTRB(20, 0, 20, 24), child: PlanRouteButton()),
       ],
@@ -170,24 +170,18 @@ class GroupPanel extends StatelessWidget {
   }
 }
 
-class _WhereToMeet extends StatelessWidget {
-  const _WhereToMeet({required this.me});
-
-  final GeoPoint? me;
-
-  @override
-  Widget build(BuildContext context) => OutlinedButton.icon(
-    onPressed: () async {
-      await askHardestPiste(context);
-      if (context.mounted) await showSkiSheet<void>(context, (_) => SuggestionsSheet(me: me));
-    },
-    icon: const Icon(Icons.flag_outlined),
-    label: Text(S.whereToMeet),
-  );
+Future<void> _askWhereToMeet(BuildContext context, GeoPoint? me) async {
+  await askHardestPiste(context);
+  if (context.mounted) await showSkiSheet<void>(context, (_) => SuggestionsSheet(me: me));
 }
 
 class _GroupHeader extends StatelessWidget {
-  const _GroupHeader({required this.view, required this.status, required this.onTell});
+  const _GroupHeader({
+    required this.view,
+    required this.status,
+    required this.onTell,
+    required this.onMeet,
+  });
 
   final GroupView view;
 
@@ -196,6 +190,9 @@ class _GroupHeader extends StatelessWidget {
 
   /// Null when there is nobody to tell, or no way to.
   final VoidCallback? onTell;
+
+  /// Null when there is nobody to meet.
+  final VoidCallback? onMeet;
 
   @override
   Widget build(BuildContext context) {
@@ -237,11 +234,12 @@ class _GroupHeader extends StatelessWidget {
               onPressed: onTell,
               icon: const Icon(Icons.chat_bubble_outline_rounded),
             ),
-          IconButton(
-            tooltip: S.inviteTitle,
-            onPressed: () => showSkiSheet<void>(context, (_) => const InviteSheet()),
-            icon: const Icon(Icons.person_add_alt_1_outlined),
-          ),
+          if (onMeet != null)
+            IconButton(
+              tooltip: S.whereToMeet,
+              onPressed: onMeet,
+              icon: const Icon(Icons.flag_outlined),
+            ),
           IconButton(
             tooltip: S.more,
             onPressed: () => showSkiSheet<void>(context, (_) => const GroupSheet()),

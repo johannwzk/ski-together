@@ -5,11 +5,12 @@ import 'package:flutter/foundation.dart';
 import 'package:ski_core/ski_core.dart';
 
 import '../../app_api.dart';
-import '../common/avatar.dart';
 import '../format.dart';
 import '../theme/colors.dart';
 import '../theme/map_colors.dart';
 import '../together/meet_title.dart';
+import 'crowds.dart';
+import 'map_people.dart';
 import 'place_sign.dart';
 
 enum PisteColoring { difficulty, steepness }
@@ -27,54 +28,6 @@ class TrackLine {
   final double width;
 }
 
-/// A person on the map. [note] replaces the name when the position is old.
-@immutable
-class MapPerson {
-  const MapPerson({
-    required this.id,
-    required this.name,
-    required this.color,
-    required this.at,
-    this.old = false,
-    this.guessed = false,
-    this.note,
-  });
-
-  final String id;
-  final String name;
-  final int color;
-  final GeoPoint at;
-  final bool old;
-
-  /// Where they probably are now, drawn hollow.
-  final bool guessed;
-  final String? note;
-
-  /// Name of the image drawn for this person, see `map_icons.dart`.
-  String get icon {
-    final look = guessed
-        ? '-guessed'
-        : old
-        ? '-old'
-        : '';
-    return 'person-${initialsOf(name)}-${color.toRadixString(16)}$look';
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      other is MapPerson &&
-      other.id == id &&
-      other.name == name &&
-      other.color == color &&
-      other.at == at &&
-      other.old == old &&
-      other.guessed == guessed &&
-      other.note == note;
-
-  @override
-  int get hashCode => Object.hash(id, name, color, at, old, guessed, note);
-}
-
 /// What a map shows on top of the landscape.
 @immutable
 class MapScene {
@@ -84,7 +37,6 @@ class MapScene {
     this.steepness = SteepnessColors.greenToRed,
     this.hardest,
     this.track = const [],
-    this.people = const [],
     this.me,
     this.meColor = 0x1E88E5,
     this.meet,
@@ -103,9 +55,6 @@ class MapScene {
   /// Pistes harder than this are pale.
   final Difficulty? hardest;
   final List<TrackLine> track;
-
-  /// The last one is drawn on top.
-  final List<MapPerson> people;
 
   /// Own position when the phone's own location dot is not used.
   final GeoPoint? me;
@@ -163,10 +112,6 @@ class MapScene {
       for (final p in ownPlaces) _point(p.at, {'name': meetTitle(p.label)}),
     ]),
     'track': () => _tracks(track),
-    'people': () => _collection([
-      for (final (i, p) in people.indexed)
-        _point(p.at, {'icon': p.icon, 'label': p.note ?? p.name, 'order': i}),
-    ]),
     'me': () => _collection([
       if (me != null) _point(me!, {'color': hex(memberColor(meColor))}),
     ]),
@@ -189,12 +134,46 @@ class MapScene {
     'huts': skiMap,
     'own-places': _ListKey(ownPlaces),
     'track': track,
-    'people': _ListKey(people),
     'me': (me, meColor),
     'meet': (meet, meetLabel),
     'highlight': _ListKey(highlight),
     'spot': _ListKey(spots),
   };
+}
+
+/// GeoJSON for the people of the map style. What comes last is drawn on top.
+Map<String, Object?> markerFeatures(Markers markers) {
+  Map<String, Object?> at(
+    GeoPoint place,
+    MapPerson p,
+    int order, {
+    String? label,
+    double? opacity,
+  }) => _point(place, {
+    'icon': p.icon,
+    'label': label ?? '',
+    'anchor': 'center',
+    'order': order,
+    'opacity': ?opacity,
+  });
+  Iterable<Map<String, Object?>> person(MapPerson p, int order) => [
+    if (p.before case final before?) at(before, p, order, opacity: 1 - p.opacity),
+    at(p.at, p, order, label: p.note ?? p.name, opacity: p.before == null ? null : p.opacity),
+  ];
+  return _collection([
+    for (final p in markers.trails) ...[
+      geoJsonLine(p.trail, {'trail': hex(memberColor(p.color))}),
+      _point(p.trail.first, {
+        'seen': hex(memberColor(p.color)),
+        // Several at once would only cover each other.
+        'label': markers.isAlone(p) ? p.seen ?? '' : '',
+      }),
+    ],
+    for (final (i, p) in markers.single.indexed) ...person(p, i),
+    for (final (i, c) in markers.crowds.indexed)
+      _point(c.at, {'icon': c.icon, 'label': '', 'anchor': 'bottom', 'order': 1000 + i}),
+    for (final (i, p) in markers.standOut.indexed) ...person(p, 2000 + i),
+  ]);
 }
 
 /// Lists are equal when their elements are.

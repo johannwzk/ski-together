@@ -191,7 +191,7 @@ void main() {
       tester,
     ) async {
       await tester.openApp(speaks: l, textScale: 1.3, size: smallPhone);
-      await tester.tapText(S.whereToMeet);
+      await tester.askWhereToMeet();
       await tester.scrollTo(S.meetRestaurants);
       await tester.tapText(S.meetRestaurants);
       expect(tester.cutTexts, isEmpty);
@@ -334,11 +334,11 @@ void main() {
 
   testWidgets('starts in the language of the phone', (tester) async {
     await tester.openApp(speaks: Language.de);
-    expect(find.text('Wo treffen wir uns?').hitTestable(), findsOneWidget);
+    expect(find.byTooltip('Wo treffen wir uns?').hitTestable(), findsOneWidget);
     // Changed in the settings of the phone.
     tester.platformDispatcher.localesTestValue = const [Locale('fr')];
     await tester.settle();
-    expect(find.text(S.whereToMeet).hitTestable(), findsOneWidget);
+    expect(find.byTooltip(S.whereToMeet).hitTestable(), findsOneWidget);
     expect(language, Language.fr);
   });
 
@@ -361,7 +361,7 @@ void main() {
     expect(find.text('Topspeed').hitTestable(), findsOneWidget);
     await tester.tapText('Gemeinsam');
     expect(find.text('Gemeinsam').hitTestable(), findsOneWidget);
-    expect(find.text('Wo treffen wir uns?').hitTestable(), findsOneWidget);
+    expect(find.byTooltip('Wo treffen wir uns?').hitTestable(), findsOneWidget);
   });
 }
 

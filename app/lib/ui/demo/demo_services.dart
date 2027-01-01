@@ -326,6 +326,8 @@ class _Friend {
     DateTime? awaySince,
     GroupMessage? message,
     HelpCall? help,
+    GeoPoint? standsAt,
+    bool possibleAccident = false,
   }) {
     final time = start.add(Duration(seconds: elapsed));
     final silent = cutOff == null ? lastSeen : cutOff + (lastSeen ?? Duration.zero);
@@ -353,19 +355,22 @@ class _Friend {
       position: paused || follower
           ? null
           : LivePosition(
-              lat: p.lat,
-              lon: p.lon,
+              lat: standsAt?.lat ?? p.lat,
+              lon: standsAt?.lon ?? p.lon,
               ele: p.ele,
-              speed: p.speed,
+              speed: standsAt == null ? p.speed : 0,
               accuracy: 6,
               battery: battery,
               time: seen,
-              activity: Activity(
-                kind: ActivityKind.values.byName(segment.kind.name),
-                featureId: featureId,
-                featureName: demoSkiMap.featureTitle(featureId),
-                since: seen.subtract(p.time.difference(segment.start)),
-              ),
+              activity: standsAt == null
+                  ? Activity(
+                      kind: ActivityKind.values.byName(segment.kind.name),
+                      featureId: featureId,
+                      featureName: demoSkiMap.featureTitle(featureId),
+                      since: seen.subtract(p.time.difference(segment.start)),
+                    )
+                  : Activity(kind: ActivityKind.rest, since: start),
+              possibleAccident: possibleAccident,
             ),
     );
   }
@@ -509,6 +514,21 @@ class DemoGroup implements GroupController {
     ),
   };
   final Map<String, HelpCall> _helps = {};
+  final Map<String, GeoPoint> _standing = {};
+  final Set<String> _knocked = {};
+  final Map<String, int> _silentSince = {};
+
+  /// Lets a friend wait somewhere, instead of going round.
+  void standAt(String id, GeoPoint at) {
+    _standing[id] = at;
+    _publish();
+  }
+
+  /// A friend's phone had a hard knock, and they lie where they are.
+  void knock(String id) {
+    _knocked.add(id);
+    standAt(id, _placeOf(id)!);
+  }
 
   GroupMessage? _message(String id) {
     final message = _messages[id];
@@ -634,17 +654,25 @@ class DemoGroup implements GroupController {
           for (final f in _friends)
             f.member(
               _world.start,
-              _world.elapsed,
+              _silentSince[f.id] ?? _world.elapsed,
               cutOff: _cutOff,
               admin: _admins.contains(f.id),
               follower: _followers.contains(f.id),
               awaySince: _awaySince[f.id],
               message: _message(f.id),
               help: _helps[f.id],
+              standsAt: _standing[f.id],
+              possibleAccident: _knocked.contains(f.id),
             ),
         ],
       ),
     );
+  }
+
+  /// A friend's phone has no reception from now on.
+  void silence(String id) {
+    _silentSince[id] = _world.elapsed;
+    _publish();
   }
 
   /// Lets a friend only watch in the browser.

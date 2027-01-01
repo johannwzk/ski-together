@@ -90,7 +90,7 @@ void main() {
 
   testWidgets('the last place counts at once, and a newer one replaces it', (tester) async {
     await open(tester);
-    await tester.tapText(S.whereToMeet);
+    await tester.askWhereToMeet();
     expect(looks(), isTrue);
     expect(find.byType(SuggestedPlace), findsWidgets);
     expect(age, findsOneWidget);
@@ -114,7 +114,7 @@ void main() {
 
   testWidgets('still in the same place: only the age goes', (tester) async {
     await open(tester);
-    await tester.tapText(S.whereToMeet);
+    await tester.askWhereToMeet();
     final times = mine(tester);
     phoneSays.add(fix(GeoPoint(here().lat + 0.0003, here().lon, here().ele)));
     await tester.settle();
@@ -124,7 +124,7 @@ void main() {
 
   testWidgets('without a usable fix the age stays, and the phone may rest', (tester) async {
     await open(tester);
-    await tester.tapText(S.whereToMeet);
+    await tester.askWhereToMeet();
     final times = mine(tester);
     phoneSays
       ..add(fix(elsewhere(), age: const Duration(minutes: 5)))
@@ -140,20 +140,20 @@ void main() {
   testWidgets('without permission nothing changes', (tester) async {
     await open(tester);
     world.recorder.place = const Stream.empty();
-    await tester.tapText(S.whereToMeet);
+    await tester.askWhereToMeet();
     expect(age, findsOneWidget);
     expect(find.byType(SuggestedPlace), findsWidgets);
   });
 
   testWidgets('no look while the last place is recent, and none after closing', (tester) async {
     await open(tester, age: const Duration(minutes: 2));
-    await tester.tapText(S.whereToMeet);
+    await tester.askWhereToMeet();
     expect(looks(), isFalse);
     expect(find.textContaining('Your position is from'), findsNothing);
 
     await tester.pumpWidget(const SizedBox());
     await open(tester);
-    await tester.tapText(S.whereToMeet);
+    await tester.askWhereToMeet();
     expect(looks(), isTrue);
     await tester.closeSheet();
     expect(looks(), isFalse);
@@ -161,7 +161,7 @@ void main() {
 
   testWidgets('who sits out reads nothing about their position', (tester) async {
     await open(tester);
-    await tester.tapText(S.whereToMeet);
+    await tester.askWhereToMeet();
     await tester.tap(find.widgetWithText(FilterChip, S.you));
     await tester.settle();
     expect(age, findsNothing);
