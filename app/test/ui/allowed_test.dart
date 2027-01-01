@@ -51,13 +51,13 @@ void main() {
     testWidgets('is asked once, before the first search for a meeting place', (tester) async {
       final world = await tester.openApp(recording: false, prepare: neverAsked);
       expect(find.text(S.askHardest), findsNothing);
-      await tester.tapText(S.whereToMeet);
+      await tester.askWhereToMeet();
       expect(find.text(S.askHardest), findsOneWidget);
       await tester.tapText(S.upToPiste(Difficulty.easy));
       expect(world.settings.settings.value.maxDifficulty, Difficulty.easy);
       expect(find.byType(SuggestionsSheet), findsOneWidget);
       await tester.closeSheet();
-      await tester.tapText(S.whereToMeet);
+      await tester.askWhereToMeet();
       expect(find.text(S.askHardest), findsNothing);
     });
 
@@ -81,7 +81,7 @@ void main() {
 
     testWidgets('is not asked on the slopes', (tester) async {
       final world = await tester.openApp(prepare: neverAsked);
-      await tester.tapText(S.whereToMeet);
+      await tester.askWhereToMeet();
       expect(find.byType(SuggestionsSheet), findsOneWidget);
       expect(find.text(S.askHardest), findsNothing);
       expect(asked(world), isFalse);

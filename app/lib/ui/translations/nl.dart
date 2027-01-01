@@ -157,6 +157,7 @@ class TextsNl extends Texts {
     RecordingIssue.notificationPermission: 'Meldingen staan uit',
     RecordingIssue.batteryOptimization: 'Batterijbesparing kan de opname stoppen',
     RecordingIssue.backgroundLocation: 'Locatie is niet altijd toegestaan',
+    RecordingIssue.batterySaver: 'Energiebesparing staat aan',
   };
   String get notAllAllowed => 'Nog niet alles is toegestaan';
   Map<RecordingIssue, String> get issueTexts => const {
@@ -169,6 +170,7 @@ class TextsNl extends Texts {
     RecordingIssue.batteryOptimization: 'Met het scherm uit kan een deel van je dag ontbreken.',
     RecordingIssue.backgroundLocation:
         'Als je telefoon de app sluit, gaat de opname niet vanzelf verder.',
+    RecordingIssue.batterySaver: 'Met energiebesparing aan en het scherm uit wordt er niets opgenomen en zien je vrienden je niet.',
   };
 
   // live numbers
@@ -342,7 +344,6 @@ class TextsNl extends Texts {
   String get takingBreak => 'Houdt pauze';
   String takingBreakSince(String min) => 'Al $min pauze';
   String seen(String ago) => 'Laatst gezien $ago';
-  String get probablyHere => 'waarschijnlijk hier';
   String at(String name, String time) => '$name om $time';
   String since(String name, String time) => '$name sinds $time';
   String get distance => 'Afstand';
@@ -361,6 +362,13 @@ class TextsNl extends Texts {
   String lastSeenOn(String ago, String on) => 'Laatst gezien $ago: ${_piste(on)}';
   String lastSeenBattery(String ago, int percent) =>
       'Laatst gezien $ago, batterij was $percent\u00A0%';
+  @override
+  String lastSeenBatterySaver(String ago) => 'Laatst gezien $ago, energiebesparing staat aan';
+  @override
+  String get silentGuess => 'Misschien geen bereik, of energiebesparing staat aan.';
+  String get possibleAccident => 'Mogelijk ongeluk';
+  String get possibleAccidentText =>
+      'De telefoon voelde tijdens het skiën een harde klap en is sindsdien niet bewogen. Bel misschien even.';
   String away(String distance) => '$distance ver';
   String lowBattery(int percent) => 'Batterij $percent\u00A0%';
   String get youNotSharing => 'Druk op Start zodat je vrienden je zien';
@@ -377,6 +385,8 @@ class TextsNl extends Texts {
   // meeting
   String get whereToMeet => 'Waar spreken we af?';
   String get meetHere => 'Hier afspreken';
+  @override
+  String get whoIsHere => 'Wie is hier';
   String get meetTitle => 'Goede afspreekpunten';
   String get meetNote => 'De tijden zijn schattingen voor de pistes die iedereen skiet.';
   String meetShortWay(int people) => 'Dichtbij voor $people van jullie';
@@ -657,6 +667,9 @@ class TextsNl extends Texts {
   String get shareLiftTimes => 'Lifttijden delen';
   String get shareLiftTimesText =>
       'Stuurt ‘lift, 7:40 min’ naar de server van je groep, zonder naam of datum. Zo worden aankomsttijden voor iedereen beter.';
+  String get joinShortBreaks => 'Korte pauzes tellen als skiën';
+  String get joinShortBreaksText =>
+      'Pauzes tot 5 minuten horen bij de afdaling ervoor. Afstanden en snelheden blijven gelijk.';
   String get keepScreenOn => 'Scherm aan laten';
   String get keepScreenOnText => 'Tijdens de opname. Kost duidelijk meer batterij.';
   String get reliability => 'Betrouwbaar opnemen';
@@ -729,6 +742,7 @@ class TextsNl extends Texts {
         'Geen batterijbeperking, om door te gaan met het scherm uit',
     RecordingIssue.backgroundLocation:
         'Locatie altijd, om door te gaan als je telefoon de app sluit',
+    RecordingIssue.batterySaver: 'Energiebesparing uit, om door te gaan met het scherm uit',
   };
   String get allow => 'Toestaan';
 
@@ -817,6 +831,11 @@ class TextsNl extends Texts {
   String get noticePaused => 'Opname gepauzeerd';
   String get noticeNoGps => 'Opname loopt, wachten op gps';
   String get noticeNotRecording => 'Er wordt niets opgenomen';
+  @override
+  String get noticeBatterySaverText =>
+      'Met het scherm uit wordt er niets opgenomen en zien je vrienden je niet. Tik om het uit te zetten.';
+  @override
+  String get noticeBatterySaverChannel => 'Energiebesparing';
   String get noticeSaveFailed => 'Opslaan lukt niet: maak opslag vrij';
   String get noticeStart => 'Je skidag wordt doorlopend opgeslagen';
   String noticeToTheTop(int minutes) => '~$minutes min tot boven';

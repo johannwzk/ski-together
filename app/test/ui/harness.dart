@@ -130,6 +130,11 @@ extension UiTester on WidgetTester {
     await settle();
   }
 
+  Future<void> askWhereToMeet() async {
+    await tap(find.byTooltip(S.whereToMeet).hitTestable().first);
+    await settle();
+  }
+
   Future<void> scrollTo(String text) async {
     await scrollUntilVisible(
       find.text(text),

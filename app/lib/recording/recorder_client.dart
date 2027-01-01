@@ -21,6 +21,7 @@ class RecorderClient with WidgetsBindingObserver implements RecorderController {
   RecorderClient({
     required this.db,
     required this.host,
+    this.settings,
     this.permissions = const RecordingPermissions(),
     this.onSessionEnded,
     this.now = _utcNow,
@@ -29,6 +30,7 @@ class RecorderClient with WidgetsBindingObserver implements RecorderController {
 
   final AppDb db;
   final RecorderHost host;
+  final ValueListenable<AppSettings>? settings;
   final RecordingPermissions permissions;
   final void Function()? onSessionEnded;
   final DateTime Function() now;
@@ -39,6 +41,9 @@ class RecorderClient with WidgetsBindingObserver implements RecorderController {
   static DateTime _utcNow() => DateTime.now().toUtc();
 
   final _live = ValueNotifier(const LiveSnapshot(status: RecorderStatus.idle));
+
+  /// [_live] as the recorder has it.
+  var _recorded = const LiveSnapshot(status: RecorderStatus.idle);
   final _runs = ValueNotifier<bool?>(false);
   Timer? _heartbeat;
   DateTime? _lastMessage;
@@ -57,6 +62,7 @@ class RecorderClient with WidgetsBindingObserver implements RecorderController {
   /// Connects to a running recording, or continues one that was cut short.
   Future<void> init() async {
     host.listen(_onMessage);
+    settings?.addListener(() => _show(_recorded));
     final binding = WidgetsBinding.instance..addObserver(this);
     final state = binding.lifecycleState;
     if (state == null || state == AppLifecycleState.resumed) await _onVisible();
@@ -173,29 +179,37 @@ class RecorderClient with WidgetsBindingObserver implements RecorderController {
   void _onMessage(Object message) {
     _lastMessage = now();
     if (message is! Map) return;
-    final next = decodeLive(message.cast(), _live.value);
+    final next = decodeLive(message.cast(), _recorded);
     if (next == null) {
       host.send(RecorderMessage.full);
     } else if (next.status == RecorderStatus.idle) {
       _ended();
     } else {
-      _live.value = next;
+      _show(next);
     }
+  }
+
+  void _show(LiveSnapshot live) {
+    _recorded = live;
+    final joins = settings?.value.joinShortBreaks ?? false;
+    _live.value = joins ? live.withoutShortBreaks : live;
   }
 
   void _showStored(SessionRow session) {
     if (_live.value.sessionId == session.id) return;
-    _live.value = LiveSnapshot(
-      status: session.state == SessionState.paused
-          ? RecorderStatus.paused
-          : RecorderStatus.recording,
-      sessionId: session.id,
-      startedAt: session.start,
+    _show(
+      LiveSnapshot(
+        status: session.state == SessionState.paused
+            ? RecorderStatus.paused
+            : RecorderStatus.recording,
+        sessionId: session.id,
+        startedAt: session.start,
+      ),
     );
   }
 
   void _ended() {
-    _live.value = const LiveSnapshot(status: RecorderStatus.idle);
+    _show(const LiveSnapshot(status: RecorderStatus.idle));
     onSessionEnded?.call();
   }
 

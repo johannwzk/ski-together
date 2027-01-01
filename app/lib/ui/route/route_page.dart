@@ -354,10 +354,7 @@ class _StepRow extends StatelessWidget {
                 ),
               ),
               for (final m in members.take(4))
-                Padding(
-                  padding: const EdgeInsets.only(left: 4),
-                  child: Avatar(name: m.name, color: m.color, size: 30),
-                ),
+                Padding(padding: const EdgeInsets.only(left: 4), child: Avatar(m, size: 30)),
             ],
           ),
         ),

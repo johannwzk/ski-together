@@ -10,7 +10,6 @@ class PictureScene {
   PictureScene._({
     required this.scene,
     required this.me,
-    required this.people,
     required this.meet,
     required this.marked,
     required this.spots,
@@ -22,7 +21,6 @@ class PictureScene {
   static final empty = PictureScene._(
     scene: MapScene(skiMap: SkiMap.empty()),
     me: null,
-    people: const [],
     meet: null,
     marked: null,
     spots: const [],
@@ -33,7 +31,6 @@ class PictureScene {
 
   final MapScene scene;
   final PicturePlace? me;
-  final List<(MapPerson, PicturePlace)> people;
   final PicturePlace? meet;
 
   /// The hut or the like that was looked for.
@@ -46,11 +43,6 @@ class PictureScene {
 
   /// Highlighted lifts and pistes first, those have no track; then the route.
   final List<PictureCourse> courses;
-
-  /// The people who cannot be shown.
-  Iterable<MapPerson> get missing =>
-      scene.people.where((p) => !people.any((shown) => identical(shown.$1, p)));
-  bool get misses => missing.isNotEmpty || scene.me != null && me == null;
 }
 
 /// Makes [PictureScene]s, and does nothing twice that has not changed.
@@ -77,10 +69,6 @@ class PictureSceneMaker {
     final made = PictureScene._(
       scene: scene,
       me: scene.me == null ? null : place(scene.me!),
-      people: [
-        for (final p in scene.people)
-          if (place(p.at) case final at?) (p, at),
-      ],
       meet: scene.meet == null ? null : place(scene.meet!),
       marked: scene.marked == null ? null : place(scene.marked!),
       spots: [for (final p in scene.spots) ?place(p)],

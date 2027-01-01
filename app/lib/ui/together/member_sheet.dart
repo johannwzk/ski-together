@@ -50,7 +50,7 @@ class MemberSheet extends StatelessWidget {
             SheetHeader(
               m.name,
               text: memberRole(m),
-              leading: Avatar(name: m.name, color: m.color, faded: m.away, size: 52),
+              leading: Avatar(m, faded: m.away, size: 52),
             ),
             if (!m.follower) ...[
               BusyButton(

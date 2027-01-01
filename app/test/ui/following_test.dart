@@ -36,9 +36,9 @@ void main() {
     free = Rect.fromLTRB(0, 116, phone.width - 70, tester.getTopLeft(panel).dy);
   }
 
-  /// Where there is nothing to tap.
+  /// Where there is nothing to tap, below the button for help.
   Offset nothing() => [
-    for (var y = free.top + 10; y < free.bottom - 10; y += 20)
+    for (var y = free.top + 70; y < free.bottom - 10; y += 20)
       for (var x = free.left + 10; x < free.right - 10; x += 20) Offset(x, y),
   ].firstWhere((at) => map.hitAt(at) == null);
 

@@ -150,6 +150,9 @@ void main() {
     await tester.tapText(S.slopeInPercent);
     await tester.shoot('percent-settings');
     expect(world.settings.settings.value.slopeInPercent, isTrue);
+    await tester.scrollTo(S.joinShortBreaks);
+    await tester.tapText(S.joinShortBreaks);
+    expect(world.settings.settings.value.joinShortBreaks, isTrue);
     expect(
       find.descendant(of: find.byType(ScaleLegend), matching: find.textContaining('°')),
       findsNothing,

@@ -44,6 +44,8 @@ class RecordingPermissions {
         if (!await Permission.notification.isGranted) RecordingIssue.notificationPermission,
         if (!await Permission.ignoreBatteryOptimizations.isGranted)
           RecordingIssue.batteryOptimization,
+        if (await _channel.invokeMethod<String>('batterySaverState') == 'stops')
+          RecordingIssue.batterySaver,
       ],
       // Only makes sense, and can only be asked for, after the first one.
       if (location && !await Permission.locationAlways.isGranted) RecordingIssue.backgroundLocation,
@@ -63,6 +65,8 @@ class RecordingPermissions {
         await Permission.ignoreBatteryOptimizations.request();
       case RecordingIssue.backgroundLocation:
         await _request(Permission.locationAlways);
+      case RecordingIssue.batterySaver:
+        await _inSettings(() async => await _channel.invokeMethod<bool>('batterySaver') == true);
     }
   }
 

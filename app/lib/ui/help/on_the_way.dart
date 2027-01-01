@@ -17,7 +17,7 @@ class OnTheWay extends StatelessWidget {
       for (final m in coming)
         Row(
           children: [
-            Avatar(name: m.name, color: m.color, size: 34),
+            Avatar(m, size: 34),
             const SizedBox(width: 12),
             Expanded(
               child: Text(

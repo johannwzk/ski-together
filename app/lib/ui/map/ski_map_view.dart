@@ -12,11 +12,13 @@ import '../clock.dart';
 import '../services.dart';
 import '../theme/colors.dart';
 import '../theme/map_colors.dart';
+import 'crowds.dart';
 import 'hand_moves.dart';
 import 'last_picture.dart';
 import 'map_camera.dart';
 import 'map_hit.dart';
 import 'map_icons.dart';
+import 'map_people.dart';
 import 'map_scene.dart';
 import 'map_style.dart';
 import 'phone_place.dart';
@@ -52,6 +54,8 @@ class SkiMapController {
   void keepInView(GeoPoint point, {EdgeInsets padding = EdgeInsets.zero}) =>
       _mover?.keepInView(point, padding);
 
+  double? pixelsPerMetre(GeoPoint at) => _mover?.pixelsPerMetre(at);
+
   /// The phone's own position, or else what the first map that knows it says.
   Future<GeoPoint?> myLocation() async {
     if (phoneIsNew) return phone.value!.geo;
@@ -71,11 +75,20 @@ abstract class MapMover {
   void fit(List<GeoPoint> points, EdgeInsets padding, double maxZoom);
   void moveTo(GeoPoint point, double minZoom);
   void keepInView(GeoPoint point, EdgeInsets padding);
+
+  /// How far on the screen somebody moves there, about. Null when it is out of sight.
+  double? pixelsPerMetre(GeoPoint at);
   Future<GeoPoint?> myLocation();
 }
 
 /// How far around a tap things still count as touched.
 const fingerPx = 26.0;
+
+/// How near the map goes to part people who seem to be in one place.
+const partingZoom = 16.0;
+
+/// The markers of a map stay as they are until it is nearer or further by this much.
+const _sameZoom = 0.02;
 
 /// The map with everything on it. Knows nothing about tabs or panels.
 class SkiMapView extends StatelessWidget {
@@ -83,6 +96,7 @@ class SkiMapView extends StatelessWidget {
     super.key,
     required this.scene,
     required this.initialFit,
+    this.people = const AlwaysStoppedAnimation(MapPeople.nobody),
     this.controller,
     this.padding = const EdgeInsets.all(40),
     this.onTap,
@@ -95,6 +109,9 @@ class SkiMapView extends StatelessWidget {
   });
 
   final MapScene scene;
+
+  /// Apart from the [scene], since they move all the time.
+  final ValueListenable<MapPeople> people;
 
   /// Shown when the map opens, inside [padding].
   final List<GeoPoint> initialFit;
@@ -169,6 +186,14 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
   Set<String> _images = {};
   Future<void> _sending = Future.value();
 
+  final _crowds = CrowdKeeper();
+  Markers _markers = const Markers();
+  double? _arrangedFor;
+
+  /// What the map has, and whether it is about to get something newer.
+  Markers? _sentMarkers;
+  bool _markersWait = false;
+
   /// A layer that shows nothing; switching it makes the map draw once more.
   static const _redrawLayer = 'redraw';
   bool _redrawOn = true;
@@ -185,6 +210,8 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
   void initState() {
     super.initState();
     widget.view.controller?.attach(this);
+    widget.view.people.addListener(_arrange);
+    _arrange();
     _icons(dark: widget.dark).ignore(); // Ready when the style is.
   }
 
@@ -214,6 +241,11 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
       old.view.controller?.detach(this);
       widget.view.controller?.attach(this);
     }
+    if (old.view.people != widget.view.people) {
+      old.view.people.removeListener(_arrange);
+      widget.view.people.addListener(_arrange);
+      _arrange();
+    }
     _queueUpdate();
   }
 
@@ -222,6 +254,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
     _redraw?.cancel();
     _arrival?.cancel();
     widget.view.controller?.detach(this);
+    widget.view.people.removeListener(_arrange);
     super.dispose();
   }
 
@@ -230,6 +263,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
     if (map == null) return;
     // New ones, as an update for the style before may still be under way.
     _sent = {};
+    _sentMarkers = null;
     _images = {};
     await map.addBackgroundLayer(
       _redrawLayer,
@@ -242,10 +276,56 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
   }
 
   /// One update after the other, so that newer data never overtakes older.
-  void _queueUpdate() => _sending = _sending.then((_) => _update()).catchError((Object _) {
-    // The style was replaced meanwhile; everything is sent again once it loads.
-    _sent.clear();
-  });
+  void _queueUpdate() => _queue(_update);
+
+  void _queue(Future<void> Function() work) =>
+      _sending = _sending.then((_) => work()).catchError((Object _) {
+        // The style was replaced meanwhile; everything is sent again once it loads.
+        _sent.clear();
+        _sentMarkers = null;
+      });
+
+  MapCamera get _camera {
+    final at = _map?.cameraPosition;
+    return at == null
+        ? _initial
+        : MapCamera(GeoPoint(at.target.latitude, at.target.longitude), at.zoom);
+  }
+
+  Projection _projection(MapCamera camera) =>
+      (at) => camera.project(at, widget.size);
+
+  void _arrange() {
+    final camera = _camera;
+    _arrangedFor = camera.zoom;
+    final markers = _crowds.arrange(widget.view.people.value, _projection(camera));
+    if (markers == _markers) return;
+    _markers = markers;
+    if (_markersWait) return;
+    _markersWait = true;
+    _queue(() async {
+      _markersWait = false;
+      if (await _sendMarkers()) _drawOnceMore();
+    });
+  }
+
+  Future<bool> _sendMarkers() async {
+    final map = _map;
+    final markers = _markers;
+    if (map == null || !_styleReady || !mounted || _covered || _sentMarkers == markers) {
+      return false;
+    }
+    final dark = widget.dark;
+    await Future.wait([
+      for (final p in markers.single.followedBy(markers.standOut))
+        _addImage(map, p.icon, () => personIcon(p, dark: dark)),
+      for (final c in markers.crowds) _addImage(map, c.icon, () => crowdIcon(c, dark: dark)),
+    ]);
+    await map.setGeoJsonSource('people', markerFeatures(markers).cast<String, dynamic>());
+    _last.changed();
+    _sentMarkers = markers;
+    return true;
+  }
 
   Future<void> _update() async {
     final map = _map;
@@ -276,8 +356,9 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
         if (_slowSources.contains(id)) id: _worked(scene, id, dark: dark),
     };
     await sendAll(_iconless);
-    await _addIcons(map, scene, dark: dark);
+    await _addIcons(map, dark: dark);
     await sendAll({...news.keys}.difference(_iconless).difference(_slowSources));
+    final people = await _sendMarkers();
     for (final MapEntry(key: id, value: data) in slow.entries) {
       final ready = await data;
       if (!mounted || !_styleReady || _covered || widget.dark != dark) return;
@@ -285,20 +366,23 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
       if (widget.view.scene.keys[id] != news[id]) continue;
       await send(id, ready);
     }
-    if (news.isNotEmpty) _drawOnceMore();
+    if (news.isNotEmpty || people) _drawOnceMore();
   }
 
-  Future<void> _addIcons(MapLibreMapController map, MapScene scene, {required bool dark}) async {
-    final images = _images;
-    Future<void> add(String name, FutureOr<Uint8List> Function() image) async {
-      if (images.add(name)) await map.addImage(name, await image(), false, mapIconScale);
-    }
-
+  Future<void> _addIcons(MapLibreMapController map, {required bool dark}) async {
     final icons = await _icons(dark: dark);
     await Future.wait([
-      for (final MapEntry(key: name, value: image) in icons.entries) add(name, () => image),
-      for (final person in scene.people) add(person.icon, () => personIcon(person, dark: dark)),
+      for (final MapEntry(key: name, value: image) in icons.entries)
+        _addImage(map, name, () => image),
     ]);
+  }
+
+  Future<void> _addImage(
+    MapLibreMapController map,
+    String name,
+    FutureOr<Uint8List> Function() image,
+  ) async {
+    if (_images.add(name)) await map.addImage(name, await image(), false, mapIconScale);
   }
 
   /// A texture view shows a still map one frame late (flutter-maplibre-gl #1258),
@@ -339,8 +423,8 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
   void _tellCamera() {
     final at = _map?.cameraPosition;
     if (at == null) return;
-    final center = GeoPoint(at.target.latitude, at.target.longitude);
-    widget.view.controller?.camera.value = MapCamera(center, at.zoom);
+    widget.view.controller?.camera.value = _camera;
+    if (((_arrangedFor ?? 0) - at.zoom).abs() > _sameZoom) _arrange();
   }
 
   void _created(MapLibreMapController map) {
@@ -382,6 +466,9 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
   }
 
   @override
+  double? pixelsPerMetre(GeoPoint at) => _camera.pixelsPerMetre(at, widget.size);
+
+  @override
   Future<GeoPoint?> myLocation() async {
     if (!widget.view.nativeLocation) return null;
     try {
@@ -394,8 +481,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
 
   /// Where a finger is, and how many metres it covers there.
   (MapCamera, double) _finger(LatLng at) {
-    final camera = _map?.cameraPosition ?? _position(_initial);
-    final here = MapCamera(GeoPoint(at.latitude, at.longitude), camera.zoom);
+    final here = MapCamera(GeoPoint(at.latitude, at.longitude), _camera.zoom);
     return (here, here.metersPerPixel * fingerPx);
   }
 
@@ -406,7 +492,15 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
 
   void _tap(math.Point<double> _, LatLng at) {
     final (here, reachM) = _finger(at);
-    widget.view.onTap?.call(hitTest(widget.view.scene, here.center, reachM, zoom: here.zoom));
+    final near = MapCamera(here.center, math.max(here.zoom, partingZoom));
+    final hit =
+        _markers.hitAt(
+          widget.size.center(Offset.zero),
+          _projection(here),
+          near: _projection(near),
+        ) ??
+        hitTest(widget.view.scene, here.center, reachM, zoom: here.zoom);
+    widget.view.onTap?.call(hit);
   }
 
   @override

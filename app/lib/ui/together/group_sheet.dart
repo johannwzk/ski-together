@@ -8,6 +8,7 @@ import '../services.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
 import 'edit_group_sheet.dart';
+import 'invite_sheet.dart';
 import 'member_sheet.dart';
 import 'tell_errors.dart';
 
@@ -94,6 +95,12 @@ class GroupSheet extends StatelessWidget {
             ),
           const SizedBox(height: 18),
           OutlinedButton.icon(
+            onPressed: () => showSkiSheet<void>(context, (_) => const InviteSheet()),
+            icon: const Icon(Icons.person_add_alt_1_outlined),
+            label: Text(S.inviteTitle),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
             onPressed: () => _leave(context),
             icon: const Icon(Icons.logout_rounded),
             label: Text(S.leaveGroup),
@@ -128,7 +135,7 @@ class _Person extends StatelessWidget {
       contentPadding: EdgeInsets.zero,
       minTileHeight: 56,
       onTap: onTap,
-      leading: Avatar(name: member.name, color: member.color, faded: member.away, size: 38),
+      leading: Avatar(member, faded: member.away, size: 38),
       title: Text(me ? S.you : member.name),
       subtitle: role == null ? null : Text(role),
       trailing: onTap == null ? null : Icon(Icons.more_vert_rounded, color: context.colors.soft),

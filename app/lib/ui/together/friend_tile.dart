@@ -10,7 +10,14 @@ import 'friend_status.dart';
 
 /// One friend: who, doing what, and when they are done with it.
 class FriendTile extends StatelessWidget {
-  const FriendTile({super.key, required this.member, this.from, this.onTap, this.onLongPress});
+  const FriendTile({
+    super.key,
+    required this.member,
+    this.from,
+    this.onTap,
+    this.onLongPress,
+    this.inset = 20,
+  });
 
   final Member member;
 
@@ -19,18 +26,26 @@ class FriendTile extends StatelessWidget {
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
 
+  /// Space at the sides, none where there is some already.
+  final double inset;
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final now = FriendNow(member, context.services.mapData, context.fmt);
+    final now = FriendNow(
+      member,
+      context.services.mapData,
+      context.fmt,
+      group: context.services.group.view.value.group,
+    );
     return InkWell(
       onTap: now.forecast == null && !now.needsHelp ? null : onTap,
       onLongPress: onLongPress,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
+        padding: EdgeInsets.symmetric(horizontal: inset, vertical: 9),
         child: Row(
           children: [
-            Avatar(name: member.name, color: member.color, faded: now.isFaded, size: 46),
+            Avatar(member, faded: now.isFaded, size: 46),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -96,7 +111,7 @@ class FriendStatus extends StatelessWidget {
   );
 }
 
-/// Low battery, or how long nothing was heard.
+/// A possible accident, a low battery, or how long nothing was heard.
 class FriendHint extends StatelessWidget {
   const FriendHint(this.now, {super.key});
 

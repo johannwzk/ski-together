@@ -27,14 +27,29 @@ void main() {
   /// Seconds after [t0] at which a position was sent.
   late List<int> sent;
 
+  /// What each of them said about the battery saver.
+  late List<Object?> savers;
+
+  /// Whether they spoke of a possible accident.
+  late List<Object?> accidents;
+  late bool saver;
+  late bool accident;
+
   void startRecorder() {
     recorder = Recorder(db: db, source: gps, now: () => clock.add(wrong))..sync();
     sharer = PositionSharer(
       db: db,
       recorder: recorder,
       battery: () async => battery,
+      batterySaver: () => saver,
+      possibleAccident: () => accident,
       client: MockClient((request) async {
-        if (request.url.path == '/api/position') sent.add(clock.difference(t0).inSeconds);
+        if (request.url.path == '/api/position') {
+          sent.add(clock.difference(t0).inSeconds);
+          final said = jsonDecode(request.body) as Map;
+          savers.add(said['batterySaver']);
+          accidents.add(said['possibleAccident']);
+        }
         return answer();
       }),
     );
@@ -45,6 +60,10 @@ void main() {
     clock = t0;
     gps = FakeGps();
     sent = [];
+    savers = [];
+    accidents = [];
+    accident = false;
+    saver = false;
     battery = 80;
     lat = 45;
     wrong = Duration.zero;
@@ -91,6 +110,47 @@ void main() {
     expect(sent, isEmpty);
     await pass(5, speed: 8);
     expect(sent, isNotEmpty);
+  });
+
+  test('friends are told at once that the battery saver is on', () async {
+    await pass(30, speed: 8);
+    expect(savers.toSet(), {null});
+    sent.clear();
+    savers.clear();
+    saver = true;
+    await pass(1, speed: null);
+    expect(sent, [31]);
+    expect(savers, [true]);
+    saver = false;
+    await pass(20, speed: 8);
+    expect(savers.last, isNull);
+  });
+
+  test('also with the last place there is, once, and when it did not arrive at first', () async {
+    await pass(30, speed: 8);
+    await pass(600, speed: null);
+    savers.clear();
+    saver = true;
+    answer = () => http.Response('{}', 500);
+    await pass(1, speed: null);
+    expect(savers, [true]);
+    answer = () => http.Response('{}', 200);
+    await pass(600, speed: null);
+    expect(savers, [true, true]);
+  });
+
+  test('a possible accident is told at once, and that it is over', () async {
+    await pass(30, speed: 8);
+    await pass(65, speed: 0);
+    expect(accidents.toSet(), {null});
+    sent.clear();
+    accident = true;
+    await pass(1, speed: 0);
+    expect(sent, [96]);
+    expect(accidents.last, true);
+    accident = false;
+    await pass(15, speed: 8);
+    expect(accidents.last, isNull);
   });
 
   for (final minutes in [-60, -5, 5, 60]) {

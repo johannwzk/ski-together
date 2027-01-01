@@ -107,6 +107,12 @@ may get different states, and an app that knows nothing of this shows the right 
 
 - `LivePosition.pace` is optional: how fast this person skis compared with a relaxed skier, 0.5 to
   2, learned on their own phone. Other phones use it for arrival times and take 1 without it.
+- `LivePosition.batterySaver` is optional and true while the battery saver of the phone stops its GPS
+  together with the screen. It is sent at once, and tells the others why a position gets old.
+- `LivePosition.possibleAccident` is optional and true while the person has not moved since a hard
+  knock on the way down. It is a guess of their phone. The others show it only while nobody stands
+  with them, and it ends when they ride on.
+- `LivePosition.activity.down` is optional and true while riding a lift down.
 - Only the newest position of a member is held, in memory only; it is never written to disk.
 - Setting `paused` deletes the member's position at once. Positions sent while paused are dropped.
 - Positions older than six hours are deleted, those of a `follower` after ten minutes. When a group expires, the group, its members

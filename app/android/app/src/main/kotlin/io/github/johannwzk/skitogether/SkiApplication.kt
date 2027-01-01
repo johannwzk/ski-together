@@ -21,12 +21,16 @@ class SkiApplication : Application() {
     private inner class RecorderEngine : FlutterForegroundTaskLifecycleListener {
         private var gps: GpsChannel? = null
         private var notices: NoticeChannel? = null
+        private var saver: BatterySaverChannel? = null
+        private var knocks: KnockChannel? = null
 
         override fun onEngineCreate(flutterEngine: FlutterEngine?) {
             onEngineWillDestroy()
             flutterEngine?.dartExecutor?.binaryMessenger?.let {
                 gps = GpsChannel(this@SkiApplication, it)
                 notices = NoticeChannel(this@SkiApplication, it, recorder = true)
+                saver = BatterySaverChannel(this@SkiApplication, it)
+                knocks = KnockChannel(this@SkiApplication, it)
             }
             Notice.SKI_TIME_TAP.clear(this@SkiApplication)
             RecorderGuard.recorderRuns = true
@@ -38,6 +42,10 @@ class SkiApplication : Application() {
             gps = null
             notices?.dispose()
             notices = null
+            saver?.dispose()
+            saver = null
+            knocks?.dispose()
+            knocks = null
             RecorderGuard.recorderRuns = false
         }
 

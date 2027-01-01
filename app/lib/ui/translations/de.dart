@@ -95,6 +95,7 @@ class TextsDe extends Texts {
     RecordingIssue.notificationPermission: 'Benachrichtigungen sind aus',
     RecordingIssue.batteryOptimization: 'Akkusparen kann die Aufzeichnung stoppen',
     RecordingIssue.backgroundLocation: 'Standort ist nicht immer erlaubt',
+    RecordingIssue.batterySaver: 'Energiesparmodus ist an',
   };
   String get notAllAllowed => 'Noch ist nicht alles erlaubt';
   Map<RecordingIssue, String> get issueTexts => const {
@@ -108,6 +109,7 @@ class TextsDe extends Texts {
         'Bei ausgeschaltetem Display kann ein Teil deines Tages fehlen.',
     RecordingIssue.backgroundLocation:
         'Schließt dein Handy die App, geht die Aufzeichnung nicht von selbst weiter.',
+    RecordingIssue.batterySaver: 'Im Energiesparmodus wird bei ausgeschaltetem Display nichts aufgezeichnet, und andere sehen dich nicht.',
   };
 
   // live numbers
@@ -291,7 +293,6 @@ class TextsDe extends Texts {
   String get takingBreak => 'Macht Pause';
   String takingBreakSince(String min) => 'Macht seit $min Pause';
   String seen(String ago) => 'Zuletzt gesehen $ago';
-  String get probablyHere => 'vermutlich hier';
   String at(String name, String time) => '$name um $time';
   String since(String name, String time) => '$name seit $time';
   String get distance => 'Entfernung';
@@ -310,6 +311,13 @@ class TextsDe extends Texts {
   String lastSeenOn(String ago, String on) => 'Zuletzt gesehen $ago: $on';
   String lastSeenBattery(String ago, int percent) =>
       'Zuletzt gesehen $ago, Akku war bei $percent\u00A0%';
+  @override
+  String lastSeenBatterySaver(String ago) => 'Zuletzt gesehen $ago, Energiesparmodus ist an';
+  @override
+  String get silentGuess => 'Vielleicht kein Empfang, oder der Energiesparmodus ist an.';
+  String get possibleAccident => 'Möglicher Unfall';
+  String get possibleAccidentText =>
+      'Das Handy hat beim Fahren einen harten Stoß gespürt und sich seitdem nicht bewegt. Ruf vielleicht kurz an.';
   String away(String distance) => '$distance weg';
   String lowBattery(int percent) => 'Akku $percent\u00A0%';
   String get youNotSharing => 'Drück auf Start, damit andere dich sehen';
@@ -326,6 +334,8 @@ class TextsDe extends Texts {
   // meeting
   String get whereToMeet => 'Wo treffen wir uns?';
   String get meetHere => 'Hier treffen';
+  @override
+  String get whoIsHere => 'Wer ist hier';
   String get meetTitle => 'Gute Treffpunkte';
   String get meetNote => 'Die Zeiten sind geschätzt, für die Pisten, die alle jeweils fahren.';
   String meetShortWay(int people) => 'Für $people von euch nur ein kurzer Weg';
@@ -612,6 +622,9 @@ class TextsDe extends Texts {
   String get shareLiftTimes => 'Liftzeiten teilen';
   String get shareLiftTimesText =>
       'Sendet „Lift, 7:40 min“ an den Server deiner Gruppe, ohne Name oder Datum. Das macht Ankunftszeiten für alle besser.';
+  String get joinShortBreaks => 'Kurze Pausen zählen zur Abfahrt';
+  String get joinShortBreaksText =>
+      'Pausen bis 5 Minuten gehören zur Abfahrt davor. Längen und Geschwindigkeiten bleiben gleich.';
   String get keepScreenOn => 'Display anlassen';
   String get keepScreenOnText => 'Während der Aufzeichnung. Braucht deutlich mehr Akku.';
   String get reliability => 'Zuverlässig aufzeichnen';
@@ -685,6 +698,8 @@ class TextsDe extends Texts {
         'Keine Akkubeschränkung, damit es bei ausgeschaltetem Display weitergeht',
     RecordingIssue.backgroundLocation:
         'Standort immer, damit es weitergeht, falls dein Handy die App schließt',
+    RecordingIssue.batterySaver:
+        'Energiesparmodus aus, damit es bei ausgeschaltetem Display weitergeht',
   };
   String get allow => 'Erlauben';
 
@@ -778,6 +793,11 @@ class TextsDe extends Texts {
   String get noticePaused => 'Aufzeichnung pausiert';
   String get noticeNoGps => 'Aufzeichnung läuft, warte auf GPS';
   String get noticeNotRecording => 'Es wird nichts aufgezeichnet';
+  @override
+  String get noticeBatterySaverText =>
+      'Bei ausgeschaltetem Display wird nichts aufgezeichnet, und andere sehen dich nicht. Tippe, um ihn auszuschalten.';
+  @override
+  String get noticeBatterySaverChannel => 'Energiesparmodus';
   String get noticeSaveFailed => 'Speichern geht nicht: Speicher freigeben';
   String get noticeStart => 'Dein Skitag wird laufend gespeichert';
   String noticeToTheTop(int minutes) => '~$minutes min bis oben';

@@ -45,12 +45,16 @@ void main() {
     });
 
     test('remember what is hidden, and percent', () async {
-      await DbSettingsStore(
-        db,
-      ).update(const AppSettings(hidden: {ShownPart.speed, ShownPart.bests}, slopeInPercent: true));
+      await DbSettingsStore(db).update(
+        const AppSettings(
+          hidden: {ShownPart.speed, ShownPart.bests},
+          slopeInPercent: true,
+          joinShortBreaks: true,
+        ),
+      );
       final read = readSettings(openDb(db.path));
       expect(read.hidden, {ShownPart.speed, ShownPart.bests});
-      expect((read.simple, read.slopeInPercent), (false, true));
+      expect((read.simple, read.slopeInPercent, read.joinShortBreaks), (false, true, true));
       db.putJson('settings', {
         'hidden': ['speed', 'of a later version', 3],
       });
@@ -380,6 +384,53 @@ void main() {
     expect(segments.keys, ids);
     final runs = segments[ids.first]!.where((s) => s.kind == SegmentKind.run);
     expect(runs.expand((r) => r.pistes).first.maxSpeed, greaterThan(0));
+  });
+
+  test('short breaks count as skiing for as long as that is switched on', () async {
+    final run = skiRun(400);
+    final end = run.last;
+    TrackPoint later(int s, {double up = 0, double speed = 0}) => TrackPoint(
+      time: end.time.add(Duration(seconds: s)),
+      lat: end.lat + up * 3 / 111195,
+      lon: end.lon,
+      ele: end.ele! + up,
+      speed: speed,
+      accuracy: 4,
+    );
+    db.addFinishedSessions('Day', [
+      [
+        ...run,
+        for (var s = 1; s <= 180; s++) later(s),
+        for (var s = 1; s <= 300; s++) later(180 + s, up: 1.3 * s, speed: 4.1),
+      ],
+    ]);
+    final settings = DbSettingsStore(db);
+    final sessions = DbSessionStore(
+      db: db,
+      analyzer: SessionAnalyzer(
+        db: db,
+        maps: MapRepository(
+          dir: '${dir.path}/map',
+          client: MockClient((_) => throw const SocketException('offline')),
+        ),
+      ),
+      settings: settings.settings,
+    );
+    await sessions.refresh();
+    final id = sessions.sessions.value.single.id;
+    Duration skiing() => sessions.sessions.value.single.stats.skiTime;
+    Future<List<String>> kinds() async => [
+      for (final s in (await sessions.load(id))!.segments) s.kind.name,
+    ];
+
+    final moving = skiing();
+    expect(await kinds(), ['run', 'rest', 'lift']);
+    await settings.update(const AppSettings(joinShortBreaks: true));
+    expect(await kinds(), ['run', 'lift']);
+    expect(skiing() - moving, greaterThan(const Duration(minutes: 2)));
+    await settings.update(const AppSettings());
+    expect(await kinds(), ['run', 'rest', 'lift']);
+    expect(skiing(), moving);
   });
 
   test('lift rides stay marked as sent when a session is computed again', () {

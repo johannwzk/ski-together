@@ -75,4 +75,12 @@ void main() {
     expect(sent(0).pace, minPace);
     expect(sent(1e9).pace, maxPace);
   });
+
+  test('a position says when the battery saver stops the GPS, and only then', () {
+    Map<String, dynamic> sent(bool on) =>
+        LivePosition(lat: 1, lon: 2, time: DateTime.utc(2026), batterySaver: on).toJson();
+    expect(LivePosition.fromJson(sent(true)).batterySaver, isTrue);
+    expect(LivePosition.fromJson(sent(false)).batterySaver, isFalse);
+    expect(sent(false), isNot(contains('batterySaver')));
+  });
 }
