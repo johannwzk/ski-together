@@ -1,0 +1,521 @@
+{
+  "v": 1,
+  "version": 20270101,
+  "patrols": [
+    {
+      "name": "Ischgl",
+      "number": "+43 5444 606600",
+      "says": "Ski patrol in the Paznaun valley",
+      "source": "https://www.kappl-see.com/en/plan-your-trip/service-contact",
+      "seen": "2027-01-01",
+      "areas": ["r3508010"],
+      "near": ["46.982 10.318","46.995 10.325","46.965 10.318","46.955 10.300","46.990 10.333","47.005 10.300","46.930 10.295","46.988 10.240"],
+      "points": "ij2-Iyt6-BhT-U_VqY9XyaimC_cWiiB_qF3lC9ZhE9WzD9WzD_WzDrY5D85L1_J2X1K2M08L7ZpDzhG5tD7J-kB_JklBjK0lBjKwlBkoDz5DrJygBo-I0QrWyLza4NtZmNyhCnqCz3C44Ct1CypD6L0iB6MslBgLogB_9EnrDpUrPxWhRtZlTgwKurBhckOrYoMjX2LtWoLn_Bp6D4JyeppBwCsnC24B_3Bhb1lB5KvUkQioCsoBnI-gBlKgpBllBx5C_E4gB_FknBynCkLjC8hBizC9xGpU-VvS4T2tC7ThPwbmiC7qCjSqZ1nNtrBw_DwZriBhrDkrFu8C_-HwUwgH12CgW9K6P2cwS6T30GnW_tBk1C2XxSrzE_8B-hBiVq7FvKqUzmCopC2sJhtB3J7TjQ97BtVmZxKsrF6gDr2B_xCy6CpmBz1JnyBo2Eb-XxHw1Gye97J0KmkB2uCp6BpqDpCgnB_Z6FowHwgCtlF5lE85GmyEyW8BkavPiXhY0az4CoB51E"
+    },
+    {
+      "name": "Samnaun",
+      "number": "+41 81 861 86 51",
+      "says": "Ski patrol",
+      "source": "https://www.samnaun.ch/en/inhalt/samnaun-z",
+      "seen": "2026-12-31",
+      "areas": ["r3508010"],
+      "near": ["46.978 10.372","46.977 10.355","46.970 10.352","46.950 10.375","46.990 10.380","46.944 10.356","46.940 10.335"],
+      "points": "6o4-I86s_BmGhnBxe_uBpV7QxYxTqqCunBwZ5In4BlhBqC9kBoClkBmC1jBmC_iB_xFo_FiWzI8Y3JqW3IsW5ItpErlC0hGtqE1W_MrKuwDmBrmBiBphByqDu8IsWhEkXnE1jEplIjCumCygBo8EpEghBpMsgB5T2VjWoGrW2E8yBriJwXrwBvgGooEjhBj0GiyG6kHlrB54FvmBmgMjrEp_J-IogBwyI2xD1jIvjMnQqYyN-a6EogBhXo2CtE0lB-pEkjMxrCpjHi3HsxClmDvvDqtBg8F"
+    },
+    {
+      "name": "Galtür",
+      "number": "+43 664 88436836",
+      "says": "Ski patrol in the Paznaun valley",
+      "source": "https://www.kappl-see.com/en/plan-your-trip/service-contact",
+      "seen": "2027-01-01",
+      "areas": ["w539402381"],
+      "points": "q71-I4769BrVsQpVqQ0IyyE9FvgBtEliB_EpmBoI5rDgrB88E9EnjB1gC3kBi2BruF_SiYjV0arSoX-yBurF1kKp5J4RzUm6JkrIhR14D4Ei7EzuJ3hIwmIi3E"
+    },
+    {
+      "name": "Kappl",
+      "number": "+43 5445 6251 135",
+      "says": "Ski patrol in the Paznaun valley",
+      "source": "https://www.kappl-see.com/en/plan-your-trip/service-contact",
+      "seen": "2027-01-01",
+      "areas": ["w539400827"],
+      "points": "w8o_Iysn_BqT1b-SlbrFplB2XFnlBo8Dw2Bh1E8YxL9vE-6GiO_ewP_hB8sCpbnpC8uCtE7kDiar9ByjCq1B4T7R-Qrf2LnjBrd7sBtWiLvW4N3yBuxCyM0-E7C-gBmhBtpDlFjmB_cumC91Bney4D1pD"
+    },
+    {
+      "name": "See",
+      "number": "+43 5441 8288 22",
+      "says": "Ski patrol in the Paznaun valley",
+      "source": "https://www.kappl-see.com/en/plan-your-trip/service-contact",
+      "seen": "2027-01-01",
+      "areas": ["r4017822"],
+      "points": "qlq_Ikt-_BvP2c3HkjBlHsgB1auF6sD57FlQiXzTgcnas9E_NiehQ0hBtNsctN8buSnhD7ZgK1XmJ02B7gEolB74E8N-a9uB8uC1F7gBmL3c_gBitE5fg8B8QzY6vCjNsOhkB4R34Ez8B47JjDlmKtDjhByDjiB"
+    },
+    {
+      "name": "St. Anton, St. Christoph",
+      "number": "+43 5446 2352-223",
+      "says": "Ski patrol",
+      "source": "https://www.skiarlberg.at/en/st-anton/winter/skiing-snowboarding",
+      "seen": "2027-01-01",
+      "areas": ["r3505029"],
+      "near": ["47.142 10.190","47.130 10.220","47.145 10.210","47.130 10.250","47.105 10.270"],
+      "points": "8mv_Iq0z-B-KwdqLwejjBmyB2K8djL19Cq8Hx7QiNgjByIohB2I2hB6JimBhN5pEkcbicZl3CgmOuUxY2XM0WOvpElxGtJmiBu4Bm4J9jFmBuQqfgmJjrKhWyKrrDsvB5GtgBvcuVkxBrjB2U7O2U7OiVlPuVtPttDxfqb8D8a8D-a8D3nDktK2SlWgqCtXj6CxoDoJ8_CwJ3sCA1lB9dtjEyT2d2uEl1B70F43Jhc-FxXgFxeuGqxEhyB6T_kI0hCqlBvoE09GgD1jBpyFigE03Il6PjmBunK8_BzmD_WlI7nH-lH-VxQgSzV0W4C2WyFioD5pE92Bw_Bv0Ew7F26F5-Kr3B6wBgtE4hDnVzLxvCk8B0vD73D5P8elkBwnD"
+    },
+    {
+      "name": "Stuben",
+      "areas": ["r3505029"],
+      "near": ["47.140 10.158","47.120 10.172","47.131 10.168"],
+      "points": "0_2_I-9_9B9iF0gEwQha6Q1a-5EjoC3pBgSzR-cpPmZmpB2iCja7HpW1GpX_Gla5HuBhhB8T7PgqCirBtCvhBz4BuR"
+    },
+    {
+      "name": "Lech Zürs",
+      "number": "+43 5583 2855",
+      "says": "Ski patrol",
+      "source": "https://www.lechzuers.com/en/more-activities/safety-in-the-mountains",
+      "seen": "2026-12-31",
+      "areas": ["r3506940"],
+      "points": "ii-_I01g-BjBniBjBziBlBllB1Ry1DpFqpB1E4kBnEuhB4wB31B3lBv8C7hBwwB0hEpKuL0cnhDj-F9f_Hl9CgsI8VkOqV8N8Th-CzT0U7U8VglIhzM2ahJkepKs2Cs6C1FpnBrkBx_C2ZuC4ayCj0Ck1H-NnfgOzf1uBi4C5IiiBnJsjBnJ2jBqrEpqI4RnblkDrlB4b4tFkD7-BzHpiB3HxiBotCurCp4CwwD-WtN0YxOqVvM9-C3YnL6-Er9Bl2RWmhB2DkhBj9DulLwYmE2UoQyX-auT0Sh_C7rF5EygB-BqhB67Es6GvVrN5VnJ4vDvxMtU_N1W7LzUwNvI-hB7sG84OkxB16BhIukCw2El-D37GuiE29C9uMqRrWqWvEgZ9DkSiW0WiF5lHwnJs4HwrBnT6U30E34EhMmdyjC19B6J6dxK0dx9Cr6DswFnzCoSwW4O8ZkOsaoN4a4pBtvE3X0FzgGu1L0-BhpB1mEz2FvNmcvRuZ7G0f2E8gBqYgtBgiM1iL6Bg4EjZx3EtNsgB2JmxDyxB7qF6J4f3yDm_JqYByKtegev2Dx2BzmCmrDpbnqE6-IkU6R-W_KjFpjD"
+    },
+    {
+      "name": "Warth",
+      "number": "+43 5583 3601-32",
+      "says": "Pistenrettung",
+      "source": "https://www.skiarlberg.at/warth-schroecken/service-live-infos/winterprospekt/warth-schroecken-winterprospekt.pdf",
+      "seen": "2026-12-31",
+      "areas": ["r3509387"],
+      "near": ["47.257 10.150","47.256 10.170","47.265 10.149"],
+      "points": "8nugJ-xg-BnN1bhOrd4gB45EzG1rGxWvD-Onc46B-gCresB3TgmEuX5yBnD-iBhuBn6Gy2Bo1EjhBtjB6iB95DqHyjBqDghB"
+    },
+    {
+      "name": "Schröcken",
+      "number": "+43 664 5400028",
+      "says": "Pistenrettung",
+      "source": "https://www.skiarlberg.at/warth-schroecken/service-live-infos/winterprospekt/warth-schroecken-winterprospekt.pdf",
+      "seen": "2026-12-31",
+      "areas": ["r3509387"],
+      "near": ["47.260 10.125","47.250 10.120","47.264 10.131"],
+      "points": "irsgJys49B2Ogd2Nkb0oC6LnWoI7VkI7VpxEiR-eoc0zBxwDsG8X2VppBCvd2B7ayB1e6B0zGh8EtS7WrQnZ3O44BzLtc9GlgB6bqzHgI17BCs9C6chrFkVkMlF3jB1wCs4Ek2B3vC"
+    },
+    {
+      "name": "Serfaus",
+      "number": "+43 5476 6203-319",
+      "says": "Piste rescue",
+      "source": "https://www.serfaus-fiss-ladis.at/en/service/contact",
+      "seen": "2026-12-31",
+      "areas": ["r5644297"],
+      "near": ["47.035 10.555","47.040 10.595","47.020 10.500","47.040 10.575","47.048 10.560","47.045 10.590"],
+      "points": "ks--IuphgCpC7pBzCvvBob8jDyX0H2zC-zJ2tB-1E2K9gBwM1mB8Jre33Bu0D7DntBiSj3DtJnjB9KlpBpK1mB1O6iChFxoBl5B2sEgYtd8V7a9IlxDq6B8qGrLxmB8as0I4NziBjC5gBtFnpB-bm8C6djJr7Ez8NnSpW3R3V41D-hP5FngB7FxgBrqFt8UnIghB-0CqkEyL4kBjnB_xDuEitCpf7qF-QuWkOqbu9F2oPHw1BhQphEzOshF2JupBr8DtqNqvEklMj4B1rJ0XqGuPoYnGmgBmrCqoH1VlOxZk3B_2Fj5NsjEstI52CmSttBv1GwyBohCg0DyzKvhBquDnG2iBtvBx-K0LwhBMgrC3yCh1I6QiZqP0oBaykB_1Bt3CuNoewhE0K"
+    },
+    {
+      "name": "Fiss-Ladis",
+      "number": "+43 5476 6396-200",
+      "says": "Piste rescue",
+      "source": "https://www.serfaus-fiss-ladis.at/en/service/contact",
+      "seen": "2026-12-31",
+      "areas": ["r5644297"],
+      "near": ["47.057 10.610","47.062 10.580","47.075 10.590","47.085 10.580","47.068 10.640","47.056 10.592"],
+      "points": "w6q_Ii50gCpD0hBpgGz3B8bzU4ZjTybtU8Gy1CpP2bgOt-BwdwnBqWrQg7DjlC3YkBpboB_WgB9oEw5ChF5jBg5GkInYqS1WiR70EgvD4F5qBk6Cp-ChhCkuCwPnew3BltE72D0nG7EzkBupBquDsgCw8EvJtgB5Kjd5MxiBzMpiBy5CpiEwS4iB7sB_hFzYpKq3DtuB1yBkyJ8P3Z3B5iBxWvxF3kDn0B_jCyNo4Fp8CqVuU5U0tB3lBuxCuoC-5Bxbv4BwdnU_oEgiEqE4gBlEh9FwGqgB8T_6Bub9iBwXxLp6D6dx_BscojGy5JvQ7d7gDl5C4pCghDvW3D6DwkB40B3hD"
+    },
+    {
+      "name": "Sölden",
+      "number": "+43 5254 508 825",
+      "says": "Ski patrol",
+      "source": "https://www.soelden.com/en/activities/winter/skiing-snowboarding/ski-area-information/safety-in-the-ski-area",
+      "seen": "2026-12-31",
+      "areas": ["r15961562"],
+      "points": "ik3-I6u_iCh9HyxFsJ7lBilH_pFrL_iB53Bs5HlJthBs8C5sGd_iBdniB_7K7qBiqJs1CrN9bj3BjWvF9qBnEnhBhkDi1LgJrf8Ihf6K7lB5jFlyKjExhBlEzhB8zHu-M3FviB5FviB_3C39H7mB48L4iG7yChW5NvsB2oD9T7epSpcx3E7sIyW7X6tH8hHDnqB9gBv7EgRzd58Fl6C1WTzWTmsDurD1b5Kpc_K2nF6kDjoDhmEoa4O2ZuO18FzChG5jCpDvkBw0H2jRlM5cq6CmY8ChiBwDrpBqDjnBkD5kBrjFlUpM_crMldtMxd22GivCnuHr9JneqPi-Cy-GsS8vDsrDvwDhW6hEpPobsgBgD7oD7kE-uDqvBlvIxqJk1Gw5KyWvhF20BiyCr9D4oFpnE7xNjtC8lBsJ-gBy7EgmLEghB8gFniEjc2tCh2D_rK0TgagMycqP4fmR0amKmiBkO-a1-CltBvjB8zE_E4yD82B5KijE2S3kDhK"
+    },
+    {
+      "name": "Silvretta Montafon",
+      "number": "+43 5557 6300 112",
+      "says": "Piste rescue",
+      "source": "https://www.silvretta-montafon.at/en/info-service/faq",
+      "seen": "2026-12-31",
+      "areas": ["w539421257"],
+      "points": "m14-I2_l9BT1sB-BllBlC3lBrNzdlR7lBm2Bt-FpP_vBvlBs3DpS9ZtRxY-JynFqxDtqEvSrW30Bv5BlR0egkB82DvNjkB4Ig3DspDjjE1UvO7iD6xCorEr1ExYmErb2E49KqkGhOujB3L0d-lG5jQhF0lBxEgiBlFomBnV0rE_P6b_P6bmkF1hB9XkGjbgH5a8GjT1Xhc6UnoNwiCzZuF41Jk3B-TlUgiEl3HtE0hBngMmhHxVvaspCn7DsXyXuT0T4VgWyU4U4VgWiVoVkXqXqoEtwLsHirBiG0jB0G8mB8Im0Bv0KyrBna1Czb5Ci3J44D0hB9zBjdgKnlO0mHmDijBr1CnzDKukBgN6boW9O2yE_3Hh4D4XhHu5DthC1qDiFiiBuUiY0fxlD5wBvhBqS2sF0kCxjDqUybrlE_BnBoiBuqEp3DvXiwDssBlbm9OrRzckXnPrlCwTna2kC10BjjDy4EpnBjS1UoOrKsf-1F31IwU0OnMttBhqBm8Hh1NyhCg6B_OsJzf-HjiB4sNvjFkQuYmH8gBuP8Z9jDvB"
+    },
+    {
+      "name": "Parsenn",
+      "number": "+41 81 417 66 60",
+      "says": "SOS rescue",
+      "source": "https://www.davosklostersmountains.ch/en/mountains/company/sos_rescue",
+      "seen": "2026-12-31",
+      "areas": ["r5974629"],
+      "points": "8k79Iqh77B2DxkBtK2sF-F9lBsFvhB73B54CwX6Io6DyvGsXkLuXmLniB3iGszD0jOvJ_djKjhBpK_gBpKhhBxzC14GhS5V1Wrb_R1VpSjWkkEizG5yBuxD8Ojc6Q3fg0GrrCrvFk2C9IngBzrCjZwfdxtGzpE8UpeqX3hBiUld63DuzB6akwB-C5hB56Iu8DmU7QqJ9d0N1a63JntDtezDrZ_C37BjHxY7C5W3C-_HmtB7f7ItbxHhZhuBqZ7EyW9E4XuOkTgY9xDhT1V5I5Y1V01F8gCsU5PkU5T8Y1CkN1cx-LxgBgVuN2Noe8uLnfqWxHiS9X8OzesJxgBwKlexiQqzK8FooBgLueyEwiBvE-iBhtEz5EmjI4xE-zD_pFyNwhHx_D5lGhkCtsBoJ4jB-MggByF2gBpJ2kBnU-OlU8PylHjrEpmEu1HqFkgB9RkYoDihBqVsOkyFh8M-J8eyUzTiBsiBqWwEwUkWtXsatiFxvDiY6F6tBugDiF2gB3I6ejI2evKwdphJllGmoJ1Fv4C0-DsOndsQ7YiLtf8jCldpf-_I5D4gB"
+    },
+    {
+      "name": "Jakobshorn",
+      "number": "+41 81 417 62 80",
+      "says": "SOS rescue",
+      "source": "https://www.davosklostersmountains.ch/en/mountains/company/sos_rescue",
+      "seen": "2026-12-31",
+      "areas": ["r9326272"],
+      "points": "o_x9I0rg8B1U2X7S2V9S2V7U8X67CpjF-JuhBxkBtYlRwZjRwZnQiY90BmrC8Yn-DnEqqBxDqjBxY7UIqhB8qDsHpOqkBgkF7QxJ2fhyH6O1iB2oBhNygB8W0LuYyKsTiRmX9J5RxvD2nB1E0uCpsDyTkSkJ2e_8Ct2DhVlNxUxNhTiT-gD-gF-QpY58C7D99CotClPtZrIrfFlmBwFpjBmD5gBygDs3FmM6iBR-mCnL2nB"
+    },
+    {
+      "name": "Pischa",
+      "number": "+41 81 417 67 00",
+      "says": "SOS rescue",
+      "source": "https://www.davosklostersmountains.ch/en/mountains/company/sos_rescue",
+      "seen": "2026-12-31",
+      "areas": [],
+      "near": ["46.8026 9.8961","46.8049 9.9037","46.8071 9.9112","46.8094 9.9188","46.8155 9.9084","46.8184 9.8983","46.8213 9.8881"],
+      "points": "ok19I06s8BsOwvB4N8uBsOwvBkmB_gCkSj_BkS3_B"
+    },
+    {
+      "name": "Rinerhorn",
+      "number": "+41 81 417 00 44",
+      "says": "SOS rescue",
+      "source": "https://www.davosklostersmountains.ch/en/mountains/company/sos_rescue",
+      "seen": "2026-12-31",
+      "areas": ["r9062014"],
+      "points": "ojp9Ii357BvQ8XxQ6XvQ8XxQ6XqsDx5C1MwdtN-dtMybkYrrGlCwkB_BgjBm4B69CvP8Zla-WzqBroEgI_xB0zBu9BvtCuL5ClkB2M18B95B2lFsPsjC6LkjBK4oB4GyoBuRyVgjBhvEmFgiBnG6gBxWp-D"
+    },
+    {
+      "name": "Madrisa",
+      "number": "+41 81 410 21 83",
+      "says": "SOS rescue",
+      "source": "https://www.davosklostersmountains.ch/en/mountains/company/sos_rescue",
+      "seen": "2026-12-31",
+      "areas": ["r9326271"],
+      "points": "6jl-Iw6o8B8ZzQuY5PgX7O2UpNgU9P6WgJqV-ZyXiKkX6J0YgLqWlQ4arT1sEx-B0asTmY2R3yB26EQnnB-Sm4B5NuatXetVrX5V_K5T7P5VnLlV7SumE7wBhU6P4zCnBsDghBj9CxgCkpCoyCxPuZ64C5kF5Ora1WnBnZ6CpY1L"
+    },
+    {
+      "name": "Zermatt",
+      "number": "+41 27 966 01 44",
+      "says": "Slopes and rescue service",
+      "source": "https://zermatt.swiss/en/info/emergency-numbers",
+      "seen": "2027-01-01",
+      "areas": ["w540681046"],
+      "near": ["45.972 7.722","46.010 7.770","45.990 7.700","45.951 7.712","45.930 7.720","45.990 7.800"],
+      "points": "4454Iit_uBlcyCncyCngB-CtWiCj4DysEzUpSjZrW3XhVvW_TzTtRxjDk-B3YsJifmuC7XuJ9V4IxY4J24Mz3E0EiyIrrFp7Fna8FnWiFnWgFnWiFnWgFnWiF09M0vL9W4QjWkQ5V8P9UqP9UoP5Wz6QjVmM3a2O-rC8-HhM2elP0mBrLgdw9CtrInWhHpWjHzWzHzW1HzWzHjWvHjX5HxqJ3XnXiKsgC32CmNwzCwkMwerPrlB_NhiBseszEvMkhBjN4iB7zB6lM2GlfopExlH6WyEvEixD4XC6RgXkLkd3kDh-EsjEtUzM2c7MudrN0epgB11HvWrS7V5Rk9BknFHqlBVwgBiejpE1KglBsjDo9F9V6MpWiN_UqMk9B_rEuB-iBp2Ij1Ox0F-YkZzW0KldqQxZ4XjO6e5JuW7C8CwkBkEgmB-NihBo1BrcoXthCmH3ewT_R5T0yO2W9K52DisBw6Cp5L_0Ou7E8xLl1Dt_Ky7CmxDxrD4jK2Gkc42G0Et5G8O4f_X4uHpvGrtIwVmM0auGtL-hB38ElqCilI28N93JhjN2pK6rQ_MxciQ9av9BjmB3lK1kKqlM66JmPqZgT5W4Lzb_qE18LwtBsqJoK_d93H3iIqWoG4WiEw7GmSmJieupCk4CqakgBvnCopDlyBkyHjOzbkC7gB6E5hBycg8Fwc3HyUvTmDxjBuRjZrlC-qB-W7I2lCr8T1DwjBpFpzDzF83O2mEy4CoVjR4TzhB2iB8vCxsGljK1KpwCauhBu4CiqPjI-gBhYUlKxenI_e3FpkB2qDzR7DhiB9iE7zBuR4WuWr3GklC-hLgZlFyUjR3mBw1BznBh5Bw1CvjG5B7gB1jDkTssClgBwUwxFyPlZvyEn5B"
+    },
+    {
+      "name": "Breuil-Cervinia",
+      "areas": ["w540681046","r19220067"],
+      "near": ["45.940 7.650","45.947 7.697","45.932 7.697","45.900 7.660","45.920 7.680"],
+      "points": "q5j4Iky1uBsX4OuWuRljC7GwSuXoR6Vn2B12GkJirB0IkpByGif66IhlCgSsYsvBq4C0OggB-Moc8NqesOqf5_C_pC8ComBvwB34FoJwdqJud-JufwlB8iHwJijB0I4fj7EpqEvHoiBnHqhB3IkoB5yC9qH2FmkB0G6pBkFigBiFsgB6gEugBsFogBqFmgBsFogBsFmgBsFogB0sC7f_H8iBzMzvHqE4iBvMxuGsPgfjxG65G0Uoay-CvjK9VuZvV-Y4gDimEzQilBlQmkBrsFrR_T5OjVnNl4Cr2GiKwqDnL5d6C_hB3BvrCykCimH2pL6kBlWuIu3BxvBr3B6ClSzT0ch3Ch8E6qBgRvXsUvVl1B22HgStzB1Y1jC-CxgBkH2hHhP9ai-D09B8F9mB0L10D3sBrgFjiC--Fo5F75ExqBprDhQvX7O5Y1tD8lN4wBjvIhyBxvCg8BguKnsBz2Lk6EqgDl8B7MprCyiC"
+    },
+    {
+      "name": "Saas-Fee",
+      "number": "+41 27 958 11 11",
+      "says": "Saas-Fee piste rescue service",
+      "source": "https://www.saas-fee.ch/en/services-information/important-telephone-numbers-and-addresses",
+      "seen": "2027-01-01",
+      "areas": ["r3609152"],
+      "points": "-5k5IwwmwB5WkW3T_YjeyE25H6I5Y7L5VtKjX_EvauCnZqC3d4C8pGg1ElOtjB3LldxM5fu5Bg3Dv8FnanVsUmmFhU7W1C3X9C_YjD5YjDzapDlpBjFsvCzT5ZjDrdxDnvB8OzT9PtRzXk_Hk_DlRkYvS6ZjUkcg3CzvCj1BlWizB3pB2b26B0PpiBuNxdpoLjpF1wIknCmIvhB6HnpBidsBmZ8PwXyR4R4W-ZsOiV8N8-Ch9B7xBoHoJrhBquBwvCqpB_8Bk2Bw0BzqBuVuWlDivE09BiZwxDjlKn-EgQ6X4R6U6M-ckEyjByLgdkekLkTyiBo1CrgGu_EgvGyVxNjjDn4E"
+    },
+    {
+      "name": "Saas-Grund",
+      "number": "+41 27 958 15 95",
+      "says": "Saas-Grund piste rescue service",
+      "source": "https://www.saas-fee.ch/en/services-information/important-telephone-numbers-and-addresses",
+      "seen": "2027-01-01",
+      "areas": ["r9144020"],
+      "points": "gyz5IsrzwB2O8Y8P-axvCl-GkvBmhHwC2nBwB0gBekhBpoCz7J4M2fkMoeuL2ciOijBiD5wC2zBopG_lBjlHsRjqB13B6hF2douG5WnK9FrhBmO_emuB4kCuSlbz3ChtBRljB4L7eo0CgvCr4Br0J"
+    },
+    {
+      "name": "Thyon",
+      "number": "+41 27 282 57 13",
+      "says": "Secours sur les pistes",
+      "source": "https://www.thyon.ch/app/uploads/thyon/2025/11/25-26_hiver-informathyon-low.pdf",
+      "seen": "2027-01-01",
+      "areas": ["w660203241"],
+      "near": ["46.178 7.380","46.170 7.368","46.179 7.372"],
+      "points": "yj85IsiitBjHtjB3GlhBqG7fxlBimDlRhejPtazTniB4jC7V_ZsHoWuuFzF1kBl0CztGhUlYy-CssE-M-athC99CuyC0tEh9Bp9E4b0BwfpF"
+    },
+    {
+      "name": "Verbier, Nendaz, Veysonnaz",
+      "areas": ["w660203241"],
+      "near": ["46.190 7.355","46.183 7.361","46.146 7.345","46.135 7.317","46.100 7.250","46.160 7.285","46.090 7.290"],
+      "points": "irh5I406rBxJyhBqpDqwCwB7gBnXiSzO1clQzfwgFsnFxVxVxXxX3Y5YqmG84M_HmfhIkfriDjkCmY7K0P-a-ZtpD2Q0d6OsavxHp_CyXuR02D2wEiF2gB8EggB8EigB8EggBuFwjBigBl_HhKmd8jC7sH2hBkzIrdtvF9T6X9QroC1EklBvEikBj-BtjF8Uka-Uka5fupPrJsfrJqfkvBh2Cq7EsNvajCtW5BvW3BtW5BrZ_BowErpQ8Sza0rJ4_O9T9YtSjXx-Fj5L7bjQra3P0zHo4L3rLxaimC70IqpIk3JjyHniKmN9aj-DgqB42Pi-K7wP98JwV3Wu0I-_Iwa-JokBwyB3yDv0K5XrQ1XnQT6uB1YvXtYnXtjE6mCyVzJyVxJ6yG1Xt7BykQ8InnBgIzjBgJnoBsrB52C3OsZjSyfj4F4mBzN_iB_L_e7LzewiOsrB1Y5K5a5L5vH6tFpY_HpY5NrZjRk7Ey1F2DygBMmlBiqDtY3WmL5WmLtW2KplBwbmrH6tBnN4cxxIz1IkK8hB-KikBk7Kk_BrTodjQsYlRka4-BiwBpYmMpXiK5WLntahgiB7jBtBohCl4B6XhEtB8gB1zB1f_Og2C80DkqCrQyYz8B7uC0kImzKsShT0VzJ74C6Czb80Eicv6FvQ62C-a-7BueyJjwBh7FzzB4uLykD92CjXvEzX3J6iC8e9E8jBggBlyF9N_ew2B5NgXWgX5N0U6PsLn7ErvCihGtQ9_Bs5Kw_DgXvEoSqc0TsUpmH73HoXvFrvFswF4jB9yI2DinPk2B9hN0fsalqBgnDgVzLqT_QsMxb_rDllC86DgoN5Q4ZmxCo3E64B4jChTtSr1Dy0HhEmjBpIsfqez3C-1CnnE4jCl3CGilC81DoiC39GjUrTkhBtMylB2TlvF"
+    },
+    {
+      "name": "Lauchernalp",
+      "number": "+41 27 939 11 33",
+      "says": "Ski patrol",
+      "source": "https://www.loetschental.ch/en/info-service/important-contacts--171",
+      "seen": "2027-01-01",
+      "areas": ["r15310723"],
+      "points": "yip7I-ktvBovBzGwQ3auQ5a3gDwhDsnBtrB79C2kC-V1I0TmmDiR0YiRyYiR0YsnCtmKvhC4kB6sC_gC3mDgtHnW2EsrDlsEjhBjyB_uByc0jDrWiDugBx1DumDvjB0yB"
+    },
+    {
+      "name": "Kleine Scheidegg",
+      "number": "+41 33 828 76 65",
+      "says": "Pistenrettung",
+      "source": "https://www.jungfrau.ch/de-ch/jungfrau-ski-region/echosos-notfall-app/",
+      "seen": "2027-01-01",
+      "areas": ["r3412584"],
+      "near": ["46.585 7.960","46.593 7.962","46.580 7.930","46.575 7.975","46.594 7.924","46.600 7.925"],
+      "points": "q2r8I2v1wB5ZoBvZuBhawB8xB9lCjyC90C2JmfmMmnBkKugBu2BjzB4PpmBuSqqDuOniBsPvkB7_Dp4Bgc1FsX3Eg7Bj0EzEsnBrmC_XzNyb2MoqG1sBkoB-oGl-Ix7BmyI1Hm-ExD9hBxyD_rKzNgkBugC5_B2X8CuxBmBh4Ek6F8J06C4sBxpG6xB8xE7e7vCvQ2clS9V8pBs-C01ChvI2XnBzmC8xK21B1iE"
+    },
+    {
+      "name": "Männlichen",
+      "number": "+41 33 828 75 99",
+      "says": "Pistenrettung",
+      "source": "https://www.jungfrau.ch/de-ch/jungfrau-ski-region/echosos-notfall-app/",
+      "seen": "2027-01-01",
+      "areas": ["r3412584"],
+      "near": ["46.613 7.945","46.620 7.970","46.607 7.965","46.607 7.950","46.625 8.019"],
+      "points": "6vu8I23ywB9ZrFi0E42L_TpSrUrSjV3S1UrSrTnR7TzRjV7ShV3S3UtS3UtS_VhTnXhU7W_UpVxT21F58K2Kke4Kke2KkeiLmf9jBi7GGliBGniB2iCxD7G9fhH_gBpH_hB9J6gClPhdvQzfgB3iBuxC67GzKhmBkdg6HlDhlBtDjnB9DjuBnDrlBnnG5rCiNogBkNsbyRgbk0Bs6DluBr7IiR2a8QgW5rC1TsQwZsTyTqXhDohB19DuJ2pF4K-eyLgdiIwf6NockR2V0Q8YxB7-B_gCw5CoSgUiF2gB4NogB6WpD"
+    },
+    {
+      "name": "Grindelwald-First",
+      "number": "+41 33 828 77 33",
+      "says": "Pistenrettung",
+      "source": "https://www.jungfrau.ch/de-ch/jungfrau-ski-region/echosos-notfall-app/",
+      "seen": "2027-01-01",
+      "areas": ["r3412583"],
+      "points": "go48Iw_oxBgXlC-WjCrqBqpB4WqD6WoDjX5zC0Pn8CubGibCmZExlCyyCkehGwd_Fn1ClP3zGx9D8WwDidgEwY2M6Y0RyZiS6WoW6T6W6KqkChTvW1XtExW3BtW9DtYqG9ZvHshH38CnO8rClX1M3xDvU7alG9X7HvUqQnY_LwtGqrGtRuWzTnarX3e3WqD5Z9G1V7W1bvRzW5PqiInMlUgRrvIpwEo5H6tF14B_mE"
+    },
+    {
+      "name": "Mürren-Schilthorn",
+      "number": "+41 33 856 21 46",
+      "says": "Pistenrettung",
+      "source": "https://www.jungfrau.ch/de-ch/jungfrau-ski-region/echosos-notfall-app/",
+      "seen": "2027-01-01",
+      "areas": ["r3412585"],
+      "points": "s-p8IqkmwBpWxQxUpPpWzQt1EgiBqalF4X1E65BvI4QvnEiTrTt0Bx0BrGzfrGzfrGzfrGzfomCu6H_rC84B6BlhBkClmBnO2oFrS5SogDhmHxsBk6BmEhhBjiC6-CyUvc6pBqmDsvC1yEr1Bo_C1StvBpCsjBwSh4FqZoPgqDm6H6coM2XjEgT3R-XoDhGulBzNmc7kIlhHzVgLm7D01EkTsS"
+    },
+    {
+      "name": "Andermatt-Sedrun",
+      "number": "+41 58 200 69 99",
+      "says": "SOS number",
+      "source": "https://www.andermatt-sedrun-disentis.ch/en/pages/kontakt",
+      "seen": "2027-01-01",
+      "areas": ["w601136048","w601136179"],
+      "points": "-ry8Iwyv0Bja5HxW3GuhD_gB_VoKj4CoyB1WqS9TiQ7TkQouGx4CsP8kBgO4hBh9D_R7R2cquImyQ8LigBhkBziFXgkBV4gB3jI5zNq-G03C8QxauiBq0FqauKgZiKtyC7lE-c0M75C59EsWuXoWqX41B86JmPrakBsqJ-IhhB0WqvE3CptBhC1hB0BilFhDnhB9lN5tZ_P9X6ZrIg0B3X5b2S-9FgL_2BkG6TxW8jGmrIpY50Cx4BrrErqH2Jq7E_CtlE9N0T1XuwI85O8GkhBx_C16P4lEspLyOybza2G3-E10Kp7G4K-pLo5GwJ8pP"
+    },
+    {
+      "name": "Disentis",
+      "areas": ["w1210030245"],
+      "points": "-698Iq3w1BwSsZwRkYsR-X8R0Y6YgFwB6wBhImwJ0iB3lLyapSyWvPnvBqxGuHnoBsGviBsnB_jCwWzM0VhM6VlM39CumCloBk0I0E7gBwFjnB6EhiBpWpJhIlgBpJ43B5D8lB2H8ew9B3vJtN48FyBg1C"
+    },
+    {
+      "name": "Sörenberg",
+      "number": "+41 41 488 21 21",
+      "says": "Piste rescue",
+      "source": "https://www.soerenberg.ch/en/safety-and-rescue",
+      "seen": "2026-12-31",
+      "areas": ["r5637888"],
+      "points": "om29IouhxBvRzfjQpdjPtbl5Bk2HxIhf5Ilf24Dg3BrU_OrUhP3VlQhU_OhU9OhU_Oo6DrvEjW3W-xC2pE3U_PmlD1pElSrTtjBm-D7ZvNvXnN7XpNi_C5U3WtbruEq6J4PnZoYrEjrC8J84BykBoe73DsV5SoS9UqsB34Dn-B7rCuX7RyYxDuZyE9jD2tFsCyhBw8BrxF"
+    },
+    {
+      "name": "Les Menuires, Saint-Martin",
+      "number": "+33 4 79 00 64 47",
+      "says": "Rescue services on the slopes",
+      "source": "https://lesmenuires.com/en/rescue-services-slopes-procedures-contacts",
+      "seen": "2027-01-01",
+      "areas": ["r3962219"],
+      "points": "ioz0Iiu8nBrVxZ7T3XpWzaxR_UnX3b9SzWo7K0mI3BsoBxBslBjRn3BnW6ajS6VxXqch5CzpDsJkkB-HoegI2epsBjmFxD0f-ZppC_vB0nBDmqB2nL1wI7qI29JkI-mBmHmiBvlF5wJ-X6xEmuL5vC7JsjBlMurBhJsgBtIoepJohBv-EphGnTod9U6f_Rqb1hD-pB4X-rBmR8f6N0ZlXiFjBijBrBytBznBxyDuIwe6J4jBrThmD2rMxpI3FynB3EygB7pJs-E2VmrBh1N4H9GziBwR5lBsQzWiXpCiWhXqZ9MgX9OoYhG6WyCmd8C0iB77EvX-M9WAvMqhBU0jBkP4cye22BoRqVsJ2dqT1hGgZ8dgvB4M50D09IoPvY4QhWgL1jBuQvWiVvO0mNhFxH6e5-E0PstH7-BlVpOlIrenSxX9VxNn_LvfsUxS8XsQnGwhB20J0yEhuIksD3gBp5Gm0E8sCpXiM_IydzyEotBq9Hl6BqSjXwR5V-xCtlB76L6nIxItgBqyEzuF6lK57B3zLqiCpgBpkD_QolE0jCnLsHvrBt2EolGzC1jBgoE3-B0nFtVpzK_5JmWlJfygBkQoZ8yE0qL24I_uE"
+    },
+    {
+      "name": "Val Thorens",
+      "number": "+33 4 79 00 01 80",
+      "says": "Rescue services on the slopes",
+      "source": "https://lesmenuires.com/en/rescue-services-slopes-procedures-contacts",
+      "seen": "2027-01-01",
+      "areas": ["r3962222"],
+      "points": "qnw0Iol-nBjbkJjckJ1YgIvWoH02BkrGqWgLyWgLttB_0CwP-Y0wBmuCp9EviDpQ-cs_Cq7B9IumBpkC79FlXnD_WlD3WlD5WlD0hE2uEnZwNvZ2N3b8OojEjzF1V_PvV7P7e3Wm0BkuCrTsQjXyT2gC-9DiDigBuDwjBz7Dh7F3TuQxV-R7TyQ-7EtxBsH6kGpDugBrDkiB94B1wExP-XxTkelS8bgsC9_H5wCw4GlW7GlW7G8tIp5B6M7a9xFp3E8jF08BhX4G5TmR1iEjYphDnJm_EihDtyDqC65C0nB8lGrsK3WwN9S6ShWiQ3pB4mBvH4elRwVxDwgC93F0pDCugBwqD_nC4zBzhF5iBi5KpN_ZvJ_evtD1rFikE8Ox0Ct9D3nC8XuUtOiY5HuyFk9Gl8D7oGs7BukIhuDxuFshF8hHvkDnjFk2ChXmSvhFx-DykGg0D0-F2-CpuL1WpO-xBgrFtgB57DhY4VozB22BnkB2vBvOhbimBzkCnS40B"
+    },
+    {
+      "name": "Orelle",
+      "areas": ["r19751525"],
+      "points": "4nl0I6njoB4WgG8amHia-GkfoIxjDiL4KmjBoKshBgK2gB0L-drSpiGiW3M8UjM0Z3O53Kh3C8U8M-VyNyW8N8U8MyZ4PicqRsYiPyYkP8WmOk4EqxFnFsf3iDxpBjV5lC1K7e20Cv7Bk0BnEh6BqtCmSjtEhQmzIiOuZkMnbyD_fz2DxiH0xDg7F7IjfzzEnrG"
+    },
+    {
+      "name": "Méribel Centre",
+      "number": "+33 4 79 08 65 32",
+      "says": "Secours",
+      "source": "https://www.meribel.net/informations-pratiques/contact/",
+      "seen": "2027-01-01",
+      "areas": ["r21355704"],
+      "near": ["45.391 6.567","45.400 6.575","45.395 6.590","45.370 6.560","45.420 6.560","45.388 6.600"],
+      "points": "6g90Iy5joBvO3ZymF9L8ZqrBtQ6Z3Kye5K2ezKmesKn-F5qBx5BtbqF5Ru5BrXjJnZnK3a5KgsDifhmBlqCyvE6oHzT-TrTsTpVmV7RzlH6zDysDrUuShkC92FiF3pB8DlgB4jD09DjamJ5dqK10CwsHrK8mBorB16GhLpjBysB2rD-3Dj4DlU4YrU2YxnB82CiL-gBsK4epV5rFkhFptCnZwElX2DxX4D1WyDgpHujBtZrJtZrJpWlIjXxIr1GgiDr5Bp6H_U2OxMyeuDgyCksBxlB8V8JvwF-1CinG3tCppGwJ0PohD0xBrkCvJulD5J5c5Y34CsuC87H2EnhBszD_kIqXhC6UyMyWlGwX4HkXCsWtHj9H1OxxCy8FzIlwFkhBioBm1CmnEnKwe_7EvhColD10E50Cu7CjpCgUuX2F-YD-jEz6Bk-BlI68CqgJ5gBtRtW9FmTphIywBg7HuS1yE0ZLkZlP0VvL1lB-lM"
+    },
+    {
+      "name": "Méribel-Mottaret",
+      "number": "+33 4 79 00 88 60",
+      "says": "Secours",
+      "source": "https://www.meribel.net/informations-pratiques/contact/",
+      "seen": "2027-01-01",
+      "areas": ["r21355704"],
+      "near": ["45.372 6.580","45.355 6.580","45.335 6.590","45.380 6.597"],
+      "points": "0590I6lloBzOna3vC4Y_YhC1dtC3W7BnZ9N4pGo4B7Z7VpgBh4C_dzC3btC90C-nE-D_iB8xBu3BtWxEtrBqMzSyczP-X_SkdovIvjG1sH4oBna9CvXzC3b9C1Y7CmjLs9BgOue32C37C8_CmhE-D2lBvhB9LxFlf9BlkBkgC_B1-I3rE3XpE5kBwiGuNjaoBpiBVxhBytH1jDw3BkbgWnRjwJqZx2DseykDi_FiW9GuOhe2UvQqY_R2-FxiGzkLmkDwQ2ciTgToW9V-4BjQ6hF9mCqWvIwpB0mDzvLrW-iI-RqWjT-VrP_zD34C8WoD0R-T4kH7WmVhMprMuuGywL0S3Q6vB"
+    },
+    {
+      "name": "Courchevel",
+      "number": "+33 4 79 08 99 00",
+      "says": "Medical and emergency assistance in the ski area",
+      "source": "https://courchevel.com/en/a/poste-de-secours-biollay-courchevel-7563374",
+      "seen": "2027-01-01",
+      "areas": ["r21355703"],
+      "points": "6yk1Io90oBnXnItVnR57B_lF_PlclRre7R3fjX4vDlUihB7Qyb00E_zE3VnP1V_OzV5Om4Bg_I9_C76F8HvpB-iBmlG5bdzZT_YN8qG7xEjWtJrX9JnZ3K42B2tC3Y7R5wByxBjTpcrR7ZyVk4C4oCt-ErHo0FAshDzY3IlW7HpchKyRzdg1E_5E_Z7RyoB6pEvX0F_X4FvY4FihFroL_YkKnViQhS-cjVkRvgBikD5IrmBo8DqGvV3OlWpPpV3OxoBroBjWpL0sCunH1xBmgB4L3hB6WlW51Cn4Eyf4nFIlzF40BuiErQndr0B0yB2lE_nE5Pi4B1TiUvxGnRp2B_wC8xC-0G4ZjNmVgLnsBguBlErmEn-Eq4B8MheqkCnX_Z3-D_GggBzIujB1M4bskC-yC1-C-1B8mEodqI1wDsKkdzwC9R8Qq9EoZzhIj6CzpBkxK95D1Mo2C9nCmnC0SoSxnCz8C6jEm0E1R8V1rD9-C_W1HmKgmBybw9EyiExoEvB0oBmJyf"
+    },
+    {
+      "name": "Les Arcs, Peisey-Vallandry",
+      "number": "+33 4 79 07 85 66",
+      "says": "Ski patrol",
+      "source": "https://www.lesarcs-peiseyvallandry.com/en/slope-safety",
+      "seen": "2027-01-01",
+      "areas": ["r5994162"],
+      "points": "88h2IqnspBhCsjBtCipB_BgiBr4B5hGuTw5CtIyhBu9I0mB9P2aplEl_BlM7tCs6D2xEr3C5tDn9E19HyCihBwCihByCihByCihB2oF6zH5JiiB69C3M9T6gBlkE3wF9LyhBxK2dnK6cxrC_2EqnHwnGlUmSnqCpuChEkjB3EqoBp7C54H9JwkB_IihB3akiDulFoZvMwzCozDrvDh7Bw1DriFjqBtUuZ0yD9qFqxC-lMtdnC1X5BzVr0ClY1O9uBpjB3T5TxVzVyiC6_BwlEmjC3QnbsGxjBkH3nB97Cy9C5B0mB2QhmDxDhmBt5EyxBvLopBxI2e8_DlgFviCy9E3Hqf5Hqf-yCvhDvcwNuqI31JnhBqpCzoDgRw3CkgBx5G_iDjXtvCmW4I-V3KloD4Y2pDglEhsC3nB28E3FjyGlvD4xIq1Ht5DrtC47Dz4BpRuYjlG3yB4rJ2dzgCi-DyVoK0Q7ZhiHzxFgvIw1CmU9PrnFtP7-DutC4GtsG8Em2IgzEk2G-Q0YoXwBrgBirCzB2gB3pF3lM07F-vFiVmOzImf5IoeJm0CxoH97FuF_jBqTo6C-YvKmU_PsZpnEqK6nBs-Em-G14F5wB0GvhBxpCsqByW9GqyDnoC2Q9Z40CkpGroD_tHimCkrD_-EoSkwBtHh-Dr4FsHqhBq3HglJh3HtqG0VnkD-KpiC_tCknGi5H22E-uE5mP"
+    },
+    {
+      "name": "La Plagne",
+      "number": "+33 4 79 09 67 60",
+      "says": "Ski patrol",
+      "source": "https://en.la-plagne.com/discover/health-and-safety-at-la-plagne/safe-on-my-skis",
+      "seen": "2027-01-01",
+      "areas": ["r5994157"],
+      "points": "w131Igh4oBnayG7dwH34DyhC6VrX4SjU-Z7b16CgwD2tG9hC7VmTzUkO2Rj5F58I-jG86K6hBtZ5H5W_GhkC_9D5xDs9E0nFtFnXsFhpHrrBuX-BoakCm-ErkC6nDgmInZyOtamP5VyMtZ0OjgBt8EoF-fyFwhBsF2f86C3oEta-Lj9EnB4WuSmVoR49CupGvUkauNx8HrauP1S44HqJykB0IwhBwKmnBkKgnBjQzpLxPg1FyyDnhNzL72B03BpyBtB3lB5Mk9C7TzUmlDhxG32Cu2NqP8aqRqe8Rqfh_C__EosF7qKn5B-7GjWxNg5B32GpqFw4G4hB0iCgZzyBwhDnqGjW0PtX0QvVoPmjHkxPpdjK1XjIralJ1qDxFqvCgJ3b_C_Z7ClsEl8C2wK8yFzkC2MyCihBwCihByCihByCihByOpjF_sBzStaD1XBoT5zCyzBihDtgDvS1kC_D3PhgBtNpbyZ2vD64Gnc14Nn0FtGzf7Q1W_TvQjqB_ahd1IosElzB6bpsCwKqe9MgwDz1GluB3Qub06H3jFwMgxErtBmgC-JgfxxC50EzUrNlS-W7W7HtUrTtcmPyoFg6EjZrf0nC71HsVtMh9Bi0GnmBj6C7rB2mB6awpC4sDl9EtzCmsDgtBm_I8wB7cyVnP8ZlMhrBs6D-V9J8V1H74Bo-FqW3RwE1hB0FtfhPrctkBzuEhJ7hBpPy5JpJjsB-0BvP0BjgBgvCjwJjQrWy8B__HgXiBsQ3X4LvgByDlgB4Oleh7EooDwYxG-Mnb4vC3uD5Ljc3zDw-DwZvCm2B20D71C5qBtFgjD2xDv8HxLg9RlwBr4DiyF81E3I8dz3CxxBokBtmBh4CrwC85Bg5EwV6L8S-RgW0G8doHxtF1uDuOyegR2VrSj3C-1Fw0CzBqsB"
+    },
+    {
+      "name": "Val d'Isère",
+      "number": "+33 4 79 06 02 10",
+      "says": "Emergency rescue no.",
+      "source": "https://www.valdisere.com/en/experiences/off-piste-skiing-safety-rules/",
+      "seen": "2027-01-01",
+      "areas": ["w45421423"],
+      "near": ["45.450 6.940","45.457 6.955","45.430 6.940","45.445 6.980","45.430 7.000","45.420 7.030","45.443 7.030"],
+      "points": "q-s1IomrqBx7D-kL_tB1uEyBsjB6ByqBwBqjBwwEhhCliEqiDpYqGkhEj1FA7hBCjkBC5iBh_B8H0Z3EiiElgClTxW9a3ftTm9HnElkB5vCo8Eg_E9uF7wFv7Djb6BwhE8xJjQ2YpRqa_Q-ZuW54FtlC-0EmoD1gL7RyV4DjtC_VtRrXhShU7PgwE22BrFtjB7EjgB3E3fHkiIxX7UjThR2iCwW_GrmBhmDq4FpX6Z9sD8uKrChlBk4FntEnV4QpV2Qz7BqqC8DshB7oD3oF_Z0O2kFyjCzS-ZlgDylEaigBgBmnB0kBv3K9V-djUwbrU-bygBomJzG9qH3C5gB_bq1D41CzvC_YgSyrChrJ-2ChqHsQmZn_Ds0K48E1_K3-CpatwC_mD8CguGoCiiB4C8hB8MubjvChvFqNlfgzC6xL3VtmKoaowFw_B72C3uBvgD4XstIs0B3_L9rE2TjF-f9nBg4M4uEqgEh2CpB0SjT1mCw7GiBlhB0hFrlFqCpgB16C9lBpiC8rJjEvmD3rBt4Dm4BboFg2F"
+    },
+    {
+      "name": "Tignes",
+      "areas": ["w45421423"],
+      "near": ["45.455 6.910","45.440 6.900","45.480 6.900","45.500 6.920","45.420 6.885","45.446 6.915","45.463 6.915"],
+      "points": "utw1IythqB31IiMjP3YjP3YjP3YtPrZs9Jk3BxQpa51BgiE88CgOsHpgBt6DqDpbFndJ3cL7YJvStTw1Li_DhG7hBzFvf_F5hBtGnkBnxC02B4PhclsEnhDiX9bsU1Y1hJylD1JvsBgzMiXsd6IhiGz_BjR_iBrOrdq_B8tFiD_iB6CxgB5Y4mEmM5pGyB_gBy9CihDgTtWtvCuwD3_DkawnD0UiBwqBc6iBqvCh0Bg2Fq-CvvC3oDh7GsOzO2gBvOugB7N-eo6Fv7CzyBkN3YsG6lDzfqa7M3_DwuCwgJsLzauHjuBzQv-DxzF9_F3jDo2DswCgGyfvH8jBvVviDhE0uB_9EmrCmsH_jCm1D-vBmX-CkU-SmMsb0Q-Z52NlWuEkhBpoDl4FirCukB-3ElMv0B9GxqDwrC2G6kBy2BiuC-RmW49I3qGyzBqpFvjH65By6G9W_qL2e4U2MmuBmZmuKjtD56Im6BxGhfugBooCcyiBwI0iBohI1qE"
+    },
+    {
+      "name": "Alpe d'Huez",
+      "number": "+33 4 76 80 37 38",
+      "says": "Ski patrol",
+      "source": "https://www.alpedhuez.com/en/pistes-services/",
+      "seen": "2027-01-01",
+      "areas": ["w45438982"],
+      "near": ["45.100 6.075","45.115 6.110","45.070 6.080","45.090 6.050","45.125 6.127"],
+      "points": "w7nzIw86kB9HinCgMuc8M6c3an-E0bu0HhyBq1B15GtJ8qIp1C1kB69BzoIsJi0I-mBsRiYmQuW1vGvqF3QmZpQ0YuqD2_CwZzRwUpO3pCylB3ZoBgrGqzBjrE_Q1W_GvoD_xCoZiD6W2CiY-CskFrpHqFwiBjUqoE6hBypBmOua2NuZpyJlpCo_G5lCt7Bla4XsLoRu1CkK5oBkpB8qC_nDy8EibuB8auBsYqB4rCt3CuI8nB-H2lB5cjrGyXnBmOmoEsQkZ2Q0Z4PiY9zB6dyLyckP8hB8lBv9B-IgfgJmfiJofgJmfhxDtJsWnP9lDlhFhO9gB2BhhBi9C65EzTtVhW7GhX7GxmF5pGpY1O8uE07E3rCLrE1rD2gDh0EpgBgwCsrDszGxY1LgNr9HrDlrBlwJkvDk1D0rFHuiBkX6CkmBrsBz5C10C2nHz4D14GqoFkrJmtIzYtJ3W9K1dzDta1D0qEwLz-E_c3XpEvWmNxWW1NsZ_R9UnN_ZjHjkBiErgB2B3f0jF9zGuTwfwV9NnSsxB2gCozI65Bv0E1WuOvsBsyB5L9b7G2kC"
+    },
+    {
+      "name": "Vaujany",
+      "number": "+33 4 76 11 42 80",
+      "says": "Ski patrol",
+      "source": "https://www.vaujany.com/en/security-safety/",
+      "seen": "2027-01-01",
+      "areas": ["w45438982"],
+      "near": ["45.160 6.095","45.145 6.093","45.157 6.080","45.135 6.098"],
+      "points": "0x0zImlnlB_Xl7D5TkQ5TiQ7TkQlYwTjX6S7UuUhT8TjT6T8mFtgB_WzFzapG7WrFp5B10B7rB9vCqP2fo_DjNurBqyB0N2gBtUs1CkfmKiDulB_5BpyBgsC1EtC9fr7I6yBqT3VoI7d0SlSmT5To9D8Brar6B5_Fk2DyZvImqBkxBsvH4yB"
+    },
+    {
+      "name": "Oz-en-Oisans",
+      "areas": ["w45438982"],
+      "near": ["45.127 6.070","45.120 6.076","45.126 6.050"],
+      "points": "s-tzIg0hlB94CqxBy_BvbrY-Op8B4kB7U2Mm6D7_IwB-mBsBykBuBimBsBilB7PypD-X5Hx5DyuCsW7Fi5EzOpVjR"
+    },
+    {
+      "name": "Les 2 Alpes",
+      "number": "+33 4 76 79 75 02",
+      "says": "Piste service",
+      "source": "https://shop.skipass-2alpes.com/en/assurance",
+      "seen": "2027-01-01",
+      "areas": ["w45146739"],
+      "points": "oi0yI6y1lB4uB34C5Z8IrYsIu-BvjH3IugB9J0kBrJ0iBxKinBptB4sFrVoO-uEvlHhVwNzagR_uBqerNmaqb8sEjB6iBjB6iBhBgjBjBkjB8xClpOtJmjBtIwf1W80C9Yi9CvpC11J4WoFgXoFucyGgE-4S5J8fpKz8CSqmB9H4hBmb4oCtF0jBg7D7_NlXmI9WkI9coK6nD7wIoBugBx_D6xHspCt5H1L-iBy8D1iB9bxH3sDshF2sB1kEqHv8BpWpH_P_gB_N7che48B-FhpBgGpqB8kB8sNrPqdhQ2evRuhBxN8Z3Nqa21B0nCtZrb1zCz1D0pB1xGxe_zB6Y8tF4QqX9wB78BsL5oF-EriB62BohIwQuY31CwJsnBuqFoX4InsBqiDuzBzoMmWrJsXnL4wBzsGpYk2IpN1-F_KgkBqiBmqClTzVqTv3CoWxMh5B5rD4lC8uCt0C8kH7Rr0D"
+    },
+    {
+      "name": "Serre Chevalier",
+      "number": "+33 4 92 25 55 65",
+      "says": "Piste rescue",
+      "source": "https://www.serre-chevalier.com/en/blog/safety-mountains",
+      "seen": "2027-01-01",
+      "areas": ["r3160540"],
+      "points": "unhyIwsloBqS5Vx4BsnF2Q9biR7cwD87D-C3lB8C5kB6F5qCnV6xH6D5kBy9JjtYrW9MjXjN_WpNueo6BlayJ8oB7vCv_Fi7N1GlgBhHjiBwzL_mIjW7ItavKjYzJhXjJhW5Ix0Fu3NpKjvI1XhMqgDgzL9gBtuCzR3kB5S1T8uHrlKrZ3T1mIq5LhcjvBlUrPkqCtyHmsCmhMqH__H5XkKpXoKtY2KlayLsmF-iC7WrJ3ZvKta5KjZpK7WrJozExI79Eo6BhXrZ8sBqhB2iBtzEwC7hBwC1hB-C3nB0C9jBphB01EnjB6_JhTnRpUpSta9XqsC5oI3iC1vB9WIw6BwjGmxCnzKhhE05M5XmIk0CxqGrM3hBm9Ei1FxehGlflGzZjF0yCttCxVvU7T9S1kCnhCpyEimK9nBtO7S2TnF-fyM4agGw-C29Hx_TiGz8B8jDpJ8XtR0WnU8TmS2cSkV2L1JsuBl9Gg1MnKsd9M3gB_mChHjOi2B2P-YzC4vC4chuB4O_Xv6Cn5KwwKh1CroC1an5C07IltEp4BjU2RilFjhB6VsKx0Fx0BxnC4hMg2FxzDtpEjpE2-B0pD6xFruD51DnwH37DysE"
+    },
+    {
+      "name": "Les Orres",
+      "number": "+33 4 92 44 16 12",
+      "says": "Emergency number for accidents on the ski slopes",
+      "source": "https://www.lesorres.com/sites/default/files/documents/plan-des-pistes-les-orres-2025-26-complet-bd.pdf",
+      "seen": "2027-01-01",
+      "areas": ["w296909728"],
+      "points": "kowvIwjgoBkP-ZuqBlBxHijBvHqiBvGoenmErLpD4gB--C__ClM8etM8ei4Bh7DvWspExTmczQgY0iE_3EvQqbnhE4iDvUiOydxgDrUgP6zBmjDwpCj1CpqEyiBw2CrjB8LrcpkEyKsKjjBwL3iB0TxT-YkH4V-Yqe2wEqiC59E96E6zB0jFka"
+    },
+    {
+      "name": "Avoriaz",
+      "number": "+33 4 50 74 11 13",
+      "says": "Ski patrol",
+      "source": "https://www.avoriaz.com/en/winter-activities/ski-et-snow/safety-and-prevention-on-the-ski-slopes-of-avoriaz/",
+      "seen": "2027-01-01",
+      "areas": ["r20949263"],
+      "points": "k785I0xppBzVsP_V2PpVmPzVsP6pB-xC1MkelMsfhLycunD32Q8NghBiOyhBrvB45J5XiDqoCz4HqFtgBzgBumIme8vDzMsc9NqfrOmgBvP4iB26D39G_Q8X_QsXpkE7lB3W4DxX8Ds-FlZ_bgFxV90BwhByY5hCtmEx1ConH3WiJxXqJ8tF3pBzY1O0VzqGoK9mBuIxgB_TkqD0C8pBhtC91LsRghBkPi1JhH-2ChgB6kHrVtTq9FrlEuNyiBmOv0FpMgkBnO0pB1yH0mFupFrwO_Tg4JnvC7rCmQ5rBhI8uD_jCvVoRtWmSlTy2GmmD"
+    },
+    {
+      "name": "Les Gets",
+      "number": "+33 4 50 79 72 22",
+      "says": "Secours",
+      "source": "https://www.portesdusoleil.com/app/uploads/lesportesdusoleil/2025/10/PDS_PLAN_HIVER_656x396_LES_GETS_MORZINE_WEB.pdf",
+      "seen": "2027-01-01",
+      "areas": ["r23134244"],
+      "points": "8k15Ik95oB8lCpgDjrCyhEoMtmF9TwQvXmU4tB3vCrlC-1Ci5G79B3JplBjIxesH9wD1F-lBrFojB57B01H-JkkB_uDshB8vE56Gv9F-wEnbhX0vE_oB3OugBqzC3yE57F2yG3KilB7JoiB2sBj7BsrEhuEviBkyCziBwlChuC0bsnFzkGhf46F9W2KjV-T6uCl-Kj3D8oHw4DjnGv6GghH0rBnqB9U3c03B89BkgBjsB5hB4xC6iFliF30Do5D8BljCuXm1Dj3DqnC"
+    },
+    {
+      "name": "Morzine",
+      "number": "+33 4 50 79 84 55",
+      "says": "Secours",
+      "source": "https://www.portesdusoleil.com/app/uploads/lesportesdusoleil/2025/10/PDS_PLAN_HIVER_656x396_LES_GETS_MORZINE_WEB.pdf",
+      "seen": "2027-01-01",
+      "areas": ["r23134245"],
+      "points": "o545Imn-oBvGjfrInoBqpB3yB5TqRz9CwrC9anOta3NtZpN-gHnR8dwqBtVlM9iBpfl5CqzDxbBjFgmBjT2Sj-B1nC9Ioe_J0hBuuCvvC9V4W0pGniBt-B-8BlZ3FvEvmBi-Ch2DkqB7Ez7Ena2W1EyX4J0G8nCohD_Rj6I6wBhNuamjBwEmW1tCu6EgsC7mHmhCwpBgO4jD30C8VlLztDkgClasmC2WrD"
+    },
+    {
+      "name": "Châtel",
+      "areas": ["r23142741"],
+      "points": "4jl6Iy-vpBzC8oBhCwgBhCghBpQp1DyhC1sBpSgUxD7sBnTmR9a4I7X2H0MyhCnYuP7XoPuLl0CpOqe_M0b8EhkCqpKmoN4jC9vE8TiW7uFl5BuG8fyG0gB5-BhpEperFhevF-tGirKzZjBre9FjYnGiuD2UwlCtyFiSoV2S-VxwEoRiVqa4asJvhDxmFye61E6tBsiClzC7kE8XyS05B7JjB8gBplDp_FnaZqpDsjEx4I38IphBv2B1rBsyCgIlnBmnN4qNqN3a0KjkBh_Jj1Gk3J2qKvW2CljG7qJo4F0rIltKl4Lk1H6vLzmCn3H"
+    },
+    {
+      "name": "Flaine",
+      "number": "+33 4 50 90 80 58",
+      "says": "Ski patrol",
+      "source": "https://www.flaine.com/en/safety-rules-slopes/",
+      "seen": "2027-01-01",
+      "areas": ["r5994258"],
+      "near": ["46.005 6.700","45.995 6.710","45.990 6.700","46.015 6.705","46.010 6.730"],
+      "points": "4-44I496oB1Y2D5CxrBjN7alXDkOirCzWqB2RyjBjZwTpUiQy8Ci4BlQqbhTigB_Q2cN1vE3TuU1TuUk6C_0C3KyfvM2kBhL0gBnxCjzBja_L4yCmsCzXwW9T-SkkE_gF4OjbiHiwBmXgb-S6VprC1hBshBtiDgsBq8Hxa4axVgQvemHwnB7kFvEogB08CjtC9P6brxFz8D0W69I3vB7XptB9_Bo0D44CrKtlBptExwDuN4tBuYzSg5Bs6B-rCtzCxKwvCuxF5yExKmetOgextBwYplBuDq7BuHrNwgD0VuKgW-M8U2P16E4hB"
+    },
+    {
+      "name": "Les Carroz",
+      "number": "+33 4 50 90 00 42",
+      "says": "Ski patrol",
+      "source": "https://www.flaine.com/en/safety-rules-slopes/",
+      "seen": "2027-01-01",
+      "areas": ["r5994258"],
+      "near": ["46.022 6.655","46.030 6.670","46.022 6.685","46.035 6.660"],
+      "points": "0_84IiqxoBsnBwxG1gB0vEkR3YhyBvkKhTqTwvD-pCSoiBWwmBW4oB13B52D6E6iBnkBw0B0W0JuXxenmB9hCzV_nBsZilF0Nif2NmfhqBuSwevpImtB0-IT3gBhCxsBvhBsjFpjBrjI9Pv0B-fmiHr4C_3C4IokBoyD1gGunC60C18BvYsrBw4B3ej-D71E2_HsiFv7B"
+    },
+    {
+      "name": "Morillon, Samoëns, Sixt",
+      "number": "+33 4 50 34 42 05",
+      "says": "Ski patrol",
+      "source": "https://www.flaine.com/en/safety-rules-slopes/",
+      "seen": "2027-01-01",
+      "areas": ["r5994258"],
+      "near": ["46.060 6.670","46.045 6.670","46.055 6.700","46.040 6.700","46.044 6.770","46.075 6.700"],
+      "points": "qmi5Ii18oB5Y1DvY1D7Z7D7XzDmpEmM4nCx7E7oEt7BvWkJlPkZ06E8F_ejF5ZtE7apE8L-qF-C9zCxc8N3YgM9Z2MvYgM_gBoQ4vDv4FqmG2iDhZjMjXjL_Ji0EpaxDrZvD11D-jN1HukB8sGhgK_anY_YvW7ZnX5XtVniNkvEoPkcmSwXyQ8agVjPiXgS8UmM0YkD6X6I-WwH8XuIwWtFmWjJjB1hBkZoBuQ0bzK4gBuCihB2GkfljBr0Q3gBirEs9Jl7EzrE3vBh0C8mDnTxS03G_1B-T5T5_GoiB2YlIiuC6hF0lBtRtmGvmH6ImkB3C2gB5Hw0GiQqXoqE74CzFzjBjarrEwVomClkBljDkMpc8VmK2fowBvtGg1H"
+    },
+    {
+      "name": "Le Grand-Bornand",
+      "number": "+33 4 50 27 02 62",
+      "says": "Ski patrol",
+      "source": "https://en.legrandbornand.com/discover/news-and-advice/safety-on-the-slopes/",
+      "seen": "2027-01-01",
+      "areas": ["r5994252"],
+      "points": "0sw4IsktnBk5CjBv2ExkB2W8Sq_D6-HA4mBB8kBkI70IjR2V2LoqChM6hBhO0nBvLmgBvyBtjGGohBEiiBmjCgFtYxPuW5jEpJ0oB3IymB5oC4KqqBpqCsiB8_IsChsD_WqV57Dz9JwJshBmJygB8XxH6QkZ4PyXiXk7JsGghBsGylBmGykB4F-hB9G_-K8mC8VhtC4gBvnBthBowB_vCNojH-hC7rBp2E10JwnB2hEw5C66JjR0_CiHlgBhG3lBpI9pB"
+    },
+    {
+      "name": "La Clusaz",
+      "number": "+33 4 50 32 65 15",
+      "says": "Secours",
+      "source": "https://www.laclusaz.com/app/uploads/2025/12/GUIDE-PRATIQUE-FR-DOUBLEPAGE.pdf",
+      "seen": "2027-01-01",
+      "areas": ["r5994241"],
+      "points": "kw93IwrlnBiwCh2Cy6CmoKpD0mBnDqlB9jCj7LpVkVwrCizGuHqf42Bt5BxPud__Bx_B2fjiGqX_EqpB2H7qC8wGu2CkxI3Gwf9GmgBjIimBpwEhoNnNmgBpM8d3vBzrD-hFj0C5wF4W4kCvqBlUsT8mH40EnTkWnkErnC5V6K78Cn2D00Gs_OzQgXugCpoM_oCq5EnvCxnD9iEv2C2gKsoJ7ZtF_a1F_bjG_Z3Fw5BprI5SvftP5ZgsCg_LzW6L1qB94FZqgBkVwL6JgejjBqrEmZtRrD07DsJre31D1qM2rDuU2J1uDx-C04C-a5MkW5F15D6oC59BplD4WjJ2ZuG-X6KptCt5BiyFxasKwyB1gCh_BpX2UhD8pBg7Bi3Fn5DviD_PhY06H0gH1FptBxEvjBvE7hB"
+    }
+  ]
+}

@@ -207,6 +207,12 @@ List<GeoPoint> _decodeLine(Map<String, Object?> j) {
   return line;
 }
 
+/// Positions as in the cells, without elevations.
+String packLine(List<GeoPoint> line) => _encodeLine([for (final p in line) GeoPoint(p.lat, p.lon)])['g']! as String;
+
+/// The line that [packLine] packed. Throws a [FormatException] for anything else.
+List<GeoPoint> unpackLine(String packed) => _decodeLine({'g': packed});
+
 List<int> _deltas(List<int> values) =>
     [for (var i = 0; i < values.length; i++) i == 0 ? values[0] : values[i] - values[i - 1]];
 

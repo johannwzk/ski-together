@@ -12,6 +12,7 @@ does this every Monday and publishes them on GitHub Pages:
 | `heights/<key>.bin` | Heights of the ground near the lifts and pistes of a cell, see below. 404 means: not known |
 | `areas.json` | All named downhill areas: id, name, centre, country |
 | `piste_maps/` | Where lifts and pistes are on the piste maps of some areas, copied from [`tool/piste_maps`](../piste_maps) |
+| `patrol.json` | Phone numbers of ski patrols, copied from [`app/assets`](../../app/assets/patrol.json). See [docs/ski-patrol.md](../../docs/ski-patrol.md) |
 | `meta.json` | Date, format version, counts, attribution |
 | `places.geojsonseq` | The places again, as they came from OpenStreetMap. Next week's build uses it when their source fails |
 | `heights.tar` | All height files in one, from which next week's build goes on |
