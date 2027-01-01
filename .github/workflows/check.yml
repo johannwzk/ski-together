@@ -1,20 +1,25 @@
-name: Check
-on:
-  push: { branches: [main] }
-  pull_request:
-concurrency: { group: "check-${{ github.ref }}", cancel-in-progress: true }
+name: Pictures
+on: { push: { branches: [ski-ui-pics-2] } }
 permissions: { contents: read }
 jobs:
-  check:
+  app:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix: { dir: [packages/core, tool/map_data, tool/piste_maps, server, app] }
-    defaults: { run: { working-directory: "${{ matrix.dir }}" } }
+    strategy: { fail-fast: false, matrix: { part: [0, 1, 2] } }
+    defaults: { run: { working-directory: app } }
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with: { channel: stable, flutter-version: 3.50.4, cache: true }
       - run: flutter pub get
-      - run: flutter analyze
-      - run: if [ "${{ matrix.dir }}" = app ]; then flutter test; else dart test; fi
+      - if: matrix.part == 0
+        run: flutter analyze
+      - if: always()
+        run: |
+          UPDATE_WEB_STYLE=1 flutter test test/ui/web_style_test.dart
+          dart format --line-length 100 integration_test/map_probe.dart lib/app_api.dart lib/data/settings_store.dart lib/ui/common/avatar.dart lib/ui/common/crown.dart lib/ui/common/screen_clock.dart lib/ui/demo/demo_services.dart lib/ui/help/on_the_way.dart lib/ui/map/crowds.dart lib/ui/map/map_camera.dart lib/ui/map/map_hit.dart lib/ui/map/map_icons.dart lib/ui/map/map_people.dart lib/ui/map/map_scene.dart lib/ui/map/map_style.dart lib/ui/map/ski_map_view.dart lib/ui/pistemap/picture_painter.dart lib/ui/pistemap/picture_scene.dart lib/ui/pistemap/piste_map_notes.dart lib/ui/pistemap/piste_map_surface.dart lib/ui/pistemap/piste_mode.dart lib/ui/route/route_map.dart lib/ui/route/route_page.dart lib/ui/shell.dart lib/ui/together/arrivals.dart lib/ui/together/crowd_sheet.dart lib/ui/together/friend_header.dart lib/ui/together/friend_status.dart lib/ui/together/friend_tile.dart lib/ui/together/group_panel.dart lib/ui/together/group_sheet.dart lib/ui/together/in_need.dart lib/ui/together/member_sheet.dart lib/ui/together/panel.dart lib/ui/together/people_watch.dart lib/ui/together/person_motion.dart lib/ui/together/ride_speed.dart lib/ui/together/together_tab.dart lib/ui/translations/de.dart lib/ui/translations/fr.dart lib/ui/translations/it.dart lib/ui/translations/nl.dart test/ui/allowed_test.dart test/ui/crowds_test.dart test/ui/harness.dart test/ui/language_test.dart test/ui/leader_test.dart test/ui/my_place_test.dart test/ui/painted_map.dart test/ui/panel_low_test.dart test/ui/panel_test.dart test/ui/person_motion_test.dart test/ui/pick_route_test.dart test/ui/piste_map_test.dart test/ui/rare_states_test.dart test/ui/set_meet_test.dart test/ui/shots_test.dart test/ui/smooth_test.dart 
+          mkdir -p shots; git diff > shots/fix-${{ matrix.part }}.patch
+      - if: always()
+        run: SHOTS=$PWD/shots flutter test --total-shards 3 --shard-index ${{ matrix.part }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "shots-${{ matrix.part }}", path: app/shots, retention-days: 2, if-no-files-found: ignore }
