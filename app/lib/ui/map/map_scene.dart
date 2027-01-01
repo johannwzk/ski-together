@@ -143,14 +143,19 @@ class MapScene {
 
 /// GeoJSON for the people of the map style. What comes last is drawn on top.
 Map<String, Object?> markerFeatures(Markers markers) {
-  Map<String, Object?> at(GeoPoint place, MapPerson p, int order, {String? label, double? opacity}) =>
-      _point(place, {
-        'icon': p.icon,
-        'label': label ?? '',
-        'anchor': 'center',
-        'order': order,
-        'opacity': ?opacity,
-      });
+  Map<String, Object?> at(
+    GeoPoint place,
+    MapPerson p,
+    int order, {
+    String? label,
+    double? opacity,
+  }) => _point(place, {
+    'icon': p.icon,
+    'label': label ?? '',
+    'anchor': 'center',
+    'order': order,
+    'opacity': ?opacity,
+  });
   Iterable<Map<String, Object?>> person(MapPerson p, int order) => [
     if (p.before case final before?) at(before, p, order, opacity: 1 - p.opacity),
     at(p.at, p, order, label: p.note ?? p.name, opacity: p.before == null ? null : p.opacity),

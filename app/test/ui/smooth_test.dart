@@ -86,6 +86,8 @@ void main() {
       expect(guess.trail.last, guess.at);
       expect(guess.seen, '2 min ago');
       expect(guess.note, isNull);
+      map(tester).moveTo(guess.at, 14);
+      await tester.settle();
       await tester.shoot('guess$look');
       await tester.tapAt(
         tester.getTopLeft(find.byType(PaintedMap)) + map(tester).whereIs(guess.at),

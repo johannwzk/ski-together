@@ -80,7 +80,8 @@ class MapPerson {
       listEquals(other.trail, trail);
 
   @override
-  int get hashCode => Object.hash(id, name, color, at, old, guessed, urgent, watched, note, seen, opacity);
+  int get hashCode =>
+      Object.hash(id, name, color, at, old, guessed, urgent, watched, note, seen, opacity);
 }
 
 /// Everybody else on a map. Changes far more often than the rest of it.
