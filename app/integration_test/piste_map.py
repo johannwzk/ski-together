@@ -50,9 +50,12 @@ if phone.tap("(?m)^Piste map$"):
     killed = False
     end = time.time() + 60
     while not killed and time.time() < end:
-        if reader := pid(f"{APP}:pdf"):
-            shell(f"kill -9 {reader}")
-            killed = True
+        if pid(f"{APP}:pdf"):
+            # Killed while it still starts, Android starts it again and the map opens after all.
+            time.sleep(3)
+            if reader := pid(f"{APP}:pdf"):
+                shell(f"kill -9 {reader}")
+                killed = True
     if not killed:
         phone.failed.append("no process for the PDF")
     goes_wrong("killed")
