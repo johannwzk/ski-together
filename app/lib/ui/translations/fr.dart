@@ -390,6 +390,9 @@ class TextsFr extends Texts {
   String lastSeenBatterySaver(String ago) => 'Dernière position $ago, économie d’énergie activée';
   @override
   String get silentGuess => 'Peut-être pas de réseau, ou l’économie d’énergie est activée.';
+  String get possibleAccident => 'Accident possible';
+  String get possibleAccidentText =>
+      'Son téléphone a senti un choc violent en skiant et n’a pas bougé depuis. Appelle peut-être.';
   String away(String distance) => 'à $distance';
   String lowBattery(int percent) => 'Batterie $percent\u00A0%';
   String get youNotSharing => 'Touche Démarrer pour que tes amis te voient';

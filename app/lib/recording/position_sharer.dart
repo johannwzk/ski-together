@@ -19,6 +19,7 @@ class PositionSharer {
     required this.client,
     this.battery,
     this.batterySaver,
+    this.possibleAccident,
     this.onSent,
   });
 
@@ -29,6 +30,9 @@ class PositionSharer {
 
   /// Whether the battery saver stops the GPS.
   final bool Function()? batterySaver;
+
+  /// See [AccidentWatch].
+  final bool Function()? possibleAccident;
 
   /// With the number of the news from [GroupApi.sendPosition].
   final void Function(int? news)? onSent;
@@ -60,6 +64,7 @@ class PositionSharer {
   bool _sending = false;
   TrackPoint? _lastSent;
   bool _sentSaver = false;
+  bool _sentAccident = false;
   TrackPoint? _seen;
   int _fastFixes = 0;
   (ActivityKind, String?)? _lastActivity;
@@ -108,6 +113,7 @@ class PositionSharer {
     final early =
         _failures == 0 &&
         (saverCameOn ||
+            _accident && !_sentAccident ||
             !_batteryLow &&
                 _tick >= _nextEarly &&
                 ((activity.kind, activity.featureId) != _lastActivity || _setOff(last)));
@@ -132,6 +138,7 @@ class PositionSharer {
   Future<void> _send(StoredMembership m, TrackPoint p, Activity activity) async {
     _sending = true;
     final saver = _saverOn;
+    final accident = _accident;
     try {
       final (:expiresAt, :news) = await _api(m).sendPosition(
         LivePosition(
@@ -145,11 +152,13 @@ class PositionSharer {
           activity: activity,
           pace: _pace,
           batterySaver: saver,
+          possibleAccident: accident,
         ),
       );
       _failures = 0;
       _lastSent = p;
       _sentSaver = saver;
+      _sentAccident = accident;
       _lastActivity = (activity.kind, activity.featureId);
       final speed = p.speed ?? 1;
       final still = speed < 0.5 || activity.kind == ActivityKind.rest && speed < _setOffSpeed;
@@ -196,6 +205,13 @@ class PositionSharer {
   }
 
   bool get _saverOn => batterySaver?.call() ?? false;
+  bool get _accident => possibleAccident?.call() ?? false;
+
+  /// Whether the group gets my position while recording.
+  bool get isSharing {
+    final m = _membership;
+    return m != null && !m.sharingPaused && m.token != _rejectedToken;
+  }
 
   bool get _batteryLow => (_batteryPercent ?? 100) < _lowBattery;
 

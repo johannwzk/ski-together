@@ -337,6 +337,9 @@ class Texts {
   String lastSeenBattery(String ago, int percent) => 'Last seen $ago, battery was $percent\u00A0%';
   String lastSeenBatterySaver(String ago) => 'Last seen $ago, battery saver is on';
   String get silentGuess => 'Perhaps no reception, or their battery saver is on.';
+  String get possibleAccident => 'Possible accident';
+  String get possibleAccidentText =>
+      'Their phone felt a hard knock while skiing and has not moved since. Perhaps give them a call.';
   String away(String distance) => '$distance away';
   String lowBattery(int percent) => 'Battery $percent\u00A0%';
   String get youNotSharing => 'Press Start so your friends see you';

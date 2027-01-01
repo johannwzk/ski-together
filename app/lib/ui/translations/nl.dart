@@ -367,6 +367,9 @@ class TextsNl extends Texts {
   String lastSeenBatterySaver(String ago) => 'Laatst gezien $ago, energiebesparing staat aan';
   @override
   String get silentGuess => 'Misschien geen bereik, of energiebesparing staat aan.';
+  String get possibleAccident => 'Mogelijk ongeluk';
+  String get possibleAccidentText =>
+      'De telefoon voelde tijdens het skiën een harde klap en is sindsdien niet bewogen. Bel misschien even.';
   String away(String distance) => '$distance ver';
   String lowBattery(int percent) => 'Batterij $percent\u00A0%';
   String get youNotSharing => 'Druk op Start zodat je vrienden je zien';
