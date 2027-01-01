@@ -1,0 +1,69 @@
+name: Scan
+# Joins a group with the QR code, on a real Android whose camera looks at one. Also makes sure
+# that the app asks for no more than the camera and holds nothing of Google's scanner. Keeps pictures.
+on:
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix: { api: [36, 34] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, flutter-version: 3.50.4, cache: true }
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: ./.github/actions/ndk
+      - name: Allow hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Build the server
+        working-directory: server
+        run: |
+          dart pub get
+          dart run tool/build_web.dart
+          dart compile exe build/server.dart -o ../ski-server
+      - name: Build the app
+        working-directory: app
+        run: flutter build apk --release --target-platform android-x64
+      - name: Look at what the app asks for and holds
+        run: |
+          apk=app/build/app/outputs/flutter-apk/app-release.apk
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)
+          "$tools/aapt2" dump permissions "$apk" | tee permissions.txt
+          grep -q "android.permission.CAMERA" permissions.txt
+          ! grep -E "RECORD_AUDIO|EXTERNAL_STORAGE" permissions.txt
+          mkdir apk && unzip -q "$apk" -d apk
+          ! grep -rlE "com/google/mlkit|com.google.mlkit|google/android/datatransport|google.android.datatransport|gms/internal/mlkit|barhopper" apk
+      - name: Make a group and its code
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq qrencode ffmpeg
+          mkdir data
+          SKI_PUBLIC_URL=http://10.0.2.2:8770 SKI_NAME=Test SKI_BIND=0.0.0.0 SKI_PORT=8770 SKI_DATA_DIR=data nohup ./ski-server > server.txt 2>&1 &
+          sleep 3
+          python3 app/integration_test/scan.py prepare "$PWD/table.png"
+      - name: Scan it
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back imagefile:${{ github.workspace }}/table.png
+          script: python3 app/integration_test/scan.py app/build/app/outputs/flutter-apk/app-release.apk pictures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scan-${{ matrix.api }}
+          if-no-files-found: ignore
+          path: |
+            pictures
+            table.png
+            server.txt
