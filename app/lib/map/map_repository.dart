@@ -31,6 +31,9 @@ class MapRepository {
   /// The list of piste maps is tiny. A map with a fault is taken off it, and must be gone soon.
   static const _maxAgePisteMaps = Duration(hours: 1);
 
+  /// A number that is wrong must be gone soon.
+  static const _maxAgePatrols = Duration(days: 1);
+
   /// Heights only change when pistes are built.
   static const _maxAgeHeights = Duration(days: 60);
 
@@ -197,11 +200,25 @@ class MapRepository {
     }
   }
 
-  Future<Map<String, Object?>?> _pisteMapJson(String name, Duration? maxAge) async {
-    final file = _pisteMap(name);
+  /// The numbers of ski patrols that were published last. Null when none are on the phone, or
+  /// only such that a newer version of this app understands.
+  Future<SkiPatrolList?> patrols({required bool refresh}) async {
+    final file = File(p.join(dir, 'patrol.json'));
+    final json = await _json(file, 'patrol.json', refresh ? _maxAgePatrols : null);
+    try {
+      return json == null ? null : SkiPatrolList.fromJson(json);
+    } on FormatException {
+      return null;
+    }
+  }
+
+  Future<Map<String, Object?>?> _pisteMapJson(String name, Duration? maxAge) =>
+      _json(_pisteMap(name), 'piste_maps/$name.json', maxAge);
+
+  Future<Map<String, Object?>?> _json(File file, String url, Duration? maxAge) async {
     if (maxAge != null) {
       try {
-        await _fetch(file, base.resolve('piste_maps/$name.json'), maxAge: maxAge);
+        await _fetch(file, base.resolve(url), maxAge: maxAge);
       } catch (_) {
         // What is there from before still counts.
       }

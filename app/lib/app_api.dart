@@ -702,6 +702,39 @@ class NoPisteMaps implements PisteMapController {
   Future<void> remove() async {}
 }
 
+// ------------------------------------------------------------- ski patrols
+
+/// The phone numbers of ski patrols, which are there without reception.
+abstract class PatrolController {
+  /// Those this project publishes, each from a page of its ski area.
+  ValueListenable<SkiPatrolList> get known;
+
+  /// Those typed in on this phone. They stay on it.
+  ValueListenable<List<SkiPatrol>> get own;
+
+  /// Looks for corrections, at most once a day.
+  Future<void> refresh();
+
+  /// In place of the one with the same id.
+  void save(SkiPatrol patrol);
+  void remove(String id);
+}
+
+class NoPatrols implements PatrolController {
+  const NoPatrols();
+
+  @override
+  ValueListenable<SkiPatrolList> get known => const AlwaysStoppedAnimation(SkiPatrolList());
+  @override
+  ValueListenable<List<SkiPatrol>> get own => const AlwaysStoppedAnimation([]);
+  @override
+  Future<void> refresh() async {}
+  @override
+  void save(SkiPatrol patrol) {}
+  @override
+  void remove(String id) {}
+}
+
 // ----------------------------------------------------------------- settings
 
 enum ThemeChoice { system, light, dark }
@@ -919,6 +952,7 @@ class AppServices {
     this.backup = const NoBackup(),
     this.offlineMap = const NoOfflineMap(),
     this.pisteMaps = const NoPisteMaps(),
+    this.patrols = const NoPatrols(),
     this.skiTimes,
   });
 
@@ -931,6 +965,7 @@ class AppServices {
   final Backup backup;
   final OfflineMapController offlineMap;
   final PisteMapController pisteMaps;
+  final PatrolController patrols;
 
   /// Null where the phone does not let an app start by itself (iPhone).
   final SkiTimesController? skiTimes;

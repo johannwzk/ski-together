@@ -13,6 +13,7 @@ import '../common/screen_clock.dart';
 import '../common/sheets.dart';
 import '../format.dart';
 import '../help/help_band.dart';
+import '../help/help_page.dart';
 import '../map/map_hit.dart';
 import '../map/map_scene.dart';
 import '../map/place_sign.dart';
@@ -1147,6 +1148,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
   }
 
   List<({IconData icon, String label, VoidCallback onPressed})> get _buttons => [
+    (icon: Icons.sos_rounded, label: S.helpTitle, onPressed: () => openHelp(context)),
     (icon: Icons.search_rounded, label: S.search, onPressed: _search),
     if (_pisteMode.on)
       (icon: Icons.map_outlined, label: S.normalMap, onPressed: _switchMap)

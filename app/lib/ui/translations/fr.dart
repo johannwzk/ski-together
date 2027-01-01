@@ -968,6 +968,20 @@ class TextsFr extends Texts {
   };
   String callFailed(String number) =>
       'L’appli Téléphone ne s’est pas ouverte. Compose le $number toi-même.';
+  String skiPatrol(String area) => 'Secours des pistes $area';
+  String skiPatrolOwn(String area) => 'Secours des pistes $area, ton numéro';
+  String get patrolHours =>
+      'Les secours des pistes sont là quand les remontées tournent. Sinon, appelle le 112.';
+  String patrolSource(String month) =>
+      'Numéro trouvé sur le site du domaine skiable, vérifié en $month.';
+  String patrolOld(String ago) => 'Ce sont les secours de l’endroit où tu étais $ago.';
+  String get patrolAdd => 'Ajouter le numéro des secours des pistes';
+  String get patrolOther => 'Un autre numéro sur le panneau ?';
+  String get patrolChange => 'Modifier ton numéro';
+  String get patrolNumber => 'Numéro';
+  String get patrolHint => 'Comme sur le panneau';
+  String get patrolNote =>
+      'Avec l’indicatif du pays, par exemple +43, il marche aussi avec une carte SIM d’un autre pays. Il reste sur ce téléphone, même sans réseau.';
   String get youCalledForHelp => 'Tu as demandé de l’aide';
   String get helpWhere => 'Position';
   String get helpWhereUnknown => 'Son téléphone ne connaît pas sa position. Essaie de l’appeler.';

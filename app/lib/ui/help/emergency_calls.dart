@@ -9,31 +9,66 @@ import '../settings/about_page.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
 import '../together/friend_status.dart';
+import 'patrol_calls.dart';
 
 /// One button for each number that reaches the rescue service from a place. The one
-/// that works everywhere is first and larger.
+/// that works everywhere is first and larger, then comes the ski patrol.
+///
+/// A button only opens the phone's dialler with the number in it. Calling is up to the person.
 class EmergencyCalls extends StatelessWidget {
-  const EmergencyCalls({super.key, required this.at});
+  const EmergencyCalls({super.key, required this.at, this.patrol, this.patrolWarning});
 
   /// Where the caller is, not who needs help: 140 only reaches the Austrian mountain
   /// rescue from within Austria. Null unless it is known now, since an old place may
   /// be in another country.
   final GeoPoint? at;
 
+  /// Where help is needed. It may be from a while ago, since the button names the area.
+  final Whereabouts? patrol;
+
+  /// As in [PatrolCalls].
+  final String? patrolWarning;
+
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: 10,
-    children: [
-      for (final (i, number) in emergencyNumbers(at).indexed) _Call(number, first: i == 0),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final [first, ...others] = emergencyNumbers(at);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Call(
+          title: S.call(first.number),
+          text: S.emergencyNumber(first),
+          dial: first.number,
+          first: true,
+        ),
+        if (patrol case final place?)
+          PatrolCalls(
+            place: place,
+            warning: patrolWarning,
+            button: (p, {required own}) => _Call(
+              title: p.number!,
+              text: own ? S.skiPatrolOwn(p.name) : S.skiPatrol(p.name),
+              dial: p.dial!,
+              named: true,
+            ),
+          ),
+        for (final n in others)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: _Call(title: S.call(n.number), text: S.emergencyNumber(n), dial: n.number),
+          ),
+      ],
+    );
+  }
 }
 
 /// [EmergencyCalls] from where I am, as far as the phone tells without being asked
 /// for anything. Until then there is the number that works everywhere.
 class EmergencyCallsFromHere extends StatefulWidget {
-  const EmergencyCallsFromHere({super.key});
+  const EmergencyCallsFromHere({super.key, this.patrol});
+
+  /// As in [EmergencyCalls]: the friend's place, not mine.
+  final Whereabouts? patrol;
 
   @override
   State<EmergencyCallsFromHere> createState() => _EmergencyCallsFromHereState();
@@ -61,28 +96,58 @@ class _EmergencyCallsFromHereState extends State<EmergencyCallsFromHere> {
   }
 
   @override
-  Widget build(BuildContext context) => EmergencyCalls(at: _here);
+  Widget build(BuildContext context) => EmergencyCalls(at: _here, patrol: widget.patrol);
 }
 
 class _Call extends StatelessWidget {
-  const _Call(this.number, {required this.first});
+  const _Call({
+    required this.title,
+    required this.text,
+    required this.dial,
+    this.first = false,
+    this.named = false,
+  });
 
-  final EmergencyNumber number;
+  final String title;
+  final String text;
+  final String dial;
   final bool first;
+
+  /// Whether [text] says who answers, and so comes before the number.
+  final bool named;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final fill = first ? c.danger : c.ink;
-    final text = Theme.of(context).textTheme;
+    final theme = Theme.of(context).textTheme;
+    final number = Text(
+      title,
+      style:
+          (first
+                  ? theme.headlineMedium
+                  : named
+                  ? theme.headlineSmall
+                  : theme.titleLarge)!
+              .copyWith(color: c.surface),
+    );
+    final who = Text(
+      text,
+      style: (named ? theme.titleMedium : theme.bodyMedium)!.copyWith(color: c.surface),
+    );
     return FilledButton(
       style: FilledButton.styleFrom(
-        backgroundColor: fill,
+        backgroundColor: first ? c.danger : c.ink,
         foregroundColor: c.surface,
-        padding: EdgeInsets.symmetric(vertical: first ? 22 : 12, horizontal: 18),
+        padding: EdgeInsets.symmetric(
+          vertical: first
+              ? 22
+              : named
+              ? 16
+              : 12,
+          horizontal: 18,
+        ),
       ),
-      onPressed: () =>
-          openLink(context, 'tel:${number.number}', failed: S.callFailed(number.number)),
+      onPressed: () => openLink(context, 'tel:$dial', failed: S.callFailed(title)),
       child: Row(
         children: [
           Icon(Icons.call_rounded, size: first ? 38 : 28),
@@ -90,15 +155,7 @@ class _Call extends StatelessWidget {
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  S.call(number.number),
-                  style: (first ? text.headlineMedium : text.titleLarge)!.copyWith(
-                    color: c.surface,
-                  ),
-                ),
-                Text(S.emergencyNumber(number), style: text.bodyMedium!.copyWith(color: c.surface)),
-              ],
+              children: named ? [who, number] : [number, who],
             ),
           ),
         ],

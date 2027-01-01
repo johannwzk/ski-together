@@ -952,6 +952,18 @@ class Texts {
     EmergencyNumber.europe => 'Emergency number all over Europe',
   };
   String callFailed(String number) => 'The phone app did not open. Dial $number yourself.';
+  String skiPatrol(String area) => 'Ski patrol $area';
+  String skiPatrolOwn(String area) => 'Ski patrol $area, your number';
+  String get patrolHours => 'The ski patrol is there while the lifts run. Otherwise call 112.';
+  String patrolSource(String month) => 'Number from the ski area’s own page, checked in $month.';
+  String patrolOld(String ago) => 'This is the ski patrol of where you were $ago.';
+  String get patrolAdd => 'Add the ski patrol’s number';
+  String get patrolOther => 'Another number on the sign?';
+  String get patrolChange => 'Change your number';
+  String get patrolNumber => 'Number';
+  String get patrolHint => 'As on the sign';
+  String get patrolNote =>
+      'With the country code, like +43, it also works with a SIM card from another country. It stays on this phone, and is there without reception.';
   String get youCalledForHelp => 'You have called for help';
   String get helpWhere => 'Position';
   String get helpWhereUnknown => 'Their phone does not know where they are. Try to call them.';

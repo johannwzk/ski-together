@@ -941,6 +941,19 @@ class TextsNl extends Texts {
     EmergencyNumber.europe => 'Noodnummer in heel Europa',
   };
   String callFailed(String number) => 'De telefoon-app ging niet open. Bel zelf $number.';
+  String skiPatrol(String area) => 'Pistehulp $area';
+  String skiPatrolOwn(String area) => 'Pistehulp $area, jouw nummer';
+  String get patrolHours => 'De pistehulp is er zolang de liften draaien. Bel anders 112.';
+  String patrolSource(String month) =>
+      'Nummer van de site van het skigebied, gecontroleerd in $month.';
+  String patrolOld(String ago) => 'Dit is de pistehulp van de plek waar je $ago was.';
+  String get patrolAdd => 'Nummer van de pistehulp toevoegen';
+  String get patrolOther => 'Staat er een ander nummer op het bord?';
+  String get patrolChange => 'Je nummer wijzigen';
+  String get patrolNumber => 'Nummer';
+  String get patrolHint => 'Zoals op het bord';
+  String get patrolNote =>
+      'Met het landnummer, zoals +43, werkt het ook met een simkaart uit een ander land. Het blijft op deze telefoon en is er ook zonder bereik.';
   String get youCalledForHelp => 'Je hebt om hulp gevraagd';
   String get helpWhere => 'Locatie';
   String get helpWhereUnknown => 'De telefoon kent zijn locatie niet. Probeer te bellen.';

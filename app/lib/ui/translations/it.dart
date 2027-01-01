@@ -965,6 +965,20 @@ class TextsIt extends Texts {
     EmergencyNumber.europe => 'Numero di emergenza in tutta Europa',
   };
   String callFailed(String number) => 'L’app Telefono non si è aperta. Componi tu il $number.';
+  String skiPatrol(String area) => 'Soccorso piste $area';
+  String skiPatrolOwn(String area) => 'Soccorso piste $area, il tuo numero';
+  String get patrolHours =>
+      'Il soccorso piste c’è finché girano gli impianti. Altrimenti chiama il 112.';
+  String patrolSource(String month) =>
+      'Numero dal sito del comprensorio, controllato a $month.';
+  String patrolOld(String ago) => 'È il soccorso piste del posto in cui eri $ago.';
+  String get patrolAdd => 'Aggiungi il numero del soccorso piste';
+  String get patrolOther => 'Sul cartello c’è un altro numero?';
+  String get patrolChange => 'Cambia il tuo numero';
+  String get patrolNumber => 'Numero';
+  String get patrolHint => 'Come sul cartello';
+  String get patrolNote =>
+      'Con il prefisso del paese, ad esempio +43, funziona anche con una SIM di un altro paese. Resta su questo telefono, anche senza rete.';
   String get youCalledForHelp => 'Hai chiesto aiuto';
   String get helpWhere => 'Posizione';
   String get helpWhereUnknown => 'Il suo telefono non conosce la posizione. Prova a chiamare.';
