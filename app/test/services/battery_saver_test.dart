@@ -86,13 +86,30 @@ void main() {
   test('a phone that saves more than it says is found out on a run', () async {
     saver.onState('on');
     await ski(120);
-    silence(40);
+    silence(170);
     expect((shown, saver.stopsGps), (0, false));
-    silence(40);
+    silence(20);
     expect((shown, saver.stopsGps), (1, true));
     // With the screen on there are positions, and in the pocket none again.
-    await ski(5);
-    expect(saver.stopsGps, isTrue);
+    await ski(60);
+    expect((cleared, saver.stopsGps), (0, true));
+  });
+
+  test('a long tunnel is no battery saver', () async {
+    saver.onState('on');
+    await ski(120);
+    silence(200);
+    expect((shown, saver.stopsGps), (1, true));
+    await ski(150);
+    expect((shown, cleared, saver.stopsGps), (1, 1, false));
+  });
+
+  test('what Android says stays, however long there are positions', () async {
+    saver.onState('stops');
+    await ski(120);
+    silence(200);
+    await ski(150);
+    expect((shown, cleared, saver.stopsGps), (1, 0, true));
   });
 
   test('silence without the saver, or before any run, proves nothing', () async {

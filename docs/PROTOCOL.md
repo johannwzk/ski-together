@@ -72,7 +72,8 @@ don't, and apps then don't offer them.
 - `kind` is one of `waiting`, `onBreak`, `goingOn`, `comeToMe`, `onMyWay`. A member's newest
   message is in the group's state for five minutes (`goingOn`, `onMyWay`) or at most half an
   hour (the others, which go as soon as the person has stood somewhere and then clearly skied
-  or ridden away). An `onMyWay` sent after a call for help stays for half an hour while the
+  or ridden away; for that the server remembers where they stood, in memory only, until the
+  message goes). An `onMyWay` sent after a call for help stays for half an hour while the
   call lasts. Up to 0.4.1 servers keep all of them for half an hour. Four can be sent at once, then one every two
   minutes; more get `too_many_requests`. The same one again within 30 seconds is not a new one.
 - A call for help reaches the group only, not the rescue service. Its `id` is chosen by the

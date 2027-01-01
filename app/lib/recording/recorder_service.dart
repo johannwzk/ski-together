@@ -195,8 +195,6 @@ class RecorderTask extends TaskHandler {
     _recorder.tick();
     final idle = _recorder.status == RecorderStatus.idle;
     if (idle && !_stayForHelp()) return;
-    _saver.tick();
-    _accident.tick();
     _sharer.tick();
     _helpPlace.tick();
     _news.tick();
@@ -204,6 +202,9 @@ class RecorderTask extends TaskHandler {
       if (_help.pending) unawaited(_help.deliver());
       _keepHelp();
     }
+    // After the call for help, which must go out whatever happens to them.
+    _accident.tick();
+    _saver.tick();
     if (!idle) {
       _followMap();
       if (_tick < _watchedUntil) _publish();

@@ -137,6 +137,22 @@ void main() {
     expect(tester.widget<FilledButton>(button(RouteS.share).last).onPressed, isNull);
   });
 
+  testWidgets('once those who had it have left it is for who is still there', (tester) async {
+    final world = await tester.openApp();
+    final stops = await _stops(world);
+    await world.services.group.setRoute('Before', stops, people: {'me', 'lena'});
+    final others = world.services.group.view.value.others.map((m) => m.id).toList();
+    for (final id in others.where((id) => id != 'jonas')) {
+      await world.services.group.removeMember(id);
+    }
+    world.group.lastShared = null;
+    await tester.plan(world);
+    expect(find.byType(FilterChip), findsNothing);
+    await tester.tap(button(RouteS.share).hitTestable().last);
+    await tester.settle();
+    expect(world.group.lastShared!.people, isNull);
+  });
+
   testWidgets('a server up to 0.4.1 has only one for everybody', (tester) async {
     final world = await tester.openApp(prepare: (w) => w.group.routesForSome = false);
     await tester.plan(world);

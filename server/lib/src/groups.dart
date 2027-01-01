@@ -274,7 +274,7 @@ class GroupRegistry {
     });
     m.lastSeen = now;
     if (_skiedOn(m, position)) {
-      m.message = null;
+      m.message = m.stoodAt = null;
       _news(c);
     } else {
       onChanged(c._group.id);
@@ -352,7 +352,9 @@ class GroupRegistry {
   }
 
   GroupState clearMessage(Caller c) {
-    c._member.message = null;
+    c._member
+      ..message = null
+      ..stoodAt = null;
     return _news(c);
   }
 
@@ -525,7 +527,7 @@ class GroupRegistry {
           changed = true;
         }
         if (m.message case final message? when g.view.isOver(message, now)) {
-          m.message = null;
+          m.message = m.stoodAt = null;
           // Or a phone in a pocket would go on showing it.
           changed = news = true;
         }
