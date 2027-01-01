@@ -398,6 +398,7 @@ class TextsIt extends Texts {
   String get meetHere => 'Troviamoci qui';
   String get meetTitle => 'Buoni punti d’incontro';
   String get meetNote => 'I tempi sono stime, per le piste che ciascuno scia.';
+  String meetShortWay(int people) => 'Poca strada per $people di voi';
   String get meetSearching => 'Cerco posti raggiungibili da tutti';
   String liftTop(String lift) => 'Stazione a monte $lift';
   String liftBottom(String lift) => 'Stazione a valle $lift';

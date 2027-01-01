@@ -379,6 +379,7 @@ class TextsNl extends Texts {
   String get meetHere => 'Hier afspreken';
   String get meetTitle => 'Goede afspreekpunten';
   String get meetNote => 'De tijden zijn schattingen voor de pistes die iedereen skiet.';
+  String meetShortWay(int people) => 'Dichtbij voor $people van jullie';
   String get meetSearching => 'Plekken zoeken waar iedereen kan komen';
   String liftTop(String lift) => 'Bergstation $lift';
   String liftBottom(String lift) => 'Dalstation $lift';

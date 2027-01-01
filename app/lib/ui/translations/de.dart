@@ -328,6 +328,7 @@ class TextsDe extends Texts {
   String get meetHere => 'Hier treffen';
   String get meetTitle => 'Gute Treffpunkte';
   String get meetNote => 'Die Zeiten sind geschätzt, für die Pisten, die alle jeweils fahren.';
+  String meetShortWay(int people) => 'Für $people von euch nur ein kurzer Weg';
   String get meetSearching => 'Suche Orte, die alle erreichen';
   String liftTop(String lift) => 'Bergstation $lift';
   String liftBottom(String lift) => 'Talstation $lift';

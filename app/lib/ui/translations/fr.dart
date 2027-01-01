@@ -403,6 +403,7 @@ class TextsFr extends Texts {
   String get meetTitle => 'Bons points de rendez-vous';
   String get meetNote =>
       'Les durées sont des estimations, selon les pistes que chaque personne skie.';
+  String meetShortWay(int people) => 'Tout près pour $people d’entre vous';
   String get meetSearching => 'Recherche d’endroits accessibles à tout le monde';
   String liftTop(String lift) => 'Arrivée $lift';
   String liftBottom(String lift) => 'Départ $lift';

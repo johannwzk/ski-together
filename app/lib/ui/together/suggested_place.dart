@@ -63,6 +63,12 @@ class SuggestedPlace extends StatelessWidget {
                 button,
               ],
             ),
+          // Why it is offered, although others wait here for longer.
+          if (suggestion.shortWayFor case final most?)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(S.meetShortWay(most), style: text.bodyMedium),
+            ),
           const SizedBox(height: 12),
           Arrivals(
             view: view,
