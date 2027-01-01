@@ -40,7 +40,7 @@ jobs:
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)
           "$tools/aapt2" dump permissions "$apk" | tee permissions.txt
           grep -q "android.permission.CAMERA" permissions.txt
-          ! grep -E "RECORD_AUDIO|WRITE_EXTERNAL_STORAGE" permissions.txt
+          ! grep -E "RECORD_AUDIO|EXTERNAL_STORAGE" permissions.txt
           mkdir apk && unzip -q "$apk" -d apk
           ! grep -rlE "com/google/mlkit|com.google.mlkit|google/android/datatransport|google.android.datatransport|gms/internal/mlkit|barhopper" apk
       - name: Make a group and its code
