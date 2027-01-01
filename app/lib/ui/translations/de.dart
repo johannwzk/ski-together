@@ -276,7 +276,7 @@ class TextsDe extends Texts {
   String get noPosition =>
       'Dein Standort ist noch nicht bekannt. Geh ins Freie oder warte einen Moment.';
   String get mapOffline => 'Keine Verbindung. Lifte und Pisten sind vom letzten Mal.';
-  String get mapMissing => 'Keine Verbindung. Lifte und Pisten sind noch nicht auf diesem Handy.';
+  String get mapMissing => 'Keine Verbindung. Lifte und Pisten fehlen noch.';
   String get mapLoading => 'Lifte und Pisten werden geladen';
 
   // friends
@@ -961,6 +961,19 @@ class TextsDe extends Texts {
     EmergencyNumber.europe => 'Notruf in ganz Europa',
   };
   String callFailed(String number) => 'Die Telefon-App ging nicht auf. Wähle die $number selbst.';
+  String skiPatrol(String area) => 'Pistenrettung $area';
+  String skiPatrolOwn(String area) => 'Pistenrettung $area, deine Nummer';
+  String get patrolHours =>
+      'Die Pistenrettung ist da, solange die Lifte laufen. Sonst ruf die 112 an.';
+  String patrolSource(String month) => 'Nummer von der Seite des Skigebiets, geprüft im $month.';
+  String patrolOld(String ago) => 'Das ist die Pistenrettung dort, wo du $ago warst.';
+  String get patrolAdd => 'Nummer der Pistenrettung eintragen';
+  String get patrolOther => 'Steht auf dem Schild eine andere Nummer?';
+  String get patrolChange => 'Deine Nummer ändern';
+  String get patrolNumber => 'Nummer';
+  String get patrolHint => 'Wie auf dem Schild';
+  String get patrolNote =>
+      'Mit Ländervorwahl, etwa +43, geht sie auch mit einer SIM-Karte aus einem anderen Land. Sie bleibt auf diesem Handy und ist auch ohne Empfang da.';
   String get youCalledForHelp => 'Du hast Hilfe gerufen';
   String get helpWhere => 'Standort';
   String get helpWhereUnknown => 'Das Handy kennt seinen Standort nicht. Versuch dort anzurufen.';

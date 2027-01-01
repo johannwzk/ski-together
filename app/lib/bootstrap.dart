@@ -17,6 +17,7 @@ import 'group/group_api.dart';
 import 'group/group_client.dart';
 import 'group/kept_invite.dart';
 import 'map/map_data_controller.dart';
+import 'map/kept_patrols.dart';
 import 'map/map_repository.dart';
 import 'map/offline_map.dart';
 import 'map/pdf_tiles.dart';
@@ -91,6 +92,8 @@ Future<AppServices> createServices() async {
   void refreshSkiTimes() => scheduleMicrotask(() => skiTimes?.refresh());
   settings.settings.addListener(refreshSkiTimes);
   final androidLanguage = AndroidLanguage(db, settings);
+  final patrols = KeptPatrols(db: db, maps: maps);
+  unawaited(patrols.refresh());
   WidgetsBinding.instance.addObserver(
     _PhoneLanguage(() {
       androidLanguage.sync();
@@ -110,6 +113,7 @@ Future<AppServices> createServices() async {
       group.setForeground(true);
       skiTimes?.refresh();
       androidLanguage.sync();
+      unawaited(patrols.refresh());
     },
     onHide: () {
       group.setForeground(false);
@@ -159,6 +163,7 @@ Future<AppServices> createServices() async {
             pdf: AndroidPdfTiles(),
           )
         : const NoPisteMaps(),
+    patrols: patrols,
     skiTimes: skiTimes,
   );
 }

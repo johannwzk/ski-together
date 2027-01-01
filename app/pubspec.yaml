@@ -95,6 +95,7 @@ flutter:
 
   assets:
     - fonts/OFL.txt
+    - assets/patrol.json
 
   fonts:
     - family: Barlow

@@ -59,6 +59,7 @@ jobs:
           dart run bin/build_map.dart "$RUNNER_TEMP/in" "$RUNNER_TEMP/site" | tee -a "$GITHUB_STEP_SUMMARY"
           cp site/index.html "$RUNNER_TEMP/site/"
           cp -r ../piste_maps/maps "$RUNNER_TEMP/site/piste_maps"
+          cp ../../app/assets/patrol.json "$RUNNER_TEMP/site/"
       # Heights of the ground hardly change: take those of last week and add what is
       # missing. Whatever goes wrong here, lifts and pistes are published all the same.
       - name: Heights

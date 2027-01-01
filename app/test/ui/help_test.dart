@@ -222,6 +222,7 @@ void main() {
     // A new position is not sent to nobody.
     expect(world.group.myHelp.value!.lost, isTrue);
     await tester.shoot('help-lost');
+    await tester.scrollTo(S.close);
     await tester.tapText(S.close);
     expect(world.group.myHelp.value, isNull);
     expect(find.text(S.helpLost), findsNothing);
