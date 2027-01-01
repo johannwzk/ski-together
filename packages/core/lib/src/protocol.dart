@@ -120,11 +120,13 @@ enum MessageKind {
   onMyWay,
 }
 
-/// The newest thing a member told the group. The server drops it after [lifetime].
+/// The newest thing a member told the group. The server drops it after [lifetime], and
+/// what somebody says who stays where they are as soon as they ski on.
 class GroupMessage {
   const GroupMessage({required this.id, required this.kind, required this.at, this.place});
 
-  static const lifetime = Duration(minutes: 30);
+  /// An answer to a call for help counts for this long too, while the call lasts.
+  static const longest = Duration(minutes: 30);
 
   final String id;
   final MessageKind kind;
@@ -133,7 +135,15 @@ class GroupMessage {
   /// Where the person was, with [MessageKind.comeToMe].
   final GeoPoint? place;
 
-  /// Phones without reception keep it for longer than the server.
+  /// Whether the person stays where they are, so that it is over when they ski on.
+  bool get staying => switch (kind) {
+    MessageKind.waiting || MessageKind.onBreak || MessageKind.comeToMe => true,
+    MessageKind.goingOn || MessageKind.onMyWay => false,
+  };
+
+  Duration get lifetime => staying ? longest : const Duration(minutes: 5);
+
+  /// Phones without reception keep it for longer than the server, and so do older servers.
   bool isOver(DateTime now) => now.difference(at) > lifetime;
 
   Map<String, Object?> toJson() => {
@@ -428,6 +438,13 @@ class GroupState {
   /// Whether a route can be shared with some of the members. Up to 0.4.1 a server gives it to
   /// everybody.
   final bool routesForSome;
+
+  /// Like [GroupMessage.isOver], but whoever needs help sees for longer who is on the way.
+  bool isOver(GroupMessage message, DateTime now) =>
+      message.isOver(now) &&
+      (message.kind != MessageKind.onMyWay ||
+          now.difference(message.at) > GroupMessage.longest ||
+          !members.any((m) => m.help != null && !message.at.isBefore(m.help!.at)));
 
   GroupState withMeet(MeetPoint? meet) => _with(meet, route);
 

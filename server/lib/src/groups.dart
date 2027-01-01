@@ -44,6 +44,9 @@ class _Member {
 
   /// Saved without the place.
   GroupMessage? message;
+
+  /// Where they stood last since the [message], or when they sent it.
+  GeoPoint? stoodAt;
   HelpCall? help;
 
   /// A call for help may arrive once more after it was taken back.
@@ -264,20 +267,41 @@ class GroupRegistry {
     final time = p.time.isAfter(now) ? now : p.time;
     if (now.difference(time) > _lifetimeFor(m)) return;
     if (m.position != null && time.isBefore(m.position!.time)) return;
-    m.position = LivePosition(
-      lat: p.lat,
-      lon: p.lon,
-      time: time,
-      ele: p.ele,
-      speed: p.speed,
-      accuracy: p.accuracy,
-      battery: p.battery,
-      activity: p.activity,
-      pace: p.pace,
-    );
+    // Through JSON, so that nothing newer versions add is forgotten here.
+    final position = m.position = LivePosition.fromJson({
+      ...p.toJson(),
+      'time': time.millisecondsSinceEpoch,
+    });
     m.lastSeen = now;
-    onChanged(c._group.id);
+    if (_skiedOn(m, position)) {
+      m.message = null;
+      _news(c);
+    } else {
+      onChanged(c._group.id);
+    }
   }
+
+  /// Whether somebody who was waiting, for example, has clearly left. They have to have
+  /// stood first: who says it on the lift means the place where it ends.
+  static bool _skiedOn(_Member m, LivePosition p) {
+    if (!(m.message?.staying ?? false)) return false;
+    if (!_moves(p)) {
+      m.stoodAt = p.geo;
+      return false;
+    }
+    final from = m.stoodAt;
+    return from != null && distanceM(from, p.geo) > _clearlyAway + (p.accuracy ?? 0);
+  }
+
+  static const _clearlyAway = 150.0;
+
+  /// On a lift or a run, which a wandering GPS is not. Phones without the app, which send
+  /// no activity, have to be faster than on foot.
+  static bool _moves(LivePosition p) => switch (p.activity?.kind) {
+    ActivityKind.lift || ActivityKind.run => true,
+    ActivityKind.rest || ActivityKind.unknown => false,
+    null => (p.speed ?? 0) > 3,
+  };
 
   static Duration _lifetimeFor(_Member m) =>
       m.follower ? followerPositionLifetime : positionLifetime;
@@ -321,7 +345,9 @@ class GroupRegistry {
     final last = c._member.message;
     if (last?.kind == kind && _now().difference(last!.at) < _sameMessage) return c._view;
     if (!_messages.allow(c.memberId)) throw _slowDown;
-    c._member.message = GroupMessage(id: _secret(6), kind: kind, at: _now(), place: place);
+    final m = c._member, p = m.position;
+    m.message = GroupMessage(id: _secret(6), kind: kind, at: _now(), place: place);
+    m.stoodAt = p == null || _moves(p) ? null : p.geo;
     return _news(c);
   }
 
@@ -491,16 +517,17 @@ class GroupRegistry {
       g.routes.removeWhere(
         (r) => r.people != null && now.difference(r.startAt ?? r.setAt) > routeLifetime,
       );
-      var changed = g.routes.length != routes;
+      var changed = g.routes.length != routes, news = false;
       for (final m in g.members.values) {
         final p = m.position;
         if (p != null && now.difference(p.time) > _lifetimeFor(m)) {
           m.position = null;
           changed = true;
         }
-        if (m.message?.isOver(now) ?? false) {
+        if (m.message case final message? when g.view.isOver(message, now)) {
           m.message = null;
-          changed = true;
+          // Or a phone in a pocket would go on showing it.
+          changed = news = true;
         }
         if (m.help case final help? when now.difference(help.at) > HelpCall.lifetime) {
           m.help = null;
@@ -512,6 +539,7 @@ class GroupRegistry {
           changed = true;
         }
       }
+      if (news) g.news = _newsNumber(g);
       if (changed) _changed(g);
     }
   }
