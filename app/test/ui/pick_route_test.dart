@@ -103,7 +103,7 @@ void main() {
       await tester.plan();
       expect(find.text(RouteS.tapGoal), findsOneWidget);
       // The panel makes way for the map.
-      final panel = find.text(S.whereToMeet).hitTestable();
+      final panel = find.byTooltip(S.whereToMeet).hitTestable();
       expect(panel, findsNothing);
       await tester.shoot('pick_5_goal_$name');
       await tester.tapLift(_medrig);
