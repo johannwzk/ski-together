@@ -76,6 +76,7 @@ void main() {
       battery: 80,
       activity: const Activity(kind: ActivityKind.lift, featureId: 'l1'),
       pace: 1.3,
+      batterySaver: true,
     );
     groups.setPosition(caller, sent);
     expect(groups.state(caller).members.single.position!.toJson(), sent.toJson());

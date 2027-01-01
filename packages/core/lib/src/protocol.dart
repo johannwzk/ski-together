@@ -63,6 +63,7 @@ class LivePosition {
     this.battery,
     this.activity,
     this.pace,
+    this.batterySaver = false,
   });
 
   final double lat;
@@ -80,6 +81,10 @@ class LivePosition {
   /// need it to work out when everyone arrives. Null when not known.
   final double? pace;
 
+  /// The battery saver of this phone stops the GPS together with the screen, so the next
+  /// position may be long in coming.
+  final bool batterySaver;
+
   GeoPoint get geo => GeoPoint(lat, lon, ele);
 
   Map<String, Object?> toJson() => _clean({
@@ -92,6 +97,7 @@ class LivePosition {
     'battery': battery,
     'activity': activity?.toJson(),
     'pace': pace,
+    'batterySaver': batterySaver ? true : null,
   });
 
   static LivePosition fromJson(Map<String, Object?> j) => LivePosition(
@@ -106,6 +112,7 @@ class LivePosition {
         ? null
         : Activity.fromJson((j['activity'] as Map).cast<String, Object?>()),
     pace: _d(j['pace'])?.clamp(minPace, maxPace),
+    batterySaver: j['batterySaver'] == true,
   );
 }
 

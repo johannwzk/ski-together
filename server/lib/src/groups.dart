@@ -240,6 +240,7 @@ class GroupRegistry {
       battery: p.battery,
       activity: p.activity,
       pace: p.pace,
+      batterySaver: p.batterySaver,
     );
     m.lastSeen = now;
     onChanged(c._group.id);
