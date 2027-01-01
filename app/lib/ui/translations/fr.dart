@@ -996,6 +996,7 @@ class RouteTextsFr extends RouteTexts {
 
   // saving and sharing
   String get share => 'Partager avec le groupe';
+  String get shareTitle => 'Partager l’itinéraire';
   String get save => 'Enregistrer';
   String get saveTitle => 'Enregistrer l’itinéraire';
   String get onlyMe => 'Juste pour moi';
@@ -1007,6 +1008,12 @@ class RouteTextsFr extends RouteTexts {
   String tomorrow(String time) => 'Demain $time';
   String get groupEndsBefore => 'Le groupe se termine avant.';
   String get shared => 'Tout le groupe voit maintenant l’itinéraire.';
+  String get everybody => 'Tout le monde';
+  String get onlyNear => 'Seulement ceux près de toi';
+  String who(List<String> names) =>
+      names.length <= 3 ? S.listOf(names) : '${names.length} personnes';
+  String shareWith(String who) => 'Partager avec $who';
+  String sharedWith(String who) => 'Partagé avec $who.';
   String get saved => 'Itinéraire enregistré.';
   String get deleteTitle => 'Supprimer cet itinéraire ?';
   String get deleteKeep => 'Garder';

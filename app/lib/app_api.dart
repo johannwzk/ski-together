@@ -469,7 +469,17 @@ abstract class GroupController {
 
   /// Shares a route of up to [maxRouteStops] stops, in place of the one before.
   /// Without [startAt] the group sets off right away.
-  Future<void> setRoute(String name, List<RouteStop> stops, {DateTime? startAt});
+  ///
+  /// With [people], their ids, only they get it, and the others keep theirs. That needs
+  /// [GroupState.routesForSome]: without it this ends in a [GroupException] `incompatible`.
+  Future<void> setRoute(
+    String name,
+    List<RouteStop> stops, {
+    DateTime? startAt,
+    Set<String>? people,
+  });
+
+  /// Ends the route I see, for all who have it.
   Future<void> clearRoute();
 
   /// The invite as of now. It changes when somebody is removed, so do not keep it.

@@ -66,6 +66,9 @@ class RouteWatch extends ChangeNotifier {
   /// The group's route while an own one takes its place on this phone.
   SharedRoute? get covered => _covered;
 
+  /// Who has the group's route, also while an own one covers it. Null for everybody.
+  Set<String>? get people => (isOwn ? _covered : _route)?.people;
+
   /// For the map. The same list as long as nothing changes.
   List<TrackLine> get lines => _lines;
 
@@ -85,7 +88,7 @@ class RouteWatch extends ChangeNotifier {
       track,
       [
         for (final m in view.others)
-          if (_friends[m.id] case final progress?)
+          if (_friends[m.id] case final progress? when _route!.isFor(m.id))
             RouteMember(m.id, progress, pace: m.position?.pace ?? 1, away: m.away),
         if (_mine case final mine?)
           RouteMember(view.myId ?? '', mine, pace: _myPace, away: view.me?.away ?? false),
@@ -150,6 +153,7 @@ class RouteWatch extends ChangeNotifier {
     for (final m in _group.group?.members ?? const <Member>[]) {
       final at = m.id == _group.myId ? _mine : _friends[m.id];
       if (at == null || !at.hasStarted || !at.isOnRoute || m.away) continue;
+      if (!_route!.isFor(m.id)) continue;
       (rows[rowAt(at.metres)] ??= []).add(m);
     }
     return rows;
@@ -248,7 +252,7 @@ class RouteWatch extends ChangeNotifier {
     final startAt = route.startAt ?? route.setAt;
     if (!isOwn) {
       for (final m in _group.others) {
-        final position = m.position;
+        final position = route.isFor(m.id) ? m.position : null;
         if (position == null || position.time.isBefore(startAt.subtract(_early))) continue;
         _friends[m.id] = track.locate(position, last: _friends[m.id], startAt: startAt);
       }

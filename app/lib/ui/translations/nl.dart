@@ -969,6 +969,7 @@ class RouteTextsNl extends RouteTexts {
 
   // saving and sharing
   String get share => 'Delen met de groep';
+  String get shareTitle => 'Route delen';
   String get save => 'Opslaan';
   String get saveTitle => 'Route opslaan';
   String get onlyMe => 'Alleen voor mij';
@@ -980,6 +981,12 @@ class RouteTextsNl extends RouteTexts {
   String tomorrow(String time) => 'Morgen $time';
   String get groupEndsBefore => 'De groep stopt eerder.';
   String get shared => 'Iedereen in de groep ziet de route nu.';
+  String get everybody => 'Iedereen';
+  String get onlyNear => 'Alleen wie bij je in de buurt is';
+  String who(List<String> names) =>
+      names.length <= 3 ? S.listOf(names) : '${names.length} personen';
+  String shareWith(String who) => 'Delen met $who';
+  String sharedWith(String who) => 'Gedeeld met $who.';
   String get saved => 'Route opgeslagen.';
   String get deleteTitle => 'Deze route verwijderen?';
   String get deleteKeep => 'Behouden';

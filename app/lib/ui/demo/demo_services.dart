@@ -389,6 +389,16 @@ class DemoGroup implements GroupController {
   String _groupName = 'See on Saturday';
   GroupLink link = GroupLink.online;
 
+  /// The newest route, also one for others only.
+  SharedRoute? lastShared;
+
+  /// False with a server that gives every route to everybody.
+  bool _routesForSome = true;
+  set routesForSome(bool value) {
+    _routesForSome = value;
+    _publish();
+  }
+
   /// False with a server that does not know messages and calls for help yet.
   bool _canMessage = true;
   set canMessage(bool value) {
@@ -590,6 +600,7 @@ class DemoGroup implements GroupController {
         meet: _meet,
         route: _route,
         canMessage: _canMessage,
+        routesForSome: _routesForSome,
         members: [
           Member(
             id: 'me',
@@ -780,14 +791,21 @@ class DemoGroup implements GroupController {
   }
 
   @override
-  Future<void> setRoute(String name, List<RouteStop> stops, {DateTime? startAt}) async {
-    _route = SharedRoute(
+  Future<void> setRoute(
+    String name,
+    List<RouteStop> stops, {
+    DateTime? startAt,
+    Set<String>? people,
+  }) async {
+    final route = lastShared = SharedRoute(
       name: name,
       stops: stops,
       byMemberId: 'me',
       setAt: _world.now,
       startAt: startAt,
+      people: people,
     );
+    if (route.isFor('me')) _route = route;
     _publish();
   }
 
