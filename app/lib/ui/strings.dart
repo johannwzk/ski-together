@@ -613,6 +613,9 @@ class Texts {
   String get shareLiftTimes => 'Share lift ride times';
   String get shareLiftTimesText =>
       'Sends “lift, 7:40 min” to your group’s server, without name or date. Makes arrival times better for all.';
+  String get joinShortBreaks => 'Short breaks count as skiing';
+  String get joinShortBreaksText =>
+      'Breaks of up to 5 minutes belong to the run before them. Lengths and speeds stay the same.';
   String get keepScreenOn => 'Keep screen on';
   String get keepScreenOnText => 'While recording. Uses clearly more battery.';
   String get reliability => 'Reliable recording';

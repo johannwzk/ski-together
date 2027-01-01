@@ -199,6 +199,7 @@ void main() {
         units: Units.imperial,
         hidden: {ShownPart.steepness, ShownPart.charts},
         slopeInPercent: true,
+        joinShortBreaks: true,
         onboardingDone: true,
         pisteAsked: true,
         refused: {RecordingIssue.batteryOptimization},
@@ -219,6 +220,7 @@ void main() {
     expect((now.name, now.color, now.units), ('Mia', 0x123456, Units.imperial));
     expect(now.hidden, {ShownPart.steepness, ShownPart.charts});
     expect(now.slopeInPercent, isTrue);
+    expect(now.joinShortBreaks, isTrue);
     expect(now.onboardingDone, isFalse);
     expect(now.pisteAsked, isTrue);
     expect(now.refused, isEmpty, reason: 'permissions belong to the phone');

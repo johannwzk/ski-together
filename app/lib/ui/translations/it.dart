@@ -685,6 +685,9 @@ class TextsIt extends Texts {
   String get shareLiftTimes => 'Condividi i tempi degli impianti';
   String get shareLiftTimesText =>
       'Invia “impianto, 7:40 min” al server del tuo gruppo, senza nome né data. Così gli orari d’arrivo migliorano per tutti.';
+  String get joinShortBreaks => 'Le pause brevi contano come sci';
+  String get joinShortBreaksText =>
+      'Le pause fino a 5 minuti fanno parte della discesa precedente. Lunghezze e velocità restano uguali.';
   String get keepScreenOn => 'Tieni lo schermo acceso';
   String get keepScreenOnText => 'Durante la registrazione. Consuma molta più batteria.';
   String get reliability => 'Registrazione affidabile';

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'heights.dart';
 import 'models.dart';
+import 'short_breaks.dart';
 import 'steepness.dart';
 import 'track_math.dart';
 import 'track_profile.dart';
@@ -60,6 +61,19 @@ TrackStats computeStats(List<TrackPoint> points, List<Segment> segments) {
     minEle: low,
     maxSlopeDeg: maxSlope,
     avgSlopeDeg: slopeM > 0 ? slopeSum / slopeM : null,
+    joined: _joined(segments),
+  );
+}
+
+({int runs, Duration ski, Duration lift, Duration rest}) _joined(List<Segment> segments) {
+  final all = joinShortBreaks(segments);
+  Duration sum(SegmentKind kind) =>
+      all.fold(Duration.zero, (sum, s) => s.kind == kind ? sum + s.duration : sum);
+  return (
+    runs: all.where((s) => s.kind == SegmentKind.run).length,
+    ski: sum(SegmentKind.run),
+    lift: sum(SegmentKind.lift),
+    rest: sum(SegmentKind.rest),
   );
 }
 

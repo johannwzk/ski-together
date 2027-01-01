@@ -687,6 +687,9 @@ class TextsFr extends Texts {
   String get shareLiftTimes => 'Partager les durées des remontées';
   String get shareLiftTimesText =>
       'Envoie « remontée, 7:40 min » au serveur de ton groupe, sans nom ni date. Les heures d’arrivée sont meilleures pour tout le monde.';
+  String get joinShortBreaks => 'Les courtes pauses comptent comme du ski';
+  String get joinShortBreaksText =>
+      'Les pauses de 5 minutes au plus font partie de la descente qui précède. Longueurs et vitesses ne changent pas.';
   String get keepScreenOn => 'Garder l’écran allumé';
   String get keepScreenOnText => 'Pendant l’enregistrement. Consomme nettement plus de batterie.';
   String get reliability => 'Enregistrement fiable';

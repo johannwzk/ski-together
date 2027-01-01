@@ -663,6 +663,9 @@ class TextsNl extends Texts {
   String get shareLiftTimes => 'Lifttijden delen';
   String get shareLiftTimesText =>
       'Stuurt ‘lift, 7:40 min’ naar de server van je groep, zonder naam of datum. Zo worden aankomsttijden voor iedereen beter.';
+  String get joinShortBreaks => 'Korte pauzes tellen als skiën';
+  String get joinShortBreaksText =>
+      'Pauzes tot 5 minuten horen bij de afdaling ervoor. Afstanden en snelheden blijven gelijk.';
   String get keepScreenOn => 'Scherm aan laten';
   String get keepScreenOnText => 'Tijdens de opname. Kost duidelijk meer batterij.';
   String get reliability => 'Betrouwbaar opnemen';

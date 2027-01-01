@@ -618,6 +618,9 @@ class TextsDe extends Texts {
   String get shareLiftTimes => 'Liftzeiten teilen';
   String get shareLiftTimesText =>
       'Sendet „Lift, 7:40 min“ an den Server deiner Gruppe, ohne Name oder Datum. Das macht Ankunftszeiten für alle besser.';
+  String get joinShortBreaks => 'Kurze Pausen zählen zur Abfahrt';
+  String get joinShortBreaksText =>
+      'Pausen bis 5 Minuten gehören zur Abfahrt davor. Längen und Geschwindigkeiten bleiben gleich.';
   String get keepScreenOn => 'Display anlassen';
   String get keepScreenOnText => 'Während der Aufzeichnung. Braucht deutlich mehr Akku.';
   String get reliability => 'Zuverlässig aufzeichnen';
