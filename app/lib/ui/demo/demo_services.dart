@@ -10,6 +10,7 @@ import '../clock.dart';
 import '../format.dart';
 import 'demo_map.dart';
 import 'demo_offline_map.dart';
+import 'demo_patrols.dart';
 import 'demo_trip.dart';
 
 // Lifts and pistes of See used by the demo.
@@ -95,6 +96,7 @@ class DemoWorld {
   /// None in the demo, whose pictures would have to be somebody's.
   PisteMapController pisteMaps = const NoPisteMaps();
   MapDataController mapData = DemoMapData();
+  PatrolController patrols = DemoPatrols();
   Timer? _timer;
 
   DateTime get now => start.add(Duration(seconds: elapsed));
@@ -110,6 +112,7 @@ class DemoWorld {
     offlineMap: offlineMap,
     skiTimes: skiTimes,
     pisteMaps: pisteMaps,
+    patrols: patrols,
   );
 
   /// Sets the clock of all screens and lets everybody move.

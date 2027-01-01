@@ -121,9 +121,10 @@ void main() {
   for (final scale in [1.0, 1.3]) {
     testWidgets('every map button can be tapped on a small phone, text x$scale', (tester) async {
       await tester.openApp(textScale: scale, size: smallPhone);
-      expect(find.byType(MapButton), findsNWidgets(4));
-      expect(find.byType(MapButton).hitTestable(at: const Alignment(0, -0.9)), findsNWidgets(4));
-      expect(find.byType(MapButton).hitTestable(at: const Alignment(0, 0.9)), findsNWidgets(4));
+      // Four in the lower corner, and the one for help.
+      expect(find.byType(MapButton), findsNWidgets(5));
+      expect(find.byType(MapButton).hitTestable(at: const Alignment(0, -0.9)), findsNWidgets(5));
+      expect(find.byType(MapButton).hitTestable(at: const Alignment(0, 0.9)), findsNWidgets(5));
     });
   }
 

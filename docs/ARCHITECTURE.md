@@ -51,6 +51,10 @@ for each new picture. Its results are published with the map data; the pictures 
 resort itself, when somebody asks for it. Turning its PDF into tiles needs much memory, so that happens in an Android
 process of its own: if Android ends it, the app and the recording go on.
 
+`app/assets/patrol.json`: phone numbers of ski patrols, each from a page of its ski area, see
+[ski-patrol.md](ski-patrol.md). It comes with the app and is published with the map data too, so that a number can be
+corrected without a new app.
+
 ## Two isolates on the phone
 
 - **Recorder isolate** (inside the Android foreground service). Survives the UI being closed.

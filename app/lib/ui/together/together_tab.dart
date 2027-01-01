@@ -13,6 +13,7 @@ import '../common/screen_clock.dart';
 import '../common/sheets.dart';
 import '../format.dart';
 import '../help/help_band.dart';
+import '../help/help_page.dart';
 import '../map/crowds.dart';
 import '../map/map_hit.dart';
 import '../map/map_scene.dart';
@@ -1259,9 +1260,23 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
             final hidden = share > _buttonsUpTo + 0.01 || _sheets > 0;
             return Stack(
               children: [
-                Align(
-                  alignment: Alignment.topCenter,
-                  child: SearchSign(isSlow: _route.picker.isSlow),
+                // Apart from the others: always in the same place, and not hit by accident.
+                Positioned(
+                  left: 14,
+                  top: 10,
+                  child: MapButton(
+                    icon: Icons.sos_rounded,
+                    label: S.helpTitle,
+                    onPressed: () => openHelp(context),
+                    size: MapButton.smallest,
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(left: MapButton.smallest + 14),
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: SearchSign(isSlow: _route.picker.isSlow),
+                  ),
                 ),
                 Positioned(
                   left: 0,
