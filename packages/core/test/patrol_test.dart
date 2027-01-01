@@ -150,6 +150,10 @@ void main() {
   test('numbers as people write them', () {
     expect(dialled('+41 (0)81 417 66 60'), '+41814176660');
     expect(dialled('+43 5446 2352-223'), '+4354462352223');
+    expect(dialled('0043 (0)1 234 567'), '00431234567');
+    // In Italy the 0 belongs to the number, and within a country it does everywhere.
+    expect(dialled('+39 (0)471 123 456'), '+390471123456');
+    expect(dialled('(0)81 417 66 60'), '0814176660');
     for (final good in ['144', '05444/606 600', '+39 0165 123456', '081 417 66 60']) {
       expect(looksLikePatrolNumber(good), isTrue, reason: good);
     }

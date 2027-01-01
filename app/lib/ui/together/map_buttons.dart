@@ -14,6 +14,9 @@ class MapButton extends StatelessWidget {
 
   static const largest = 58.0;
 
+  /// Large enough for gloves.
+  static const smallest = 52.0;
+
   final IconData icon;
   final String label;
   final VoidCallback onPressed;
@@ -71,9 +74,6 @@ class MapButtons extends StatelessWidget {
 
   static const _gap = 10.0;
 
-  /// Large enough for gloves.
-  static const _smallest = 52.0;
-
   /// A swipe that starts here belongs to the map below, and turns no page.
   @override
   Widget build(BuildContext context) => GestureDetector(
@@ -87,7 +87,7 @@ class MapButtons extends StatelessWidget {
     final oneColumn = _rowsIn(height, buttons.length) >= buttons.length;
     final room = oneColumn ? height : height - creditsHeight;
     final rows = _rowsIn(room, buttons.length);
-    final size = ((room - _gap) / rows - _gap).clamp(_smallest, MapButton.largest);
+    final size = ((room - _gap) / rows - _gap).clamp(MapButton.smallest, MapButton.largest);
     // The first one stands on the right.
     final columns = [
       for (var i = 0; i < buttons.length; i += rows)
@@ -101,8 +101,8 @@ class MapButtons extends StatelessWidget {
           ],
         ),
     ];
-    final bubble = note == null ? null : _Note(note!);
     if (oneColumn) {
+      final bubble = note == null ? null : _Note(note!);
       return Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
@@ -122,6 +122,9 @@ class MapButtons extends StatelessWidget {
     // or on all of them if that one is as high as the others.
     final onLast = columns.length > 2 && buttons.length % rows != 0;
     final onAll = columns.length > 2 && !onLast;
+    // That high it stands beside the button for help in the upper left corner.
+    final left = onLast || onAll ? MapButton.smallest + 2 * _gap : 14.0;
+    final bubble = note == null ? null : _Note(note!, left: left);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -163,17 +166,18 @@ class MapButtons extends StatelessWidget {
   );
 
   static int _rowsIn(double room, int count) =>
-      ((room - _gap) / (_smallest + _gap)).floor().clamp(1, count);
+      ((room - _gap) / (MapButton.smallest + _gap)).floor().clamp(1, count);
 }
 
 class _Note extends StatelessWidget {
-  const _Note(this.text);
+  const _Note(this.text, {this.left = 14});
 
   final String text;
+  final double left;
 
   @override
   Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+    margin: EdgeInsets.fromLTRB(left, 0, 14, 8),
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
     decoration: BoxDecoration(
       color: context.colors.surface,

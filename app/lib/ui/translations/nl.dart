@@ -324,7 +324,7 @@ class TextsNl extends Texts {
   };
   String get noPosition => 'Je locatie is nog niet bekend. Ga naar buiten of wacht even.';
   String get mapOffline => 'Geen verbinding. Liften en pistes zijn van de vorige keer.';
-  String get mapMissing => 'Geen verbinding. Liften en pistes staan nog niet op deze telefoon.';
+  String get mapMissing => 'Geen verbinding. Liften en pistes ontbreken nog.';
   String get mapLoading => 'Liften en pistes laden';
 
   // friends

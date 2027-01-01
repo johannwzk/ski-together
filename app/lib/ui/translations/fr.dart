@@ -334,9 +334,8 @@ class TextsFr extends Texts {
     SteepnessColors.grayToRed: 'Seul ce qui est raide en rouge',
   };
   String get noPosition => 'Ta position n’est pas encore connue. Va dehors ou attends un instant.';
-  String get mapOffline => 'Pas de connexion. Remontées et pistes datent de la dernière fois.';
-  String get mapMissing =>
-      'Pas de connexion. Remontées et pistes ne sont pas encore sur ce téléphone.';
+  String get mapOffline => 'Pas de connexion. Carte des pistes de la dernière fois.';
+  String get mapMissing => 'Pas de connexion. Remontées et pistes manquent encore.';
   String get mapLoading => 'Chargement des remontées et des pistes';
 
   // friends

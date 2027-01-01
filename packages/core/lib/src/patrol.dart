@@ -87,8 +87,14 @@ class SkiPatrol {
 }
 
 /// The digits of a number that is written for people: `+41 (0)81 417 66 60`.
-String dialled(String number) =>
-    number.replaceAll(RegExp(r'\(0\)'), '').replaceAll(RegExp('[^0-9+]'), '');
+///
+/// The 0 in "+43 (0)1" is only for calls within the country. Without a country code it is
+/// needed, and Italy's numbers keep it from abroad too.
+String dialled(String number) {
+  final all = number.replaceAll(RegExp('[^0-9+]'), '');
+  if (!RegExp(r'^(\+|00)(?!39)').hasMatch(all)) return all;
+  return number.replaceFirst(RegExp(r'\(0\)'), '').replaceAll(RegExp('[^0-9+]'), '');
+}
 
 /// Whether a phone could dial it and somebody means a place by it: three digits are on
 /// some signs, and no number in the world has more than fifteen.

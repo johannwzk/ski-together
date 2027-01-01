@@ -1148,7 +1148,6 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
   }
 
   List<({IconData icon, String label, VoidCallback onPressed})> get _buttons => [
-    (icon: Icons.sos_rounded, label: S.helpTitle, onPressed: () => openHelp(context)),
     (icon: Icons.search_rounded, label: S.search, onPressed: _search),
     if (_pisteMode.on)
       (icon: Icons.map_outlined, label: S.normalMap, onPressed: _switchMap)
@@ -1185,9 +1184,23 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
             final hidden = share > panelMiddle + 0.01 || _sheets > 0;
             return Stack(
               children: [
-                Align(
-                  alignment: Alignment.topCenter,
-                  child: SearchSign(isSlow: _route.picker.isSlow),
+                // Apart from the others: always in the same place, and not hit by accident.
+                Positioned(
+                  left: 14,
+                  top: 10,
+                  child: MapButton(
+                    icon: Icons.sos_rounded,
+                    label: S.helpTitle,
+                    onPressed: () => openHelp(context),
+                    size: MapButton.smallest,
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(left: MapButton.smallest + 14),
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: SearchSign(isSlow: _route.picker.isSlow),
+                  ),
                 ),
                 Positioned(
                   left: 0,

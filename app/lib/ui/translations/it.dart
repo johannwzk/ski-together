@@ -329,9 +329,8 @@ class TextsIt extends Texts {
   };
   String get noPosition =>
       'La tua posizione non è ancora nota. Esci all’aperto o aspetta un attimo.';
-  String get mapOffline => 'Nessuna connessione. Impianti e piste sono dell’ultima volta.';
-  String get mapMissing =>
-      'Nessuna connessione. Impianti e piste non sono ancora su questo telefono.';
+  String get mapOffline => 'Nessuna connessione. Impianti e piste dell’ultima volta.';
+  String get mapMissing => 'Nessuna connessione. Mancano ancora impianti e piste.';
   String get mapLoading => 'Caricamento di impianti e piste';
 
   // friends
@@ -989,8 +988,7 @@ class TextsIt extends Texts {
   String skiPatrolOwn(String area) => 'Soccorso piste $area, il tuo numero';
   String get patrolHours =>
       'Il soccorso piste c’è finché girano gli impianti. Altrimenti chiama il 112.';
-  String patrolSource(String month) =>
-      'Numero dal sito del comprensorio, controllato a $month.';
+  String patrolSource(String month) => 'Numero dal sito del comprensorio, controllato a $month.';
   String patrolOld(String ago) => 'È il soccorso piste del posto in cui eri $ago.';
   String get patrolAdd => 'Aggiungi il numero del soccorso piste';
   String get patrolOther => 'Sul cartello c’è un altro numero?';

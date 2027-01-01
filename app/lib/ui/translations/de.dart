@@ -276,7 +276,7 @@ class TextsDe extends Texts {
   String get noPosition =>
       'Dein Standort ist noch nicht bekannt. Geh ins Freie oder warte einen Moment.';
   String get mapOffline => 'Keine Verbindung. Lifte und Pisten sind vom letzten Mal.';
-  String get mapMissing => 'Keine Verbindung. Lifte und Pisten sind noch nicht auf diesem Handy.';
+  String get mapMissing => 'Keine Verbindung. Lifte und Pisten fehlen noch.';
   String get mapLoading => 'Lifte und Pisten werden geladen';
 
   // friends
