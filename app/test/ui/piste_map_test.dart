@@ -395,10 +395,16 @@ void main() {
       view.value = MapDataView(status: MapDataStatus.offline, map: demoSkiMap);
       await tester.settle();
       final header = tester.getRect(find.byType(QuickStats)).bottom;
+      final help = tester.getRect(find.byTooltip(S.helpTitle));
+      expect(help.top, greaterThanOrEqualTo(header));
       for (final label in [S.search, S.layers, S.pisteMap, S.fitAll, S.locateMe]) {
-        expect(tester.getRect(find.byTooltip(label)).top, greaterThanOrEqualTo(header));
+        final button = tester.getRect(find.byTooltip(label));
+        expect(button.top, greaterThanOrEqualTo(header));
+        expect(button.overlaps(help), isFalse, reason: label);
       }
-      expect(tester.getRect(find.text(S.mapOffline)).top, greaterThanOrEqualTo(header));
+      final note = tester.getRect(find.text(S.mapOffline));
+      expect(note.top, greaterThanOrEqualTo(header));
+      expect(note.overlaps(help), isFalse);
       await tester.shoot('no_connection_${size.width.round()}_${(textScale * 10).round()}');
     });
   }
@@ -422,10 +428,10 @@ void main() {
     await open(tester);
     await tester.tap(find.byTooltip(S.fitAll));
     await tester.settle();
-    // Above the panel and left of the buttons.
+    // Above the panel and between the buttons.
     final nothing = [
       for (var y = 130.0; y < 320; y += 10)
-        for (var x = 20.0; x < 220; x += 10) Offset(x, y),
+        for (var x = 80.0; x < 220; x += 10) Offset(x, y),
     ].firstWhere((o) => state(tester).hitAt(o) == null);
     await tester.longPressAt(tester.getTopLeft(surface) + nothing);
     await tester.settle();

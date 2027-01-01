@@ -13,6 +13,7 @@ import '../together/friend_status.dart';
 import 'emergency_calls.dart';
 import 'hold_button.dart';
 import 'on_the_way.dart';
+import 'patrol_calls.dart';
 import 'position_text.dart';
 
 const _route = RouteSettings(name: 'help');
@@ -60,6 +61,7 @@ class _HelpPageState extends State<HelpPage> {
   void initState() {
     super.initState();
     _locate();
+    unawaited(_services.patrols.refresh());
     _clock = Timer.periodic(const Duration(seconds: 15), (_) => setState(() {}));
   }
 
@@ -103,17 +105,30 @@ class _HelpPageState extends State<HelpPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(S.helpTitle)),
-    body: ListView(
-      padding: EdgeInsets.only(bottom: 24 + MediaQuery.paddingOf(context).bottom),
-      children: [
-        Section(child: EmergencyCalls(at: _current ? _fix?.geo : null)),
-        Section(title: S.helpPosition, child: _position(context)),
-        _Friends(onCall: _call),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final fix = _fix;
+    final here = fix == null ? null : (geo: fix.geo, time: _current ? uiNow() : fix.time);
+    return Scaffold(
+      appBar: AppBar(title: Text(S.helpTitle)),
+      body: ListView(
+        padding: EdgeInsets.only(bottom: 24 + MediaQuery.paddingOf(context).bottom),
+        children: [
+          Section(
+            child: EmergencyCalls(
+              at: _current ? fix?.geo : null,
+              patrol: here,
+              patrolWarning: fix == null || _current
+                  ? null
+                  : S.patrolOld(context.fmt.ago(fix.time)),
+            ),
+          ),
+          Section(title: S.helpPosition, child: _position(context)),
+          _Friends(onCall: _call),
+          if (here != null) PatrolNotes(place: here),
+        ],
+      ),
+    );
+  }
 
   Widget _position(BuildContext context) {
     final text = Theme.of(context).textTheme;

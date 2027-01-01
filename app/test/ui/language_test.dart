@@ -238,13 +238,17 @@ void main() {
       await tester.tapText(RouteS.here);
       expect(find.text(S.noWay(OutOfReach.goalOffMap)), findsOneWidget);
       expect(tester.cutTexts, isEmpty);
-      (world.services.mapData.view as ValueNotifier<MapDataView>).value = MapDataView(
-        status: MapDataStatus.offline,
-        map: SkiMap(areas: const [], lifts: const [], pistes: const []),
-      );
-      await tester.settle();
-      expect(find.text(S.mapMissing), findsOneWidget);
-      expect(tester.cutTexts, isEmpty);
+      final view = world.services.mapData.view as ValueNotifier<MapDataView>;
+      final none = SkiMap(areas: const [], lifts: const [], pistes: const []);
+      for (final (map, said) in [(none, S.mapMissing), (view.value.map, S.mapOffline)]) {
+        view.value = MapDataView(status: MapDataStatus.offline, map: map);
+        await tester.settle();
+        expect(tester.cutTexts, isEmpty);
+        final note = tester.getRect(find.text(said));
+        final help = tester.getRect(find.byTooltip(S.helpTitle));
+        expect(note.overlaps(help), isFalse);
+        expect(note.top, greaterThanOrEqualTo(help.top), reason: 'not under the header: $said');
+      }
     });
 
     testWidgets('a call for help fits on a small phone with large text: ${l.ownName}', (
