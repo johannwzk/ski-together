@@ -131,6 +131,13 @@ void main() {
     expect(motion.pace, 0);
   });
 
+  test('once nothing can be said any more they are where they were last seen', () {
+    final way = ride(100);
+    motion.toward(up(100), way: way, smoothly: false);
+    expect(motion.at, up(100));
+    expect(motion.behind, isEmpty);
+  });
+
   test('a new guess for the same news does not jump either', () {
     final way = ride(100);
     ride(100, atM: 180, way: way);

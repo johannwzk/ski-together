@@ -17,6 +17,9 @@ class PersonMotion {
   /// More than anybody goes from one picture to the next.
   static const _jumpM = 30.0;
 
+  /// Beyond this a place is not on the way.
+  static const _offWayM = 20.0;
+
   /// Most of a mistake is gone after this many seconds, all of it after about a second.
   static const _settleS = 0.3;
   static const _fadeS = 0.6;
@@ -82,13 +85,16 @@ class PersonMotion {
     final leftBefore = _leftM;
     final before = _leftM + _behindM;
     final known = _way;
-    final next = way.length < 2
+    final left = lineLengthM(ahead);
+    var next = way.length < 2
         ? null
         : identical(way, known?.points)
         ? known
         : _Way(way);
+    // Nothing can be said about them any more, or they have left the way.
+    if (next != null && distanceM(next.at(left), point) > _offWayM) next = null;
     final same = next != null && identical(next, known);
-    _leftM = next == null ? 0 : math.min(lineLengthM(ahead), next.lengthM);
+    _leftM = next == null ? 0 : math.min(left, next.lengthM);
     _way = next;
     _target = point;
     _speed = speed;
