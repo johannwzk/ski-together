@@ -1,4 +1,3 @@
-import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
@@ -84,12 +83,11 @@ class _TogetherPanelState extends State<TogetherPanel> {
   void didUpdateWidget(TogetherPanel old) {
     super.didUpdateWidget(old);
     if (old.followed?.id == widget.followed?.id) return;
-    SchedulerBinding.instance.addPostFrameCallback((_) {
-      final scroll = _scroll;
-      if (!mounted || scroll == null || !scroll.hasClients) return;
-      // A jump also ends a swipe, so only if there is something to jump over.
-      if (scroll.offset != 0) scroll.jumpTo(0);
-    });
+    // Until it is measured it may go all the way up, for a finger that is already moving it.
+    _content = 0;
+    // Not by a jump, which would end a swipe.
+    final scroll = _scroll;
+    if (scroll != null && scroll.hasClients && scroll.offset != 0) scroll.position.correctPixels(0);
   }
 
   void _measured({double? buttons, double? inNeed, double? first}) {

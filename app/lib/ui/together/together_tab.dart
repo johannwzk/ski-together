@@ -403,9 +403,13 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
   void _leaveAt({required bool low}) {
     if (low == _low) return;
     setState(() => _rests(low: low));
-    if (_followed != null) return;
+    _keepRest();
+  }
+
+  void _keepRest() {
     final settings = _services.settings;
-    unawaited(settings.update(settings.settings.value.copyWith(panelLow: low)));
+    if (_followed != null || settings.settings.value.panelLow == _low) return;
+    unawaited(settings.update(settings.settings.value.copyWith(panelLow: _low)));
   }
 
   void _rests({required bool low}) {
@@ -413,9 +417,11 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     widget.onMapOnly(low);
   }
 
-  void _raisePanel() {
-    _leaveAt(low: false);
-    unawaited(_panelToRest());
+  Future<void> _raisePanel() async {
+    setState(() => _rests(low: false));
+    await _panelToRest();
+    // Not before: new settings draw the whole app again, which would stop it on its way.
+    if (mounted) _keepRest();
   }
 
   void _onPanelHeights(double low, double middle) {
