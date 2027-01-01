@@ -86,8 +86,9 @@ try:
     check("said once", shown(NOTICE) == 1, shown(NOTICE))
     # The recorder's own notice says "Battery saver is on" too, and only opens the app.
     tap_notice("With the screen off", "battery-saver")
-    page = adb("shell", "dumpsys activity activities | grep -m1 -i ResumedActivity")
-    check("a tap leads to the setting", "com.android.settings" in page, page.strip())
+    # Not whether it stays: the settings of the Android 16 emulator crash on this page.
+    opened = re.findall(r"START u0 {act=(android.settings.BATTERY_SAVER_SETTINGS)", adb("logcat", "-d"))
+    check("a tap leads to the setting", bool(opened), opened)
 
     print("\n== off again", flush=True)
     begin = saver(False)
