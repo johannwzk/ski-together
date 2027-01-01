@@ -196,7 +196,13 @@ class SkiServer {
         final (caller, body) = await _callerAndBody(r);
         final name = _string(body, 'name', max: 80, allowEmpty: true);
         final startAt = _time(body, 'startAt');
-        final state = groups.setRoute(caller, name, _stops(body), startAt: startAt);
+        final state = groups.setRoute(
+          caller,
+          name,
+          _stops(body),
+          startAt: startAt,
+          people: _people(body),
+        );
         return _send(r, 200, state.toJson());
       case ('DELETE', ['api', 'route']):
         return _send(r, 200, groups.clearRoute(_caller(r)).toJson());
@@ -397,11 +403,11 @@ class SkiServer {
     if (!_sockets.containsKey(groupId) || _broadcasts.containsKey(groupId)) return;
     _broadcasts[groupId] = Timer(const Duration(seconds: 1), () {
       _broadcasts.remove(groupId);
-      final state = groups.stateOf(groupId);
-      if (state == null) return;
-      final message = _groupMessage(state);
-      for (final s in _sockets[groupId] ?? const <LiveSocket>{}) {
-        s.send(message);
+      for (final (people, state) in groups.statesOf(groupId)) {
+        final message = _groupMessage(state);
+        for (final s in _sockets[groupId] ?? const <LiveSocket>{}) {
+          if (people.contains(s.memberId)) s.send(message);
+        }
       }
     });
   }
@@ -526,6 +532,16 @@ class SkiServer {
     // Later ones are no DateTime.
     if (v is! int || v.abs() > 8640000000000000) throw _bad('$key is not a valid time.');
     return DateTime.fromMillisecondsSinceEpoch(v, isUtc: true);
+  }
+
+  /// The ids of those a route is for, null for everybody.
+  static Set<String>? _people(_Json body) {
+    final people = body['for'];
+    if (people == null) return null;
+    if (people is! List || people.isEmpty || people.any((id) => id is! String)) {
+      throw _bad('for must be a list of member ids.');
+    }
+    return people.cast<String>().toSet();
   }
 
   static List<RouteStop> _stops(_Json body) {

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../common/sheets.dart';
 import '../services.dart';
 import '../together/tell_errors.dart';
+import 'route_people.dart';
 import 'route_strings.dart';
 import 'route_watch.dart';
 import 'share_route.dart';
@@ -37,12 +38,20 @@ Future<bool> askToRemoveRoute(BuildContext context, RouteWatch watch) async {
   final route = watch.route;
   if (route == null) return false;
   final everybody = _forEverybody(context, watch);
+  final view = context.services.group.view.value;
   final choice = await showSkiSheet<_Choice>(context, (context) {
     final red = Theme.of(context).colorScheme.error;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SheetHeader(route.name, text: everybody ? RouteS.everybodyHasIt : null),
+        SheetHeader(
+          route.name,
+          text: switch (route.people) {
+            _ when !everybody => null,
+            null => RouteS.everybodyHasIt,
+            final people => sharedWith(view, people),
+          },
+        ),
         FilledButton.icon(
           onPressed: () => Navigator.pop(context, _Choice.mine),
           icon: const Icon(Icons.close_rounded),

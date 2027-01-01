@@ -52,7 +52,7 @@ class _GroupsRoute extends StatelessWidget {
     final routes = context.services.routes;
     return maySetRoute(context)
         ? BusyButton(
-            label: RouteS.share,
+            label: watch.people == null ? RouteS.share : RouteS.shareChanged,
             quiet: true,
             onPressed: () => shareChanged(context, watch),
           )

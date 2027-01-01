@@ -350,6 +350,7 @@ class Texts {
   String get meetHere => 'Meet here';
   String get meetTitle => 'Good places to meet';
   String get meetNote => 'Times are estimates for the pistes each person skis.';
+  String meetShortWay(int people) => 'A short way for $people of you';
   String get meetSearching => 'Looking for places everybody can reach';
   String liftTop(String lift) => 'Top of $lift';
   String liftBottom(String lift) => 'Bottom of $lift';
@@ -572,10 +573,19 @@ class Texts {
   String get yourName => 'Your name';
   String get nameMissing => 'Type your name, so friends know who you are.';
   String get simpleMode => 'Simple mode';
-  String get simpleModeText =>
-      'Only your max speed and distance. Everything else is still recorded.';
-  String get simpleOffer => 'Too many numbers? Simple mode';
-  String get simpleOn => 'Simple mode is on. You can switch it off in the settings.';
+  String get simpleModeText => 'Simple mode is only your max speed and distance.';
+  String get showEverything => 'Everything';
+  String get whatIsShown => 'What is shown';
+  String get chooseShown => 'Choose what is shown';
+  String get shownOffer => 'Too many numbers? Choose what is shown';
+  String get shownHint => 'Hold a finger on a part to hide it';
+  String get shownKept => 'Or choose here. All of it is still recorded.';
+  String hidePart(String part) => 'Hide “$part”';
+  String partHidden(String part) => '“$part” is hidden. You get it back in the settings.';
+  String get shownDescent => 'Descent, runs and lifts';
+  String get shownOnMap => 'Numbers above the map';
+  String get slopeInPercent => 'Steepness in percent';
+  String get slopeInPercentText => '45° are 100%';
   String get yourColor => 'Your colour';
   String colorNumber(int n) => 'Colour $n';
   String get hardestPiste => 'Hardest piste you ski';
@@ -958,4 +968,21 @@ class Texts {
   String get youAreOnYourWay => 'You have said that you are on your way';
   String youSaid(String message) => 'You: $message';
   String get takeBack => 'Take back';
+}
+
+/// Put together from the texts above.
+extension ShownParts on Texts {
+  Map<ShownPart, String> get shownParts => {
+    ShownPart.speed: speed,
+    ShownPart.distance: skiDistance,
+    ShownPart.descent: shownDescent,
+    ShownPart.steepness: steepness,
+    ShownPart.altitude: altitude,
+    ShownPart.time: time,
+    ShownPart.onMap: shownOnMap,
+    ShownPart.timeline: runsAndLifts,
+    ShownPart.charts: chartTitle,
+    ShownPart.fastest: fastRide,
+    ShownPart.bests: bests,
+  };
 }

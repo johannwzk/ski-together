@@ -8,6 +8,7 @@ import '../common/labeled.dart';
 import '../common/sheets.dart';
 import '../services.dart';
 import '../strings.dart';
+import 'route_people.dart';
 import 'route_strings.dart';
 
 /// More than anybody looks through on a lift.
@@ -16,7 +17,13 @@ const _maxSaved = 30;
 /// Gives the route a name and a time, keeps it on the phone and shares it.
 /// Closes with true when that is done.
 class SaveRouteSheet extends StatefulWidget {
-  const SaveRouteSheet({super.key, required this.plan, required this.name, this.startedAt});
+  const SaveRouteSheet({
+    super.key,
+    required this.plan,
+    required this.name,
+    this.startedAt,
+    this.people,
+  });
 
   final RoutePlan plan;
 
@@ -25,6 +32,9 @@ class SaveRouteSheet extends StatefulWidget {
 
   /// When the route is changed on the way: that is no new start.
   final DateTime? startedAt;
+
+  /// Who has the route that this one replaces, null for everybody.
+  final Set<String>? people;
 
   @override
   State<SaveRouteSheet> createState() => _SaveRouteSheetState();
@@ -37,6 +47,9 @@ class _SaveRouteSheetState extends State<SaveRouteSheet> {
   late _Start _start;
   late DateTime _other;
   String? _error;
+
+  /// Who gets it, null for everybody.
+  late Set<String>? _people = widget.people;
 
   /// Nine o'clock today, or tomorrow once that has passed.
   late final DateTime _morning = _next(const TimeOfDay(hour: 9, minute: 0));
@@ -113,7 +126,12 @@ class _SaveRouteSheetState extends State<SaveRouteSheet> {
         return setState(() => _error = RouteS.groupEndsBefore);
       }
       try {
-        await services.group.setRoute(route.name, route.stops, startAt: route.startAt);
+        await services.group.setRoute(
+          route.name,
+          route.stops,
+          startAt: route.startAt,
+          people: _people,
+        );
       } on GroupException catch (e) {
         if (mounted) setState(() => _error = S.groupError(e.code));
         return;
@@ -127,7 +145,7 @@ class _SaveRouteSheetState extends State<SaveRouteSheet> {
     );
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(share ? RouteS.shared : RouteS.saved)));
+      ..showSnackBar(SnackBar(content: Text(share ? sharedText(group, _people) : RouteS.saved)));
     if (mounted) navigator.pop(true);
   }
 
@@ -135,10 +153,11 @@ class _SaveRouteSheetState extends State<SaveRouteSheet> {
   Widget build(BuildContext context) {
     final group = context.services.group.view.value;
     final admin = group.inGroup && (group.me?.admin ?? false);
+    final others = othersIn(group, _people ?? const {});
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SheetHeader(admin ? RouteS.share : RouteS.saveTitle),
+        SheetHeader(admin ? RouteS.shareTitle : RouteS.saveTitle),
         Labeled(
           RouteS.name,
           child: TextField(
@@ -180,10 +199,19 @@ class _SaveRouteSheetState extends State<SaveRouteSheet> {
             ),
           ),
         ],
+        if (canChoosePeople(group)) ...[
+          const SizedBox(height: 18),
+          RoutePeople(people: _people, onChanged: (people) => setState(() => _people = people)),
+        ],
         const SizedBox(height: 22),
         ErrorNote(_error),
         if (admin) ...[
-          BusyButton(label: RouteS.share, onPressed: () => _save(share: true)),
+          BusyButton(
+            label: _people == null || others.isEmpty
+                ? RouteS.share
+                : RouteS.shareWith(RouteS.who(others)),
+            onPressed: _people != null && others.isEmpty ? null : () => _save(share: true),
+          ),
           const SizedBox(height: 10),
           BusyButton(label: RouteS.onlyMe, quiet: true, onPressed: () => _save(share: false)),
         ] else

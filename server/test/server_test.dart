@@ -571,4 +571,69 @@ void main() {
       400,
     );
   });
+
+  group('a route for some', () {
+    late Membership anna, ben, cleo;
+    const stop = {'lat': 47.0, 'lon': 10.4, 'label': 'Sonnenlift', 'featureId': 'w1'};
+
+    setUp(() async {
+      anna = await create();
+      ben = await join(anna.group.inviteCode, 'Ben');
+      cleo = await join(anna.group.inviteCode, 'Cleo');
+    });
+
+    Future<int> put(String name, [Object? people]) async => (await call(
+      'PUT',
+      '/api/route',
+      token: anna.token,
+      body: {
+        'name': name,
+        'stops': [stop],
+        'for': ?people,
+      },
+    )).$1;
+    Future<Object?> routeOf(Membership m) async =>
+        ((await call('GET', '/api/group', token: m.token)).$2['route'] as Map?)?['name'];
+
+    test('reaches only them, also over the open connection', () async {
+      final heard = <String, List<Object?>>{};
+      for (final m in [ben, cleo]) {
+        final socket = await WebSocket.connect(
+          'ws://127.0.0.1:${server.port}/api/ws',
+          headers: {'authorization': 'Bearer ${m.token}'},
+        );
+        addTearDown(socket.close);
+        socket.listen((text) {
+          final group = (jsonDecode(text as String) as Map)['group'] as Map?;
+          (heard[m.memberId] ??= []).add((group?['route'] as Map?)?['name']);
+        });
+      }
+      expect(await put('Hard', [anna.memberId, ben.memberId]), 200);
+      await Future<void>.delayed(const Duration(milliseconds: 1500));
+      expect(heard[ben.memberId]!.last, 'Hard');
+      expect(heard[cleo.memberId]!.toSet(), {null});
+      expect(await routeOf(ben), 'Hard');
+      expect(await routeOf(cleo), isNull);
+    });
+
+    test('an app up to 0.4.1 names nobody and shares with everybody', () async {
+      expect(await put('Hard', [anna.memberId, ben.memberId]), 200);
+      expect(await put('All'), 200);
+      expect(await routeOf(ben), 'All');
+      expect(await routeOf(cleo), 'All');
+    });
+
+    test('never goes to everybody when the names are wrong', () async {
+      for (final bad in [
+        <Object>[],
+        'Ben',
+        [1],
+        {'a': 1},
+      ]) {
+        expect(await put('Hard', bad), 400);
+      }
+      expect(await put('Hard', ['somebody who left']), 404);
+      expect(await routeOf(cleo), isNull);
+    });
+  });
 }

@@ -30,6 +30,7 @@ class RouteTexts {
 
   // saving and sharing
   String get share => 'Share with group';
+  String get shareTitle => 'Share the route';
   String get save => 'Save';
   String get saveTitle => 'Save the route';
   String get onlyMe => 'Only for me';
@@ -41,6 +42,15 @@ class RouteTexts {
   String tomorrow(String time) => 'Tomorrow $time';
   String get groupEndsBefore => 'The group ends before that.';
   String get shared => 'Everybody in the group sees the route now.';
+  String get everybody => 'Everybody';
+
+  /// The people around the one who taps, with them.
+  String get onlyNear => 'Only those near you';
+
+  /// "Ben and Cleo", or how many they are.
+  String who(List<String> names) => names.length <= 3 ? S.listOf(names) : '${names.length} people';
+  String shareWith(String who) => 'Share with $who';
+  String sharedWith(String who) => 'Shared with $who.';
   String get saved => 'Route saved.';
   String get deleteTitle => 'Delete this route?';
   String get deleteKeep => 'Keep it';

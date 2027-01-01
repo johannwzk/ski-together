@@ -37,6 +37,7 @@ class MeetSuggestion {
     this.aboveLimitM = const {},
     this.ungroomed = const {},
     this.needsLift = const {},
+    this.shortWayFor,
   });
 
   /// For example "Bottom of Versingbahn", or the name of the [hut].
@@ -65,6 +66,10 @@ class MeetSuggestion {
   /// Members who still have to get on a lift, which may close before that late
   /// in the day.
   final Set<String> needsLift;
+
+  /// Set when nearly all are together now and this place is by them, unlike others that
+  /// were found: how many they are.
+  final int? shortWayFor;
 }
 
 /// Places everyone can reach soon and at about the same time, best first and
@@ -73,13 +78,16 @@ class MeetSuggestion {
 /// Someone out of reach, say in another ski area, does not keep the others from
 /// meeting: places are then for as many people as possible, and say who is
 /// [MeetSuggestion.leftOut]. Empty when no two people can meet.
+///
+/// The best place is where all are together soonest, which for one person far away may
+/// send many across half the map. So when most are together already, one of the places is
+/// by them, see [MeetSuggestion.shortWayFor].
 List<MeetSuggestion> suggestMeetings(
   SkiRouter router,
   SkiMap map,
   List<MeetMember> members, {
   int max = 3,
-}) =>
-    _suggest(router, members, _places(router, map).followedBy(_huts(map)), max: max, apartM: 300);
+}) => _suggest(router, members, _places(router, map).followedBy(_huts(map)), max: max, apartM: 300);
 
 /// The huts, restaurants, cafés and bars that are best for these people, by the
 /// same rules as [suggestMeetings]. Works for one person too.
@@ -88,8 +96,7 @@ List<MeetSuggestion> nearestHuts(
   SkiMap map,
   List<MeetMember> members, {
   int max = 5,
-}) =>
-    _suggest(router, members, _huts(map), max: max, apartM: 0);
+}) => _suggest(router, members, _huts(map), max: max, apartM: 0);
 
 List<MeetSuggestion> _suggest(
   SkiRouter router,
@@ -114,7 +121,7 @@ List<MeetSuggestion> _suggest(
       there.fold(0.0, (sum, a) => sum + a.aboveLimitM);
 
   var most = math.min(2, members.length);
-  final scored = <({double score, _Place place, List<RouteArrival?> arrivals})>[];
+  final scored = <_Scored>[];
   for (final place in places) {
     final arrivals = router.arrivals(people, place.place);
     final there = arrivals.nonNulls;
@@ -135,18 +142,76 @@ List<MeetSuggestion> _suggest(
   scored.sort((a, b) => a.score.compareTo(b.score));
 
   const muchWorse = 20 * 60;
-  final chosen = <MeetSuggestion>[];
-  for (final (:score, :place, :arrivals) in scored) {
-    if (chosen.length >= max || score > scored.first.score + muchWorse) break;
-    if (chosen.every((c) => c.label != place.label && distanceM(c.place, place.place) >= apartM)) {
-      chosen.add(_suggestion(members, people, place, arrivals));
-    }
+  final chosen = <_Scored>[];
+  bool isApart(_Scored s) => chosen.every(
+    (c) => c.place.label != s.place.label && distanceM(c.place.place, s.place.place) >= apartM,
+  );
+  for (final s in scored) {
+    if (chosen.length >= max || s.score > scored.first.score + muchWorse) break;
+    if (isApart(s)) chosen.add(s);
   }
-  return chosen;
+
+  final together = _together(members);
+  final shortWay = _shortWay(scored, together);
+  bool byThem(_Scored s) => _lastOf(together, s) <= shortWay;
+  bool farFromThem(_Scored s) => _lastOf(together, s) > shortWay + 5 * 60;
+  if (max > 1 && together.isNotEmpty && chosen.every(farFromThem)) {
+    final last = chosen.length >= max ? chosen.removeLast() : null;
+    final best = scored.where((s) => byThem(s) && isApart(s)).firstOrNull ?? last;
+    if (best != null) chosen.add(best);
+  }
+  final differ = together.isNotEmpty && chosen.any(farFromThem);
+  return [
+    for (final s in chosen)
+      _suggestion(
+        members,
+        people,
+        s.place,
+        s.arrivals,
+        shortWayFor: differ && byThem(s) ? together.length : null,
+      ),
+  ];
 }
 
-MeetSuggestion _suggestion(List<MeetMember> members, List<RouteReach> people, _Place place,
-    List<RouteArrival?> arrivals) {
+typedef _Scored = ({double score, _Place place, List<RouteArrival?> arrivals});
+
+/// The indexes of those who are in one place or on one lift, when they are at least three
+/// and twice as many as all others. Empty when nobody is far from them.
+Set<int> _together(List<MeetMember> members) {
+  const near = 300.0;
+  var largest = const <int>{};
+  for (final a in members) {
+    final here = {
+      for (final (i, b) in members.indexed)
+        if (a.onLiftId != null && a.onLiftId == b.onLiftId && a.down == b.down ||
+            distanceM(a.position, b.position) <= near)
+          i,
+    };
+    if (here.length > largest.length) largest = here;
+  }
+  final others = members.length - largest.length;
+  return largest.length >= 3 && others > 0 && largest.length >= 2 * others ? largest : const {};
+}
+
+/// How many seconds count as a short way for the people who are [together]: about a run, or
+/// what is left of a lift ride.
+double _shortWay(List<_Scored> scored, Set<int> together) {
+  const aRun = 7 * 60.0, hardlyLater = 2 * 60.0, atMost = 10 * 60.0;
+  final first = scored.fold(atMost, (least, s) => math.min(least, _lastOf(together, s)));
+  return math.min(atMost, math.max(aRun, first + hardlyLater));
+}
+
+/// When all of [people] are at a place.
+double _lastOf(Set<int> people, _Scored s) =>
+    people.fold(0, (last, i) => math.max(last, s.arrivals[i]?.seconds ?? double.infinity));
+
+MeetSuggestion _suggestion(
+  List<MeetMember> members,
+  List<RouteReach> people,
+  _Place place,
+  List<RouteArrival?> arrivals, {
+  int? shortWayFor,
+}) {
   final seconds = <String, double>{};
   final leftOut = <String, OutOfReach>{};
   final aboveLimitM = <String, Map<Difficulty, double>>{};
@@ -173,6 +238,7 @@ MeetSuggestion _suggestion(List<MeetMember> members, List<RouteReach> people, _P
     aboveLimitM: aboveLimitM,
     ungroomed: ungroomed,
     needsLift: needsLift,
+    shortWayFor: shortWayFor,
   );
 }
 
@@ -191,8 +257,7 @@ Iterable<_Place> _places(SkiRouter router, SkiMap map) sync* {
       LiftType.platter ||
       LiftType.tBar ||
       LiftType.jBar ||
-      LiftType.dragLift =>
-        120.0,
+      LiftType.dragLift => 120.0,
       _ => 0.0,
     };
     yield (label: 'Bottom of $name', place: lift.bottom, handicap: small, hut: null);
