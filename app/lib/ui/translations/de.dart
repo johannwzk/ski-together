@@ -316,6 +316,9 @@ class TextsDe extends Texts {
   String lastSeenBatterySaver(String ago) => 'Zuletzt gesehen $ago, Energiesparmodus ist an';
   @override
   String get silentGuess => 'Vielleicht kein Empfang, oder der Energiesparmodus ist an.';
+  String get possibleAccident => 'Möglicher Unfall';
+  String get possibleAccidentText =>
+      'Das Handy hat beim Fahren einen harten Stoß gespürt und sich seitdem nicht bewegt. Ruf vielleicht kurz an.';
   String away(String distance) => '$distance weg';
   String lowBattery(int percent) => 'Akku $percent\u00A0%';
   String get youNotSharing => 'Drück auf Start, damit andere dich sehen';
@@ -618,6 +621,9 @@ class TextsDe extends Texts {
   String get shareLiftTimes => 'Liftzeiten teilen';
   String get shareLiftTimesText =>
       'Sendet „Lift, 7:40 min“ an den Server deiner Gruppe, ohne Name oder Datum. Das macht Ankunftszeiten für alle besser.';
+  String get joinShortBreaks => 'Kurze Pausen zählen zur Abfahrt';
+  String get joinShortBreaksText =>
+      'Pausen bis 5 Minuten gehören zur Abfahrt davor. Längen und Geschwindigkeiten bleiben gleich.';
   String get keepScreenOn => 'Display anlassen';
   String get keepScreenOnText => 'Während der Aufzeichnung. Braucht deutlich mehr Akku.';
   String get reliability => 'Zuverlässig aufzeichnen';

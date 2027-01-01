@@ -23,6 +23,8 @@ jobs:
           # (maplibre-native #3648), and its Vulkan does not run on Android 16.
           - { api: 36, renderer: opengl, check: battery_saver }
           - { api: 34, renderer: opengl, check: battery_saver }
+          - { api: 36, renderer: opengl, check: possible_accident }
+          - { api: 34, renderer: opengl, check: possible_accident }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4

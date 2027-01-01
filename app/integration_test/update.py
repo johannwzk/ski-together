@@ -6,11 +6,15 @@ It also tells how long the new version takes to compute a week of days again.
 
 Usage: update.py <new apk> <server binary> <folder for pictures> <apk people have>
 """
-import gzip, json, math, sys, time
+import gzip, json, math, os, re, sys, time
 
 from emulator import *
 
 OLD = sys.argv[4]
+
+# The days are only computed again when the new version detects runs differently.
+DETECTION = int(re.search(r"detectionVersion = (\d+)", open(os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "../lib/data/analysis.dart")).read())[1])
 
 
 def installed():
@@ -230,15 +234,20 @@ try:
     check("still records", bool(find("Pause", 40)))
     print(f"seen after {float(adb('shell', 'date', '+%s.%N')) - opened:.0f} s", flush=True)
     shoot("41-after")
+    if DETECTION == old_detection:
+        time.sleep(20)
     end = time.time() + 300
-    while time.time() < end and len({k for _, k, _ in computed()}) < len(before):
+    while DETECTION != old_detection and time.time() < end and len({k for _, k, _ in computed()}) < len(before):
         time.sleep(2)
     done = computed()
     for at, key, detection in done:
         print(f"computed after {at - opened:.1f} s: day {key}, detection {detection}", flush=True)
     # Below zero: once more when the heights of the ground are online.
-    check("every day is computed again, once", sorted(k for _, k, _ in done) == [p[0] for p in points_before]
-          and all(abs(d) > old_detection for _, _, d in done), len(done))
+    if DETECTION == old_detection:
+        check("no day is computed again without need", not done, done)
+    else:
+        check("every day is computed again, once", sorted(k for _, k, _ in done) == [p[0] for p in points_before]
+              and all(abs(d) > old_detection for _, _, d in done), len(done))
     check("the days with heights are final", not new_server or all(d > 0 for _, _, d in done))
     print(f"longest gap in the recording: {longest_gap():.0f} s", flush=True)
     check("the days are still there", days() == before, days())

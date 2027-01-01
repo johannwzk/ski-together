@@ -28,6 +28,7 @@ export 'src/route_progress.dart';
 export 'src/router.dart';
 export 'src/search.dart';
 export 'src/segmentation.dart';
+export 'src/short_breaks.dart';
 export 'src/ski_map.dart';
 export 'src/spatial.dart' show LineGrid, insideRing, thinTrack;
 export 'src/stats.dart' hide maxSpeedOf, measureSegment;

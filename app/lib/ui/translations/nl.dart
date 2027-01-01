@@ -367,6 +367,9 @@ class TextsNl extends Texts {
   String lastSeenBatterySaver(String ago) => 'Laatst gezien $ago, energiebesparing staat aan';
   @override
   String get silentGuess => 'Misschien geen bereik, of energiebesparing staat aan.';
+  String get possibleAccident => 'Mogelijk ongeluk';
+  String get possibleAccidentText =>
+      'De telefoon voelde tijdens het skiën een harde klap en is sindsdien niet bewogen. Bel misschien even.';
   String away(String distance) => '$distance ver';
   String lowBattery(int percent) => 'Batterij $percent\u00A0%';
   String get youNotSharing => 'Druk op Start zodat je vrienden je zien';
@@ -663,6 +666,9 @@ class TextsNl extends Texts {
   String get shareLiftTimes => 'Lifttijden delen';
   String get shareLiftTimesText =>
       'Stuurt ‘lift, 7:40 min’ naar de server van je groep, zonder naam of datum. Zo worden aankomsttijden voor iedereen beter.';
+  String get joinShortBreaks => 'Korte pauzes tellen als skiën';
+  String get joinShortBreaksText =>
+      'Pauzes tot 5 minuten horen bij de afdaling ervoor. Afstanden en snelheden blijven gelijk.';
   String get keepScreenOn => 'Scherm aan laten';
   String get keepScreenOnText => 'Tijdens de opname. Kost duidelijk meer batterij.';
   String get reliability => 'Betrouwbaar opnemen';

@@ -27,6 +27,13 @@ Json statsToJson(TrackStats s) => _clean({
   'low': s.minEle,
   'maxSlope': s.maxSlopeDeg,
   'avgSlope': s.avgSlopeDeg,
+  if (s.joined case final j?)
+    'joined': {
+      'runs': j.runs,
+      'skiMs': j.ski.inMilliseconds,
+      'liftMs': j.lift.inMilliseconds,
+      'restMs': j.rest.inMilliseconds,
+    },
 });
 
 TrackStats statsFromJson(Json j) => TrackStats(
@@ -45,6 +52,15 @@ TrackStats statsFromJson(Json j) => TrackStats(
   minEle: _d(j['low']),
   maxSlopeDeg: _d(j['maxSlope']),
   avgSlopeDeg: _d(j['avgSlope']),
+  joined: switch (j['joined']) {
+    {'runs': final int runs, 'skiMs': final ski, 'liftMs': final lift, 'restMs': final rest} => (
+      runs: runs,
+      ski: _s(ski),
+      lift: _s(lift),
+      rest: _s(rest),
+    ),
+    _ => null,
+  },
 );
 
 Json segmentToJson(Segment s) => _clean({

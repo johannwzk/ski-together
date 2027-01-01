@@ -50,4 +50,37 @@ void main() {
     expect(friend(0, saver: true).hint, isNull);
     expect(friend(0).guess, isNull);
   });
+
+  testWidgets('a possible accident is a small line, and says why', (tester) async {
+    final world = await tester.openApp();
+    final fmt = tester.element(find.byType(Scaffold).first).fmt;
+    final lena = Member(
+      id: 'x',
+      name: 'Lena',
+      color: 1,
+      position: LivePosition(lat: 10, lon: 10, speed: 0, time: uiNow(), possibleAccident: true),
+    );
+    FriendNow friend(List<Member> others) => FriendNow(
+      lena,
+      world.mapData,
+      fmt,
+      group: GroupState(
+        id: 'g',
+        name: 'Crew',
+        inviteCode: 'c',
+        expiresAt: uiNow(),
+        members: [lena, ...others],
+      ),
+    );
+    expect(friend([]).hint, (text: S.possibleAccident, urgent: true));
+    expect(friend([]).guess, S.possibleAccidentText);
+
+    final beside = Member(
+      id: 'y',
+      name: 'Jonas',
+      color: 2,
+      position: LivePosition(lat: 10.0002, lon: 10, time: uiNow()),
+    );
+    expect(friend([beside]).hint, isNull);
+  });
 }

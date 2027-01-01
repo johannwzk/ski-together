@@ -29,7 +29,11 @@ void main() {
 
   /// What each of them said about the battery saver.
   late List<Object?> savers;
+
+  /// Whether they spoke of a possible accident.
+  late List<Object?> accidents;
   late bool saver;
+  late bool accident;
 
   void startRecorder() {
     recorder = Recorder(db: db, source: gps, now: () => clock.add(wrong))..sync();
@@ -38,10 +42,13 @@ void main() {
       recorder: recorder,
       battery: () async => battery,
       batterySaver: () => saver,
+      possibleAccident: () => accident,
       client: MockClient((request) async {
         if (request.url.path == '/api/position') {
           sent.add(clock.difference(t0).inSeconds);
-          savers.add((jsonDecode(request.body) as Map)['batterySaver']);
+          final said = jsonDecode(request.body) as Map;
+          savers.add(said['batterySaver']);
+          accidents.add(said['possibleAccident']);
         }
         return answer();
       }),
@@ -54,6 +61,8 @@ void main() {
     gps = FakeGps();
     sent = [];
     savers = [];
+    accidents = [];
+    accident = false;
     saver = false;
     battery = 80;
     lat = 45;
@@ -128,6 +137,20 @@ void main() {
     answer = () => http.Response('{}', 200);
     await pass(600, speed: null);
     expect(savers, [true, true]);
+  });
+
+  test('a possible accident is told at once, and that it is over', () async {
+    await pass(30, speed: 8);
+    await pass(65, speed: 0);
+    expect(accidents.toSet(), {null});
+    sent.clear();
+    accident = true;
+    await pass(1, speed: 0);
+    expect(sent, [96]);
+    expect(accidents.last, true);
+    accident = false;
+    await pass(15, speed: 8);
+    expect(accidents.last, isNull);
   });
 
   for (final minutes in [-60, -5, 5, 60]) {

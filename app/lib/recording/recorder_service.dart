@@ -15,6 +15,7 @@ import '../map/map_repository.dart';
 import '../ui/format.dart';
 import '../ui/language.dart';
 import '../ui/strings.dart';
+import 'accident_watch.dart';
 import 'battery_saver.dart';
 import 'blocked_positions.dart';
 import 'group_news.dart';
@@ -82,6 +83,7 @@ class RecorderTask extends TaskHandler {
   late final HelpPlace _helpPlace;
   late final MapRepository _maps;
   late final BatterySaver _saver;
+  late final _accident = AccidentWatch(recorder: _recorder, sharing: () => _sharer.isSharing);
   final _encoder = LiveEncoder();
   final _client = phoneClient();
   late final _notices = RecorderNotices(onContinue: () => _recorder.resume());
@@ -128,6 +130,7 @@ class RecorderTask extends TaskHandler {
       client: _client,
       battery: () => Battery().batteryLevel,
       batterySaver: () => _saver.stopsGps,
+      possibleAccident: () => _accident.possible,
       onSent: (news) => _news.onPositionSent(news),
     );
     _help = HelpOutbox(db: _db, client: _client);
@@ -193,6 +196,7 @@ class RecorderTask extends TaskHandler {
     final idle = _recorder.status == RecorderStatus.idle;
     if (idle && !_stayForHelp()) return;
     _saver.tick();
+    _accident.tick();
     _sharer.tick();
     _helpPlace.tick();
     _news.tick();
@@ -439,7 +443,10 @@ class RecorderTask extends TaskHandler {
   Future<void> onDestroy(DateTime timestamp, bool isTimeout) async {
     _timer?.cancel();
     await _barometer?.cancel();
-    if (_ready) _saver.dispose();
+    if (_ready) {
+      _saver.dispose();
+      _accident.dispose();
+    }
     _client.close();
     if (_ready) {
       _recorder.dispose();

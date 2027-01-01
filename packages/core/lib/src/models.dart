@@ -167,6 +167,7 @@ class TrackStats {
     this.minEle,
     this.maxSlopeDeg,
     this.avgSlopeDeg,
+    this.joined,
   });
 
   final int runCount;
@@ -186,6 +187,33 @@ class TrackStats {
   final double? minEle;
   final double? maxSlopeDeg;
   final double? avgSlopeDeg;
+
+  /// What is different when short breaks count as skiing. Null in old results.
+  final ({int runs, Duration ski, Duration lift, Duration rest})? joined;
+
+  /// The same day with its short breaks counted as skiing. The average speed stays that
+  /// while moving.
+  TrackStats get withoutShortBreaks {
+    final j = joined;
+    if (j == null) return this;
+    return TrackStats(
+      runCount: j.runs,
+      liftCount: liftCount,
+      skiDistanceM: skiDistanceM,
+      liftDistanceM: liftDistanceM,
+      skiTime: j.ski,
+      liftTime: j.lift,
+      restTime: j.rest,
+      ascentM: ascentM,
+      descentM: descentM,
+      maxSpeed: maxSpeed,
+      avgSkiSpeed: avgSkiSpeed,
+      maxEle: maxEle,
+      minEle: minEle,
+      maxSlopeDeg: maxSlopeDeg,
+      avgSlopeDeg: avgSlopeDeg,
+    );
+  }
 
   double get totalDistanceM => skiDistanceM + liftDistanceM;
   Duration get totalTime => skiTime + liftTime + restTime;

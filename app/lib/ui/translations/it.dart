@@ -386,6 +386,9 @@ class TextsIt extends Texts {
   String lastSeenBatterySaver(String ago) => 'Ultima posizione $ago, risparmio energetico attivo';
   @override
   String get silentGuess => 'Forse non c’è campo, o il risparmio energetico è attivo.';
+  String get possibleAccident => 'Possibile incidente';
+  String get possibleAccidentText =>
+      'Il suo telefono ha sentito un forte colpo sugli sci e da allora non si è mosso. Forse chiamalo.';
   String away(String distance) => 'a $distance';
   String lowBattery(int percent) => 'Batteria $percent\u00A0%';
   String get youNotSharing => 'Tocca Avvia per farti vedere dagli amici';
@@ -685,6 +688,9 @@ class TextsIt extends Texts {
   String get shareLiftTimes => 'Condividi i tempi degli impianti';
   String get shareLiftTimesText =>
       'Invia “impianto, 7:40 min” al server del tuo gruppo, senza nome né data. Così gli orari d’arrivo migliorano per tutti.';
+  String get joinShortBreaks => 'Le pause brevi contano come sci';
+  String get joinShortBreaksText =>
+      'Le pause fino a 5 minuti fanno parte della discesa precedente. Lunghezze e velocità restano uguali.';
   String get keepScreenOn => 'Tieni lo schermo acceso';
   String get keepScreenOnText => 'Durante la registrazione. Consuma molta più batteria.';
   String get reliability => 'Registrazione affidabile';
