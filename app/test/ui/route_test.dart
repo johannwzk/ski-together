@@ -83,72 +83,68 @@ void main() {
     });
   }
 
-  group('lost is only who set off and is not with the others:', () {
-    late DemoWorld world;
-    late RouteWatch watch;
+  late DemoWorld world;
+  late RouteWatch watch;
 
-    /// Puts people on the way at so many minutes after its start, others far away.
-    Future<void> see(
-      WidgetTester tester,
-      num minutes,
-      Map<String, double?> at, {
-      Set<String> away = const {},
-      Set<String>? people,
-    }) async {
-      final now = demoNow.add(Duration(seconds: (minutes * 60).round()));
-      uiNow = () => now;
-      GeoPoint placeOf(double? minute) {
-        final track = watch.track!;
-        if (minute == null) return const GeoPoint(47.2, 10.2);
-        var metres = 0.0;
-        while (metres < track.metres && track.secondsTo(metres + 10, 1) < minute * 60) {
-          metres += 10;
-        }
-        return track.placeAt(metres);
+  /// Puts people on the way at so many minutes after its start, others far away.
+  Future<void> see(
+    WidgetTester tester,
+    num minutes,
+    Map<String, double?> at, {
+    Set<String> away = const {},
+    Set<String>? people,
+  }) async {
+    final now = demoNow.add(Duration(seconds: (minutes * 60).round()));
+    uiNow = () => now;
+    GeoPoint placeOf(double? minute) {
+      final track = watch.track!;
+      if (minute == null) return const GeoPoint(47.2, 10.2);
+      var metres = 0.0;
+      while (metres < track.metres && track.secondsTo(metres + 10, 1) < minute * 60) {
+        metres += 10;
       }
-
-      final group = world.services.group.view as ValueNotifier<GroupView>;
-      final live = world.services.recorder.live as ValueNotifier<LiveSnapshot>;
-      final state = group.value.group!;
-      final mine = placeOf(at['me']);
-      live.value = LiveSnapshot(
-        status: RecorderStatus.recording,
-        last: TrackPoint(time: now, lat: mine.lat, lon: mine.lon),
-      );
-      group.value = GroupView(
-        link: GroupLink.online,
-        myId: 'me',
-        group: GroupState(
-          id: state.id,
-          name: state.name,
-          inviteCode: state.inviteCode,
-          expiresAt: state.expiresAt,
-          route: state.route!.sharedWith(people),
-          members: [
-            for (final id in at.keys)
-              Member(
-                id: id,
-                name: id,
-                color: 0,
-                awaySince: away.contains(id) ? now : null,
-                position: LivePosition(
-                  lat: placeOf(at[id]).lat,
-                  lon: placeOf(at[id]).lon,
-                  time: now,
-                ),
-              ),
-          ],
-        ),
-      );
-      await tester.settle();
+      return track.placeAt(metres);
     }
 
-    Future<void> start(WidgetTester tester) async {
-      world = await tester.openApp();
-      await tester.shareRoute(world, begunAgo: Duration.zero);
-      watch = RouteScope.of(tester.element(find.byType(RouteTile)), listen: false);
-    }
+    final group = world.services.group.view as ValueNotifier<GroupView>;
+    final live = world.services.recorder.live as ValueNotifier<LiveSnapshot>;
+    final state = group.value.group!;
+    final mine = placeOf(at['me']);
+    live.value = LiveSnapshot(
+      status: RecorderStatus.recording,
+      last: TrackPoint(time: now, lat: mine.lat, lon: mine.lon),
+    );
+    group.value = GroupView(
+      link: GroupLink.online,
+      myId: 'me',
+      group: GroupState(
+        id: state.id,
+        name: state.name,
+        inviteCode: state.inviteCode,
+        expiresAt: state.expiresAt,
+        route: state.route!.sharedWith(people),
+        members: [
+          for (final id in at.keys)
+            Member(
+              id: id,
+              name: id,
+              color: 0,
+              awaySince: away.contains(id) ? now : null,
+              position: LivePosition(lat: placeOf(at[id]).lat, lon: placeOf(at[id]).lon, time: now),
+            ),
+        ],
+      ),
+    );
+    await tester.settle();
+  }
 
+  Future<void> start(WidgetTester tester) async {
+    world = await tester.openApp();
+    await tester.shareRoute(world, begunAgo: Duration.zero);
+    watch = RouteScope.of(tester.element(find.byType(RouteTile)), listen: false);
+  }
+
+  group('lost is only who set off and is not with the others:', () {
     final back = find.text(RouteS.backToGroup);
 
     testWidgets('nobody at the start', (tester) async {
@@ -230,6 +226,75 @@ void main() {
       await see(tester, 24, {'me': 4, 'a': 24, 'b': 23});
       expect(back, findsOneWidget);
       await tester.shoot('route_9_stray');
+    });
+  });
+
+  group('at its end the route goes by itself:', () {
+    final strip = find.textContaining('See am Mittag');
+    final undo = find.widgetWithText(SnackBarAction, S.undo);
+    const end = 1000.0;
+    double minutes(double part) => watch.track!.secondsTo(watch.track!.metres, 1) / 60 * part;
+
+    testWidgets('the group’s from my map only, once', (tester) async {
+      await start(tester);
+      await see(tester, 1, {'me': 0, 'a': 0, 'b': 0});
+      await see(tester, 30, {'me': 29, 'a': 30, 'b': 28});
+      await see(tester, minutes(0.8), {'me': minutes(0.8), 'a': minutes(0.8), 'b': 31});
+      expect(strip, findsWidgets);
+      await see(tester, 90, {'me': end, 'a': end, 'b': end});
+      expect(strip, findsNothing);
+      expect(find.text(RouteS.done), findsOneWidget);
+      expect(world.group.view.value.group!.route, isNotNull);
+      await tester.shoot('route_10_arrived');
+
+      await tester.tap(undo);
+      await tester.settle();
+      await see(tester, 91, {'me': end, 'a': end, 'b': end});
+      expect(strip, findsWidgets);
+    });
+
+    testWidgets('also when the page of the route is open', (tester) async {
+      await start(tester);
+      await see(tester, 1, {'me': 0, 'a': 0});
+      await see(tester, minutes(0.8), {'me': minutes(0.8), 'a': minutes(0.8)});
+      await tester.tap(find.textContaining('See am Mittag, until').hitTestable());
+      await tester.settle();
+      await see(tester, 90, {'me': end, 'a': end});
+      expect(find.byType(RouteTile).hitTestable(), findsNothing);
+      expect(strip, findsNothing);
+      expect(undo, findsOneWidget);
+    });
+
+    testWidgets('an own one, also after the app was closed on the way', (tester) async {
+      await start(tester);
+      final group = world.group.view.value.group!.route!;
+      final routes = world.services.routes;
+      Future<void> follow(DateTime setAt) async {
+        await routes.update(
+          RouteBook(
+            following: SharedRoute(name: 'Mine', stops: group.stops, byMemberId: '', setAt: setAt),
+            hidden: group.setAt,
+          ),
+        );
+        await tester.settle();
+      }
+
+      // Made right where it ends.
+      await see(tester, 0, {'me': end});
+      await follow(demoNow.add(const Duration(minutes: 1)));
+      await see(tester, 2, {'me': end});
+      await see(tester, 90, {'me': end});
+      expect(routes.book.value.following, isNotNull);
+
+      await follow(demoNow.add(const Duration(minutes: 2)));
+      expect(routes.book.value.following, isNull);
+    });
+
+    testWidgets('not when the others are there', (tester) async {
+      await start(tester);
+      await see(tester, 1, {'me': 0, 'a': 0, 'b': 0});
+      await see(tester, minutes(1), {'me': minutes(0.6), 'a': end, 'b': end});
+      expect(strip, findsWidgets);
     });
   });
 

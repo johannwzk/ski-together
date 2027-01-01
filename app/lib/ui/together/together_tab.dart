@@ -170,7 +170,10 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     _ready = true;
     _services = context.services;
     _track = LiveTrack(_services.recorder);
-    _route = RouteWatch(_services, widget.issues);
+    _route = RouteWatch(_services, widget.issues)
+      ..onArrived = () {
+        if (mounted) unawaited(routeArrived(context, _route));
+      };
     _pisteMode = PisteMode(maps: _services.pisteMaps, recorder: _services.recorder, map: _map);
     _people = PeopleWatch(_services, _map)..awake = isOnScreen;
     _route.picker

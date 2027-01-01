@@ -19,7 +19,12 @@ Future<bool> removeRoute(BuildContext context, RouteWatch watch) async {
   return true;
 }
 
-Future<void> _removeMine(BuildContext context, RouteWatch watch) async {
+/// At the end of the route, which nobody needs any more. The others keep the group's until they
+/// are there as well.
+Future<void> routeArrived(BuildContext context, RouteWatch watch) =>
+    _removeMine(context, watch, message: RouteS.done);
+
+Future<void> _removeMine(BuildContext context, RouteWatch watch, {String? message}) async {
   final route = watch.route;
   if (route == null) return;
   final routes = context.services.routes;
@@ -27,7 +32,7 @@ Future<void> _removeMine(BuildContext context, RouteWatch watch) async {
   // First, as whatever was tapped goes away with the route.
   showMessage(
     context,
-    own ? RouteS.removed : RouteS.removedMine,
+    message ?? (own ? RouteS.removed : RouteS.removedMine),
     undo: () => routes.update(before),
   );
   await routes.update(own ? before.follow(null) : before.hide(route));

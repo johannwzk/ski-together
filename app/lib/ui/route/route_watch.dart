@@ -77,6 +77,15 @@ class RouteWatch extends ChangeNotifier {
   List<GeoPoint> _goals = const [];
 
   RouteProgress? get mine => _mine;
+
+  /// Called once when I have come to the end of the route.
+  VoidCallback? onArrived;
+
+  /// Whether I came along the route and am at its end now.
+  bool _isThere = false;
+
+  /// The route [onArrived] was called for. It may be brought back after that.
+  Object? _arrivedOn;
   double get _myPace => services.sessions.pace;
   GroupView get _group => services.group.view.value;
 
@@ -200,6 +209,7 @@ class RouteWatch extends ChangeNotifier {
       _track = null;
       _triedOn = null;
       _mine = null;
+      _isThere = false;
       _friends.clear();
       // While a route is made longer its line stays until the new one is found.
       if (route == null) _lines = const [];
@@ -267,9 +277,28 @@ class RouteWatch extends ChangeNotifier {
         pace: _myPace,
         activity: live.activity,
       );
-      _mine = track.locate(position, last: _mine, startAt: startAt);
+      final before = _mine, mine = _mine = track.locate(position, last: before, startAt: startAt);
+      // The app may have been closed on the way. Who is there long before they can be has only
+      // made a route that ends here.
+      bool hadTime() =>
+          last.time.difference(startAt).inSeconds > track.secondsTo(track.metres, _myPace) / 2;
+      _isThere =
+          mine.isDone &&
+          (_isThere || (before == null ? hadTime() : before.hasStarted && !before.isDone));
+      _tellArrived();
     }
     _draw();
+  }
+
+  /// Not while more stops are being added to the route.
+  void _tellArrived() {
+    final key = _keyOf(_route);
+    if (!_isThere || key == _arrivedOn || picker.picking != null) return;
+    _arrivedOn = key;
+    // Later, as this changes the route.
+    scheduleMicrotask(() {
+      if (!_disposed && _keyOf(_route) == key) onArrived?.call();
+    });
   }
 
   /// Some set off before the time agreed on.
