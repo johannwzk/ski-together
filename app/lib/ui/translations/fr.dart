@@ -43,6 +43,14 @@ class TextsFr extends Texts {
   String get daySplit => 'Ce sont maintenant deux journées';
   String get dayJoined => 'C’est maintenant une seule journée';
   String get dayDeleted => 'Journée supprimée';
+  String get binTitle => 'Corbeille';
+  String binText(int days) =>
+      'Les journées supprimées restent ici $days jours. Ensuite, elles disparaissent pour de bon.';
+  String keptUntil(String date) => 'Gardée jusqu’au $date';
+  String get bringBack => 'Restaurer';
+  String get dayBack => 'La journée est de retour';
+  String get deleteForGood => 'Supprimer définitivement';
+  String get deleteForGoodTitle => 'Supprimer définitivement cette journée ?';
   String get editFailed => 'Ça n’a pas marché. Rien n’a changé.';
 
   // backup

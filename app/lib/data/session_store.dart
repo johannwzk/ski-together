@@ -42,6 +42,7 @@ class DbSessionStore implements SessionStore {
   final Future<void> Function() Function(BackupExtras extras, {required bool firstDays})? onExtras;
 
   final _sessions = ValueNotifier<List<SessionSummary>>(const []);
+  final _deleted = ValueNotifier<List<DeletedDay>>(const []);
   Future<void>? _updating;
   bool _again = false;
 
@@ -53,12 +54,18 @@ class DbSessionStore implements SessionStore {
   ValueListenable<List<SessionSummary>> get sessions => _sessions;
 
   @override
+  ValueListenable<List<DeletedDay>> get deleted => _deleted;
+
+  @override
   double get pace => learnPace(db.recentRunPaces());
 
   void _reload() {
     final photos = db.photoIds();
     _join = _joins;
     _sessions.value = [for (final r in db.finishedSessions()) _summary(r, photos[r.key])];
+    final deleted = db.deletedSessions();
+    if (deleted.isEmpty && _deleted.value.isEmpty) return;
+    _deleted.value = [for (final (r, at) in deleted) (day: _summary(r, photos[r.key]), at: at)];
   }
 
   SessionSummary _summary(SessionRow r, List<int>? photos) => SessionSummary(
@@ -148,6 +155,15 @@ class DbSessionStore implements SessionStore {
     _reload();
     onLiftRides?.call();
     return () => _undo(replaced: [id]);
+  }
+
+  @override
+  Future<void> bringBack(String id) => _undo(replaced: [id]);
+
+  @override
+  Future<void> deleteForGood(String id) async {
+    db.deleteSession(id);
+    _reload();
   }
 
   @override

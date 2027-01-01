@@ -8,6 +8,7 @@ import '../services.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
 import '../theme/theme.dart';
+import 'edit/day_menu.dart';
 import 'seasons.dart';
 import 'session_page.dart';
 
@@ -113,7 +114,7 @@ class _DayTile extends StatelessWidget {
     final descent = context.shows(ShownPart.descent),
         distance = context.shows(ShownPart.distance),
         speed = context.shows(ShownPart.speed);
-    return InkWell(
+    final content = InkWell(
       onTap: () => openSession(context, day.id),
       child: Container(
         margin: const EdgeInsets.only(left: 16),
@@ -183,6 +184,7 @@ class _DayTile extends StatelessWidget {
         ),
       ),
     );
+    return DayMenuOnHold(day: day, child: content);
   }
 }
 

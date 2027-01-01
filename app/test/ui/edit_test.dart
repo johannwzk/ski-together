@@ -117,6 +117,84 @@ void main() {
     expect(find.text('Fresh snow'), findsOneWidget);
   });
 
+  Future<DemoSessions> openList(WidgetTester tester, {bool dark = false, double text = 1}) async {
+    final world = await tester.openApp(dark: dark, recording: false, textScale: text);
+    await tester.tapText(S.tabHistory);
+    return world.sessions;
+  }
+
+  Future<void> hold(WidgetTester tester, String entry) async {
+    await tester.longPress(find.text('Fresh snow'));
+    await tester.settle();
+    await tester.tapText(entry);
+  }
+
+  testWidgets('a day in the list has the same menu under a finger that stays', (tester) async {
+    final sessions = await openList(tester);
+    final before = sessions.sessions.value.length;
+    await tester.longPress(find.text('Fresh snow'));
+    await tester.settle();
+    await tester.shoot('hold-menu');
+    for (final entry in [S.rename, S.edit, S.delete]) {
+      expect(find.text(entry), findsOneWidget);
+    }
+    await tester.tapText(S.delete);
+    expect(sessions.sessions.value, hasLength(before - 1));
+    await tester.tapText(S.undo);
+
+    await hold(tester, S.edit);
+    await tester.tapText(S.splitTitle);
+    await tester.tapText(S.splitSave);
+    expect(find.text('Fresh snow'), findsNWidgets(2), reason: 'still on the list');
+    await tester.tapText(S.undo);
+
+    await hold(tester, S.rename);
+    await tester.enterText(find.byType(TextField), 'Powder');
+    await tester.tapText(S.save);
+    expect(find.text('Powder'), findsOneWidget);
+  });
+
+  /// Below all days, once "Day deleted" is gone again.
+  Future<void> findBin(WidgetTester tester) async {
+    await tester.pump(const Duration(seconds: 9));
+    await tester.settle();
+    await tester.scrollTo(S.binTitle);
+  }
+
+  for (final dark in [false, true]) {
+    final suffix = dark ? 'dark' : 'light';
+    testWidgets('the bin brings a day back or deletes it for good, $suffix', (tester) async {
+      final sessions = await openList(tester, dark: dark);
+      final before = sessions.sessions.value.length;
+      final bin = find.text(S.binTitle, skipOffstage: false);
+      expect(bin, findsNothing);
+      await hold(tester, S.delete);
+      await findBin(tester);
+      await tester.shoot('bin-tile-$suffix');
+      await tester.tapText(S.binTitle);
+      await tester.shoot('bin-$suffix');
+      await tester.tapText(S.bringBack);
+      // Nothing left there: back to the days.
+      expect(bin, findsNothing);
+      expect(find.text(S.dayBack), findsOneWidget);
+      expect(sessions.sessions.value, hasLength(before));
+
+      await tester.ensureVisible(find.text('Fresh snow'));
+      await tester.settle();
+      await hold(tester, S.delete);
+      await findBin(tester);
+      await tester.tapText(S.binTitle);
+      await tester.tapText(S.deleteForGood);
+      await tester.shoot('bin-sure-$suffix');
+      await tester.tapText(S.cancel);
+      expect(sessions.deleted.value, hasLength(1));
+      await tester.tapText(S.deleteForGood);
+      await tester.tapText(S.deleteForGood);
+      expect(sessions.deleted.value, isEmpty);
+      expect(bin, findsNothing);
+    });
+  }
+
   testWidgets('large text fits', (tester) async {
     await openDay(tester, text: 1.6);
     await edit(tester, S.cutTitle);

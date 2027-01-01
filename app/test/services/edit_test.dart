@@ -163,6 +163,104 @@ void main() {
     expect(store(db.points(day.key)), isTrue);
   });
 
+  group('a deleted day', () {
+    Set<String> bin() => {for (final (day, _) in db.deletedSessions()) day.id};
+    Set<String> shown() => {for (final s in db.finishedSessions()) s.id};
+    DateTime after(int days) => t0.add(Duration(days: days));
+
+    test('stays in the bin for 30 days, over every start of the app', () {
+      final day = record(way(0, 60)), other = record(way(100, 160));
+      db.hideSession(day.id, now: t0);
+      db.dropReplaced(now: after(29));
+      expect(
+        [bin(), shown()],
+        [
+          {day.id},
+          {other.id},
+        ],
+      );
+      expect(db.undoChange(replaced: [day.id]), isTrue);
+      expect(
+        [bin(), shown()],
+        [
+          isEmpty,
+          {day.id, other.id},
+        ],
+      );
+      expect(db.wholeTrack(day.key), isNotEmpty);
+
+      db.dropReplaced(now: after(200));
+      db.hideSession(day.id, now: after(200));
+      db.dropReplaced(now: after(231));
+      expect(bin(), isEmpty);
+      expect(db.session(day.id), isNull);
+      expect(db.undoChange(replaced: [day.id]), isFalse);
+    });
+
+    test('is not mixed up with one that gave way to others', () {
+      final day = record(way(0, 60));
+      db.dropReplaced(now: t0);
+      final [a, b] = db.split(day.id, minute(30))!;
+      db.hideSession(a, now: t0);
+      db.dropReplaced(now: t0);
+      expect(
+        [bin(), shown()],
+        [
+          {a},
+          {b},
+        ],
+      );
+      expect(db.session(day.id), isNull);
+    });
+
+    test('from just before there was a bin is still there', () {
+      final deleted = record(way(0, 60)), halved = record(way(100, 160));
+      final parts = db.split(halved.id, minute(130))!;
+      db.hideSession(deleted.id);
+      db.putJson('deleted', null);
+      db.dropReplaced(now: t0);
+      expect(
+        [bin(), shown()],
+        [
+          {deleted.id},
+          {...parts},
+        ],
+      );
+      expect(db.session(halved.id), isNull);
+    });
+
+    test('is shown by the store, and comes back with all there was', () async {
+      final maps = MapRepository(
+        dir: '${dir.path}/map',
+        client: MockClient((_) => throw const SocketException('offline')),
+      );
+      DbSessionStore open() => DbSessionStore(
+        db: db,
+        analyzer: SessionAnalyzer(db: db, maps: maps),
+      );
+      final day = record(skiRun(1200));
+      final store = open();
+      await store.refresh();
+      final before = store.sessions.value.single.stats.descentM;
+      await store.setNote(day.id, 'Powder');
+      await store.delete(day.id);
+      expect(store.sessions.value, isEmpty);
+
+      final again = open();
+      final (day: kept, :at) = again.deleted.value.single;
+      expect((kept.note, kept.stats.descentM), ('Powder', before));
+      expect(DateTime.now().difference(at).inMinutes, 0);
+      await again.bringBack(day.id);
+      expect(again.deleted.value, isEmpty);
+      expect(again.sessions.value.single.stats.descentM, before);
+
+      await again.delete(day.id);
+      await again.deleteForGood(day.id);
+      expect([...again.deleted.value, ...again.sessions.value], isEmpty);
+      expect(db.session(day.id), isNull);
+    });
+  });
+
   test('an edited day survives backup and restore, and no older file brings back the rest', () {
     final day = record(way(0, 60));
     final file = '${dir.path}/backup.zip';

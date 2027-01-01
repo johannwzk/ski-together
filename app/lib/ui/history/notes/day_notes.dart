@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app_api.dart';
 import '../../common/busy_button.dart';
+import '../../common/menu_at.dart';
 import '../../common/section.dart';
 import '../../common/sheets.dart';
 import '../../services.dart';
@@ -30,6 +31,14 @@ class DayNotes extends StatelessWidget {
     } on Exception {
       if (context.mounted) showMessage(context, S.photosFailed);
     }
+  }
+
+  Future<void> _holdPhoto(BuildContext context, int photo, Offset at) async {
+    final delete = await showMenuAt(context, at, [
+      PopupMenuItem(value: true, height: 56, child: Text(S.photoDelete)),
+    ]);
+    if (delete == null || !context.mounted) return;
+    await deletePhoto(context, photo);
   }
 
   @override
@@ -79,6 +88,7 @@ class DayNotes extends StatelessWidget {
                       dimension: 148,
                       child: GestureDetector(
                         onTap: () => openPhotos(context, day: day.id, first: i),
+                        onLongPressStart: (d) => _holdPhoto(context, photos[i], d.globalPosition),
                         child: DayPhoto(photos[i], key: ValueKey(photos[i]), height: 148),
                       ),
                     ),

@@ -9,11 +9,13 @@ import 'package:path_provider/path_provider.dart';
 import 'package:ski_core/ski_core.dart';
 import 'package:sqlite3/sqlite3.dart';
 
+import '../app_api.dart' show keepDeleted;
 import 'json_codec.dart';
 import 'packed_track.dart';
 import 'same_recording.dart';
 
 part 'database_apart.dart';
+part 'database_bin.dart';
 part 'database_edits.dart';
 part 'database_notes.dart';
 part 'database_packed.dart';
@@ -286,16 +288,9 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
         for (final id in replaced) {
           _setStateOf(id, SessionState.finished);
         }
+        _takeOut(replaced);
         return true;
       });
-
-  /// Deletes for good what nobody wants back any more.
-  void dropReplaced() => transaction(() {
-    final rows = _db.select("SELECT id FROM sessions WHERE state = 'replaced'");
-    for (final r in rows) {
-      _delete(r['id'] as String);
-    }
-  });
 
   /// Saved sessions that share some time with the one from [start] to [end].
   List<SessionRow> finishedBetween(DateTime start, DateTime end) => [
@@ -388,10 +383,10 @@ CREATE TABLE kv(k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID;''',
   void renameSession(String id, String name) =>
       _db.execute('UPDATE sessions SET name = ? WHERE id = ?', [name, id]);
 
-  void deleteSession(String id) => transaction(() => _delete(id));
-
-  /// Deletes a session in a way that [undoChange] can take back.
-  void hideSession(String id) => _setStateOf(id, SessionState.replaced);
+  void deleteSession(String id) => transaction(() {
+    _delete(id);
+    _takeOut([id]);
+  });
 
   void _delete(String id) {
     for (final (table, _) in _sessionParts) {

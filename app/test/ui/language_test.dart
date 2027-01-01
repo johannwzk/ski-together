@@ -329,6 +329,16 @@ void main() {
         expect(tester.cutTexts, isEmpty);
         await tester.closeSheet();
       }
+      await tester.tap(find.byTooltip(S.more).hitTestable());
+      await tester.settle();
+      await tester.tapText(S.delete);
+      await tester.pump(const Duration(seconds: 9));
+      await tester.settle();
+      await tester.scrollTo(S.binTitle);
+      await tester.tapText(S.binTitle);
+      expect(tester.cutTexts, isEmpty);
+      await tester.tapText(S.deleteForGood);
+      expect(tester.cutTexts, isEmpty);
     });
   }
 

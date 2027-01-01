@@ -10,6 +10,7 @@ import '../settings/settings_page.dart';
 import '../strings.dart';
 import '../theme/theme.dart';
 import 'bests_page.dart';
+import 'deleted_days.dart';
 import 'import_sheet.dart';
 import 'month_section.dart';
 import 'seasons.dart';
@@ -75,6 +76,7 @@ class _HistoryTabState extends State<HistoryTab> {
             sums: months.length > 1,
             initiallyOpen: i == 0,
           ),
+        const DeletedDaysTile(),
       ],
     );
   }
@@ -168,6 +170,8 @@ class _Empty extends StatelessWidget {
             Text(S.historyEmptyText, style: text.bodyLarge),
             const SizedBox(height: 26),
             BusyButton(label: S.importDays, onPressed: onImport),
+            const SizedBox(height: 12),
+            const DeletedDaysTile(),
           ],
         ),
       ),

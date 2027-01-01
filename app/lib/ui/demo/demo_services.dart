@@ -955,6 +955,12 @@ class DemoSessions implements SessionStore {
   @override
   final ValueNotifier<List<SessionSummary>> sessions = ValueNotifier(const []);
 
+  @override
+  final ValueNotifier<List<DeletedDay>> deleted = ValueNotifier(const []);
+
+  /// What [deleted] shows, with all there is of each day.
+  final _bin = <String, SessionDetail>{};
+
   void _publish() =>
       sessions.value = [for (final d in _details.values) d.summary]
         ..sort((a, b) => b.start.compareTo(a.start));
@@ -1030,7 +1036,28 @@ class DemoSessions implements SessionStore {
   }
 
   @override
-  Future<Undo?> delete(String id) => _change([id], const []);
+  Future<Undo?> delete(String id) async {
+    final day = _bin[id] = _details.remove(id)!;
+    deleted.value = [(day: day.summary, at: uiNow()), ...deleted.value];
+    _publish();
+    return () => bringBack(id);
+  }
+
+  @override
+  Future<void> bringBack(String id) async {
+    if (_bin[id] case final day?) _details[id] = day;
+    await deleteForGood(id);
+    _publish();
+  }
+
+  @override
+  Future<void> deleteForGood(String id) async {
+    _bin.remove(id);
+    deleted.value = [
+      for (final d in deleted.value)
+        if (d.day.id != id) d,
+    ];
+  }
 
   @override
   Future<Undo?> cut(String id, DateTime from, DateTime to) async {

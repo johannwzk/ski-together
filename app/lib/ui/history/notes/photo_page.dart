@@ -14,6 +14,24 @@ void openPhotos(BuildContext context, {required String day, required int first})
       ),
     );
 
+/// Deletes a photo and offers to undo that. Returns whether it was still there.
+Future<bool> deletePhoto(BuildContext context, int photo) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final undo = await context.services.sessions.deletePhoto(photo);
+  if (undo == null) return false;
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(S.photoDeleted),
+        duration: const Duration(seconds: 8),
+        persist: false,
+        action: SnackBarAction(label: S.undo, onPressed: undo),
+      ),
+    );
+  return true;
+}
+
 class PhotoPage extends StatefulWidget {
   const PhotoPage({super.key, required this.day, required this.first});
 
@@ -39,20 +57,7 @@ class _PhotoPageState extends State<PhotoPage> {
 
   Future<void> _delete(List<int> photos) async {
     final navigator = Navigator.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    final undo = await context.services.sessions.deletePhoto(photos[_shown]);
-    if (undo == null) return;
-    if (photos.length == 1) navigator.pop();
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(S.photoDeleted),
-          duration: const Duration(seconds: 8),
-          persist: false,
-          action: SnackBarAction(label: S.undo, onPressed: undo),
-        ),
-      );
+    if (await deletePhoto(context, photos[_shown]) && photos.length == 1) navigator.pop();
   }
 
   @override

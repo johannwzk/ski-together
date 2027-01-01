@@ -46,6 +46,7 @@ class SavedRoutesSheet extends StatelessWidget {
               clipBehavior: Clip.antiAlias,
               child: InkWell(
                 onTap: () => Navigator.pop(context, route),
+                onLongPress: () => _delete(context, route),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 10, 4, 10),
                   child: Row(

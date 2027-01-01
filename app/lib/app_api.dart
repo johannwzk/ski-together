@@ -279,9 +279,18 @@ class GpxImport {
 /// Takes back the last change of a day.
 typedef Undo = Future<void> Function();
 
+/// A day in the bin, and since when.
+typedef DeletedDay = ({SessionSummary day, DateTime at});
+
+/// So long a deleted day can be brought back.
+const keepDeleted = Duration(days: 30);
+
 abstract class SessionStore {
   /// All saved sessions, newest first. Changes after import, stop, delete.
   ValueListenable<List<SessionSummary>> get sessions;
+
+  /// The days in the bin, the last deleted one first.
+  ValueListenable<List<DeletedDay>> get deleted;
 
   /// How fast this person skis, for [SkierProfile.speedFactor]. Learned from the
   /// last sessions, 1 as long as there are too few.
@@ -294,6 +303,8 @@ abstract class SessionStore {
 
   /// These change a day by hand, and return what undoes that, or null when it was not possible.
   /// The numbers are computed anew before they end.
+  ///
+  /// A deleted day lies in the bin for [keepDeleted].
   Future<Undo?> delete(String id);
 
   /// Shows only the part [from]..[to] of all that was recorded. The rest stays on the phone.
@@ -304,6 +315,12 @@ abstract class SessionStore {
 
   /// Makes one day of two.
   Future<Undo?> join(String id, String other);
+
+  /// Takes a day out of the bin again.
+  Future<void> bringBack(String id);
+
+  /// Deletes a day in the bin. Nothing undoes that.
+  Future<void> deleteForGood(String id);
 
   /// Empty takes the note away.
   Future<void> setNote(String id, String note);

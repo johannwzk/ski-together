@@ -42,6 +42,14 @@ class TextsNl extends Texts {
   String get daySplit => 'Dit zijn nu twee dagen';
   String get dayJoined => 'Dit is nu één dag';
   String get dayDeleted => 'Dag verwijderd';
+  String get binTitle => 'Onlangs verwijderd';
+  String binText(int days) =>
+      'Verwijderde dagen blijven hier $days dagen staan. Daarna zijn ze voorgoed weg.';
+  String keptUntil(String date) => 'Blijft tot $date';
+  String get bringBack => 'Terugzetten';
+  String get dayBack => 'De dag is terug';
+  String get deleteForGood => 'Voorgoed verwijderen';
+  String get deleteForGoodTitle => 'Deze dag voorgoed verwijderen?';
   String get editFailed => 'Dat lukte niet. Er is niets veranderd.';
 
   // backup

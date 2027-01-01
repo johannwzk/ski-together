@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app_api.dart';
 import '../../common/busy_button.dart';
+import '../../common/menu_at.dart';
 import '../../common/sheets.dart';
 import '../../format.dart';
 import '../../services.dart';
@@ -15,7 +16,49 @@ class DayMenu extends StatelessWidget {
 
   final SessionSummary day;
 
-  Future<void> _rename(BuildContext context) => showSkiSheet<void>(
+  @override
+  Widget build(BuildContext context) => PopupMenuButton<VoidCallback>(
+    tooltip: S.more,
+    onSelected: (action) => action(),
+    itemBuilder: (_) => _DayActions(context, day, onItsPage: true).entries,
+  );
+}
+
+/// The same for a day in a list, after a long press.
+class DayMenuOnHold extends StatelessWidget {
+  const DayMenuOnHold({super.key, required this.day, required this.child});
+
+  final SessionSummary day;
+  final Widget child;
+
+  Future<void> _show(BuildContext context, Offset at) async {
+    // What was held may be gone before its day is changed.
+    final stays = Navigator.of(context).context;
+    final action = await showMenuAt(context, at, _DayActions(stays, day, onItsPage: false).entries);
+    action?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      GestureDetector(onLongPressStart: (d) => _show(context, d.globalPosition), child: child);
+}
+
+class _DayActions {
+  const _DayActions(this.context, this.day, {required this.onItsPage});
+
+  final BuildContext context;
+  final SessionSummary day;
+
+  /// Whether its page is open, which has to be left when the day is no more.
+  final bool onItsPage;
+
+  List<PopupMenuEntry<VoidCallback>> get entries => [
+    PopupMenuItem(value: _rename, height: 56, child: Text(S.rename)),
+    PopupMenuItem(value: _edit, height: 56, child: Text(S.edit)),
+    PopupMenuItem(value: _delete, height: 56, child: Text(S.delete)),
+  ];
+
+  Future<void> _rename() => showSkiSheet<void>(
     context,
     (_) => _RenameSheet(
       name: dayTitle(day),
@@ -24,23 +67,26 @@ class DayMenu extends StatelessWidget {
   );
 
   /// The rarer things, each named in full.
-  Future<void> _edit(BuildContext context, List<SessionSummary> others) async {
+  Future<void> _edit() async {
+    final date = DateUtils.dateOnly(day.start.toLocal());
+    final others = [
+      for (final d in context.services.sessions.sessions.value)
+        if (d.id != day.id && DateUtils.dateOnly(d.start.toLocal()) == date) d,
+    ];
     final action = await showSkiSheet<VoidCallback>(
       context,
       (_) => _EditSheet({
-        S.cutTitle: (Icons.content_cut_rounded, () => _cut(context)),
-        S.splitTitle: (Icons.call_split_rounded, () => _cut(context, split: true)),
-        if (others.isNotEmpty)
-          S.joinTitle: (Icons.call_merge_rounded, () => _join(context, others)),
+        S.cutTitle: (Icons.content_cut_rounded, _cut),
+        S.splitTitle: (Icons.call_split_rounded, () => _cut(split: true)),
+        if (others.isNotEmpty) S.joinTitle: (Icons.call_merge_rounded, () => _join(others)),
       }),
     );
     if (context.mounted) action?.call();
   }
 
-  Future<void> _delete(BuildContext context) =>
-      _leaveAfter(context, S.dayDeleted, context.services.sessions.delete(day.id));
+  Future<void> _delete() => _leaveAfter(S.dayDeleted, context.services.sessions.delete(day.id));
 
-  Future<void> _cut(BuildContext context, {bool split = false}) async {
+  Future<void> _cut({bool split = false}) async {
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final detail = await context.services.sessions.load(day.id);
@@ -54,18 +100,18 @@ class DayMenu extends StatelessWidget {
     );
     if (undo == null) return;
     // This day is two others now.
-    if (split) navigator.pop();
+    if (split && onItsPage) navigator.pop();
     _offerUndo(messenger, split ? S.daySplit : S.dayCut, undo);
   }
 
-  Future<void> _join(BuildContext context, List<SessionSummary> others) async {
+  Future<void> _join(List<SessionSummary> others) async {
     final other = await showSkiSheet<SessionSummary>(context, (_) => _JoinSheet(others: others));
     if (other == null || !context.mounted) return;
-    await _leaveAfter(context, S.dayJoined, context.services.sessions.join(day.id, other.id));
+    await _leaveAfter(S.dayJoined, context.services.sessions.join(day.id, other.id));
   }
 
-  /// The day of this page is no more: back to the others.
-  Future<void> _leaveAfter(BuildContext context, String done, Future<Undo?> change) async {
+  /// The day is no more: back to the others.
+  Future<void> _leaveAfter(String done, Future<Undo?> change) async {
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     Undo? undo;
@@ -78,26 +124,8 @@ class DayMenu extends StatelessWidget {
       if (context.mounted) showMessage(context, S.editFailed);
       return;
     }
-    navigator.pop();
+    if (onItsPage) navigator.pop();
     _offerUndo(messenger, done, undo);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final date = DateUtils.dateOnly(day.start.toLocal());
-    final others = [
-      for (final d in context.services.sessions.sessions.value)
-        if (d.id != day.id && DateUtils.dateOnly(d.start.toLocal()) == date) d,
-    ];
-    return PopupMenuButton<VoidCallback>(
-      tooltip: S.more,
-      onSelected: (action) => action(),
-      itemBuilder: (_) => [
-        PopupMenuItem(value: () => _rename(context), child: Text(S.rename)),
-        PopupMenuItem(value: () => _edit(context, others), child: Text(S.edit)),
-        PopupMenuItem(value: () => _delete(context), child: Text(S.delete)),
-      ],
-    );
   }
 }
 

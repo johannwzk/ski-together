@@ -100,10 +100,19 @@ void main() {
       expect(day(sessions).photos, [before[0], before[2]]);
       await tester.tapText(S.undo);
       expect(day(sessions).photos, before);
-
-      // An empty note is none.
       await tester.pageBack();
       await tester.settle();
+
+      // The same with a finger that stays on a photo of the day.
+      await tester.longPress(find.byType(DayPhoto).first);
+      await tester.settle();
+      await tester.shoot('notes-hold-$suffix');
+      await tester.tapText(S.photoDelete);
+      expect(day(sessions).photos, before.sublist(1));
+      await tester.tapText(S.undo);
+      expect(day(sessions).photos, before);
+
+      // An empty note is none.
       await tester.tapText(note);
       await tester.enterText(find.byType(TextField), ' ');
       await tester.tapText(S.save);

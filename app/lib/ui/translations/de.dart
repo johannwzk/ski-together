@@ -834,6 +834,14 @@ class TextsDe extends Texts {
   String get daySplit => 'Das sind jetzt zwei Tage';
   String get dayJoined => 'Das ist jetzt ein Tag';
   String get dayDeleted => 'Tag gelöscht';
+  String get binTitle => 'Zuletzt gelöscht';
+  String binText(int days) =>
+      'Gelöschte Tage bleiben $days Tage hier. Danach sind sie endgültig weg.';
+  String keptUntil(String date) => 'Bleibt bis $date';
+  String get bringBack => 'Wiederherstellen';
+  String get dayBack => 'Der Tag ist wieder da';
+  String get deleteForGood => 'Endgültig löschen';
+  String get deleteForGoodTitle => 'Diesen Tag endgültig löschen?';
   String get editFailed => 'Das hat nicht geklappt. Es wurde nichts geändert.';
 
   // backup

@@ -807,6 +807,13 @@ class Texts {
   String get daySplit => 'These are two days now';
   String get dayJoined => 'This is one day now';
   String get dayDeleted => 'Day deleted';
+  String get binTitle => 'Recently deleted';
+  String binText(int days) => 'Deleted days stay here for $days days. Then they are gone for good.';
+  String keptUntil(String date) => 'Kept until $date';
+  String get bringBack => 'Bring back';
+  String get dayBack => 'Day is back';
+  String get deleteForGood => 'Delete for good';
+  String get deleteForGoodTitle => 'Delete this day for good?';
   String get editFailed => 'That did not work. Nothing was changed.';
 
   // backup
