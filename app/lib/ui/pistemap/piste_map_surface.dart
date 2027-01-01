@@ -1,13 +1,15 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
 import '../../app_api.dart';
+import '../map/crowds.dart';
 import '../map/hand_moves.dart';
 import '../map/map_hit.dart';
-import '../map/map_scene.dart';
+import '../map/map_people.dart';
 import '../map/ski_map_view.dart';
 import '../theme/colors.dart';
 import 'picture_camera.dart';
@@ -22,6 +24,7 @@ class PisteMapSurface extends StatefulWidget {
     super.key,
     required this.picture,
     required this.scene,
+    required this.people,
     required this.placer,
     required this.controller,
     required this.padding,
@@ -33,6 +36,7 @@ class PisteMapSurface extends StatefulWidget {
 
   final PisteMapPicture picture;
   final PictureScene scene;
+  final ValueListenable<MapPeople> people;
 
   /// Null for a picture without places.
   final PanoramaPlacer? placer;
@@ -72,6 +76,15 @@ class PisteMapSurfaceState extends State<PisteMapSurface>
   bool _held = false;
   double _scale = 1;
 
+  final _crowds = CrowdKeeper();
+  final _markers = ValueNotifier(const Markers());
+
+  /// Where people are on the picture, which takes a moment to find out.
+  var _places = <GeoPoint, PicturePlace?>{};
+
+  @visibleForTesting
+  Markers get markers => _markers.value;
+
   /// Where on the screen a place of the picture is.
   Offset whereIs(PicturePoint p) => _camera.value!.project(p, _size);
 
@@ -79,6 +92,7 @@ class PisteMapSurfaceState extends State<PisteMapSurface>
   void initState() {
     super.initState();
     widget.controller.attach(this);
+    widget.people.addListener(_arrange);
   }
 
   @override
@@ -88,6 +102,14 @@ class PisteMapSurfaceState extends State<PisteMapSurface>
     if (old.controller != widget.controller) {
       old.controller.detach(this);
       widget.controller.attach(this);
+    }
+    if (old.people != widget.people) {
+      old.people.removeListener(_arrange);
+      widget.people.addListener(_arrange);
+    }
+    if (old.people != widget.people || old.placer != widget.placer) {
+      _places = {};
+      _arrange();
     }
     if (old.picture != widget.picture) {
       // The same tiles, only with other places on them, are loaded again as well.
@@ -105,10 +127,30 @@ class PisteMapSurfaceState extends State<PisteMapSurface>
   @override
   void dispose() {
     widget.controller.detach(this);
+    widget.people.removeListener(_arrange);
+    _markers.dispose();
     _flight.dispose();
     _tiles.dispose();
     _camera.dispose();
     super.dispose();
+  }
+
+  // ------------------------------------------------------------------ people
+
+  PicturePlace? _placeOf(GeoPoint at) => _places.putIfAbsent(at, () => widget.placer?.place(at));
+
+  Projection _projection(PictureCamera camera) => (at) {
+    final place = _placeOf(at);
+    return place == null ? null : camera.project(place.at, _size);
+  };
+
+  void _arrange() {
+    final camera = _camera.value;
+    if (camera == null) return;
+    final all = widget.people.value;
+    final here = {for (final p in all.people) p.at, ?all.me};
+    _places.removeWhere((at, _) => !here.contains(at));
+    _markers.value = _crowds.arrange(all, _projection(camera));
   }
 
   // ------------------------------------------------------------------ camera
@@ -117,7 +159,9 @@ class PisteMapSurfaceState extends State<PisteMapSurface>
 
   void _show(PictureCamera camera) {
     final shown = _inside(camera);
+    final sameSize = shown.widthPx == _camera.value?.widthPx;
     _camera.value = shown;
+    if (!sameSize) _arrange();
     _tiles.want(shown, _size, _pixelRatio);
   }
 
@@ -260,13 +304,9 @@ class PisteMapSurfaceState extends State<PisteMapSurface>
   MapHit? hitAt(Offset at) {
     final camera = _camera.value;
     if (camera == null) return null;
-    MapPerson? person;
-    var best = fingerPx * 1.2;
-    for (final (who, place) in widget.scene.people) {
-      final d = (camera.project(place.at, _size) - at).distance;
-      if (d < best) (person, best) = (who, d);
-    }
-    if (person != null) return MapHit(person: person);
+    final near = PictureCamera(camera.center, math.max(camera.widthPx, _size.width * _nearest));
+    final person = _markers.value.hitAt(at, _projection(camera), near: _projection(near));
+    if (person != null) return person;
     if (widget.scene.meet case final meet?) {
       final pin = camera.project(meet.at, _size) - const Offset(0, 22);
       if ((pin - at).distance < fingerPx * 1.3) return const MapHit(meet: true);
@@ -383,7 +423,20 @@ class PisteMapSurfaceState extends State<PisteMapSurface>
                       painter: PicturePainter(
                         scene: widget.scene,
                         camera: _camera,
+                        dark: context.isDark,
+                        colors: context.colors,
+                      ),
+                    ),
+                  ),
+                  RepaintBoundary(
+                    child: CustomPaint(
+                      painter: PicturePeoplePainter(
+                        markers: _markers,
+                        placeOf: _placeOf,
+                        me: widget.scene.me,
+                        meColor: memberColor(widget.scene.scene.meColor),
                         meIsOld: widget.meIsOld,
+                        camera: _camera,
                         dark: context.isDark,
                         colors: context.colors,
                       ),

@@ -4,7 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
+import '../map/crowds.dart';
 import '../map/map_icons.dart';
+import '../map/map_people.dart';
 import '../map/place_sign.dart';
 import '../theme/colors.dart';
 import '../together/meet_title.dart';
@@ -62,24 +64,23 @@ class TilePainter extends CustomPainter {
 /// Further out there would be more dots than picture.
 bool showsJunctions(PictureCamera camera) => camera.widthPx >= 1300;
 
-/// Everything on top of it. The picture is colourful: all that is drawn here has a white and
-/// a dark rim.
+/// The picture is colourful: all that is drawn on it has a white and a dark rim.
+const _ink = SkiColors.onGo;
+
+/// Places and lines on top of it.
 class PicturePainter extends CustomPainter {
   PicturePainter({
     required this.scene,
     required this.camera,
-    required this.meIsOld,
     required this.dark,
     required this.colors,
   }) : super(repaint: camera);
 
   final PictureScene scene;
   final ValueListenable<PictureCamera?> camera;
-  final bool meIsOld;
   final bool dark;
   final SkiColors colors;
-
-  static const _ink = SkiColors.onGo;
+  late final _labels = _Labels(colors);
 
   /// In widths of the picture, moved and scaled with the camera.
   late final _paths = [
@@ -121,7 +122,7 @@ class PicturePainter extends CustomPainter {
         centre - placeSignSize.center(Offset.zero),
         (canvas) => paintOwnPlaceSign(canvas, dark: dark),
       );
-      _label(canvas, centre + const Offset(0, 16), meetTitle(own.label));
+      _labels.paint(canvas, centre + const Offset(0, 16), meetTitle(own.label));
     }
     for (final spot in scene.spots) {
       about(spot, SkiColors.go);
@@ -137,23 +138,7 @@ class PicturePainter extends CustomPainter {
       about(meet, SkiColors.go);
       final tip = at(meet);
       _at(canvas, tip - const Offset(22, 52), paintMeetPin);
-      _label(canvas, tip + const Offset(0, 3), scene.scene.meetLabel);
-    }
-    for (final (person, place) in scene.people) {
-      final centre = at(place);
-      about(place, memberColor(person.color));
-      canvas.drawCircle(centre, 22, Paint()..color = _ink);
-      _at(
-        canvas,
-        centre - personSize.center(Offset.zero),
-        (canvas) => paintPerson(canvas, person, dark: dark),
-      );
-      _label(canvas, centre + const Offset(0, 24), person.note ?? person.name);
-    }
-    if (scene.me case final me?) {
-      final color = memberColor(scene.scene.meColor);
-      about(me, color);
-      _me(canvas, at(me), meIsOld ? Color.lerp(color, Colors.grey, 0.7)! : color);
+      _labels.paint(canvas, tip + const Offset(0, 3), scene.scene.meetLabel);
     }
   }
 
@@ -186,27 +171,6 @@ class PicturePainter extends CustomPainter {
     canvas.restore();
   }
 
-  void _at(Canvas canvas, Offset corner, void Function(Canvas canvas) paint) {
-    canvas
-      ..save()
-      ..translate(corner.dx, corner.dy);
-    paint(canvas);
-    canvas.restore();
-  }
-
-  /// Somewhere around here: beside the lifts and pistes a place is only known roughly.
-  void _about(Canvas canvas, Offset centre, double radius, Color color) {
-    canvas
-      ..drawCircle(centre, radius, Paint()..color = color.withValues(alpha: 0.22))
-      ..drawCircle(
-        centre,
-        radius,
-        Paint()
-          ..color = _ink.withValues(alpha: 0.6)
-          ..style = PaintingStyle.stroke,
-      );
-  }
-
   void _ring(Canvas canvas, Offset centre) {
     void ring(Color color, double px) => canvas.drawCircle(
       centre,
@@ -220,6 +184,77 @@ class PicturePainter extends CustomPainter {
     ring(SkiColors.go, 6);
   }
 
+  @override
+  bool shouldRepaint(PicturePainter old) =>
+      old.scene != scene || old.dark != dark || old.camera != camera;
+}
+
+/// Everybody, and me on top of them.
+class PicturePeoplePainter extends CustomPainter {
+  PicturePeoplePainter({
+    required this.markers,
+    required this.placeOf,
+    required this.me,
+    required this.meColor,
+    required this.meIsOld,
+    required this.camera,
+    required this.dark,
+    required this.colors,
+  }) : super(repaint: Listenable.merge([markers, camera]));
+
+  final ValueListenable<Markers> markers;
+  final PicturePlace? Function(GeoPoint at) placeOf;
+  final PicturePlace? me;
+  final Color meColor;
+  final bool meIsOld;
+  final ValueListenable<PictureCamera?> camera;
+  final bool dark;
+  final SkiColors colors;
+  late final _labels = _Labels(colors);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final camera = this.camera.value;
+    if (camera == null) return;
+    canvas.clipRect(Offset.zero & size);
+    void person(MapPerson p) {
+      final place = placeOf(p.at);
+      if (place == null) return;
+      final centre = camera.project(place.at, size);
+      if (place.on == null) {
+        _about(canvas, centre, place.errorWidths * camera.widthPx, memberColor(p.color));
+      }
+      canvas.drawCircle(centre, 22, Paint()..color = _ink);
+      _at(
+        canvas,
+        centre - personSize.center(Offset.zero),
+        (canvas) => paintPerson(canvas, p, dark: dark),
+      );
+      _labels.paint(canvas, centre + const Offset(0, 24), p.note ?? p.name);
+    }
+
+    final Markers(:single, :crowds, :standOut) = markers.value;
+    single.forEach(person);
+    for (final crowd in crowds) {
+      final tip = crowd.on((at) {
+        final place = placeOf(at);
+        return place == null ? null : camera.project(place.at, size);
+      });
+      if (tip == null) continue;
+      _at(
+        canvas,
+        tip - crowdSize(crowd.circles).bottomCenter(Offset.zero),
+        (canvas) => paintCrowd(canvas, crowd, dark: dark),
+      );
+    }
+    standOut.forEach(person);
+    if (me case final me?) {
+      final centre = camera.project(me.at, size);
+      if (me.on == null) _about(canvas, centre, me.errorWidths * camera.widthPx, meColor);
+      _me(canvas, centre, meIsOld ? Color.lerp(meColor, Colors.grey, 0.7)! : meColor);
+    }
+  }
+
   void _me(Canvas canvas, Offset centre, Color color) {
     canvas
       ..drawCircle(centre, 17, Paint()..color = _ink)
@@ -227,9 +262,44 @@ class PicturePainter extends CustomPainter {
       ..drawCircle(centre, 11, Paint()..color = color);
   }
 
+  @override
+  bool shouldRepaint(PicturePeoplePainter old) =>
+      old.markers != markers ||
+      old.me != me ||
+      old.meColor != meColor ||
+      old.meIsOld != meIsOld ||
+      old.dark != dark ||
+      old.camera != camera;
+}
+
+void _at(Canvas canvas, Offset corner, void Function(Canvas canvas) paint) {
+  canvas
+    ..save()
+    ..translate(corner.dx, corner.dy);
+  paint(canvas);
+  canvas.restore();
+}
+
+/// Somewhere around here: beside the lifts and pistes a place is only known roughly.
+void _about(Canvas canvas, Offset centre, double radius, Color color) {
+  canvas
+    ..drawCircle(centre, radius, Paint()..color = color.withValues(alpha: 0.22))
+    ..drawCircle(
+      centre,
+      radius,
+      Paint()
+        ..color = _ink.withValues(alpha: 0.6)
+        ..style = PaintingStyle.stroke,
+    );
+}
+
+class _Labels {
+  _Labels(this.colors);
+
+  final SkiColors colors;
   final _texts = <String, TextPainter>{};
 
-  void _label(Canvas canvas, Offset top, String text) {
+  void paint(Canvas canvas, Offset top, String text) {
     if (text.isEmpty) return;
     final painter = _texts[text] ??= TextPainter(
       text: TextSpan(
@@ -260,8 +330,4 @@ class PicturePainter extends CustomPainter {
       );
     painter.paint(canvas, top + Offset(-painter.width / 2, 2));
   }
-
-  @override
-  bool shouldRepaint(PicturePainter old) =>
-      old.scene != scene || old.meIsOld != meIsOld || old.dark != dark || old.camera != camera;
 }

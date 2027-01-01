@@ -87,7 +87,7 @@ void main() {
     await tester.tapText(S.tabTogether);
     expectLow(tester);
 
-    final lena = tester.widget<SkiMapView>(find.byType(SkiMapView)).scene.people.first;
+    final lena = tester.widget<SkiMapView>(find.byType(SkiMapView)).people.value.people.first;
     tester.widget<SkiMapView>(find.byType(SkiMapView)).onTap!(MapHit(person: lena));
     await tester.settle();
     expect(top(tester), lessThan(bottom(tester) - 200));

@@ -1,16 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
+import '../common/screen_clock.dart';
+import '../map/map_people.dart';
 import '../map/map_scene.dart';
 import '../map/ski_map_view.dart';
 import '../services.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
-import '../together/friend_status.dart';
+import '../together/people_watch.dart';
 import 'route_watch.dart';
 
 /// The map of the route pages.
-class RouteMap extends StatelessWidget {
+class RouteMap extends StatefulWidget {
   const RouteMap({
     super.key,
     required this.watch,
@@ -41,47 +43,59 @@ class RouteMap extends StatelessWidget {
   final VoidCallback? onPanned;
 
   @override
+  State<RouteMap> createState() => _RouteMapState();
+}
+
+class _RouteMapState extends State<RouteMap> with ScreenClock {
+  PeopleWatch? _people;
+
+  @override
+  Duration get every => const Duration(seconds: 15);
+
+  @override
+  void onClock() => _people?.refresh();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget.friends) {
+      _people ??= PeopleWatch(context.services, phone: widget.controller.phone);
+    }
+  }
+
+  @override
+  void dispose() {
+    _people?.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final RouteMap(:watch, :controller, :creditsBottom) = widget;
     final services = context.services;
     final demo = Services.of(context).demo;
     return Stack(
       children: [
         Positioned.fill(
           child: ListenableBuilder(
-            listenable: Listenable.merge([
-              services.mapData.view,
-              services.group.view,
-              services.recorder.live,
-            ]),
+            listenable: Listenable.merge([services.mapData.view, services.recorder.live]),
             builder: (context, _) => SkiMapView(
               controller: controller,
-              initialFit: initialFit,
-              padding: padding,
+              initialFit: widget.initialFit,
+              people: _people ?? const AlwaysStoppedAnimation(MapPeople.nobody),
+              padding: widget.padding,
               nativeLocation: !demo && watch.issues.locationAllowed,
-              onPanned: onPanned,
+              onPanned: widget.onPanned,
               onMoved: services.mapData.ensureAround,
               scene: MapScene(
                 skiMap: context.shownMap(services.mapData.view.value.map),
                 hardest: context.hardestShown,
-                track: lines,
-                people: [
-                  if (friends)
-                    for (final m in services.group.view.value.others)
-                      if (m.position case final p?)
-                        MapPerson(
-                          id: m.id,
-                          name: m.name,
-                          color: m.color,
-                          at: p.geo,
-                          old: isOld(p),
-                          note: isOld(p) ? context.fmt.ago(p.time) : null,
-                        ),
-                ],
+                track: widget.lines,
                 me: demo ? services.recorder.live.value.last?.geo : null,
                 meColor: context.settings.color,
-                meet: pin,
-                meetLabel: pinLabel,
-                highlight: [?highlight],
+                meet: widget.pin,
+                meetLabel: widget.pinLabel,
+                highlight: [?widget.highlight],
               ),
             ),
           ),

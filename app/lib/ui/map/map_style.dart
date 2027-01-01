@@ -762,6 +762,7 @@ List<Map<String, Object?>> _people(_Land c, bool dark) => [
     'source': 'people',
     'layout': {
       'icon-image': ['get', 'icon'],
+      'icon-anchor': ['get', 'anchor'],
       'icon-allow-overlap': true,
       'icon-ignore-placement': true,
       'symbol-sort-key': ['get', 'order'],

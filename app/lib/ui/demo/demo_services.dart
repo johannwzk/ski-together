@@ -323,6 +323,7 @@ class _Friend {
     DateTime? awaySince,
     GroupMessage? message,
     HelpCall? help,
+    GeoPoint? standsAt,
   }) {
     final time = start.add(Duration(seconds: elapsed));
     final silent = cutOff == null ? lastSeen : cutOff + (lastSeen ?? Duration.zero);
@@ -350,19 +351,21 @@ class _Friend {
       position: paused || follower
           ? null
           : LivePosition(
-              lat: p.lat,
-              lon: p.lon,
+              lat: standsAt?.lat ?? p.lat,
+              lon: standsAt?.lon ?? p.lon,
               ele: p.ele,
-              speed: p.speed,
+              speed: standsAt == null ? p.speed : 0,
               accuracy: 6,
               battery: battery,
               time: seen,
-              activity: Activity(
-                kind: ActivityKind.values.byName(segment.kind.name),
-                featureId: featureId,
-                featureName: demoSkiMap.featureTitle(featureId),
-                since: seen.subtract(p.time.difference(segment.start)),
-              ),
+              activity: standsAt == null
+                  ? Activity(
+                      kind: ActivityKind.values.byName(segment.kind.name),
+                      featureId: featureId,
+                      featureName: demoSkiMap.featureTitle(featureId),
+                      since: seen.subtract(p.time.difference(segment.start)),
+                    )
+                  : Activity(kind: ActivityKind.rest, since: start),
             ),
     );
   }
@@ -496,6 +499,13 @@ class DemoGroup implements GroupController {
     ),
   };
   final Map<String, HelpCall> _helps = {};
+  final Map<String, GeoPoint> _standing = {};
+
+  /// Lets a friend wait somewhere, instead of going round.
+  void standAt(String id, GeoPoint at) {
+    _standing[id] = at;
+    _publish();
+  }
 
   GroupMessage? _message(String id) {
     final message = _messages[id];
@@ -627,6 +637,7 @@ class DemoGroup implements GroupController {
               awaySince: _awaySince[f.id],
               message: _message(f.id),
               help: _helps[f.id],
+              standsAt: _standing[f.id],
             ),
         ],
       ),

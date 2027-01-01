@@ -7,7 +7,8 @@ import 'package:ski_core/ski_core.dart';
 
 import '../common/avatar.dart';
 import '../theme/colors.dart';
-import 'map_scene.dart';
+import 'crowds.dart';
+import 'map_people.dart';
 import 'place_sign.dart';
 
 /// Pixels per logical pixel of all images drawn for the map.
@@ -123,39 +124,112 @@ Future<Uint8List> ownPlaceSign({required bool dark}) =>
 Future<Uint8List> personIcon(MapPerson person, {required bool dark}) =>
     _png(personSize, (canvas) => paintPerson(canvas, person, dark: dark));
 
-const personSize = Size(42, 42);
+/// The circle is in the middle, with room for a mark at its corner.
+const personSize = Size(58, 58);
 
 void paintPerson(Canvas canvas, MapPerson person, {required bool dark}) {
-  const centre = Offset(21, 21);
-  final own = memberColor(person.color);
-  final ground = dark ? const Color(0xFF0B1217) : Colors.white;
-  final fill = person.guessed
-      ? ground
-      : person.old
-      ? (dark ? const Color(0xFF3B4A55) : const Color(0xFFDBE2E7))
-      : own;
-  final rim = person.guessed || person.old;
-  final ink = rim ? (dark ? Colors.white : const Color(0xFF0E1A24)) : inkOn(fill);
+  final centre = personSize.center(Offset.zero);
+  final ground = _ground(dark: dark);
+  canvas.drawCircle(centre, _circle + 3, Paint()..color = ground);
+  _paintCircle(canvas, centre, person, dark: dark);
+  if (!person.urgent) return;
+  final corner = centre + const Offset(14, 14);
   canvas
-    ..drawCircle(centre, 20.5, Paint()..color = ground)
-    ..drawCircle(centre, 17.5, Paint()..color = own)
-    ..drawCircle(centre, rim ? 14 : 17.5, Paint()..color = fill);
-  final text = TextPainter(
+    ..drawCircle(corner, 10.5, Paint()..color = ground)
+    ..drawCircle(corner, 8.5, Paint()..color = SkiColors.light.danger);
+  _paintText(canvas, corner, '!', size: 15, width: 12, color: Colors.white);
+}
+
+/// Radius of a person's circle.
+const _circle = 17.5;
+
+Color _ground({required bool dark}) => dark ? const Color(0xFF0B1217) : Colors.white;
+Color _pale({required bool dark}) => dark ? const Color(0xFF3B4A55) : const Color(0xFFDBE2E7);
+Color _ink({required bool dark}) => dark ? Colors.white : const Color(0xFF0E1A24);
+
+void _paintCircle(Canvas canvas, Offset centre, MapPerson person, {required bool dark}) {
+  final own = memberColor(person.color);
+  final rim = person.guessed || person.old;
+  final fill = person.guessed ? _ground(dark: dark) : _pale(dark: dark);
+  canvas.drawCircle(centre, _circle, Paint()..color = own);
+  if (rim) canvas.drawCircle(centre, _circle - 3.5, Paint()..color = fill);
+  _paintText(canvas, centre, initialsOf(person.name), color: rim ? _ink(dark: dark) : inkOn(own));
+}
+
+void _paintText(
+  Canvas canvas,
+  Offset centre,
+  String text, {
+  double size = 16,
+  double width = 28,
+  required Color color,
+}) {
+  final painter = TextPainter(
     text: TextSpan(
-      text: initialsOf(person.name),
+      text: text,
       style: TextStyle(
         fontFamily: 'Barlow',
         fontWeight: FontWeight.w700,
-        fontSize: 16,
+        fontSize: size,
         height: 1,
-        color: ink,
+        color: color,
       ),
     ),
     textDirection: TextDirection.ltr,
   )..layout();
-  final shrink = math.min(1.0, 28 / text.width);
   canvas
+    ..save()
     ..translate(centre.dx, centre.dy)
-    ..scale(shrink);
-  text.paint(canvas, Offset(-text.width / 2, -text.height / 2));
+    ..scale(math.min(1, width / painter.width));
+  painter.paint(canvas, Offset(-painter.width / 2, -painter.height / 2));
+  canvas.restore();
+}
+
+/// The circles of everybody in one place side by side, in a sign whose tip points there.
+Future<Uint8List> crowdIcon(MapCrowd crowd, {required bool dark}) =>
+    _png(crowdSize(crowd.circles), (canvas) => paintCrowd(canvas, crowd, dark: dark));
+
+/// From one circle to the next, which covers a little of it.
+const _step = 27.0;
+const _signHeight = 41.0, _tip = 9.0, _above = 10.0;
+
+Size crowdSize(int circles) =>
+    Size(_signHeight + _step * (circles - 1) + 2, _above + _signHeight + _tip);
+
+/// Its tip is at the bottom centre.
+void paintCrowd(Canvas canvas, MapCrowd crowd, {required bool dark}) {
+  final size = crowdSize(crowd.circles);
+  final ground = Paint()..color = _ground(dark: dark);
+  final middle = size.width / 2;
+  const bottom = _above + _signHeight;
+  final sign = Path.combine(
+    PathOperation.union,
+    Path()..addRRect(
+      RRect.fromLTRBR(1, _above, size.width - 1, bottom, const Radius.circular(_signHeight / 2)),
+    ),
+    Path()
+      ..moveTo(middle - 9, bottom - 3)
+      ..lineTo(middle, size.height - 1)
+      ..lineTo(middle + 9, bottom - 3)
+      ..close(),
+  );
+  canvas
+    ..drawPath(sign, ground)
+    ..drawPath(
+      sign,
+      Paint()
+        ..color = _ink(dark: dark).withValues(alpha: 0.45)
+        ..style = PaintingStyle.stroke
+        ..strokeJoin = StrokeJoin.round,
+    );
+  for (var i = 0; i < crowd.circles; i++) {
+    final centre = Offset(1 + _signHeight / 2 + _step * i, _above + _signHeight / 2);
+    if (i > 0) canvas.drawCircle(centre, _circle + 2, ground);
+    if (i < crowd.shown.length) {
+      _paintCircle(canvas, centre, crowd.shown[i], dark: dark);
+    } else {
+      canvas.drawCircle(centre, _circle, Paint()..color = _pale(dark: dark));
+      _paintText(canvas, centre, '+${crowd.more}', color: _ink(dark: dark));
+    }
+  }
 }

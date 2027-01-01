@@ -1,8 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:ski_core/ski_core.dart';
-import 'package:skitogether/ui/common/avatar.dart';
+import 'package:skitogether/ui/map/crowds.dart';
 import 'package:skitogether/ui/map/map_camera.dart';
 import 'package:skitogether/ui/map/map_hit.dart';
+import 'package:skitogether/ui/map/map_icons.dart';
+import 'package:skitogether/ui/map/map_people.dart';
 import 'package:skitogether/ui/map/map_scene.dart';
 import 'package:skitogether/ui/map/place_sign.dart';
 import 'package:skitogether/ui/map/ski_map_view.dart';
@@ -28,9 +32,19 @@ class PaintedMapState extends State<PaintedMap> implements MapMover {
 
   double get metersPerPixel => _camera!.metersPerPixel;
 
+  final _crowds = CrowdKeeper();
+
+  /// Who is drawn alone, and who together.
+  Markers get markers => _crowds.arrange(widget.view.people.value, whereIs);
+
+  void _onPeople() => setState(() {});
+
   /// What a tap there means.
   MapHit? hitAt(Offset at) {
     final camera = _camera!;
+    final near = MapCamera(camera.center, math.max(camera.zoom, partingZoom));
+    final person = markers.hitAt(at, whereIs, near: (p) => near.project(p, _size));
+    if (person != null) return person;
     final reachM = camera.metersPerPixel * fingerPx;
     return hitTest(widget.view.scene, camera.unproject(at, _size), reachM, zoom: camera.zoom);
   }
@@ -39,11 +53,13 @@ class PaintedMapState extends State<PaintedMap> implements MapMover {
   void initState() {
     super.initState();
     widget.view.controller?.attach(this);
+    widget.view.people.addListener(_onPeople);
   }
 
   @override
   void dispose() {
     widget.view.controller?.detach(this);
+    widget.view.people.removeListener(_onPeople);
     super.dispose();
   }
 
@@ -83,7 +99,13 @@ class PaintedMapState extends State<PaintedMap> implements MapMover {
         ),
         child: CustomPaint(
           size: _size,
-          painter: _MapPainter(view.scene, camera, dark: context.isDark, faded: view.faded),
+          painter: _MapPainter(
+            view.scene,
+            markers,
+            camera,
+            dark: context.isDark,
+            faded: view.faded,
+          ),
         ),
       );
     },
@@ -91,9 +113,10 @@ class PaintedMapState extends State<PaintedMap> implements MapMover {
 }
 
 class _MapPainter extends CustomPainter {
-  _MapPainter(this.scene, this.camera, {required this.dark, required this.faded});
+  _MapPainter(this.scene, this.markers, this.camera, {required this.dark, required this.faded});
 
   final MapScene scene;
+  final Markers markers;
   final MapCamera camera;
   final bool dark;
   final bool faded;
@@ -109,6 +132,22 @@ class _MapPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round,
     );
+    void label(Offset top, String text) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: text,
+          style: TextStyle(
+            fontFamily: 'Barlow',
+            fontWeight: FontWeight.w600,
+            fontSize: 13,
+            color: dark ? const Color(0xFFFFFFFF) : const Color(0xFF0E1A24),
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      painter.paint(canvas, top - Offset(painter.width / 2, 0));
+    }
+
     canvas
       ..clipRect(Offset.zero & size)
       ..drawColor(dark ? const Color(0xFF18232B) : const Color(0xFFF1F5F8), BlendMode.src);
@@ -169,42 +208,37 @@ class _MapPainter extends CustomPainter {
       paintOwnPlaceSign(canvas, dark: dark);
       canvas.restore();
     }
-    void dot(GeoPoint at, Color color, String text, {bool hollow = false}) {
-      final o = camera.project(at, size);
+    void at(Offset corner, void Function(Canvas canvas) paint) {
       canvas
-        ..drawCircle(o, 20, Paint()..color = const Color(0xFFFFFFFF))
-        ..drawCircle(o, 17, Paint()..color = color)
-        ..drawCircle(o, hollow ? 13.5 : 0, Paint()..color = const Color(0xFFFFFFFF));
-      final label = TextPainter(
-        text: TextSpan(
-          text: text,
-          style: TextStyle(
-            fontFamily: 'Barlow',
-            fontWeight: FontWeight.w700,
-            fontSize: 15,
-            color: hollow ? const Color(0xFF0E1A24) : inkOn(color),
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      label.paint(canvas, o - Offset(label.width / 2, label.height / 2));
+        ..save()
+        ..translate(corner.dx, corner.dy);
+      paint(canvas);
+      canvas.restore();
     }
 
-    if (scene.me case final me?) dot(me, memberColor(scene.meColor), '');
-    for (final p in scene.people) {
-      dot(
-        p.at,
-        p.old ? const Color(0xFFB8C2CA) : memberColor(p.color),
-        initialsOf(p.name),
-        hollow: p.guessed,
-      );
+    void person(MapPerson p) {
+      final centre = camera.project(p.at, size);
+      at(centre - personSize.center(Offset.zero), (c) => paintPerson(c, p, dark: dark));
+      if (camera.zoom >= 12) label(centre + const Offset(0, 21), p.note ?? p.name);
     }
+
+    if (scene.me case final me?)
+      ring(me, 10, memberColor(scene.meColor), const Color(0xFFFFFFFF), 4);
+    markers.single.forEach(person);
+    for (final c in markers.crowds) {
+      final corner = camera.project(c.at, size) - crowdSize(c.circles).bottomCenter(Offset.zero);
+      at(corner, (canvas) => paintCrowd(canvas, c, dark: dark));
+    }
+    markers.standOut.forEach(person);
     for (final spot in scene.spots) {
       ring(spot, 11, SkiColors.go, SkiColors.onGo, 4);
     }
-    if (scene.meet case final meet?) dot(meet, SkiColors.go, 'M');
+    if (scene.meet case final meet?) {
+      at(camera.project(meet, size) - const Offset(22, 52), paintMeetPin);
+    }
   }
 
   @override
-  bool shouldRepaint(_MapPainter old) => old.scene != scene || old.camera != camera;
+  bool shouldRepaint(_MapPainter old) =>
+      old.scene != scene || old.markers != markers || old.camera != camera;
 }

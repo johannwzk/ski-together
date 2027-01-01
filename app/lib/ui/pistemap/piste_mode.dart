@@ -5,6 +5,7 @@ import 'package:ski_core/ski_core.dart';
 
 import '../../app_api.dart';
 import '../clock.dart';
+import '../map/map_people.dart';
 import '../map/map_scene.dart';
 import '../map/ski_map_view.dart';
 import 'picture_scene.dart';
@@ -114,6 +115,10 @@ class PisteMode extends ChangeNotifier {
   /// [map] also has the pistes that [scene] leaves out: people may be on them.
   PictureScene sceneOf(MapScene scene, SkiMap map) =>
       _makerFor(map)?.make(scene) ?? PictureScene.empty;
+
+  /// Those who have no certain place on the picture.
+  Iterable<MapPerson> missing(List<MapPerson> people, SkiMap map) =>
+      people.where((p) => placerFor(map)?.place(p.at) == null);
 
   @override
   void dispose() {

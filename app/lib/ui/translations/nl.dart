@@ -377,6 +377,8 @@ class TextsNl extends Texts {
   // meeting
   String get whereToMeet => 'Waar spreken we af?';
   String get meetHere => 'Hier afspreken';
+  @override
+  String get whoIsHere => 'Wie is hier';
   String get meetTitle => 'Goede afspreekpunten';
   String get meetNote => 'De tijden zijn schattingen voor de pistes die iedereen skiet.';
   String get meetSearching => 'Plekken zoeken waar iedereen kan komen';

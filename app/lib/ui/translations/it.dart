@@ -396,6 +396,8 @@ class TextsIt extends Texts {
   // meeting
   String get whereToMeet => 'Dove ci troviamo?';
   String get meetHere => 'Troviamoci qui';
+  @override
+  String get whoIsHere => 'Chi è qui';
   String get meetTitle => 'Buoni punti d’incontro';
   String get meetNote => 'I tempi sono stime, per le piste che ciascuno scia.';
   String get meetSearching => 'Cerco posti raggiungibili da tutti';

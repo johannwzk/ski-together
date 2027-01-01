@@ -13,6 +13,7 @@ import '../common/screen_clock.dart';
 import '../common/sheets.dart';
 import '../format.dart';
 import '../help/help_band.dart';
+import '../map/crowds.dart';
 import '../map/map_hit.dart';
 import '../map/map_scene.dart';
 import '../map/place_sign.dart';
@@ -40,6 +41,7 @@ import '../settings/hardest_piste.dart';
 import '../strings.dart';
 import '../theme/colors.dart';
 import '../theme/theme.dart';
+import 'crowd_sheet.dart';
 import 'friend_status.dart';
 import 'layers_sheet.dart';
 import 'lift_sheet.dart';
@@ -51,6 +53,7 @@ import 'meet_point_sheet.dart';
 import 'meet_title.dart';
 import 'meeting.dart';
 import 'panel.dart';
+import 'people_watch.dart';
 import 'piste_sheet.dart';
 import 'quick_stats.dart';
 import 'save_place_sheet.dart';
@@ -94,6 +97,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
   late final LiveTrack _track;
   late final RouteWatch _route;
   late final PisteMode _pisteMode;
+  late final PeopleWatch _people;
   late final List<GeoPoint> _initialFit;
   var _coloring = PisteColoring.difficulty;
   List<List<GeoPoint>> _highlight = const [];
@@ -167,6 +171,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     _track = LiveTrack(_services.recorder);
     _route = RouteWatch(_services, widget.issues);
     _pisteMode = PisteMode(maps: _services.pisteMaps, recorder: _services.recorder, map: _map);
+    _people = PeopleWatch(_services, phone: _map.phone);
     _route.picker
       ..locate = _myPosition
       ..addListener(_onPicker);
@@ -205,6 +210,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
       _track.dispose();
       _route.dispose();
       _pisteMode.dispose();
+      _people.dispose();
     }
     _panel.dispose();
     _covered.dispose();
@@ -219,6 +225,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
   @override
   void onClock() {
     setState(() {});
+    _people.refresh();
     // A day of long ago may have taken the place of this map, or reception was missing. Both
     // ask for nothing while all is there, and once a minute at most.
     if (_lookedAt case final at?) {
@@ -231,6 +238,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
   void _follow(String? id) {
     if (id == _followed) return _showFollowed(again: true);
     setState(() => _followed = id);
+    _people.followed = id;
     // Who taps on somebody wants to read about them, and then have the map back as it was.
     _rests(low: id == null && _services.settings.settings.value.panelLow);
     if (id != null) _withMe = false;
@@ -534,6 +542,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     _touch();
     if (_highlight.isNotEmpty) setState(_unmark);
     if (hit?.person case final person?) return _follow(person.id);
+    if (hit?.crowd case final crowd?) return _openCrowd(crowd, parts: hit!.parts);
     final picks = _route.picker.picking != null;
     if (hit == null) return picks ? showMessage(context, RouteS.nothingHere) : null;
     if (hit.meet && !picks) return _openMeet();
@@ -546,6 +555,18 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
       }),
       line: hit.lift?.line ?? hit.piste?.line,
       at: hit.lift == null ? at : null,
+    );
+  }
+
+  /// Goes near enough to see them one by one, or says who they are.
+  Future<void> _openCrowd(MapCrowd crowd, {required bool parts}) async {
+    _leaveMap();
+    if (parts) {
+      final places = [for (final p in crowd.people) p.at];
+      return _map.fit(places, padding: _mapPadding(), maxZoom: partingZoom);
+    }
+    await _overThePanel(
+      CrowdSheet(ids: [for (final p in crowd.people) p.id], me: _ownPosition, onFollow: _follow),
     );
   }
 
@@ -981,56 +1002,6 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     unawaited(_overThePanel(MeetPointSheet(me: _ownPosition, actions: _actions(_meetGoal(meet)))));
   }
 
-  /// The friends, whoever is watched on top and also where they probably are.
-  List<MapPerson> _people(GroupView view, Member? followed, Forecast? forecast) {
-    MapPerson inNeed(Member m, GeoPoint at) =>
-        MapPerson(id: m.id, name: m.name, color: m.color, at: at, note: S.noticeHelp(m.name));
-    MapPerson person(Member m) => MapPerson(
-      id: m.id,
-      name: m.name,
-      color: m.color,
-      at: m.position!.geo,
-      old: isOld(m.position!),
-      note: isOld(m.position!) ? context.fmt.ago(m.position!.time) : null,
-    );
-    final people = [
-      for (final m in view.others)
-        if (m.help == null && m.position != null && m.id != followed?.id) person(m),
-    ]..sort((a, b) => (a.old ? 0 : 1) - (b.old ? 0 : 1));
-    // On top of everybody else.
-    for (final m in view.others) {
-      if (helpPlace(m)?.geo case final at?) people.add(inNeed(m, at));
-    }
-    if (followed == null || forecast == null) return people;
-    final guessed =
-        switch (forecast.state) {
-          ForecastState.estimated || ForecastState.due => true,
-          _ => false,
-        } &&
-        distanceM(forecast.lastPoint, forecast.point) > 30;
-    return [
-      ...people,
-      if (guessed) ...[
-        MapPerson(
-          id: followed.id,
-          name: followed.name,
-          color: followed.color,
-          at: followed.position!.geo,
-          note: context.fmt.ago(followed.position!.time),
-        ),
-        MapPerson(
-          id: followed.id,
-          name: followed.name,
-          color: followed.color,
-          at: forecast.point,
-          guessed: true,
-          note: S.probablyHere,
-        ),
-      ] else
-        person(followed),
-    ];
-  }
-
   List<TrackLine> _lines = const [];
   (List<TrackLine>, List<TrackLine>)? _linesOf;
 
@@ -1131,7 +1102,6 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
         steepness: settings.steepness,
         hardest: context.hardestShown,
         track: track,
-        people: _people(view, followed, forecast),
         me: me,
         meColor: settings.color,
         meet: meet?.geo,
@@ -1161,6 +1131,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
                 keepsDrags: true,
                 controller: _map,
                 initialFit: _initialFit,
+                people: _people,
                 padding: _mapPadding(),
                 nativeLocation: !demo && widget.issues.locationAllowed,
                 onTap: _onTap,
@@ -1179,6 +1150,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
                 child: PisteMapSurface(
                   picture: picture,
                   scene: pictureScene!,
+                  people: _people,
                   placer: _pisteMode.placerFor(mapData.map),
                   controller: _map,
                   padding: _mapPadding(),
@@ -1299,7 +1271,11 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
                         height: _roomAbove(math.min(share, _middleShare)),
                         note: picture == null
                             ? _mapNote(mapData)
-                            : pisteMapNote(_pisteMode.view, picture),
+                            : pisteMapNote(
+                                _pisteMode.view,
+                                picture,
+                                _pisteMode.missing(_people.value.people, mapData.map),
+                              ),
                         credits: picture == null ? _mapCredits : _pisteMapCredits,
                         buttons: _buttons,
                       ),

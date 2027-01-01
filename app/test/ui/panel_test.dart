@@ -25,7 +25,7 @@ void main() {
       await tester.tapText(name);
       final map = tester.state<PaintedMapState>(find.byType(PaintedMap));
       void inSight() {
-        final people = tester.widget<SkiMapView>(find.byType(SkiMapView)).scene.people;
+        final people = tester.widget<SkiMapView>(find.byType(SkiMapView)).people.value.people;
         final seen = people.where((p) => p.name == name);
         expect(seen, isNotEmpty);
         for (final p in seen) {
