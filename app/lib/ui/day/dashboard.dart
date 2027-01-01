@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app_api.dart';
+import '../common/hideable.dart';
 import '../common/measure_text.dart';
 import '../common/one_line.dart';
 import '../common/section.dart';
@@ -24,9 +25,10 @@ class Dashboard extends StatelessWidget {
     final s = live.stats;
     final recording = live.status == RecorderStatus.recording;
     final last = recording ? live.current : null;
-    return Column(
-      children: [
-        _TileRow([
+    final tiles = [
+      for (final (part, tile) in [
+        (
+          ShownPart.speed,
           recording
               ? _Tile(
                   label: S.speed,
@@ -41,6 +43,9 @@ class Dashboard extends StatelessWidget {
                   value: fmt.speed(s.maxSpeed),
                   notes: [(S.avgSpeed, fmt.speed(s.avgSkiSpeed))],
                 ),
+        ),
+        (
+          ShownPart.distance,
           _Tile(
             label: S.skiDistance,
             value: fmt.far(s.skiDistanceM),
@@ -49,8 +54,9 @@ class Dashboard extends StatelessWidget {
               (S.totalDistance, fmt.far(s.totalDistanceM)),
             ],
           ),
-        ]),
-        _TileRow([
+        ),
+        (
+          ShownPart.descent,
           _Tile(
             label: S.descentLabel,
             value: fmt.ele(s.descentM),
@@ -60,6 +66,9 @@ class Dashboard extends StatelessWidget {
               (S.lifts, fmt.count(s.liftCount)),
             ],
           ),
+        ),
+        (
+          ShownPart.steepness,
           recording
               ? _Tile(
                   label: S.steepness,
@@ -74,8 +83,9 @@ class Dashboard extends StatelessWidget {
                   value: fmt.slope(s.maxSlopeDeg),
                   notes: [(S.average, fmt.slope(s.avgSlopeDeg))],
                 ),
-        ]),
-        _TileRow([
+        ),
+        (
+          ShownPart.altitude,
           recording
               ? _Tile(
                   label: S.altitude,
@@ -87,6 +97,9 @@ class Dashboard extends StatelessWidget {
                   value: fmt.ele(s.maxEle),
                   notes: [(S.lowest, fmt.ele(s.minEle))],
                 ),
+        ),
+        (
+          ShownPart.time,
           _Tile(
             label: S.time,
             value: fmt.duration(s.totalTime),
@@ -96,8 +109,18 @@ class Dashboard extends StatelessWidget {
               (S.rest, fmt.duration(s.restTime)),
             ],
           ),
-        ]),
-        if (!recording) Section(child: TimeSplit(stats: s)),
+        ),
+      ])
+        if (context.shows(part)) Hideable(part, child: tile),
+    ];
+    return Column(
+      children: [
+        for (var i = 0; i < tiles.length; i += 2) _TileRow([...tiles.skip(i).take(2)]),
+        if (!recording && context.shows(ShownPart.time))
+          Hideable(
+            ShownPart.time,
+            child: Section(child: TimeSplit(stats: s)),
+          ),
       ],
     );
   }

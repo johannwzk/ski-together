@@ -242,22 +242,25 @@ void main() {
   });
 
   test('says who is on the way since the call', () {
-    final josh = member('Josh', help: help(5), message: said(MessageKind.onMyWay, 1));
+    final josh = member('Josh', help: help(8), message: said(MessageKind.onMyWay, 1));
     final others = [
       josh,
       member('Anna', message: said(MessageKind.onMyWay, 2)),
-      member('Mia', follower: true, message: said(MessageKind.onMyWay, 5)),
-      member('Before', message: said(MessageKind.onMyWay, 6)),
+      member('Mia', follower: true, message: said(MessageKind.onMyWay, 7)),
+      member('Before', message: said(MessageKind.onMyWay, 9)),
       member('Other', message: said(MessageKind.waiting, 1)),
     ];
     expect([for (final m in comingTo(josh, others, now)) m.name], ['Anna', 'Mia']);
   });
 
-  test('shows the last message for half an hour, also of those in the browser', () {
+  test('shows the last message as long as it counts, also of those in the browser', () {
     final waiting = member('Josh', message: said(MessageKind.waiting, 20));
     expect(viewOf(en, waiting, map, now).message?.kind, MessageKind.waiting);
     final over = member('Josh', message: said(MessageKind.waiting, 31));
     expect(viewOf(en, over, map, now).message, isNull);
+    // Older servers keep all of them for half an hour.
+    final gone = member('Josh', message: said(MessageKind.goingOn, 6));
+    expect(viewOf(en, gone, map, now).message, isNull);
 
     final mia = member('Mia', follower: true, message: said(MessageKind.onMyWay, 2));
     expect(onlyWatches(mia, now), isFalse);

@@ -39,10 +39,11 @@ final _number = RegExp(r'^\d');
 
 /// Turns the metric values inside the app into text.
 class Fmt {
-  const Fmt(this.units, {this.use24h = true});
+  const Fmt(this.units, {this.use24h = true, this.slopeInPercent = false});
 
   final Units units;
   final bool use24h;
+  final bool slopeInPercent;
 
   bool get _metric => units == Units.metric;
   static const _feet = 3.28084;
@@ -81,9 +82,21 @@ class Fmt {
 
   Measure count(int n) => Measure('$n');
 
-  Measure slope(double? deg) => deg == null ? Measure.none : Measure('${deg.abs().round()}', '°');
+  String get slopeUnit => slopeInPercent ? '%' : '°';
 
-  static String percent(double deg) => '${(math.tan(deg * math.pi / 180) * 100).round()} %';
+  /// Metres down on 100 m ahead are percent, so 45° are 100%.
+  double slopeValue(double deg) => slopeInPercent ? math.tan(deg * math.pi / 180) * 100 : deg;
+
+  /// And back from what is shown.
+  double slopeDeg(num shown) =>
+      slopeInPercent ? math.atan(shown / 100) * 180 / math.pi : shown.toDouble();
+
+  Measure slope(double? deg) =>
+      deg == null ? Measure.none : Measure('${slopeValue(deg.abs()).round()}', slopeUnit);
+
+  /// The same in the other unit.
+  Measure otherSlope(double deg) =>
+      Fmt(units, use24h: use24h, slopeInPercent: !slopeInPercent).slope(deg);
 
   /// "4:05 h" from an hour on, "12 min" from a minute on, else seconds.
   Measure duration(Duration d) {

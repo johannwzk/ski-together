@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
+import '../../app_api.dart';
 import '../common/measure_text.dart';
 import '../day/segment_list.dart';
 import '../day/timeline_bar.dart';
@@ -196,10 +197,11 @@ class _Readout extends StatelessWidget {
         SizedBox(
           height: MediaQuery.textScalerOf(context).scale(28),
           child: StatRow([
-            MeasureText(fmt.speed(at.speed), size: 28),
-            MeasureText(fmt.ele(at.ele), size: 28),
+            if (context.shows(ShownPart.speed)) MeasureText(fmt.speed(at.speed), size: 28),
+            if (context.shows(ShownPart.altitude)) MeasureText(fmt.ele(at.ele), size: 28),
             // On a lift it would be the steepness of the cable.
-            isRun ? MeasureText(fmt.slope(at.slopeDeg), size: 28) : const SizedBox.shrink(),
+            if (context.shows(ShownPart.steepness))
+              isRun ? MeasureText(fmt.slope(at.slopeDeg), size: 28) : const SizedBox.shrink(),
           ]),
         ),
       ],

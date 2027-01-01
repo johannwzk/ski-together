@@ -20,8 +20,8 @@ fitting HTTP status. Codes: `bad_request`, `unauthorized`, `wrong_create_code`, 
 | `DELETE /api/group` | admin | – | `{}`; ends the group for everyone |
 | `PATCH /api/members/{id}` | admin | any of `{admin: bool, away: bool}` | `GroupState` |
 | `DELETE /api/members/{id}` | admin | – | `GroupState` with a new invite code |
-| `PUT /api/route` | admin | `{name, stops: [RouteStop], startAt?}` (1 to 60 stops) | `GroupState` |
-| `DELETE /api/route` | admin | – | `GroupState` |
+| `PUT /api/route` | admin | `{name, stops: [RouteStop], startAt?, for?: [id]}` (1 to 60 stops) | `GroupState` |
+| `DELETE /api/route` | admin | – | `GroupState`; ends the route the caller sees |
 | `PATCH /api/me` | ✓ | any of `{name, color, paused, away, maxDifficulty}` | `GroupState` |
 | `POST /api/position` | ✓ | `LivePosition` | `{expiresAt, news}`, so that a phone in a pocket hears of an extension, and asks for the group only when something is new |
 | `PUT /api/meet` | ✓ | `{lat, lon, label, at?}` | `GroupState` |
@@ -70,7 +70,10 @@ Servers that know them say `canMessage: true` in the `GroupState`; older ones (u
 don't, and apps then don't offer them.
 
 - `kind` is one of `waiting`, `onBreak`, `goingOn`, `comeToMe`, `onMyWay`. A member's newest
-  message is in the group's state for half an hour. Four can be sent at once, then one every two
+  message is in the group's state for five minutes (`goingOn`, `onMyWay`) or at most half an
+  hour (the others, which go as soon as the person has stood somewhere and then clearly skied
+  or ridden away). An `onMyWay` sent after a call for help stays for half an hour while the
+  call lasts. Up to 0.4.1 servers keep all of them for half an hour. Four can be sent at once, then one every two
   minutes; more get `too_many_requests`. The same one again within 30 seconds is not a new one.
 - A call for help reaches the group only, not the rescue service. Its `id` is chosen by the
   phone, which repeats the same request until it gets an answer, and later to move the place.
@@ -87,6 +90,18 @@ one. Every further stop is a lift ridden or a piste skied, and its place is wher
 it: a piste may be left halfway. The ways between are not sent; each phone finds them on its own map
 for what its owner skis. `startAt` is when the group means to set off; without it, right away. It
 may be at most a day in the past and not after `expiresAt`.
+
+Without `for` a route is for everybody, also for those who join later, and replaces all others.
+With `for`, the ids of some members, only they get it, so two parts of a group can each have their
+own. The server keeps them all and puts one into the state of each member: the newest that is for
+them. Its `for` then names the members who have it now, and is missing when all do. So members
+may get different states, and an app that knows nothing of this shows the right route.
+
+- A route that is nobody's newest any more is forgotten.
+- Ending one shows its people the group's route again, if there is one.
+- One for some ends by itself 12 hours after its start.
+- Servers that can do this say `routesForSome: true` in the `GroupState`. Older ones (up to 0.4.1)
+  ignore `for` and would give the route to everybody, so an app must not send it to them.
 
 ## Rules the server keeps
 

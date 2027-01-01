@@ -15,6 +15,7 @@ import 'remove_route.dart';
 import 'route_map.dart';
 import 'route_mark.dart';
 import 'route_rows.dart';
+import 'route_people.dart';
 import 'route_strings.dart';
 import 'route_warnings.dart';
 import 'route_watch.dart';
@@ -143,6 +144,12 @@ class _RoutePageState extends State<RoutePage> {
     );
   }
 
+  /// Who else has it, unless everybody does.
+  String? get _withWhom => switch (_watch.route?.people) {
+    null => null,
+    final people => sharedWith(context.services.group.view.value, people),
+  };
+
   /// The names alone, while the phone does not know the lifts themselves.
   Widget _unknown(SharedRoute route) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -204,6 +211,14 @@ class _RoutePageState extends State<RoutePage> {
                   style: Theme.of(context).textTheme.bodyMedium!
                       .copyWith(color: context.colors.soft),
                 ),
+                if (_withWhom case final text?) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    text,
+                    style: Theme.of(context).textTheme.bodyMedium!
+                        .copyWith(color: context.colors.soft),
+                  ),
+                ],
                 RouteWarnings(track.plan),
               ],
             ),
@@ -238,6 +253,7 @@ class _Buttons extends StatelessWidget {
         plan: watch.track!.plan,
         name: route.name,
         startedAt: begun ? startAt ?? route.setAt : null,
+        people: watch.people,
       ),
     );
   }

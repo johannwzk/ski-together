@@ -5,6 +5,9 @@ import '../theme/colors.dart';
 import '../theme/theme.dart';
 import 'one_line.dart';
 
+/// No gap between the number and the unit.
+bool _attached(Measure m) => m.unit == '°' || m.unit == '%';
+
 /// A large number with its unit set small behind it, shrinking before it clips.
 class MeasureText extends StatelessWidget {
   const MeasureText(this.measure, {super.key, this.size = 40, this.color});
@@ -16,7 +19,7 @@ class MeasureText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ink = color ?? context.colors.ink;
-    final attached = measure.unit == '°' || measure.unit == '%';
+    final attached = _attached(measure);
     return FittedBox(
       fit: BoxFit.scaleDown,
       alignment: Alignment.centerLeft,
@@ -123,7 +126,7 @@ class StatLine extends StatelessWidget {
               ),
               if (measure.unit.isNotEmpty)
                 TextSpan(
-                  text: measure.unit == '°' ? '°' : '\u2009${measure.unit}',
+                  text: _attached(measure) ? measure.unit : '\u2009${measure.unit}',
                   style: SkiText.digits(16, color: context.colors.soft),
                 ),
             ],

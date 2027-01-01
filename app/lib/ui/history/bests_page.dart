@@ -139,7 +139,8 @@ class _BestsPageState extends State<BestsPage> {
               ]),
               StatRow([
                 run(S.longestRun, bests.longest, (b) => fmt.distance(b.run.distanceM)),
-                run(S.steepestRun, bests.steepest, (b) => fmt.slope(b.run.maxSlopeDeg)),
+                if (context.shows(ShownPart.steepness))
+                  run(S.steepestRun, bests.steepest, (b) => fmt.slope(b.run.maxSlopeDeg)),
               ]),
             ],
           ),
