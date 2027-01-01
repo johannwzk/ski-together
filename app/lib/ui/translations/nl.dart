@@ -580,12 +580,31 @@ class TextsNl extends Texts {
   @override
   String get simpleMode => 'Eenvoudige modus';
   @override
-  String get simpleModeText =>
-      'Alleen je topsnelheid en afstand. Al het andere wordt gewoon opgenomen.';
+  String get simpleModeText => 'De eenvoudige modus toont alleen je topsnelheid en afstand.';
   @override
-  String get simpleOffer => 'Te veel getallen? Eenvoudige modus';
+  String get showEverything => 'Alles';
   @override
-  String get simpleOn => 'De eenvoudige modus staat aan. Je zet hem uit in de instellingen.';
+  String get whatIsShown => 'Wat je ziet';
+  @override
+  String get chooseShown => 'Kies wat je ziet';
+  @override
+  String get shownOffer => 'Te veel getallen? Kies wat je ziet';
+  @override
+  String get shownHint => 'Houd je vinger op iets om het te verbergen';
+  @override
+  String get shownKept => 'Of kies hier. Alles wordt nog steeds opgenomen.';
+  @override
+  String hidePart(String part) => '‘$part’ verbergen';
+  @override
+  String partHidden(String part) => '‘$part’ is verborgen. Je zet het terug in de instellingen.';
+  @override
+  String get shownDescent => 'Hoogtemeters, afdalingen en liften';
+  @override
+  String get shownOnMap => 'Getallen boven de kaart';
+  @override
+  String get slopeInPercent => 'Helling in procent';
+  @override
+  String get slopeInPercentText => '45° is 100%';
   @override
   String pisteKind(Difficulty d, {required bool ungroomed}) => switch (d) {
     Difficulty.novice => 'groene piste',

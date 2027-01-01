@@ -55,7 +55,10 @@ extension ServicesContext on BuildContext {
   AppSettings get settings =>
       dependOnInheritedWidgetOfExactType<SettingsScope>()?.settings ?? const AppSettings();
 
-  /// Whether to show only what matters while skiing. Every screen asks here.
+  /// Whether somebody wants to see [part]. Every screen asks here.
+  bool shows(ShownPart part) => !settings.hidden.contains(part);
+
+  /// Whether there is so little to show that it is shown large.
   bool get simple => settings.simple;
 
   /// The hardest piste that is not pale on the map; null when none is.
@@ -64,5 +67,9 @@ extension ServicesContext on BuildContext {
   /// [map] as it is drawn: without the ski routes for whoever has switched them off.
   SkiMap shownMap(SkiMap map) => settings.showSkiRoutes ? map : _withoutSkiRoutes(map);
 
-  Fmt get fmt => Fmt(settings.units, use24h: MediaQuery.maybeAlwaysUse24HourFormatOf(this) ?? true);
+  Fmt get fmt => Fmt(
+    settings.units,
+    use24h: MediaQuery.maybeAlwaysUse24HourFormatOf(this) ?? true,
+    slopeInPercent: settings.slopeInPercent,
+  );
 }

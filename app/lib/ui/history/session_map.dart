@@ -53,10 +53,19 @@ class _SessionMapState extends State<SessionMap> {
   static const _padding = EdgeInsets.fromLTRB(32, 76, 32, 66);
 
   final _map = SkiMapController();
-  bool _bySpeed = true;
+  bool _wantsSpeed = true;
   List<TrackLine> _track = const [];
   late List<GeoPoint> _places = _findPlaces();
-  ({bool dark, SteepnessColors steepness})? _look;
+  ({bool dark, SteepnessColors steepness, bool speed, bool slope})? _look;
+
+  bool get _speed => context.shows(ShownPart.speed);
+  bool get _steepness => context.shows(ShownPart.steepness);
+
+  /// By the only one of the two that is shown, or else by the chosen one.
+  bool get _bySpeed => _speed && (_wantsSpeed || !_steepness);
+
+  /// Nothing to colour the track by in the simple mode, and when both are hidden.
+  bool get _colored => !context.simple && (_speed || _steepness);
 
   FastStretch? get _stretch => widget.stretch?.value;
 
@@ -76,7 +85,12 @@ class _SessionMapState extends State<SessionMap> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     context.services.mapData.ensureAround(widget.day.points.first.geo);
-    final look = (dark: context.isDark, steepness: context.settings.steepness);
+    final look = (
+      dark: context.isDark,
+      steepness: context.settings.steepness,
+      speed: _speed,
+      slope: _steepness,
+    );
     if (_look == look) return;
     _look = look;
     _color();
@@ -141,7 +155,7 @@ class _SessionMapState extends State<SessionMap> {
     if (_stretch case final stretch?) {
       _track = stretchTrack(widget.day, from: stretch.from, to: stretch.to, dark: context.isDark);
     } else if (shown == null || widget.day.segments[shown].kind == SegmentKind.run) {
-      final scale = context.simple ? null : _scale;
+      final scale = _colored ? _scale : null;
       _track = dayTrack(widget.day, scale, dark: context.isDark, only: shown);
     } else {
       final color = segmentColor(context, widget.day.segments[shown].kind);
@@ -154,7 +168,7 @@ class _SessionMapState extends State<SessionMap> {
     final c = context.colors;
     final shown = widget.shown;
     final hasRuns =
-        !context.simple && (shown == null || widget.day.segments[shown].kind == SegmentKind.run);
+        _colored && (shown == null || widget.day.segments[shown].kind == SegmentKind.run);
     final small = Theme.of(context).textTheme.labelMedium!;
     return Stack(
       children: [
@@ -194,7 +208,7 @@ class _SessionMapState extends State<SessionMap> {
               ),
             ),
           )
-        else if (hasRuns)
+        else if (hasRuns && _speed && _steepness)
           Positioned(
             left: 12,
             top: 12,
@@ -209,7 +223,7 @@ class _SessionMapState extends State<SessionMap> {
                 ],
                 selected: {_bySpeed},
                 onSelectionChanged: (s) => setState(() {
-                  _bySpeed = s.first;
+                  _wantsSpeed = s.first;
                   _color();
                 }),
               ),

@@ -37,8 +37,24 @@ void main() {
 
     test('remember the simple mode', () async {
       expect(readSettings(db).simple, isFalse);
-      await DbSettingsStore(db).update(const AppSettings(simple: true));
+      await DbSettingsStore(db).update(AppSettings(hidden: ShownPart.simple));
       expect(readSettings(openDb(db.path)).simple, isTrue);
+      expect((db.getJson('settings')! as Map)['simple'], isTrue, reason: 'for an app before 0.5.0');
+      db.putJson('settings', {'simple': true});
+      expect(readSettings(db).hidden, ShownPart.simple, reason: 'from an app before 0.5.0');
+    });
+
+    test('remember what is hidden, and percent', () async {
+      await DbSettingsStore(
+        db,
+      ).update(const AppSettings(hidden: {ShownPart.speed, ShownPart.bests}, slopeInPercent: true));
+      final read = readSettings(openDb(db.path));
+      expect(read.hidden, {ShownPart.speed, ShownPart.bests});
+      expect((read.simple, read.slopeInPercent), (false, true));
+      db.putJson('settings', {
+        'hidden': ['speed', 'of a later version', 3],
+      });
+      expect(readSettings(db).hidden, {ShownPart.speed});
     });
 
     test('remember what was asked and turned down', () async {
@@ -187,7 +203,9 @@ void main() {
       final maps = repository(
         MockClient((r) async {
           asked.add(r.url.path);
-          if (r.url.path.endsWith('/1_2.json') && !reception) throw const SocketException('offline');
+          if (r.url.path.endsWith('/1_2.json') && !reception) {
+            throw const SocketException('offline');
+          }
           // No pistes there.
           if (r.url.path.endsWith('/1_3.json')) return http.Response('', 404);
           return http.Response('{"v":1}', 200);

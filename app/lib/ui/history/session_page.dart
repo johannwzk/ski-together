@@ -3,6 +3,7 @@ import 'package:ski_core/ski_core.dart';
 
 import '../../app_api.dart';
 import '../common/header_title.dart';
+import '../common/hideable.dart';
 import '../common/section.dart';
 import '../day/segment_list.dart';
 import '../day/segment_page.dart';
@@ -141,35 +142,52 @@ class _SessionPageState extends State<SessionPage> {
     void open(int index) => openSegment(context, track, index);
     final hasRuns = day.segments.any((s) => s.kind == SegmentKind.run);
     final hasTrack = track.profile.length > 1;
+    final hasTimeline = day.segments.isNotEmpty && context.shows(ShownPart.timeline);
     final details = ListView(
       children: [
-        Section(child: Numbers(day: day)),
+        Numbers(day: day),
         DayNotes(day: now),
-        if (day.segments.isNotEmpty)
-          Section(
-            title: S.dayTimeline,
-            child: TimelineBar(segments: day.segments, onTap: open),
+        if (hasTimeline)
+          Hideable(
+            ShownPart.timeline,
+            child: Section(
+              title: S.dayTimeline,
+              child: TimelineBar(segments: day.segments, onTap: open),
+            ),
           ),
-        if (hasTrack)
-          Section(
-            title: S.chartTitle,
-            child: TrackCharts(day: track, cursor: _cursor),
+        if (hasTrack && context.shows(ShownPart.charts))
+          Hideable(
+            ShownPart.charts,
+            child: Section(
+              title: S.chartTitle,
+              child: TrackCharts(day: track, cursor: _cursor),
+            ),
           ),
-        Section(
-          title: S.time,
-          child: TimeSplit(stats: day.summary.stats),
-        ),
-        if (hasRuns)
-          Section(
-            title: S.fastRide,
-            padding: const EdgeInsets.fromLTRB(0, 12, 0, 8),
-            child: FastRide(day: track, chosen: _stretch),
+        if (context.shows(ShownPart.time))
+          Hideable(
+            ShownPart.time,
+            child: Section(
+              title: S.time,
+              child: TimeSplit(stats: day.summary.stats),
+            ),
           ),
-        if (day.segments.isNotEmpty)
-          Section(
-            title: S.runsAndLifts,
-            padding: const EdgeInsets.fromLTRB(0, 12, 0, 8),
-            child: SegmentList(segments: day.segments, onTap: open, newestFirst: false),
+        if (hasRuns && context.shows(ShownPart.fastest))
+          Hideable(
+            ShownPart.fastest,
+            child: Section(
+              title: S.fastRide,
+              padding: const EdgeInsets.fromLTRB(0, 12, 0, 8),
+              child: FastRide(day: track, chosen: _stretch),
+            ),
+          ),
+        if (hasTimeline)
+          Hideable(
+            ShownPart.timeline,
+            child: Section(
+              title: S.runsAndLifts,
+              padding: const EdgeInsets.fromLTRB(0, 12, 0, 8),
+              child: SegmentList(segments: day.segments, onTap: open, newestFirst: false),
+            ),
           ),
       ],
     );

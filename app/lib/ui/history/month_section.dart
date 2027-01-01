@@ -43,6 +43,12 @@ class _MonthSectionState extends State<MonthSection> {
     final fmt = context.fmt;
     final text = Theme.of(context).textTheme;
     final sums = Totals(widget.days);
+    final stats = [
+      if (context.shows(ShownPart.time)) Stat(S.skiing, fmt.duration(sums.skiTime), size: 26),
+      if (context.shows(ShownPart.distance))
+        Stat(S.skiDistance, fmt.far(sums.skiDistanceM), size: 26),
+      if (context.shows(ShownPart.speed)) Stat(S.maxSpeed, fmt.speed(sums.maxSpeed), size: 26),
+    ];
     return Padding(
       padding: Section.margin,
       child: Material(
@@ -72,13 +78,9 @@ class _MonthSectionState extends State<MonthSection> {
                           ),
                         ],
                       ),
-                      if (widget.sums) ...[
+                      if (widget.sums && stats.isNotEmpty) ...[
                         const SizedBox(height: 10),
-                        StatRow([
-                          if (!context.simple) Stat(S.skiing, fmt.duration(sums.skiTime), size: 26),
-                          Stat(S.skiDistance, fmt.far(sums.skiDistanceM), size: 26),
-                          Stat(S.maxSpeed, fmt.speed(sums.maxSpeed), size: 26),
-                        ]),
+                        StatRow(stats),
                       ],
                     ],
                   ),
@@ -107,7 +109,10 @@ class _DayTile extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final date = day.start.toLocal();
     final s = day.stats;
-    final title = dayTitle(day), simple = context.simple;
+    final title = dayTitle(day);
+    final descent = context.shows(ShownPart.descent),
+        distance = context.shows(ShownPart.distance),
+        speed = context.shows(ShownPart.speed);
     return InkWell(
       onTap: () => openSession(context, day.id),
       child: Container(
@@ -145,25 +150,29 @@ class _DayTile extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      MeasureText(simple ? fmt.far(s.skiDistanceM) : fmt.ele(s.descentM), size: 26),
+                      if (descent || distance) ...[
+                        const SizedBox(width: 12),
+                        MeasureText(
+                          descent ? fmt.ele(s.descentM) : fmt.far(s.skiDistanceM),
+                          size: 26,
+                        ),
+                      ],
                     ],
                   ),
                   const SizedBox(height: 6),
-                  if (!simple) ...[
+                  if (descent) ...[
                     _Bar(share: mostDescentM == 0 ? 0 : s.descentM / mostDescentM),
                     const SizedBox(height: 7),
                   ],
                   Text(
                     facts([
                       if (day.areaName case final area? when area != title) area,
-                      if (simple)
-                        S.upTo('${fmt.speed(s.maxSpeed)}')
-                      else ...[
+                      if (descent) ...[
                         S.runCount(s.runCount),
-                        fmt.far(s.skiDistanceM),
-                        fmt.speed(s.maxSpeed),
-                      ],
+                        if (distance) fmt.far(s.skiDistanceM),
+                        if (speed) fmt.speed(s.maxSpeed),
+                      ] else if (speed)
+                        S.upTo('${fmt.speed(s.maxSpeed)}'),
                     ]),
                     style: text.bodySmall,
                   ),

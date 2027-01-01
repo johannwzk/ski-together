@@ -534,13 +534,32 @@ class TextsDe extends Texts {
   @override
   String get simpleMode => 'Einfacher Modus';
   @override
-  String get simpleModeText =>
-      'Nur Topspeed und gefahrene Strecke. Alles andere wird trotzdem aufgezeichnet.';
+  String get simpleModeText => 'Einfach heißt: nur Höchsttempo und Strecke.';
   @override
-  String get simpleOffer => 'Zu viele Zahlen? Einfacher Modus';
+  String get showEverything => 'Alles';
   @override
-  String get simpleOn =>
-      'Der einfache Modus ist an. Ausschalten kannst du ihn in den Einstellungen.';
+  String get whatIsShown => 'Was angezeigt wird';
+  @override
+  String get chooseShown => 'Anzeige auswählen';
+  @override
+  String get shownOffer => 'Zu viele Zahlen? Anzeige auswählen';
+  @override
+  String get shownHint => 'Halte den Finger auf etwas, um es auszublenden';
+  @override
+  String get shownKept => 'Oder wähle hier. Aufgezeichnet wird trotzdem alles.';
+  @override
+  String hidePart(String part) => '„$part“ ausblenden';
+  @override
+  String partHidden(String part) =>
+      '„$part“ ist ausgeblendet. In den Einstellungen holst du es zurück.';
+  @override
+  String get shownDescent => 'Höhenmeter, Abfahrten und Lifte';
+  @override
+  String get shownOnMap => 'Zahlen über der Karte';
+  @override
+  String get slopeInPercent => 'Steilheit in Prozent';
+  @override
+  String get slopeInPercentText => '45° sind 100 %';
   @override
   String pisteKind(Difficulty d, {required bool ungroomed}) => switch (d) {
     Difficulty.novice => 'grüner Piste',

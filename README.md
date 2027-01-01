@@ -11,8 +11,8 @@ shows your group where everyone is, when they will reach the top and where to me
 - **My day:** speed, distance, vertical, slope steepness, runs, lifts and breaks.
 - **History:** every day stays on your phone. Cut, split or join days, add a note and photos,
   send friends a picture of the day. GPX import and export.
-- **Simple mode:** if you prefer to just ski, only your max speed and distance. Everything else is
-  still recorded.
+- **Only what you want to see:** hold a finger on a number to hide it. Or switch on the simple mode:
+  only your max speed and distance. Everything else is still recorded.
 - **Backup:** all days with their photos in one file, kept where you like. Android's own backup brings
   the days to your next phone as well, without photos and without your group.
 - **Your server, or none:** tracking works fully offline. Groups run on a small server

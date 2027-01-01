@@ -609,12 +609,32 @@ class TextsFr extends Texts {
   @override
   String get simpleMode => 'Mode simple';
   @override
-  String get simpleModeText =>
-      'Seulement ta vitesse max et ta distance. Tout le reste est quand même enregistré.';
+  String get simpleModeText => 'Le mode simple ne montre que la vitesse max et la distance.';
   @override
-  String get simpleOffer => 'Trop de chiffres ? Mode simple';
+  String get showEverything => 'Tout';
   @override
-  String get simpleOn => 'Le mode simple est activé. Tu peux le désactiver dans les réglages.';
+  String get whatIsShown => 'Ce qui est affiché';
+  @override
+  String get chooseShown => 'Choisir l’affichage';
+  @override
+  String get shownOffer => 'Trop de chiffres ? Choisir l’affichage';
+  @override
+  String get shownHint => 'Garde le doigt sur un élément pour le masquer';
+  @override
+  String get shownKept => 'Ou choisis ici. Tout reste enregistré.';
+  @override
+  String hidePart(String part) => 'Masquer « $part »';
+  @override
+  String partHidden(String part) =>
+      '« $part » est masqué. Tu peux le réafficher dans les réglages.';
+  @override
+  String get shownDescent => 'Dénivelé, descentes et remontées';
+  @override
+  String get shownOnMap => 'Chiffres au-dessus de la carte';
+  @override
+  String get slopeInPercent => 'Pente en pour cent';
+  @override
+  String get slopeInPercentText => '45° font 100 %';
   @override
   String pisteKind(Difficulty d, {required bool ungroomed}) => switch (d) {
     Difficulty.novice => 'piste verte',

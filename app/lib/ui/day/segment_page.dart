@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:ski_core/ski_core.dart';
 
+import '../../app_api.dart';
 import '../common/measure_text.dart';
 import '../common/one_line.dart';
 import '../common/section.dart';
@@ -234,7 +235,7 @@ class _PartTile extends StatelessWidget {
                       ]),
                       style: text.bodySmall,
                     ),
-                    if (p.avgSlopeDeg != null)
+                    if (p.avgSlopeDeg != null && context.shows(ShownPart.steepness))
                       Text(
                         S.partSteepness(
                           '${fmt.slope(p.avgSlopeDeg)}',
