@@ -4,6 +4,7 @@ import '../../app_api.dart';
 import '../clock.dart';
 import '../format.dart';
 import '../strings.dart';
+import 'ride_speed.dart';
 
 /// Positions older than this are shown grey, with their age.
 const oldAfter = Duration(minutes: 3);
@@ -27,29 +28,41 @@ bool isOld(LivePosition p) => uiNow().difference(p.time) > oldAfter;
   return p == null ? null : (geo: p.geo, accuracy: p.accuracy, time: p.time);
 }
 
-/// Where a friend probably is now; null when they show no position.
-Forecast? forecastOf(Member member, MapDataController mapData) {
+/// What the friends' own rides tell of the lifts.
+final _speeds = Expando<RideSpeeds>();
+
+/// Where a friend probably is now, or was [at] another time; null when they show no position.
+Forecast? forecastOf(Member member, MapDataController mapData, {DateTime? at}) {
   final p = member.position;
   if (p == null || member.paused) return null;
+  final map = mapData.view.value.map;
+  final speeds = (_speeds[mapData] ??= RideSpeeds())..see(member.id, p, map);
   return forecast(
     p,
-    mapData.view.value.map,
-    uiNow(),
+    map,
+    at ?? uiNow(),
     liftRide: (lift) {
       final e = mapData.liftEstimate(lift);
       final measured = switch (e.source) {
         LiftEstimateSource.mine || LiftEstimateSource.group => true,
         LiftEstimateSource.mapData || LiftEstimateSource.guess => false,
       };
-      return LiftRideEstimate(
+      final usual = LiftRideEstimate(
         seconds: e.seconds,
         fromMapData: e.source == LiftEstimateSource.mapData,
         fromSamples: measured,
         samples: e.samples,
       );
+      return speeds.estimate(member.id, lift, usual);
     },
   );
 }
+
+/// There was no news for so long that their place is rather a guess.
+bool isGuess(Forecast forecast) => switch (forecast.state) {
+  ForecastState.estimated || ForecastState.due => forecast.age >= _silentAfter,
+  _ => false,
+};
 
 /// A friend at this moment, in words.
 class FriendNow {
@@ -120,8 +133,7 @@ class FriendNow {
       return (text: S.lowBattery(battery), urgent: true);
     }
     if (needsHelp) return null;
-    final silent = _state == ForecastState.estimated || isDue ? forecast!.age : Duration.zero;
-    if (silent < _silentAfter) return null;
+    if (!isGuess(forecast!)) return null;
     return (text: S.estimatedSince(fmt.ago(p.time)), urgent: false);
   }
 

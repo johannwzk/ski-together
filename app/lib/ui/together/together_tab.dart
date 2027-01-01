@@ -171,7 +171,7 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
     _track = LiveTrack(_services.recorder);
     _route = RouteWatch(_services, widget.issues);
     _pisteMode = PisteMode(maps: _services.pisteMaps, recorder: _services.recorder, map: _map);
-    _people = PeopleWatch(_services, phone: _map.phone);
+    _people = PeopleWatch(_services, _map)..awake = isOnScreen;
     _route.picker
       ..locate = _myPosition
       ..addListener(_onPicker);
@@ -221,6 +221,11 @@ class _TogetherTabState extends State<TogetherTab> with ScreenClock {
   /// "3 min ago" goes on counting while nothing else happens.
   @override
   Duration get every => Duration(seconds: _followed == null ? 15 : 2);
+
+  @override
+  void onScreen() {
+    if (_ready) _people.awake = isOnScreen;
+  }
 
   @override
   void onClock() {

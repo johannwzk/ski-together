@@ -79,6 +79,8 @@ String buildMapStyle({required bool dark, String? tiles, bool faded = false}) =>
   'version': 8,
   'name': dark ? 'Ski Together night' : 'Ski Together day',
   'glyphs': mapGlyphs,
+  // Fading signs in would draw the map on and on while people move, and let them flicker.
+  'transition': {'duration': 0, 'delay': 0},
   'sources': {
     'land': tiles == null
         ? {'type': 'vector', 'url': mapTilesInfo}
@@ -716,6 +718,33 @@ Map<String, Object> _alongLine(num size, num spacing) => {
 };
 
 List<Map<String, Object?>> _people(_Land c, bool dark) => [
+  for (final casing in [true, false])
+    {
+      'id': casing ? 'trails-casing' : 'trails',
+      'type': 'line',
+      'source': 'people',
+      'filter': ['has', 'trail'],
+      'layout': {'line-cap': 'round', 'line-join': 'round'},
+      'paint': {
+        'line-color': casing ? c.halo : ['get', 'trail'],
+        'line-width': casing ? 6 : 3,
+        'line-opacity': casing ? 0.8 : 1,
+        if (!casing) 'line-dasharray': [0.1, 2],
+      },
+    },
+  {
+    'id': 'last-seen',
+    'type': 'circle',
+    'source': 'people',
+    'filter': ['has', 'seen'],
+    'paint': {
+      'circle-color': ['get', 'seen'],
+      'circle-opacity': 0.5,
+      'circle-radius': 6,
+      'circle-stroke-color': c.halo,
+      'circle-stroke-width': 3,
+    },
+  },
   {
     'id': 'spot',
     'type': 'circle',
@@ -760,6 +789,7 @@ List<Map<String, Object?>> _people(_Land c, bool dark) => [
     'id': 'people',
     'type': 'symbol',
     'source': 'people',
+    'filter': ['has', 'icon'],
     'layout': {
       'icon-image': ['get', 'icon'],
       'icon-anchor': ['get', 'anchor'],
@@ -767,18 +797,37 @@ List<Map<String, Object?>> _people(_Land c, bool dark) => [
       'icon-ignore-placement': true,
       'symbol-sort-key': ['get', 'order'],
     },
+    'paint': {
+      'icon-opacity': [
+        'coalesce',
+        ['get', 'opacity'],
+        1,
+      ],
+    },
   },
   {
     'id': 'people-names',
     'type': 'symbol',
     'source': 'people',
     'minzoom': 12,
+    'filter': ['has', 'label'],
     'layout': {
       'text-field': ['get', 'label'],
       'text-font': mapFontBold,
       'text-size': 13,
       'text-anchor': 'top',
-      'text-offset': [0, 1.55],
+      'text-offset': [
+        'case',
+        ['has', 'seen'],
+        [
+          'literal',
+          [0, 0.75],
+        ],
+        [
+          'literal',
+          [0, 1.55],
+        ],
+      ],
       'text-allow-overlap': true,
       'text-ignore-placement': true,
     },

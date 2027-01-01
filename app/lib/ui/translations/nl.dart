@@ -342,7 +342,6 @@ class TextsNl extends Texts {
   String get takingBreak => 'Houdt pauze';
   String takingBreakSince(String min) => 'Al $min pauze';
   String seen(String ago) => 'Laatst gezien $ago';
-  String get probablyHere => 'waarschijnlijk hier';
   String at(String name, String time) => '$name om $time';
   String since(String name, String time) => '$name sinds $time';
   String get distance => 'Afstand';

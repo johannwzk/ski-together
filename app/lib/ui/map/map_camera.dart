@@ -34,6 +34,10 @@ class MapCamera {
   bool shows(GeoPoint p, Size size, {EdgeInsets padding = EdgeInsets.zero}) =>
       padding.deflateRect(Offset.zero & size).deflate(20).contains(project(p, size));
 
+  /// Null for a place that is not on a map of [size].
+  double? pixelsPerMetre(GeoPoint p, Size size) =>
+      (Offset.zero & size).inflate(30).contains(project(p, size)) ? 1 / metersPerPixel : null;
+
   GeoPoint unproject(Offset o, Size size) =>
       _unmercator(_mercator(center) + (o - size.center(Offset.zero)) / _world);
 

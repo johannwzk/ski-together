@@ -143,13 +143,31 @@ class MapScene {
 
 /// GeoJSON for the people of the map style. What comes last is drawn on top.
 Map<String, Object?> markerFeatures(Markers markers) {
-  Map<String, Object?> person(MapPerson p, int order) =>
-      _point(p.at, {'icon': p.icon, 'label': p.note ?? p.name, 'anchor': 'center', 'order': order});
+  Map<String, Object?> at(GeoPoint place, MapPerson p, int order, {String? label, double? opacity}) =>
+      _point(place, {
+        'icon': p.icon,
+        'label': label ?? '',
+        'anchor': 'center',
+        'order': order,
+        'opacity': ?opacity,
+      });
+  Iterable<Map<String, Object?>> person(MapPerson p, int order) => [
+    if (p.before case final before?) at(before, p, order, opacity: 1 - p.opacity),
+    at(p.at, p, order, label: p.note ?? p.name, opacity: p.before == null ? null : p.opacity),
+  ];
   return _collection([
-    for (final (i, p) in markers.single.indexed) person(p, i),
+    for (final p in markers.trails) ...[
+      geoJsonLine(p.trail, {'trail': hex(memberColor(p.color))}),
+      _point(p.trail.first, {
+        'seen': hex(memberColor(p.color)),
+        // Several at once would only cover each other.
+        'label': markers.isAlone(p) ? p.seen ?? '' : '',
+      }),
+    ],
+    for (final (i, p) in markers.single.indexed) ...person(p, i),
     for (final (i, c) in markers.crowds.indexed)
       _point(c.at, {'icon': c.icon, 'label': '', 'anchor': 'bottom', 'order': 1000 + i}),
-    for (final (i, p) in markers.standOut.indexed) person(p, 2000 + i),
+    for (final (i, p) in markers.standOut.indexed) ...person(p, 2000 + i),
   ]);
 }
 

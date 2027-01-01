@@ -11,6 +11,11 @@ mixin ScreenClock<T extends StatefulWidget> on State<T> {
 
   void onClock();
 
+  bool get isOnScreen => _shown;
+
+  /// [isOnScreen] has changed. This may be the middle of a build.
+  void onScreen() {}
+
   late final AppLifecycleListener _lifecycle;
   Timer? _timer;
   bool _shown = false;
@@ -41,6 +46,7 @@ mixin ScreenClock<T extends StatefulWidget> on State<T> {
     final shown = visible && TickerMode.valuesOf(context).enabled;
     if (shown == _shown) return;
     _shown = shown;
+    onScreen();
     restartClock();
     // This may be the middle of a build.
     if (shown) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? onClock() : null);

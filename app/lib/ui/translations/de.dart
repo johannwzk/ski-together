@@ -291,7 +291,6 @@ class TextsDe extends Texts {
   String get takingBreak => 'Macht Pause';
   String takingBreakSince(String min) => 'Macht seit $min Pause';
   String seen(String ago) => 'Zuletzt gesehen $ago';
-  String get probablyHere => 'vermutlich hier';
   String at(String name, String time) => '$name um $time';
   String since(String name, String time) => '$name seit $time';
   String get distance => 'Entfernung';

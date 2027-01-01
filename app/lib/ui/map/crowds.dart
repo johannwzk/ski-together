@@ -66,6 +66,15 @@ class Markers {
   /// On top of all the others.
   final List<MapPerson> standOut;
 
+  /// Those who have come some way since their last news.
+  Iterable<MapPerson> get trails => [
+    ...single,
+    for (final c in crowds) ...c.people,
+    ...standOut,
+  ].where((p) => p.trail.length > 1);
+
+  bool isAlone(MapPerson person) => single.contains(person) || standOut.contains(person);
+
   /// Who is meant by a tap on the screen, [near] tells where places would be once the map
   /// has gone as near as it goes by itself.
   MapHit? hitAt(Offset tap, Projection project, {required Projection near}) {

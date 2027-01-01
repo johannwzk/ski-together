@@ -61,6 +61,9 @@ class PisteMapSurfaceState extends State<PisteMapSurface>
   /// Widths of the screen the picture is wide: around one place, and at most for several.
   static const _near = 3.5, _nearest = 5.0;
 
+  /// How much of the mountains a picture shows from left to right, more or less.
+  static const _areaM = 6000.0;
+
   /// Room for the buttons at the right edge.
   static const _buttons = 70.0;
 
@@ -148,7 +151,10 @@ class PisteMapSurfaceState extends State<PisteMapSurface>
     final camera = _camera.value;
     if (camera == null) return;
     final all = widget.people.value;
-    final here = {for (final p in all.people) p.at, ?all.me};
+    final here = {
+      for (final p in all.people) ...[p.at, ?p.before, ...p.trail],
+      ?all.me,
+    };
     _places.removeWhere((at, _) => !here.contains(at));
     _markers.value = _crowds.arrange(all, _projection(camera));
   }
@@ -257,6 +263,14 @@ class PisteMapSurfaceState extends State<PisteMapSurface>
     final at = widget.placer?.place(point)?.at;
     if (at == null || now.shows(at, _size, padding: padding)) return;
     _go(_around(at, now.widthPx));
+  }
+
+  @override
+  double? pixelsPerMetre(GeoPoint at) {
+    final camera = _camera.value, place = _placeOf(at);
+    if (camera == null || place == null) return null;
+    final isSeen = (Offset.zero & _size).inflate(30).contains(camera.project(place.at, _size));
+    return isSeen ? camera.widthPx / _areaM : null;
   }
 
   @override

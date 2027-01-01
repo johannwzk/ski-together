@@ -53,13 +53,16 @@ class _RouteMapState extends State<RouteMap> with ScreenClock {
   Duration get every => const Duration(seconds: 15);
 
   @override
+  void onScreen() => _people?.awake = isOnScreen;
+
+  @override
   void onClock() => _people?.refresh();
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (widget.friends) {
-      _people ??= PeopleWatch(context.services, phone: widget.controller.phone);
+      _people ??= PeopleWatch(context.services, widget.controller)..awake = isOnScreen;
     }
   }
 

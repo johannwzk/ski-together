@@ -16,6 +16,10 @@ class MapPerson {
     this.urgent = false,
     this.watched = false,
     this.note,
+    this.trail = const [],
+    this.seen,
+    this.opacity = 1,
+    this.before,
   });
 
   final String id;
@@ -24,7 +28,7 @@ class MapPerson {
   final GeoPoint at;
   final bool old;
 
-  /// Where they probably are now, drawn hollow.
+  /// Without news for a while, so that [at] is only where they probably are. Drawn hollow.
   final bool guessed;
 
   /// They need help, or may: marked in red, and never hidden among others.
@@ -33,6 +37,14 @@ class MapPerson {
   /// Chosen by a tap, so that the map shows them alone.
   final bool watched;
   final String? note;
+
+  /// The way from their last known place to [at], once that is some time ago, and how long.
+  final List<GeoPoint> trail;
+  final String? seen;
+
+  /// Below 1 while they come up here and go out at the place [before].
+  final double opacity;
+  final GeoPoint? before;
 
   /// Keeps a marker of their own, however many others are around.
   bool get standsOut => urgent || watched;
@@ -55,10 +67,14 @@ class MapPerson {
       other.guessed == guessed &&
       other.urgent == urgent &&
       other.watched == watched &&
-      other.note == note;
+      other.note == note &&
+      other.seen == seen &&
+      other.opacity == opacity &&
+      other.before == before &&
+      listEquals(other.trail, trail);
 
   @override
-  int get hashCode => Object.hash(id, name, color, at, old, guessed, urgent, watched, note);
+  int get hashCode => Object.hash(id, name, color, at, old, guessed, urgent, watched, note, seen, opacity);
 }
 
 /// Everybody else on a map. Changes far more often than the rest of it.

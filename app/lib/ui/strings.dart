@@ -313,7 +313,6 @@ class Texts {
   String get takingBreak => 'Taking a break';
   String takingBreakSince(String min) => 'Break for $min';
   String seen(String ago) => 'Seen $ago';
-  String get probablyHere => 'probably here';
   String at(String name, String time) => '$name at $time';
   String since(String name, String time) => '$name since $time';
   String get distance => 'Distance';

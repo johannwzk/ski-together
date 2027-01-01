@@ -80,6 +80,9 @@ class PaintedMapState extends State<PaintedMap> implements MapMover {
   }
 
   @override
+  double? pixelsPerMetre(GeoPoint at) => _camera?.pixelsPerMetre(at, _size);
+
+  @override
   Future<GeoPoint?> myLocation() async => null;
 
   @override
@@ -216,10 +219,17 @@ class _MapPainter extends CustomPainter {
       canvas.restore();
     }
 
+    Offset project(GeoPoint at) => camera.project(at, size);
+    for (final p in markers.trails) {
+      final seen = paintTrail(canvas, p, project, dark: dark);
+      if (seen != null && camera.zoom >= 12 && markers.isAlone(p)) {
+        label(seen + const Offset(0, 10), p.seen ?? '');
+      }
+    }
+
     void person(MapPerson p) {
-      final centre = camera.project(p.at, size);
-      at(centre - personSize.center(Offset.zero), (c) => paintPerson(c, p, dark: dark));
-      if (camera.zoom >= 12) label(centre + const Offset(0, 21), p.note ?? p.name);
+      paintPersonAt(canvas, p, project, dark: dark);
+      if (camera.zoom >= 12) label(project(p.at) + const Offset(0, 21), p.note ?? p.name);
     }
 
     if (scene.me case final me?)

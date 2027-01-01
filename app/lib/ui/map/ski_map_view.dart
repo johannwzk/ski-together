@@ -54,6 +54,8 @@ class SkiMapController {
   void keepInView(GeoPoint point, {EdgeInsets padding = EdgeInsets.zero}) =>
       _mover?.keepInView(point, padding);
 
+  double? pixelsPerMetre(GeoPoint at) => _mover?.pixelsPerMetre(at);
+
   /// The phone's own position, or else what the first map that knows it says.
   Future<GeoPoint?> myLocation() async {
     if (phoneIsNew) return phone.value!.geo;
@@ -73,6 +75,9 @@ abstract class MapMover {
   void fit(List<GeoPoint> points, EdgeInsets padding, double maxZoom);
   void moveTo(GeoPoint point, double minZoom);
   void keepInView(GeoPoint point, EdgeInsets padding);
+
+  /// How far on the screen somebody moves there, about. Null when it is out of sight.
+  double? pixelsPerMetre(GeoPoint at);
   Future<GeoPoint?> myLocation();
 }
 
@@ -459,6 +464,9 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> implements MapMover 
     if (camera.shows(point, widget.size, padding: padding)) return;
     _go(MapCamera.fit([point], widget.size, padding: padding, maxZoom: now.zoom));
   }
+
+  @override
+  double? pixelsPerMetre(GeoPoint at) => _camera.pixelsPerMetre(at, widget.size);
 
   @override
   Future<GeoPoint?> myLocation() async {

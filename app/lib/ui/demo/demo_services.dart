@@ -500,6 +500,7 @@ class DemoGroup implements GroupController {
   };
   final Map<String, HelpCall> _helps = {};
   final Map<String, GeoPoint> _standing = {};
+  final Map<String, int> _silentSince = {};
 
   /// Lets a friend wait somewhere, instead of going round.
   void standAt(String id, GeoPoint at) {
@@ -630,7 +631,7 @@ class DemoGroup implements GroupController {
           for (final f in _friends)
             f.member(
               _world.start,
-              _world.elapsed,
+              _silentSince[f.id] ?? _world.elapsed,
               cutOff: _cutOff,
               admin: _admins.contains(f.id),
               follower: _followers.contains(f.id),
@@ -642,6 +643,12 @@ class DemoGroup implements GroupController {
         ],
       ),
     );
+  }
+
+  /// A friend's phone has no reception from now on.
+  void silence(String id) {
+    _silentSince[id] = _world.elapsed;
+    _publish();
   }
 
   /// Lets a friend only watch in the browser.

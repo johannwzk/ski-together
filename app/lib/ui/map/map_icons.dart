@@ -140,6 +140,56 @@ void paintPerson(Canvas canvas, MapPerson person, {required bool dark}) {
   _paintText(canvas, corner, '!', size: 15, width: 12, color: Colors.white);
 }
 
+/// [person] with the middle of the marker at the place that [project] tells, and also where
+/// they go out meanwhile.
+void paintPersonAt(Canvas canvas, MapPerson person, Projection project, {required bool dark}) {
+  void paint(GeoPoint place, double opacity) {
+    final centre = project(place);
+    if (centre == null) return;
+    final box = (centre - personSize.center(Offset.zero)) & personSize;
+    canvas.save();
+    if (opacity < 1) {
+      canvas.saveLayer(box, Paint()..color = Colors.black.withValues(alpha: opacity));
+    }
+    canvas.translate(box.left, box.top);
+    paintPerson(canvas, person, dark: dark);
+    if (opacity < 1) canvas.restore();
+    canvas.restore();
+  }
+
+  if (person.before case final before?) paint(before, 1 - person.opacity);
+  paint(person.at, person.opacity);
+}
+
+/// The way of [person] since their last news, as the map style draws it. Tells where that
+/// was on the screen.
+Offset? paintTrail(Canvas canvas, MapPerson person, Projection project, {required bool dark}) {
+  final points = [for (final p in person.trail) ?project(p)];
+  if (points.isEmpty) return null;
+  final color = memberColor(person.color);
+  final ground = _ground(dark: dark);
+  final line = Path()..addPolygon(points, false);
+  canvas.drawPath(
+    line,
+    Paint()
+      ..color = ground.withValues(alpha: 0.8)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 6
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round,
+  );
+  final dot = Paint()..color = color;
+  for (final part in line.computeMetrics()) {
+    for (var at = 0.0; at < part.length; at += 6) {
+      canvas.drawCircle(part.getTangentForOffset(at)!.position, 1.6, dot);
+    }
+  }
+  canvas
+    ..drawCircle(points.first, 9, Paint()..color = ground)
+    ..drawCircle(points.first, 6, Paint()..color = color.withValues(alpha: 0.5));
+  return points.first;
+}
+
 /// Radius of a person's circle.
 const _circle = 17.5;
 

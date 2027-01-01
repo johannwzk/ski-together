@@ -217,6 +217,11 @@ class PicturePeoplePainter extends CustomPainter {
     final camera = this.camera.value;
     if (camera == null) return;
     canvas.clipRect(Offset.zero & size);
+    Offset? project(GeoPoint at) {
+      final place = placeOf(at);
+      return place == null ? null : camera.project(place.at, size);
+    }
+
     void person(MapPerson p) {
       final place = placeOf(p.at);
       if (place == null) return;
@@ -224,22 +229,21 @@ class PicturePeoplePainter extends CustomPainter {
       if (place.on == null) {
         _about(canvas, centre, place.errorWidths * camera.widthPx, memberColor(p.color));
       }
-      canvas.drawCircle(centre, 22, Paint()..color = _ink);
-      _at(
-        canvas,
-        centre - personSize.center(Offset.zero),
-        (canvas) => paintPerson(canvas, p, dark: dark),
-      );
+      if (p.before == null) canvas.drawCircle(centre, 22, Paint()..color = _ink);
+      paintPersonAt(canvas, p, project, dark: dark);
       _labels.paint(canvas, centre + const Offset(0, 24), p.note ?? p.name);
     }
 
-    final Markers(:single, :crowds, :standOut) = markers.value;
+    final Markers(:trails, :single, :crowds, :standOut) = markers.value;
+    for (final p in trails) {
+      final seen = paintTrail(canvas, p, project, dark: dark);
+      if (seen != null && markers.value.isAlone(p)) {
+        _labels.paint(canvas, seen + const Offset(0, 11), p.seen ?? '');
+      }
+    }
     single.forEach(person);
     for (final crowd in crowds) {
-      final tip = crowd.on((at) {
-        final place = placeOf(at);
-        return place == null ? null : camera.project(place.at, size);
-      });
+      final tip = crowd.on(project);
       if (tip == null) continue;
       _at(
         canvas,

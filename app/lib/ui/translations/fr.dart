@@ -365,7 +365,6 @@ class TextsFr extends Texts {
   String get takingBreak => 'En pause';
   String takingBreakSince(String min) => 'En pause depuis $min';
   String seen(String ago) => 'Dernière position $ago';
-  String get probablyHere => 'sans doute ici';
   String at(String name, String time) => '$name à $time';
   String since(String name, String time) => '$name depuis $time';
   String get distance => 'Distance';
