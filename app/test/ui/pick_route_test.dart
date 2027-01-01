@@ -113,6 +113,7 @@ void main() {
       await tester.shoot('pick_6_next_$name');
       await tester.tapText(S.done);
       expect(find.text(RouteS.tapNext), findsNothing);
+      await tester.shoot('pick_6_done_$name');
       expect(panel, findsOneWidget);
 
       await tester.openRoute('Versingalpe');

@@ -229,7 +229,8 @@ class _MapPainter extends CustomPainter {
 
     void person(MapPerson p) {
       paintPersonAt(canvas, p, project, dark: dark);
-      if (camera.zoom >= 12) label(project(p.at) + const Offset(0, 21), p.note ?? p.name);
+      if (camera.zoom < 12) return;
+      label(project(p.at) + const Offset(0, 21), p.note ?? p.name);
     }
 
     if (scene.me case final me?)

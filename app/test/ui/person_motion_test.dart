@@ -142,7 +142,7 @@ void main() {
 
   group('a ride', () {
     final lift = Lift(id: 'l', type: LiftType.gondola, line: line(0, 2000));
-    final map = SkiMap(pistes: const [], lifts: [lift]);
+    final map = SkiMap(pistes: const [], lifts: [lift], areas: const []);
     final start = DateTime.utc(2026, 1, 10, 10);
     const usual = LiftRideEstimate(
       seconds: 400,
