@@ -208,7 +208,7 @@ def with_app(first):
     if phone.find("Join .Ski day", 3) is not None:
         phone.failed.append("asked to join the group it is in")
         phone.tap("^Not now$")
-    phone.expect("Invite friends", "the link does not lead to the friends")
+    phone.expect("Tell your friends", "the link does not lead to the friends")
 
     second = Group("Chalet crew", "Mia")
     phone.home()

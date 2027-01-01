@@ -51,7 +51,8 @@ def fill():
         t = i % 840  # seven minutes up, three waiting, four down
         part, speed = (t / 420, 3.3) if t < 420 else (1, 0) if t < 600 else ((840 - t) / 240, 5.8)
         lat, lon, ele = between(BOTTOM, TOP, part)
-        side = 0.0001 * math.sin(t / 5) if t >= 600 else 0  # turns
+        # Turns, and a wide bow: straight down under the cable would be a ride in the gondola.
+        side = 0.0001 * math.sin(t / 5) + 0.002 * math.sin(math.pi * part) if t >= 600 else 0
         lines.append(f"({{key}},{i},{(first + i) * 1000},{lat + side + random.gauss(0, 1e-5):.6f},"
                      f"{lon + side + random.gauss(0, 1e-5):.6f},{ele + random.gauss(0, 1):.1f},{speed},5,NULL)")
     into = "INSERT INTO points(session,i,t,lat,lon,ele,speed,acc,hpa) "

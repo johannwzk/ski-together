@@ -89,7 +89,7 @@ try:
         sent = time.time()
         tap(f"^{name}$")
         # The heading of the sheet reads like the button, and it lies over "Pause" while the sheet closes.
-        gone("^Having a break$")
+        check("the tap closes the sheet", gone("^Having a break$"))
         arrives(f"one tap says: {name}", sent, 10, said(kind))
     check("with the place to come to", near(mine().get("message") or {}), mine().get("message"))
     check("I see what I said", bool(find("You: Come to me", 10)))

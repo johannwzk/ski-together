@@ -80,6 +80,7 @@ step "Start recording"
 adb shell am start -W -n $app/.MainActivity
 for _ in $(seq 60); do [ "$(points)" -gt 5 ] && break; sleep 2; done
 check "foreground service runs" service_runs
+sleep 10 # the emulator takes no positions for some seconds while the app still starts
 records_for 30 "records with the screen on"
 
 step "Screen off and forced deep sleep"
