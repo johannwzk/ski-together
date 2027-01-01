@@ -29,9 +29,9 @@ def wait(what, condition, seconds):
 
 def feels_knocks():
     """Whether the app listens to the sensor. Its names are lost in a release, its number is not."""
-    uid = re.search(r"userId=(\d+)", adb("shell", "dumpsys", "package", APP))[1]
+    uid = adb("shell", "stat", "-c", "%u", f"/data/data/{APP}").strip()
     listening = re.split(r"Connection Number", adb("shell", "dumpsys", "sensorservice").split("Previous Registrations")[0])
-    return any(f"uid {uid}" in c and "ccelerometer" in c for c in listening[1:])
+    return any(f"uid {uid} " in c and "ccelerometer" in c for c in listening[1:])
 
 
 def flag():
