@@ -61,6 +61,9 @@ try:
     phone.shoot("not-allowed")
     phone.home()
     shell(f"pm grant {APP} android.permission.CAMERA")
+    # A slow emulator needs a while until the app is really away, as it is for anybody who went to
+    # the settings. Back sooner than that, it was never gone.
+    time.sleep(6)
     begin = time.time()
     shell(f"am start -n {APP}/.MainActivity")
     time.sleep(1)
