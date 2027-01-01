@@ -10,7 +10,8 @@ import 'stats.dart';
 /// The lift that [ride] was taken on, or null when none fits.
 ///
 /// Works for whole rides and for the part ridden so far, with noisy points and
-/// with long gaps.
+/// with long gaps. Going down along a lift that carries people down fits too: whether that
+/// was skiing is for the caller to know, see `segmentTrack`.
 Lift? matchLift(List<TrackPoint> ride, SkiMap map) {
   final track = _evenlySpaced(thinTrack(ride, 10), 40);
   if (track.length < 2) return null;
@@ -59,7 +60,7 @@ double? _liftScore(List<GeoPoint> track, double travelled, int seconds, Lift lif
   if (mean > 45 || close < track.length * 0.7) return null;
 
   var progress = along.last - along.first;
-  if (lift.twoWay) progress = progress.abs();
+  if (lift.twoWay || lift.type.carriesDown) progress = progress.abs();
   // Crossing below a lift or skiing down next to it makes no progress along it.
   if (progress < travelled * 0.6) return null;
 

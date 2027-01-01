@@ -51,18 +51,19 @@ class RouteTools {
 
   /// The lift [live] is on. People also ride gondolas down.
   static ({Lift lift, bool down})? ridingNow(LiveSnapshot live, MapDataController mapData) {
-    final Activity(:kind, :featureId, :since) = live.activity;
+    final Activity(:kind, :featureId, :since, down: goesDown) = live.activity;
     final lift = kind == ActivityKind.lift ? mapData.view.value.map.liftById[featureId] : null;
     if (lift == null) return null;
     final last = live.last;
     final down =
+        goesDown ||
         last != null &&
-        ridesDown(
-          lift,
-          last.geo,
-          since == null ? null : last.time.difference(since),
-          rideSeconds: mapData.liftEstimate(lift).seconds,
-        );
+            ridesDown(
+              lift,
+              last.geo,
+              since == null ? null : last.time.difference(since),
+              rideSeconds: mapData.liftEstimate(lift).seconds,
+            );
     return (lift: lift, down: down);
   }
 

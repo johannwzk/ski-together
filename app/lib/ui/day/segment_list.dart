@@ -73,7 +73,10 @@ class SegmentTile extends StatelessWidget {
     final s = segment;
     final details = switch (s.kind) {
       SegmentKind.run => ['${fmt.distance(s.distanceM)}', S.downBy('${fmt.ele(s.descentM)}')],
-      SegmentKind.lift => ['${fmt.exact(s.duration)}', S.upBy('${fmt.ele(s.ascentM)}')],
+      SegmentKind.lift => [
+        '${fmt.exact(s.duration)}',
+        s.isRideDown ? S.downBy('${fmt.ele(s.descentM)}') : S.upBy('${fmt.ele(s.ascentM)}'),
+      ],
       SegmentKind.rest => <String>[],
     };
     final value = switch (s.kind) {

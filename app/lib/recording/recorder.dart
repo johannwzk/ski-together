@@ -124,6 +124,7 @@ class Recorder {
             featureId: segment!.featureId,
             featureName: segment.featureName,
             since: segment.start,
+            down: segment.isRideDown,
           )
         : Activity(kind: kind);
   }

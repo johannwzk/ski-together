@@ -38,11 +38,14 @@ void main() {
       expect(matchLift([...queue, ...ride], map), right);
     });
 
-    test('skiing down next to a lift is no lift ride, unless it runs both ways', () {
-      final down = trackAlong(slope.line, noiseM: 10);
-      expect(matchLift(down, map), isNull);
-      final gondola = lift('gondola', left.line, type: LiftType.gondola, twoWay: true);
-      expect(matchLift(trackAlong(left.line.reversed.toList()), mapOf(lifts: [gondola])), gondola);
+    test('down is a ride too, but not on a drag lift, unless the map says so', () {
+      Lift? down(LiftType type, {bool twoWay = false}) => matchLift(
+          trackAlong(slope.line, noiseM: 10),
+          mapOf(lifts: [lift('l', left.line, type: type, twoWay: twoWay)]));
+      expect(down(LiftType.gondola)?.id, 'l');
+      expect(down(LiftType.chairLift)?.id, 'l');
+      expect(down(LiftType.platter), isNull);
+      expect(down(LiftType.platter, twoWay: true)?.id, 'l');
     });
 
     test('a chairlift that begins next to a magic carpet is not the carpet', () {

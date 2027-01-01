@@ -14,6 +14,7 @@ LivePosition friend(
   double? speed,
   double? pace,
   int? sinceS,
+  bool down = false,
 }) => LivePosition(
   lat: p.lat,
   lon: p.lon,
@@ -25,6 +26,7 @@ LivePosition friend(
     kind: kind,
     featureId: on,
     since: sinceS == null ? null : t0.subtract(Duration(seconds: sinceS)),
+    down: down,
   ),
 );
 
@@ -103,6 +105,9 @@ void main() {
       expect(distanceM(f.point, at(0, 300)), lessThan(15));
       final up = friend(at(0, 500), ActivityKind.lift, on: 'g', sinceS: 110);
       expect(after(40, up, map, ride: 400).end, gondola.top);
+      // Newer apps say so themselves, also just after the start.
+      final told = friend(at(0, 1800), ActivityKind.lift, on: 'g', sinceS: 30, down: true);
+      expect(after(40, told, map, ride: 400).end, gondola.bottom);
     });
 
     test('is not moved when far from the lift', () {

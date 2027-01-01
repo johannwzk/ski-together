@@ -76,12 +76,16 @@ try:
     begin = saver(True, mode=2)
     told(NOTICE, "the phone says so", begin, "Battery saver", 10)
     told_friends("and so do the friends' apps", begin, True)
+    adb("shell", "input", "keyevent", "KEYCODE_HOME")  # as after changing it in the phone's settings
+    time.sleep(2)
+    open_app()
     check("the app shows it too", bool(find("Battery saver", 15)))
     shoot("10-in-the-app")
     got = in_the_dark(90)
     check("there really are no positions", got < 20, f"{got} points in 90 s")
     check("said once", shown(NOTICE) == 1, shown(NOTICE))
-    tap_notice("Battery saver", "battery-saver")
+    # The recorder's own notice says "Battery saver is on" too, and only opens the app.
+    tap_notice("With the screen off", "battery-saver")
     page = adb("shell", "dumpsys activity activities | grep -m1 -i ResumedActivity")
     check("a tap leads to the setting", "com.android.settings" in page, page.strip())
 

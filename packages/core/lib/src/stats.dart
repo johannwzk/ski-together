@@ -12,7 +12,8 @@ import 'track_profile.dart';
 /// Ski time and average speed count movement only; short stops on the piste go
 /// to the rest time, so the three times always add up to the whole session.
 /// Distance follows the slope. Climb and descent come from lifts and runs only,
-/// because elevation noise during a long break is not vertical metres.
+/// because elevation noise during a long break is not vertical metres. Going down
+/// on a lift is no descent: that is what somebody has skied.
 TrackStats computeStats(List<TrackPoint> points, List<Segment> segments) {
   var runs = 0, lifts = 0;
   var skiM = 0.0, liftM = 0.0, up = 0.0, down = 0.0;
@@ -23,8 +24,7 @@ TrackStats computeStats(List<TrackPoint> points, List<Segment> segments) {
     final seconds = s.duration.inMilliseconds / 1000;
     totalS += seconds;
     if (s.kind == SegmentKind.rest) continue;
-    up += s.ascentM;
-    down += s.descentM;
+    if (!s.isRideDown) up += s.ascentM;
     if (s.kind == SegmentKind.lift) {
       lifts++;
       liftM += s.distanceM;
@@ -32,6 +32,7 @@ TrackStats computeStats(List<TrackPoint> points, List<Segment> segments) {
       continue;
     }
     runs++;
+    down += s.descentM;
     skiM += s.distanceM;
     final avg = s.avgSpeed;
     skiS += avg == null || avg <= 0 ? seconds : math.min(seconds, s.distanceM / avg);

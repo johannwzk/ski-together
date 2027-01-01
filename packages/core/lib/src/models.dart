@@ -96,6 +96,9 @@ class Segment {
 
   Duration get duration => end.difference(start);
 
+  /// A lift ridden down, which most people only do to spare themselves the last run.
+  bool get isRideDown => kind == SegmentKind.lift && descentM > ascentM;
+
   Segment copyWith({
     String? featureId,
     String? featureName,

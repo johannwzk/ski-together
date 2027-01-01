@@ -36,6 +36,7 @@ void main() {
     ActivityKind kind = ActivityKind.lift,
     String? id = 'lift',
     TrackStats stats = day,
+    bool down = false,
   }) => notice.look(
     LiveSnapshot(
       status: RecorderStatus.recording,
@@ -45,7 +46,12 @@ void main() {
         lon: 1,
       ),
       stats: stats,
-      activity: Activity(kind: kind, featureId: kind == ActivityKind.lift ? id : null, since: t0),
+      activity: Activity(
+        kind: kind,
+        featureId: kind == ActivityKind.lift ? id : null,
+        since: t0,
+        down: down,
+      ),
     ),
     map: map,
     rideSeconds: (_) => 300,
@@ -105,6 +111,12 @@ void main() {
     expect(look(20, 0.05, id: null), ('On a lift', ''));
     map = SkiMap(areas: const [], lifts: [lift(twoWay: true)], pistes: const []);
     expect(look(200, 0.35), ('On Gratli', ''), reason: 'rides down');
+  });
+
+  test('counts nothing on the way down, also while the lift stands still', () {
+    expect(look(20, 0.95, down: true), ('On Gratli', ''));
+    expect(look(60, 0.8, down: true), ('On Gratli', ''));
+    expect(look(120, 0.8, kind: ActivityKind.rest), ('On Gratli', ''));
   });
 
   test('names a lift without a name by its type', () {
