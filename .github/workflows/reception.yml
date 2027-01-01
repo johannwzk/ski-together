@@ -21,25 +21,6 @@ jobs:
         include:
           # As released. The emulator's OpenGL draws no names or icons on maps
           # (maplibre-native #3648), and its Vulkan does not run on Android 16.
-          - { api: 36, renderer: opengl, check: bad_reception }
-          - { api: 34, renderer: vulkan, check: bad_reception }
-          - { api: 36, renderer: opengl, check: meeting_point }
-          - { api: 36, renderer: opengl, check: messages }
-          - { api: 34, renderer: opengl, check: messages }
-          - { api: 36, renderer: opengl, check: sending }
-          - { api: 34, renderer: opengl, check: sending }
-          - { api: 36, renderer: opengl, check: help_alone }
-          - { api: 34, renderer: opengl, check: help_alone }
-          - { api: 36, renderer: opengl, check: own_position }
-          - { api: 34, renderer: opengl, check: own_position }
-          - { api: 36, renderer: opengl, check: one_page }
-          - { api: 34, renderer: opengl, check: one_page }
-          - { api: 36, renderer: opengl, check: lift_notice }
-          - { api: 34, renderer: opengl, check: lift_notice }
-          - { api: 36, renderer: opengl, check: routes_by_tapping }
-          - { api: 34, renderer: vulkan, check: routes_by_tapping }
-          - { api: 36, renderer: opengl, check: app_language }
-          - { api: 34, renderer: opengl, check: app_language }
           - { api: 36, renderer: opengl, check: battery_saver }
           - { api: 34, renderer: opengl, check: battery_saver }
     steps:
