@@ -71,6 +71,15 @@ class DayBuilder {
         );
       });
 
+  /// Along a cable that bends: length, climb and heading of each part.
+  void bentLift(List<(double, double, double)> legs, {double speed = 5, int stopS = 0}) =>
+      _expect(SegmentKind.lift, () {
+        for (final (i, (length, climb, heading)) in legs.indexed) {
+          final stops = stopS > 0 && i == 1;
+          _straight(length, climb, speed, heading, stopAt: stops ? 40 : -1, stopS: stopS);
+        }
+      });
+
   void rest(int seconds) => _expect(SegmentKind.rest, () => _stand(seconds));
 
   void walk(double length, {double heading = 90, double climb = 0}) =>

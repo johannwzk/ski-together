@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ski_core/ski_core.dart';
 import 'package:skitogether/app_api.dart';
@@ -53,7 +54,8 @@ class FakeHost implements RecorderHost {
   @override
   void listen(void Function(Object message) onMessage) => _onMessage = onMessage;
 
-  void report(LiveSnapshot s) => _onMessage(LiveEncoder().encode(s));
+  void report(LiveSnapshot s) => reportJson(LiveEncoder().encode(s));
+  void reportJson(Map<String, Object?> message) => _onMessage(message);
   void answer() => _onMessage(RecorderMessage.here);
 }
 
@@ -119,6 +121,53 @@ void main() {
     await tester.pump(const Duration(seconds: 6));
     expect(client.live.value.status, RecorderStatus.idle);
     expect(db.finishedSessions().single.end, fix(19).time);
+    client.dispose();
+  });
+
+  testWidgets('short breaks count as skiing only on the screens', (tester) async {
+    final settings = ValueNotifier(const AppSettings());
+    client = RecorderClient(db: db, host: host, settings: settings, now: () => t0);
+    await client.init();
+    Segment part(SegmentKind kind, int from, int to) => Segment(
+      kind: kind,
+      startIndex: from,
+      endIndex: to,
+      start: fix(from).time,
+      end: fix(to).time,
+      distanceM: 100,
+      ascentM: 0,
+      descentM: 50,
+    );
+    final day = [
+      part(SegmentKind.run, 0, 100),
+      part(SegmentKind.rest, 100, 200),
+      part(SegmentKind.run, 200, 300),
+      part(SegmentKind.lift, 300, 400),
+    ];
+    final encoder = LiveEncoder();
+    void report(int count) => host.reportJson(
+      encoder.encode(
+        LiveSnapshot(
+          status: RecorderStatus.recording,
+          sessionId: session.id,
+          stats: computeStats(const [], day.sublist(0, count)),
+          segments: day.sublist(0, count),
+        ),
+      ),
+    );
+    List<String> shown() => [for (final s in client.live.value.segments) s.kind.name];
+
+    report(3);
+    expect(shown(), ['run', 'rest', 'run']);
+    settings.value = const AppSettings(joinShortBreaks: true);
+    expect(shown(), ['run']);
+    expect(client.live.value.stats.runCount, 1);
+    // Only what is new comes, and continues what the recorder said, not what is shown.
+    report(4);
+    expect(shown(), ['run', 'lift']);
+    settings.value = const AppSettings();
+    expect(shown(), ['run', 'rest', 'run', 'lift']);
+    expect(client.live.value.stats.runCount, 2);
     client.dispose();
   });
 

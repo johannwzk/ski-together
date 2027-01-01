@@ -50,7 +50,12 @@ class _FriendPanelState extends State<FriendPanel> with MyPlace, MyTimes {
   @override
   Widget build(BuildContext context) {
     final services = context.services;
-    final now = FriendNow(widget.member, services.mapData, context.fmt);
+    final now = FriendNow(
+      widget.member,
+      services.mapData,
+      context.fmt,
+      group: services.group.view.value.group,
+    );
     final f = now.forecast!;
     final target = f.end ?? f.point;
     // Where they may turn off before; the end itself is on top already.
@@ -181,7 +186,7 @@ class _Target extends StatelessWidget {
             if (theirs == null) Stat(S.distance, fmt.distance(distanceM(me!, place)), size: 40),
           ],
         ]),
-        if (_condition case final condition?) ...[
+        if ((now.possibleAccident ? null : _condition) ?? now.guess case final condition?) ...[
           const SizedBox(height: 8),
           Text(condition, style: text.bodySmall),
         ],

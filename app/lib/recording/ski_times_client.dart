@@ -73,7 +73,11 @@ class SkiTimesClient implements SkiTimesController {
   }
 
   @override
-  Future<List<RecordingIssue>> missing() => permissions.check();
+  Future<List<RecordingIssue>> missing() async => [
+    for (final issue in await permissions.check())
+      // It is on now, which says nothing about the days to come.
+      if (issue != RecordingIssue.batterySaver) issue,
+  ];
 }
 
 /// Lets Android wake the recorder (`SkiTimesAlarm.kt`).

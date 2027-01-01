@@ -3,18 +3,20 @@ import 'dart:typed_data';
 
 import 'geo.dart';
 import 'heights.dart';
+import 'lift_times.dart' show typicalLiftSpeed;
 import 'matching.dart';
 import 'models.dart';
 import 'protocol.dart' show ActivityKind;
 import 'ski_map.dart';
+import 'spatial.dart';
 import 'stats.dart';
 import 'track_math.dart';
 
 /// Splits a whole track into lifts, runs and rests.
 ///
 /// Neighbouring segments share their boundary point, so together they cover the
-/// track from the first to the last point without a hole. Movement alone
-/// decides; [map] only adds names.
+/// track from the first to the last point without a hole. Movement decides; [map]
+/// adds names and tells a ride down on a lift from a run.
 List<Segment> segmentTrack(List<TrackPoint> points, {SkiMap? map}) {
   final live = LiveSegmenter._offline(map);
   points.forEach(live.add);
@@ -210,6 +212,7 @@ class LiveSegmenter {
       _Kind.lift => ActivityKind.lift,
       _Kind.still => ActivityKind.rest,
       _Kind.ride => ActivityKind.unknown,
+      _Kind.ski when _isRidingDown() => ActivityKind.lift,
       // Walking is no run, but slowing down does not end one either.
       _Kind.ski when _activity == ActivityKind.run || step.speed > 2 => ActivityKind.run,
       _Kind.ski => _activity == ActivityKind.lift ? ActivityKind.lift : ActivityKind.rest,
@@ -225,6 +228,12 @@ class LiveSegmenter {
       if (_nodes[last].t - _nodes[i].t >= 15) return true;
     }
     return false;
+  }
+
+  /// Whether the newest part of the track is a ride down on a known lift.
+  bool _isRidingDown() {
+    final last = _nodes.length - 1;
+    return _ridesDown(math.max(0, last - 600), last, near: last).any((ride) => _isGoingOn(ride.to));
   }
 
   // ---- Blocks and segments ------------------------------------------------
@@ -320,7 +329,7 @@ class LiveSegmenter {
     for (final b in blocks) {
       if (b.kind == _Kind.lift) b.kind = _judgeLift(b);
     }
-    blocks = _mergeEqual(blocks);
+    blocks = _cutOutRidesDown(_mergeEqual(blocks));
     blocks = [
       for (final b in blocks) ...b.kind == _Kind.ski ? _splitCableRide(b) : [b],
     ];
@@ -516,7 +525,137 @@ class LiveSegmenter {
     return n == 0 ? _nodes[i].ele : sum / n;
   }
 
-  /// Riding down in a gondola: a dead straight line at constant speed, which
+  /// A gondola down looks like an easy run, but follows the cable at the pace of the lift.
+  List<_Block> _cutOutRidesDown(List<_Block> blocks) {
+    if (_map?.lifts.isEmpty ?? true) return blocks;
+    final out = <_Block>[];
+    for (var i = 0; i < blocks.length;) {
+      if (blocks[i].kind == _Kind.lift) {
+        out.add(blocks[i++]);
+        continue;
+      }
+      var end = i;
+      while (end < blocks.length && blocks[end].kind != _Kind.lift) {
+        end++;
+      }
+      final rides = _ridesDown(blocks[i].from, blocks[end - 1].to);
+      for (final b in blocks.getRange(i, end)) {
+        var from = b.from;
+        for (final ride in rides) {
+          if (ride.to <= from || ride.from >= b.to) continue;
+          if (ride.from > from) out.add(_Block(b.kind, from, ride.from));
+          if (ride.from >= b.from) out.add(ride);
+          from = math.min(ride.to, b.to);
+        }
+        if (from < b.to) out.add(_Block(b.kind, from, b.to));
+      }
+      i = end;
+    }
+    return out;
+  }
+
+  /// The rides down between two nodes, in order. Only on lifts close to the node [near],
+  /// if given.
+  List<_Block> _ridesDown(int from, int to, {int? near}) {
+    final map = _map;
+    if (map == null) return const [];
+    final index = MapIndex.of(map).lifts;
+    final lifts = {
+      for (var k = near ?? from; k <= to; k += 5) ...index.near(_geoAt(k), _besideCableM),
+    };
+    final found = [
+      for (final i in lifts)
+        if (map.lifts[i].type.carriesDown) ..._ridesDownOn(map.lifts[i], from, to),
+    ]..sort((a, b) => (b.to - b.from).compareTo(a.to - a.from));
+    final rides = <_Block>[];
+    for (final ride in found) {
+      if (rides.every((r) => ride.to <= r.from || ride.from >= r.to)) rides.add(ride);
+    }
+    return rides..sort((a, b) => a.from.compareTo(b.from));
+  }
+
+  GeoPoint _geoAt(int k) => GeoPoint(_nodes[k].lat, _nodes[k].lon);
+
+  bool _isGoingOn(int node) => node >= _nodes.length - 3;
+
+  List<_Block> _ridesDownOn(Lift lift, int from, int to) {
+    final length = lineLengthM(lift.line);
+    final out = <_Block>[];
+    final at = <({double alongM, double distanceM})>[];
+    // The stretch looked at: highest node so far, and the lowest after it.
+    int? top;
+    var low = from;
+    void finish() {
+      if (top == null) return;
+      final ride = _rideWithin(top!, low, lift, length, (k) => at[k - from]);
+      if (ride != null) out.add(ride);
+      top = null;
+    }
+
+    for (var k = from; k <= to; k++) {
+      final place = projectOnLine(_geoAt(k), lift.line);
+      if (place == null) return const [];
+      at.add((alongM: place.alongM, distanceM: place.distanceM));
+      final isNear = place.distanceM < 2 * _besideCableM;
+      if (top != null && (!isNear || place.alongM > at[low - from].alongM + _besideCableM)) {
+        finish();
+      }
+      if (!isNear) continue;
+      if (top == null || place.alongM >= at[top! - from].alongM) {
+        top = low = k;
+      } else if (place.alongM <= at[low - from].alongM) {
+        low = k;
+      }
+    }
+    finish();
+    return out;
+  }
+
+  /// The ride down on [lift] from node [from] to [to] without the time in the stations,
+  /// or null if it is skiing: that swings out, changes its speed all the time and hardly
+  /// ever follows a cable from the top to the bottom.
+  _Block? _rideWithin(
+    int from,
+    int to,
+    Lift lift,
+    double length,
+    ({double alongM, double distanceM}) Function(int node) at,
+  ) {
+    // It may have stood still on the way.
+    List<double> speeds() => [
+      for (var k = from; k < to; k++)
+        if (_stepAt(k).speed > 1) _stepAt(k).speed,
+    ];
+    final usual = medianOf(speeds());
+    if (usual == null) return null;
+    while (from < to && _stepAt(from).speed < usual * 0.6) {
+      from++;
+    }
+    while (to > from && _stepAt(to - 1).speed < usual * 0.6) {
+      to--;
+    }
+    final down = at(from).alongM - at(to).alongM;
+    final most = length * 0.6;
+    if (down < (_isGoingOn(to) ? math.min(most, 300) : most) || down < 100) return null;
+    if (at(from).alongM < length - math.max(100, length * 0.1)) return null;
+
+    final v = speeds()..sort();
+    final middle = v[v.length ~/ 2];
+    final low = v[v.length ~/ 10], high = v[v.length * 9 ~/ 10];
+    if (middle < 1.5 || middle > typicalLiftSpeed(lift, length) * 1.6) return null;
+    if (high - low > middle * 0.4) return null;
+
+    var path = 0.0;
+    var beside = 0;
+    for (var k = from; k < to; k++) {
+      if (_stepAt(k).speed > 1) path += _direct(k, k + 1);
+      if (at(k).distanceM > _besideCableM) beside++;
+    }
+    if (path > down * 1.08 || beside > (to - from) * 0.1) return null;
+    return _Block(_Kind.lift, from, to);
+  }
+
+  /// Without a map, riding down in a gondola: a dead straight line at constant speed, which
   /// nobody skis for minutes. Also finds lifts in tracks without elevation.
   List<_Block> _splitCableRide(_Block b) {
     if (_seconds(b) < 100 || b.to - b.from < 12) return [b];
@@ -730,6 +869,9 @@ const _longStopSeconds = 300.0;
 /// place, and how far it may have led away in between.
 const _sameSpotM = 40.0;
 const _wanderingM = 100.0;
+
+/// How far from the cable the GPS may see someone who hangs on it.
+const _besideCableM = 35.0;
 
 /// Kinds of movement; at most four, since origins are packed into two bits.
 enum _Kind {

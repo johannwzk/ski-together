@@ -60,6 +60,23 @@ class LiveSnapshot {
   /// full. They are kept in memory and tried again every few seconds.
   final bool saveFailed;
   final int pointCount;
+
+  /// The same with short breaks counted as skiing, see [AppSettings.joinShortBreaks].
+  LiveSnapshot get withoutShortBreaks => LiveSnapshot(
+    status: status,
+    sessionId: sessionId,
+    startedAt: startedAt,
+    last: last,
+    stats: stats.withoutShortBreaks,
+    activity: activity,
+    segments: joinShortBreaks(segments),
+    slopeDeg: slopeDeg,
+    liftFraction: liftFraction,
+    liftTopAt: liftTopAt,
+    gpsOk: gpsOk,
+    saveFailed: saveFailed,
+    pointCount: pointCount,
+  );
 }
 
 /// Something that would make recording unreliable, shown with a "fix" button.
@@ -73,6 +90,9 @@ enum RecordingIssue {
   /// Location is allowed only "while using the app". Recording works, but
   /// Android will not let it continue by itself if the system ever kills it.
   backgroundLocation,
+
+  /// It is switched on, and on this phone it stops the GPS together with the screen.
+  batterySaver,
 }
 
 abstract class RecorderController {
@@ -804,6 +824,7 @@ class AppSettings {
     this.showSkiRoutes = true,
     this.hidden = const {},
     this.slopeInPercent = false,
+    this.joinShortBreaks = false,
     this.lastServer = '',
     this.shareLiftTimes = true,
     this.keepScreenOn = false,
@@ -843,6 +864,10 @@ class AppSettings {
   /// Steepness as "36%" instead of "20°".
   final bool slopeInPercent;
 
+  /// Breaks of up to [shortBreak] are shown as part of the run. Only a way to look at a day:
+  /// what is stored stays the same.
+  final bool joinShortBreaks;
+
   /// Server typed last, to prefill the field. Empty on first use: the app
   /// names no server of its own.
   final String lastServer;
@@ -869,6 +894,7 @@ class AppSettings {
     bool? showSkiRoutes,
     Set<ShownPart>? hidden,
     bool? slopeInPercent,
+    bool? joinShortBreaks,
     String? lastServer,
     bool? shareLiftTimes,
     bool? keepScreenOn,
@@ -888,6 +914,7 @@ class AppSettings {
     showSkiRoutes: showSkiRoutes ?? this.showSkiRoutes,
     hidden: hidden ?? this.hidden,
     slopeInPercent: slopeInPercent ?? this.slopeInPercent,
+    joinShortBreaks: joinShortBreaks ?? this.joinShortBreaks,
     lastServer: lastServer ?? this.lastServer,
     shareLiftTimes: shareLiftTimes ?? this.shareLiftTimes,
     keepScreenOn: keepScreenOn ?? this.keepScreenOn,

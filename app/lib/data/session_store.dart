@@ -17,13 +17,23 @@ import 'gpx_import.dart';
 import 'photo_picker.dart';
 
 class DbSessionStore implements SessionStore {
-  DbSessionStore({required this.db, required this.analyzer, this.onLiftRides, this.onExtras}) {
+  DbSessionStore({
+    required this.db,
+    required this.analyzer,
+    this.settings,
+    this.onLiftRides,
+    this.onExtras,
+  }) {
+    settings?.addListener(() {
+      if (_join != _joins) _reload();
+    });
     db.dropReplaced();
     _reload();
   }
 
   final AppDb db;
   final SessionAnalyzer analyzer;
+  final ValueListenable<AppSettings>? settings;
 
   /// Called after own lift rides may have changed.
   final void Function()? onLiftRides;
@@ -35,6 +45,10 @@ class DbSessionStore implements SessionStore {
   Future<void>? _updating;
   bool _again = false;
 
+  /// Whether short breaks count as skiing: now, and in what [sessions] shows.
+  bool get _joins => settings?.value.joinShortBreaks ?? false;
+  bool _join = false;
+
   @override
   ValueListenable<List<SessionSummary>> get sessions => _sessions;
 
@@ -43,15 +57,16 @@ class DbSessionStore implements SessionStore {
 
   void _reload() {
     final photos = db.photoIds();
+    _join = _joins;
     _sessions.value = [for (final r in db.finishedSessions()) _summary(r, photos[r.key])];
   }
 
-  static SessionSummary _summary(SessionRow r, List<int>? photos) => SessionSummary(
+  SessionSummary _summary(SessionRow r, List<int>? photos) => SessionSummary(
     id: r.id,
     name: r.name,
     start: r.start,
     end: r.end,
-    stats: r.stats ?? const TrackStats(),
+    stats: (_joins ? r.stats?.withoutShortBreaks : r.stats) ?? const TrackStats(),
     areaName: r.areaName,
     imported: r.imported,
     note: r.note,
@@ -95,13 +110,18 @@ class DbSessionStore implements SessionStore {
     return SessionDetail(
       summary: _summary(row, db.photoIds()[row.key]),
       points: points,
-      segments: db.segments(row.key),
+      segments: _shown(db.segments(row.key)),
       heights: await analyzer.maps.heights(cellsAlong(points)),
     );
   }
 
   @override
-  Future<Map<String, List<Segment>>> segmentsOf(List<String> ids) => _readSegments(db.path, ids);
+  Future<Map<String, List<Segment>>> segmentsOf(List<String> ids) async => {
+    for (final MapEntry(:key, :value) in (await _readSegments(db.path, ids)).entries)
+      key: _shown(value),
+  };
+
+  List<Segment> _shown(List<Segment> segments) => _joins ? joinShortBreaks(segments) : segments;
 
   static Future<Map<String, List<Segment>>> _readSegments(String path, List<String> ids) =>
       Isolate.run(() {

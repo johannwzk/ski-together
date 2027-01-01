@@ -22,14 +22,14 @@ class MainActivity : FlutterActivity() {
      * intent once more: its link was answered long ago, and later ones are missing.
      */
     override fun onCreate(savedInstanceState: Bundle?) {
-        if (savedInstanceState == null) leadToHelp(intent)
+        if (savedInstanceState == null) lead(intent)
         else intent.data = savedInstanceState.getString(NEW_LINK)?.let(Uri::parse)
         newLink = intent.data
         super.onCreate(savedInstanceState)
     }
 
     override fun onNewIntent(intent: Intent) {
-        leadToHelp(intent)
+        lead(intent)
         if (!isShown) intent.data?.let { newLink = it }
         super.onNewIntent(intent)
     }
@@ -48,11 +48,19 @@ class MainActivity : FlutterActivity() {
 
     /**
      * The notice of the recorder is the one of flutter_foreground_task, whose tap only
-     * opens the app. While it is about my call for help, it leads there.
+     * opens the app. While it is about my call for help, it leads there. The one about the
+     * battery saver leads to the phone's settings, with the app behind them.
      */
-    private fun leadToHelp(intent: Intent) {
+    private fun lead(intent: Intent) {
         if (intent.getStringExtra("intentData") == "onNotificationPressed" && NoticeTexts.onlyHelp(this)) {
             intent.data = HELP_LINK
+        }
+        if (intent.data == BatterySaver.LINK) {
+            intent.data = null
+            // Opened again from the list of apps, it is not the notice that was tapped.
+            if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
+                BatterySaver.openSettings(this)
+            }
         }
     }
 
@@ -64,8 +72,12 @@ class MainActivity : FlutterActivity() {
         gps = GpsChannel(applicationContext, messenger)
         LanguageChannel(applicationContext, messenger)
         MethodChannel(messenger, "skitogether/settings").setMethodCallHandler { call, result ->
-            if (call.method == "notifications") result.success(openNotificationSettings())
-            else result.notImplemented()
+            when (call.method) {
+                "notifications" -> result.success(openNotificationSettings())
+                "batterySaver" -> result.success(BatterySaver.openSettings(this))
+                "batterySaverState" -> result.success(BatterySaver.state(this))
+                else -> result.notImplemented()
+            }
         }
         MethodChannel(messenger, "skitogether/skiTimes").setMethodCallHandler { call, result ->
             if (call.method != "set") return@setMethodCallHandler result.notImplemented()

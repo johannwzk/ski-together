@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/widgets.dart' show WidgetsBinding;
 
+import '../app_api.dart';
 import '../data/database.dart';
 import '../data/settings_store.dart';
 import '../ui/language.dart';
@@ -41,6 +42,9 @@ Map<String, String> noticeTexts() => {
   'meetCancelled.channel': S.noticeMeetCancelled,
   'message.channel': S.noticeMessageChannel,
   'help.channel': S.noticeHelpChannel,
+  'batterySaver.title': S.issueTitles[RecordingIssue.batterySaver]!,
+  'batterySaver.text': S.noticeBatterySaverText,
+  'batterySaver.channel': S.noticeBatterySaverChannel,
   'helpOver.channel': S.noticeHelpOverChannel,
   'skiTime.title': S.noticeSkiTimeStarted,
   'skiTime.channel': S.noticeSkiTimeStartedChannel,
