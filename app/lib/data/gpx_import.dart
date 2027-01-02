@@ -27,6 +27,7 @@ class ImportOutcome {
     required this.result,
     required this.added,
     required this.replaced,
+    this.fromBin = const [],
     this.extras,
   });
 
@@ -34,6 +35,9 @@ class ImportOutcome {
 
   /// Ids of the new sessions, and of older ones that gave way to them.
   final List<String> added, replaced;
+
+  /// Deleted days that were in the backup too, and so came back.
+  final List<String> fromBin;
 
   /// From a backup, when there was one among the files.
   final BackupExtras? extras;
@@ -184,6 +188,7 @@ class _Import {
   /// New sessions by their id, longer when they took the place of older ones.
   final _added = <String, ({DateTime day, bool longer})>{};
   final _replaced = <String>[];
+  final _fromBin = <String, DateTime>{};
   int _duplicates = 0;
   bool _tooNew = false;
   BackupExtras? _extras;
@@ -191,6 +196,7 @@ class _Import {
   int _days({required bool longer}) => {
     for (final s in _added.values)
       if (s.longer == longer) s.day,
+    if (!longer) ..._fromBin.values,
   }.length;
 
   ImportOutcome get outcome => ImportOutcome(
@@ -204,6 +210,7 @@ class _Import {
     extras: _extras,
     added: _added.keys.toList(),
     replaced: _replaced,
+    fromBin: _fromBin.keys.toList(),
   );
 
   void read(String name, Uint8List Function() bytes, {int depth = 0}) {
@@ -269,6 +276,13 @@ class _Import {
     if (db.session(day.id)?.state == SessionState.finished) {
       db.fillNotesFrom(backup.path, day.key, day.id);
       _duplicates++;
+      return;
+    }
+    // Added anew, it would be there twice once the deleted one comes back.
+    if (db.takeFromBin(day.id) case final own?) {
+      db.fillNotesFrom(backup.path, day.key, day.id);
+      final t = own.start.toLocal();
+      _fromBin[day.id] = DateTime(t.year, t.month, t.day);
       return;
     }
     final track = backup.wholeTrack(day.key);

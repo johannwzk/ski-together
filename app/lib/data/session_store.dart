@@ -283,6 +283,7 @@ class DbSessionStore implements SessionStore {
         final done = await outcome;
         await undoExtras?.call();
         db.undoChange(added: done.added, replaced: done.replaced);
+        done.fromBin.forEach(db.hideSession);
         _reload();
         onLiftRides?.call();
       },
@@ -323,6 +324,7 @@ class DbSessionStore implements SessionStore {
         extras: outcome.extras,
         added: outcome.added,
         replaced: outcome.replaced,
+        fromBin: outcome.fromBin,
       );
     } finally {
       unawaited(refresh());

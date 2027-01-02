@@ -17,6 +17,17 @@ extension BinOfDays on AppDb {
     _putDeleted({...?_deleted(), id: now ?? DateTime.now()});
   });
 
+  /// The deleted day [id], back among the others. Null when it is not in the bin, or when something
+  /// else from that time is there by now.
+  SessionRow? takeFromBin(String id) {
+    final row = session(id);
+    if (row == null || row.state != SessionState.replaced) return null;
+    if (!(_deleted()?.containsKey(id) ?? false)) return null;
+    if (finishedBetween(row.start, row.end).isNotEmpty) return null;
+    undoChange(replaced: [id]);
+    return row;
+  }
+
   /// Deletes for good what nobody wants back any more, and what lay in the bin for long enough.
   void dropReplaced({DateTime? now}) => transaction(() {
     final today = now ?? DateTime.now();

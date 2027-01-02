@@ -83,6 +83,30 @@ void main() {
     expect(fresh.ownLiftSeconds(), isEmpty);
   });
 
+  test('a deleted day comes back from the bin, not a second time', () {
+    final day = record(old, way(0, 60));
+    record(old, way(1440, 1500));
+    writeBackup(old.path, file);
+    List<List<String>> ids() => [
+      [for (final s in old.finishedSessions()) s.id],
+      [for (final (s, _) in old.deletedSessions()) s.id],
+    ];
+    final before = ids();
+    old.hideSession(day.id);
+
+    final done = restore(old);
+    expect(counts(done), (1, 0, 1));
+    expect(
+      [done.added, done.replaced, done.fromBin],
+      [
+        <String>[],
+        <String>[],
+        [day.id],
+      ],
+    );
+    expect(ids(), before);
+  });
+
   test('leaves alone what the phone has already', () {
     final day = record(old, way(0, 60));
     record(old, way(1440, 1500));
